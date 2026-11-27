@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-27T15:54:17.527Z._
+_Auto-generated. Last updated 2026-11-27T16:04:18.931Z._
 
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [answer-path-performance](pages/answer-path-performance.md) — category: decision | tags: [performance, engine, streaming, latency] | ## What was decided
@@ -42,6 +42,7 @@ _Auto-generated. Last updated 2026-11-27T15:54:17.527Z._
 - [per-account-device-local-history](pages/per-account-device-local-history.md) — category: decision | tags: [storage, localstorage, accounts, privacy] | ## What was decided
 - [production-surface-hardening](pages/production-surface-hardening.md) — category: decision | tags: [production, security, worker, deploy] | # Production surface: headers, real 404s, error boundary
 - [project-brain-toolkit](pages/project-brain-toolkit.md) — category: reference | tags: [brain, tooling, documentation] | ## What it is
+- [repository-and-generated-assets](pages/repository-and-generated-assets.md) — category: decision | tags: [repo, github, build, assets] | # GitHub repository and generated assets
 - [research-search-provider](pages/research-search-provider.md) — category: decision | tags: [research, search, provider, security] | ## Why `search` was false
 - [retrieval-ceiling-and-200k-plan](pages/retrieval-ceiling-and-200k-plan.md) — category: decision | tags: [retrieval, scale, memory, performance, architecture] | # Retrieval ceiling: 200k pairs cannot live in a Worker isolate
 - [retrieval-reranker-override-prototype](pages/retrieval-reranker-override-prototype.md) — category: decision | tags: [retrieval, reranking, evaluation] | ## What was decided
