@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kiln — a small local model, made by hand</title>
+    <meta
+      name="description"
+      content="Kiln is a local language model that chats, writes complete pages, builds working apps, and reads the web when you ask. No teacher writes its answers."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kiln" />
+    <meta property="og:title" content="Kiln — a small local model, made by hand" />
+    <meta
+      property="og:description"
+      content="Chat with a local model trained in this project, or hand it a brief for a complete website or a small working app."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#f2eee5" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        const mode = localStorage.getItem("kiln.site.theme") || "paper";
+        const dark =
+          mode === "ink" ||
+          (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "ink";
+      } catch {}
+    </script>
+  </head>
+  <body class="landing">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-nav" data-site-nav>
+      <a class="wordmark" href="/" aria-label="Kiln home">
+        <span class="mark" aria-hidden="true"></span>
+        kiln<sup>®</sup>
+      </a>
+      <nav class="nav-links" id="primary-nav" aria-label="Primary">
+        <a href="#product">Product</a>
+        <a href="#approach">Approach</a>
+        <a href="#questions">Questions</a>
+        <a class="mobile-only" href="/home">Dashboard</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="quiet" href="/home">Dashboard</a>
+        <a class="btn btn-sm" href="/app">Open Kiln</a>
+      </div>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="primary-nav">
+        <span aria-hidden="true"></span> <b data-nav-label>Menu</b>
+      </button>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="hero-top">
+          <div class="hero-meta">
+            <span><b>Kiln-1</b></span>
+            <span>Local model</span>
+            <span>Made on this machine</span>
+          </div>
+          <div class="hero-meta">
+            <span>0 teacher calls at request time</span>
+          </div>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="line">Small model.</span>
+          <span class="line">Maker's</span>
+          <span class="line"><em>temperament.</em></span>
+        </h1>
+
+        <div class="hero-foot">
+          <div>
+            <p class="hero-lede">
+              Kiln chats, writes complete pages, builds working apps, and reads the web when you ask.
+              Durable facts and research findings stay in a device memory you can inspect. The weights
+              live in this repository, the chats live in this browser, and no hosted teacher writes
+              its answers.
+            </p>
+            <div class="hero-actions">
+              <a class="btn" href="/app">Open Kiln <span aria-hidden="true">↗</span></a>
+              <a class="btn btn-quiet" href="/home">See the dashboard</a>
+            </div>
+            <p class="hero-note">Runs on this device · No account required on loopback</p>
+          </div>
+
+          <figure class="hero-object" aria-label="An abstract fired-clay form">
+            <span class="object-core" aria-hidden="true"></span>
+            <figcaption class="object-label">
+              <i aria-hidden="true"></i> Fired on this machine
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <div class="ticker" aria-hidden="true">
+        <div class="ticker-track">
+          <span>Chat <i>✦</i></span><span>Build <i>✦</i></span><span>Teach <i>✦</i></span>
+          <span>Research <i>✦</i></span><span>Remember <i>✦</i></span><span>Keep it local <i>✦</i></span>
+          <span>Chat <i>✦</i></span><span>Build <i>✦</i></span><span>Teach <i>✦</i></span>
+          <span>Research <i>✦</i></span><span>Remember <i>✦</i></span><span>Keep it local <i>✦</i></span>
+          <span>Chat <i>✦</i></span><span>Build <i>✦</i></span><span>Teach <i>✦</i></span>
+          <span>Research <i>✦</i></span><span>Remember <i>✦</i></span><span>Keep it local <i>✦</i></span>
+          <span>Chat <i>✦</i></span><span>Build <i>✦</i></span><span>Teach <i>✦</i></span>
+          <span>Research <i>✦</i></span><span>Remember <i>✦</i></span><span>Keep it local <i>✦</i></span>
+        </div>
+      </div>
+
+      <section class="section wrap" id="product">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">01 / Product</p>
+            <h2>Four things, done properly.</h2>
+          </div>
+          <p>
+            Not a toolbar of half-features. Kiln does the small set of things a working model should
+            do, and tells you which one you are getting: a recalled answer, a build, a correction, or
+            a page it actually read.
+          </p>
+        </div>
+
+        <div class="feature-list">
+          <a class="feature-row reveal" href="/app">
+            <span class="feature-num">01</span>
+            <div>
+              <h3>Chat</h3>
+              <p>
+                Ask plainly. It answers from weights trained in this repo, and says “not trained”
+                when the answer isn’t there instead of filling the gap with confidence.
+              </p>
+            </div>
+            <span class="feature-tag">Recall / compose</span>
+            <span class="feature-arrow" aria-hidden="true">↗</span>
+          </a>
+
+          <a
+            class="feature-row reveal"
+            href="/app?prompt=Build%20a%20landing%20page%20for%20a%20coffee%20shop%20called%20Ember%20Roast%2C%20with%20sections%20for%20our%20menu%20and%20opening%20hours."
+          >
+            <span class="feature-num">02</span>
+            <div>
+              <h3>Build</h3>
+              <p>
+                Hand it a brief. Get a complete landing page or a small working app in one
+                self-contained file — structure, copy and behavior included.
+              </p>
+            </div>
+            <span class="feature-tag">Pages / apps</span>
+            <span class="feature-arrow" aria-hidden="true">↗</span>
+          </a>
+
+          <a class="feature-row reveal" href="/app">
+            <span class="feature-num">03</span>
+            <div>
+              <h3>Teach</h3>
+              <p>
+                Correct a miss once. The correction becomes training data for this local model, not a
+                ticket to a server, and it changes the next answer.
+              </p>
+            </div>
+            <span class="feature-tag">Training / memory</span>
+            <span class="feature-arrow" aria-hidden="true">↗</span>
+          </a>
+
+          <a
+            class="feature-row reveal"
+            href="/app?prompt=What%20did%20Node.js%2024%20change%20about%20its%20permission%20model%3F"
+          >
+            <span class="feature-num">04</span>
+            <div>
+              <h3>Research</h3>
+              <p>
+                When local knowledge runs out, it fetches the pages, strips the chrome, ranks the
+                sentences that answer you, and cites the sources it used.
+              </p>
+            </div>
+            <span class="feature-tag">Web / citations</span>
+            <span class="feature-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="band-ink" id="approach">
+        <div class="wrap band-inner">
+          <p class="eyebrow reveal">02 / Why local</p>
+          <h2 class="statement reveal">
+            The weights are a file.<br />
+            The studio is <em>yours.</em>
+          </h2>
+          <p class="band-copy reveal">
+            Kiln isn’t a skin over someone else’s API. The model ships in this repository. The chats,
+            models and training examples live in this browser. DeepSeek and Nemotron taught it
+            offline; they are never called when you press send.
+          </p>
+
+          <dl class="band-stats">
+            <div class="band-stat reveal">
+              <dt>Training pairs</dt>
+              <dd><span data-runtime="pairs">3,919</span></dd>
+            </div>
+            <div class="band-stat reveal">
+              <dt>Words in the vocabulary</dt>
+              <dd><span data-runtime="vocab">2,631</span></dd>
+            </div>
+            <div class="band-stat reveal">
+              <dt>Teacher calls per request</dt>
+              <dd>0</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="section wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">03 / Studio</p>
+            <h2>Briefs in. Working things out.</h2>
+          </div>
+          <p>
+            Three builds from the same kinds of prompts you can hand Kiln. Each one is a single file,
+            made locally, with no build step and no dependency tree.
+          </p>
+        </div>
+
+        <div class="artifacts">
+          <a
+            class="artifact reveal"
+            href="/app?prompt=Build%20a%20task%20app%20called%20TaskNest%20with%20add%2C%20complete%20and%20delete."
+          >
+            <div class="artifact-visual a-task">
+              <div class="task-card" aria-hidden="true">
+                <div class="task-top">TaskNest <span>3 left</span></div>
+                <div class="task-row done"><i></i><span>Shape the landing page</span></div>
+                <div class="task-row"><i></i><span>Read the research notes</span></div>
+                <div class="task-row"><i></i><span>Send the first draft</span></div>
+                <div class="task-add">+ Add a task</div>
+              </div>
+            </div>
+            <div class="artifact-meta">
+              <div>
+                <h3>TaskNest</h3>
+                <p>A task list with add, complete and delete. One file, no dependencies.</p>
+              </div>
+              <span>App / 01</span>
+            </div>
+          </a>
+
+          <a
+            class="artifact reveal"
+            href="/app?prompt=Build%20a%20landing%20page%20for%20a%20coffee%20shop%20called%20Ember%20Roast%2C%20with%20sections%20for%20our%20menu%20and%20opening%20hours."
+          >
+            <div class="artifact-visual a-bakery">
+              <div class="bakery-card" aria-hidden="true">
+                <div class="bakery-nav"><span>Ember Roast</span><span>Menu · Hours</span></div>
+                <h4>Coffee with a little fire.</h4>
+                <p>Small-batch roasts, baked mornings, and a seat by the window.</p>
+                <div class="bakery-line"><span>Open today</span><span>7:00 — 16:00</span></div>
+              </div>
+            </div>
+            <div class="artifact-meta">
+              <div>
+                <h3>Ember Roast</h3>
+                <p>A landing page with menu, hours and location. Built from one brief.</p>
+              </div>
+              <span>Site / 02</span>
+            </div>
+          </a>
+
+          <a
+            class="artifact reveal"
+            href="/app?prompt=Make%20a%20portfolio%20site%20for%20a%20wedding%20photographer%20named%20Ana%20Ruiz."
+          >
+            <div class="artifact-visual a-portfolio">
+              <div class="portfolio-card" aria-hidden="true">
+                <div class="portfolio-top"><span>Ana Ruiz</span><span>Selected work / 2026</span></div>
+                <h4>Quiet frames, long afternoons.</h4>
+                <div class="portfolio-grid"><span></span><span></span></div>
+              </div>
+            </div>
+            <div class="artifact-meta">
+              <div>
+                <h3>Ana Ruiz</h3>
+                <p>A photographer’s portfolio with a selected-work index and contact.</p>
+              </div>
+              <span>Site / 03</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <section class="section wrap" id="research">
+        <div class="proof-grid">
+          <div class="proof-copy reveal">
+            <p class="eyebrow">04 / Research</p>
+            <h2>It reads the page, not the blurb.</h2>
+            <p>
+              Most assistants stop at a search snippet. Kiln fetches the page, strips the navigation,
+              bylines and promo copy, ranks the sentences that actually answer you, and shows the
+              sources it used. When it can’t find evidence, it says so.
+            </p>
+            <p style="margin-top: 22px">
+              <a
+                class="text-link"
+                href="/app?prompt=What%20did%20Node.js%2024%20change%20about%20its%20permission%20model%3F"
+                >Try the Node.js question <span aria-hidden="true">↗</span></a
+              >
+            </p>
+          </div>
+
+          <div class="proof-cards reveal">
+            <div class="proof-card is-before">
+              <p class="proof-label"><i aria-hidden="true"></i> What it used to quote</p>
+              <p class="proof-quote">
+                Home/Learn/Node.js 24 LTS Guide… Nicolas Chiong · July 5, 2026 · 4 min read…
+              </p>
+            </div>
+            <div class="proof-card is-after">
+              <p class="proof-label"><i aria-hidden="true"></i> What it reads now</p>
+              <p class="proof-quote">
+                Node 24 dropped the experimental flag from its permission model. <b>[1]</b> The
+                permission model restricts access to specific resources during execution.
+              </p>
+            </div>
+            <p style="color: var(--muted); font-size: 11.5px; line-height: 1.5">
+              Same question, same local fallback. The second answer is ranked from the fetched page,
+              not from page chrome.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="eyebrow">05 / Approach</p>
+            <h2>A small model, deliberately.</h2>
+          </div>
+          <p>
+            Bigger isn’t the only direction. Kiln is built to be inspectable, teachable, and honest
+            about the difference between remembering and knowing.
+          </p>
+        </div>
+
+        <div class="approach-grid reveal">
+          <article class="approach-card">
+            <span>01</span>
+            <h3>Local by default</h3>
+            <p>
+              Answers are computed here. The model file, the vocabulary and your training pairs stay
+              on this machine.
+            </p>
+          </article>
+          <article class="approach-card">
+            <span>02</span>
+            <h3>Honest at the edges</h3>
+            <p>
+              It would rather say it doesn’t know than invent a confident answer. Every reply carries
+              the mode it came from.
+            </p>
+          </article>
+          <article class="approach-card">
+            <span>03</span>
+            <h3>Made to be taught</h3>
+            <p>
+              No fine-tuning job, no API bill. A correction in the studio becomes part of the next
+              local answer.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section wrap" id="questions">
+        <div class="faq-grid">
+          <div class="reveal">
+            <p class="eyebrow">06 / Questions</p>
+            <h2>Asked, answered.</h2>
+          </div>
+
+          <div class="faq-list reveal">
+            <details>
+              <summary>Is Kiln actually local?</summary>
+              <p>
+                Yes. The model runs in the browser service on this machine, and chats and training
+                examples are stored in this browser. Web research is the one part that reaches out,
+                and only when you turn it on.
+              </p>
+            </details>
+            <details>
+              <summary>Does it read the whole page?</summary>
+              <p>
+                It fetches the page and extracts the readable text. Navigation, bylines, promo
+                blocks and search-term lists are stripped before sentences are ranked. The answer
+                cites the pages it used.
+              </p>
+            </details>
+            <details>
+              <summary>Where do my chats live?</summary>
+              <p>
+                In device-local storage, under your signed-in account or the local bucket on
+                loopback. They are not stored on Kiln’s server. You can export or clear them from
+                <a href="/settings">settings</a>.
+              </p>
+            </details>
+            <details>
+              <summary>What does it remember between chats?</summary>
+              <p>
+                Durable facts you ask it to remember, plus findings from web research, are kept in a
+                separate device memory. Only the few memories relevant to a question are handed to
+                the local model for that request. Inspect, add or clear them in
+                <a href="/memories">Memory</a>.
+              </p>
+            </details>
+            <details>
+              <summary>Can I use it without an account?</summary>
+              <p>
+                Yes, on loopback. Running Kiln locally opens the studio without Google sign-in;
+                chats, models and memory stay in this browser. A deployed host still requires
+                Google sign-in.
+              </p>
+            </details>
+            <details>
+              <summary>What can it build?</summary>
+              <p>
+                Landing pages, portfolios, menus, custom content pages, and working tools such as
+                inventory, CRM, booking and reading lists. You get a complete file you can open, copy
+                or keep editing.
+              </p>
+            </details>
+            <details>
+              <summary>Does it call DeepSeek or Nemotron?</summary>
+              <p>
+                Not at request time. They were used offline to teach the local model. When you press
+                send, the answer is composed here.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="site-cta wrap">
+        <p class="eyebrow reveal">One machine, one model</p>
+        <h2 class="reveal">Open the kiln.</h2>
+        <div class="site-cta-row">
+          <p>
+            Start a chat, build a page, or teach a correction. The studio is already running on this
+            device.
+          </p>
+          <div class="hero-actions" style="margin-top: 0">
+            <a class="btn" href="/app">Open Kiln <span aria-hidden="true">↗</span></a>
+            <a class="btn btn-quiet" href="/home">Go to dashboard</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <a class="wordmark" href="/" aria-label="Kiln home">
+            <span class="mark" aria-hidden="true"></span>
+            kiln<sup>®</sup>
+          </a>
+          <p class="footer-note">
+            A small local model with a maker’s temperament. Built to be used, taught and kept on
+            your own machine.
+          </p>
+        </div>
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="/app">Chat studio</a></li>
+            <li><a href="/home">Dashboard</a></li>
+            <li><a href="/memories">Device memory</a></li>
+            <li><a href="/settings">Settings</a></li>
+            <li><a href="/#product">What it does</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Read</h3>
+          <ul>
+            <li><a href="/#approach">Approach</a></li>
+            <li><a href="/#questions">Questions</a></li>
+            <li><a href="/#research">Research notes</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="wrap footer-base">
+        <span>© <span data-year>2026</span> Kiln. Runs on this machine.</span>
+        <span>Local by default · No request-time teacher</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/site.js"></script>
+  </body>
+</html>

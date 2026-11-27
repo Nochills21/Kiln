@@ -1,0 +1,362 @@
+/* ── Memory inspector ───────────────────────────────────── */
+
+.why-panel {
+  margin-bottom: 20px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 14px;
+  background: var(--paper);
+}
+
+.why-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.why-query {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.why-card {
+  margin-top: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 11px;
+  background: var(--surface);
+}
+
+.why-card.is-winner {
+  border-color: var(--signal);
+  background: var(--signal-wash);
+}
+
+.why-card.is-closest {
+  border-color: var(--rule-strong);
+}
+
+.why-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.why-badge {
+  color: var(--signal);
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-transform: none;
+}
+
+.why-prompt {
+  margin: 0 0 7px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.why-answer {
+  max-height: 178px;
+  overflow-y: auto;
+  padding-right: 4px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.why-answer p {
+  margin: 0 0 7px;
+}
+
+.why-answer p:last-child {
+  margin-bottom: 0;
+}
+
+.why-answer pre {
+  margin: 7px 0;
+  padding: 9px;
+  font-size: 10.5px;
+}
+
+.why-meta,
+.why-threshold {
+  margin: 8px 0 0;
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.why-empty {
+  margin: 8px 0 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.memory-search {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.memory-search .micro {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 11.5px;
+}
+
+.memory-search input {
+  width: 100%;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.memory-search input:focus {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 2px var(--signal-wash);
+}
+
+.memory-hint {
+  margin: 0 0 10px;
+  color: var(--ink-3);
+  font-family: var(--sans);
+  font-size: 10.5px;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.memory-results {
+  display: flex;
+  flex-direction: column;
+}
+
+.memory-result {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: 9px 10px;
+  background: transparent;
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.memory-result:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+
+.memory-result.is-selected {
+  border-left-color: var(--signal);
+  background: var(--signal-wash);
+  color: var(--ink);
+}
+
+.memory-result-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.memory-result-prompt {
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.memory-result-score {
+  flex: 0 0 auto;
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+
+.memory-result.is-selected .memory-result-score {
+  color: var(--signal);
+}
+
+.memory-result-meta {
+  color: var(--ink-3);
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-transform: none;
+}
+
+.memory-empty {
+  margin: 8px 0;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.memory-detail {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.memory-detail-card h3 {
+  margin: 8px 0 10px;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.memory-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.memory-detail-answer {
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 4px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.memory-detail-answer p {
+  margin: 0 0 9px;
+}
+
+.memory-detail-answer pre {
+  margin: 9px 0;
+  padding: 10px;
+  font-size: 11px;
+}
+
+/* ── Teach from miss ─────────────────────────────────────── */
+
+.teach-miss {
+  margin-top: 14px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 8px;
+  padding: 13px;
+  background: var(--paper);
+}
+
+.teach-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.teach-query {
+  margin: 0 0 9px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.teach-query .micro {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.teach-answer {
+  display: block;
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.55;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.teach-answer:focus {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 2px var(--signal-wash);
+}
+
+.teach-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+}
+
+.teach-actions span {
+  color: var(--ink-3);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.teach-actions b {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.teach-save {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.teach-save:hover {
+  background: #2b2c31;
+}
+
+@media (max-width: 640px) {
+  .teach-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .teach-save {
+    width: 100%;
+  }
+}

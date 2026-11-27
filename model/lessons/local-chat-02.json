@@ -1,0 +1,604 @@
+{
+  "pairs": [
+    {
+      "prompt": "How does the water cycle work in simple terms?",
+      "answer": "The sun evaporates water from oceans and land, the vapour rises and cools into clouds, and it falls back as rain or snow. Water then flows downhill through rivers or soaks into the ground. Plants return some of it to the air through their leaves."
+    },
+    {
+      "prompt": "How does photosynthesis work for a beginner?",
+      "answer": "Leaves take in carbon dioxide and water, then use light energy to build sugar and release oxygen. Chlorophyll is the pigment that captures the light. The sugar becomes food and the oxygen leaves through pores in the leaf."
+    },
+    {
+      "prompt": "How does evolution work in broad terms?",
+      "answer": "Individuals vary, some variants leave more offspring in a given environment, and those variants become more common over generations. Mutation and mixing create the variation. It acts on populations, not on a single animal changing during its life."
+    },
+    {
+      "prompt": "How does gravity work, as far as we know?",
+      "answer": "Mass and energy bend space and time, and objects follow the curved paths that result. That is why orbits look like falling that keeps missing the ground. We can predict gravity precisely, but why it exists is still unexplained."
+    },
+    {
+      "prompt": "How does electricity reach a home?",
+      "answer": "A generator at a power station produces current, transformers raise the voltage for low-loss transmission, and substations step it down for local lines. A meter and consumer unit then distribute it to circuits in the house. High voltage is used on long lines because it wastes less energy as heat."
+    },
+    {
+      "prompt": "How does a car engine turn fuel into motion?",
+      "answer": "A piston compresses a fuel and air mixture, a spark ignites it, and the expanding gas pushes the piston down. A crankshaft converts that up-and-down motion into rotation. The rest of the drivetrain sends the rotation to the wheels."
+    },
+    {
+      "prompt": "How does a refrigerator make things cold?",
+      "answer": "A refrigerant absorbs heat as it evaporates inside the fridge, is compressed outside, and releases that heat as it condenses. The cycle repeats, moving heat from inside to the room. Leaving the door open just moves the heat back and forth."
+    },
+    {
+      "prompt": "How does a microwave heat food?",
+      "answer": "It produces electromagnetic waves that make polar molecules, especially water, rotate rapidly, and that motion becomes heat. The turntable evens out the hot and cold spots. Metal reflects the waves, which is why it can arc."
+    },
+    {
+      "prompt": "How does GPS know where I am?",
+      "answer": "Satellites broadcast the time, and your receiver compares the arrival times from several to calculate distance to each. Positions from at least four satellites give latitude, longitude, altitude and a clock correction. Buildings and tunnels block the signal, which is why accuracy drops."
+    },
+    {
+      "prompt": "How does encryption keep data private?",
+      "answer": "A mathematical key transforms readable data into ciphertext, and only the matching key can reverse it. Public key methods let two parties agree on a shared key without ever sending it. Weak key management breaks more systems than broken ciphers."
+    },
+    {
+      "prompt": "How does a search engine decide what to show?",
+      "answer": "It crawls pages, stores their content in an index, and matches a query against that index using relevance signals such as the words, links and page quality. Results are ranked and often reordered by location and personal context. Pages that block crawlers never enter the index at all."
+    },
+    {
+      "prompt": "How does machine learning work at a high level?",
+      "answer": "A model adjusts its internal numbers to reduce error on many examples, then applies what it learned to new ones. The quality of the examples and the target you optimise decide what it can do. A model trained on the wrong label learns the wrong thing very efficiently."
+    },
+    {
+      "prompt": "How does a neural network learn?",
+      "answer": "It makes a prediction, measures the error against the expected answer and adjusts the weights slightly in the direction that reduces it, repeated over many examples. Layers combine simple features into complex ones. Too much training on the same data leads to memorising rather than learning."
+    },
+    {
+      "prompt": "What is an API in plain words?",
+      "answer": "A defined way for one program to ask another for data or an action, with set inputs and outputs. It hides the internals so clients do not need to know how the service works. Changing the contract without warning breaks every client."
+    },
+    {
+      "prompt": "What is a database, simply?",
+      "answer": "An organised store of data that can be queried, updated and kept consistent when many people use it at once. Tables with keys and rules are the common form. Storing important data in a spreadsheet loses the concurrency and integrity guarantees."
+    },
+    {
+      "prompt": "What does cloud computing actually mean?",
+      "answer": "Renting computing resources from a provider over the network instead of owning servers, paying for what you use. It covers storage, virtual machines, managed databases and hosted services. It does not remove operational work; it moves it."
+    },
+    {
+      "prompt": "What does open source mean in practice?",
+      "answer": "The source code is published under a licence that lets others use, study and often modify it. The licence decides whether you can ship it in a commercial product. Free to download does not mean free of obligations."
+    },
+    {
+      "prompt": "What is a programming language, really?",
+      "answer": "A formal notation for telling a computer what to do, with rules for expressing data and operations. It is translated into instructions the machine can run. Choosing a language is mostly about the libraries and the people who will maintain it."
+    },
+    {
+      "prompt": "What does a compiler do?",
+      "answer": "It translates source code into another form, usually machine code or an intermediate representation, checking syntax and types on the way. Errors it finds early are cheaper than failures at runtime. A compiler cannot catch a logic mistake."
+    },
+    {
+      "prompt": "What does an operating system do?",
+      "answer": "It manages memory, files, processes and devices so programs do not have to, and shares the hardware fairly between them. It also provides the interface for applications and users. Without it every program would need its own drivers."
+    },
+    {
+      "prompt": "What does a browser do under the hood?",
+      "answer": "It fetches resources, parses HTML and CSS into a document, runs JavaScript and paints pixels, then handles input and navigation. It also enforces security rules such as origins and permissions. Most perceived slowness comes from network and main-thread work, not painting."
+    },
+    {
+      "prompt": "What does a server do in a web request?",
+      "answer": "It waits for a request, decides what to return, and sends a response with a status and headers. It may read a database, call another service or just hand back a file. A server that does not answer in time is indistinguishable from a broken one."
+    },
+    {
+      "prompt": "What is a cookie, in one paragraph?",
+      "answer": "A small piece of data a site asks the browser to store and send back on later requests to that site. It is used for sessions, preferences and tracking. Cookies are not programs, but they can identify a browser across visits."
+    },
+    {
+      "prompt": "What is an IP address for?",
+      "answer": "It identifies a device on a network so packets can be routed to it, much like a postal address for data. Public addresses are reachable across the internet; private ones only inside a local network. It identifies a connection point, not necessarily a person."
+    },
+    {
+      "prompt": "What does a domain name do?",
+      "answer": "It maps a readable name to an address through the domain name system, so people do not have to remember numbers. Records also carry mail and verification information. Registering a name does not by itself give you a working website."
+    },
+    {
+      "prompt": "What does bandwidth mean for a home connection?",
+      "answer": "The maximum amount of data a connection can carry per second, like the width of a pipe. Latency is how long one message takes, which bandwidth does not fix. A large pipe with a long delay still feels slow for many small requests."
+    },
+    {
+      "prompt": "What is latency and why does it matter?",
+      "answer": "It is the delay between sending a request and receiving a reply, measured in milliseconds. High latency makes pages feel sluggish even on fast connections, because browsers make many sequential requests. Moving data closer to users reduces it."
+    },
+    {
+      "prompt": "What does caching mean in everyday computing?",
+      "answer": "Keeping a copy of something expensive to fetch so the next request is faster. The hard part is deciding when the copy is stale. Serving an old cache after an update is the classic caching bug."
+    },
+    {
+      "prompt": "What is version control used for?",
+      "answer": "It records every change to a set of files so you can see history, undo mistakes and work in parallel without overwriting each other. Branches let you try things safely. Committing everything in one giant change removes most of the benefit."
+    },
+    {
+      "prompt": "What counts as a bug?",
+      "answer": "Any behaviour that differs from what the software is supposed to do, including crashes, wrong output and confusing states. Missing requirements are usually a specification gap rather than a bug. A bug report without steps to reproduce is a guess."
+    },
+    {
+      "prompt": "What is technical debt, in practice?",
+      "answer": "Work you deferred that now slows every future change, such as missing tests, duplicated logic or an outdated dependency. Like interest, it compounds. Taking on debt deliberately for a deadline is fine; pretending it is not there is not."
+    },
+    {
+      "prompt": "What is an algorithm in everyday computing terms?",
+      "answer": "A finite sequence of steps that turns an input into an output. Different algorithms can produce the same result with very different cost. The choice matters when the input grows large."
+    },
+    {
+      "prompt": "What is a data structure?",
+      "answer": "A way of organising data in memory so particular operations are cheap, such as a list, map or tree. Picking the right one changes how fast lookups and inserts are. Using a list for frequent lookups by key is a common performance trap."
+    },
+    {
+      "prompt": "What is recursion, explained simply?",
+      "answer": "A function that solves a problem by calling itself on a smaller version of the same problem until it reaches a base case. It suits trees and divide-and-conquer work. Forgetting the base case produces an infinite loop and a crash."
+    },
+    {
+      "prompt": "What is an MVP when building a new product?",
+      "answer": "The smallest version of a product that lets real users complete the core job, so you can learn whether it is worth building more. It should be usable, not broken. An MVP that omits the core job tests nothing."
+    },
+    {
+      "prompt": "What is a product roadmap for?",
+      "answer": "It communicates the order in which problems will be solved and why, so teams and stakeholders can plan. It should describe outcomes rather than a fixed list of features. A roadmap treated as a contract stops being a planning tool."
+    },
+    {
+      "prompt": "What does user research actually produce?",
+      "answer": "Evidence about what people do and need, in the form of observations, quotes and patterns, not opinions from the team. It reduces the cost of building the wrong thing. Asking leading questions produces agreement rather than insight."
+    },
+    {
+      "prompt": "What is A/B testing in plain terms?",
+      "answer": "Showing two versions to comparable groups and comparing one agreed metric to see which performs better. It needs enough traffic and a stable assignment to mean anything. Changing several things at once tells you nothing about which change worked."
+    },
+    {
+      "prompt": "What does accessibility mean for a product?",
+      "answer": "Making it usable by people with different abilities, including keyboard-only users, screen reader users and people with low vision or motor limits. It usually improves the experience for everyone. Accessibility added at the end costs far more than designing for it."
+    },
+    {
+      "prompt": "What does privacy by design mean?",
+      "answer": "Collecting only what the feature needs, keeping it as short-lived as possible and building controls before launch rather than after a complaint. Default settings should be the private ones. Adding a consent banner to a data-hungry design is not privacy by design."
+    },
+    {
+      "prompt": "How do I plan a three-day trip on a budget?",
+      "answer": "Pick one base and one paid highlight, then fill the rest with free walking routes and markets. Book transport early and eat one main meal out per day. Trying to see five neighbourhoods in three days costs more in transit than it returns."
+    },
+    {
+      "prompt": "How should I plan a weekend city break?",
+      "answer": "Choose two areas to explore and one fixed booking per day, leaving gaps for wandering. Check opening hours and whether attractions need timed tickets. Packing the schedule from morning to night leaves no room for the thing you discover there."
+    },
+    {
+      "prompt": "What should I think about for a road trip with kids?",
+      "answer": "Keep driving legs under two hours, plan stops with somewhere to run, and pack snacks, water and entertainment within reach. Book accommodation with a separate sleeping space if you can. Expecting children to sleep in the car and arrive fresh rarely works."
+    },
+    {
+      "prompt": "How do I plan a move to a new apartment?",
+      "answer": "Set the notice date, book movers or a van early, label boxes by room and pack an essentials box for the first night. Confirm utilities and internet start dates. Leaving the internet transfer to moving day means working from a cafe for a week."
+    },
+    {
+      "prompt": "What does planning a kitchen renovation involve?",
+      "answer": "Decide the layout and appliances first, get two or three quotes, and confirm the order of trades so plumbing and electrics happen before surfaces go in. Build a contingency of ten to twenty percent. Choosing finishes before the layout locks in mistakes."
+    },
+    {
+      "prompt": "How do I plan a wedding on a small budget?",
+      "answer": "Set the total first, then allocate to venue, food and photography before anything else, and cut guest count before cutting quality. Choose a weekday or off-season date. Buying decorations before the venue is booked usually wastes money."
+    },
+    {
+      "prompt": "How do I plan a birthday party without stress?",
+      "answer": "Pick the format, the guest list and the budget, then book the one thing that needs booking and keep the rest simple. Prepare food that can be made ahead. Trying a new recipe for twenty people on the day is the usual mistake."
+    },
+    {
+      "prompt": "How do I plan a dinner party?",
+      "answer": "Choose a menu with one oven dish, one make-ahead side and a simple dessert, and ask about allergies when inviting. Set the table before guests arrive. Cooking three dishes that all need the stove at the last minute leaves you absent from your own party."
+    },
+    {
+      "prompt": "How do I build a weekly meal plan that I will follow?",
+      "answer": "Plan five dinners around ingredients that repeat, leave two nights flexible and shop once for the week. Keep two backup meals in the freezer. Planning fourteen elaborate meals guarantees you abandon it by Wednesday."
+    },
+    {
+      "prompt": "How should I plan a workout schedule?",
+      "answer": "Pick three or four sessions you can actually attend, mix strength with some easy movement, and schedule rest days deliberately. Progress comes from consistency, not variety. Starting with six days a week usually ends in two weeks off."
+    },
+    {
+      "prompt": "How do I plan a study schedule around work?",
+      "answer": "Block two or three short sessions in the week at fixed times and one longer session at the weekend, and set a target per session. Review the previous session's notes first. Planning by hours rather than by what you will cover hides slow progress."
+    },
+    {
+      "prompt": "What makes a revision timetable work?",
+      "answer": "Start from the exam dates, list topics by confidence, and give weak topics more slots with active recall rather than rereading. Leave the last few days for practice papers. Filling the timetable with comfortable topics feels productive and changes nothing."
+    },
+    {
+      "prompt": "How do I plan a job search without burning out?",
+      "answer": "Set a weekly number of quality applications, track them in one place and time-box research. Tailor the resume to the roles you actually want. Applying to a hundred jobs with one generic letter produces silence and despair."
+    },
+    {
+      "prompt": "How do I plan a career change?",
+      "answer": "Identify the role you want, list the gaps between your experience and its requirements, and close one gap with a small real project. Talk to three people doing the job. Quitting before testing the new field turns a plan into a gamble."
+    },
+    {
+      "prompt": "How do I plan a side project I will finish?",
+      "answer": "Choose something you can ship in a few weeks, write the smallest usable version and set a weekly time slot. Tell one person who will ask about it. Picking a project that needs a team and a year guarantees it stays an idea."
+    },
+    {
+      "prompt": "What should a small business launch plan cover?",
+      "answer": "The customer, the offer, the price, how people will find you and the first month's cash needs. Launch with the smallest complete offer. Waiting for a perfect brand and website delays the only test that matters."
+    },
+    {
+      "prompt": "How do I plan a product launch?",
+      "answer": "Decide the single message, the audience, the date and the assets needed, then work backwards with owners. Prepare support and docs before the announcement. Launching before support can answer questions turns interest into complaints."
+    },
+    {
+      "prompt": "How do I build a content calendar?",
+      "answer": "Choose two or three recurring formats, map them to the weeks ahead and write the topics in one place with an owner and a publish date. Keep one slot open for timely posts. A calendar full of one-off ideas collapses when a busy week arrives."
+    },
+    {
+      "prompt": "How should a social media calendar differ from a content calendar?",
+      "answer": "It plans the channel, format and posting time for each piece rather than the topic alone, and accounts for how each platform differs. Reuse one idea in several formats. Posting the identical asset everywhere ignores the platform."
+    },
+    {
+      "prompt": "How do I plan a newsletter issue?",
+      "answer": "Lead with one idea, add two or three short items that support it and end with a single call to action. Write the subject line last. An issue that is a list of links with no through-line gets skimmed and deleted."
+    },
+    {
+      "prompt": "How do I plan a podcast episode?",
+      "answer": "Write the one question the episode answers, prepare five talking points and an intro and outro script, then record with a backup track. Keep the episode to the length the content deserves. Recording without an outline produces an hour of circling."
+    },
+    {
+      "prompt": "What does planning a video shoot require?",
+      "answer": "A shot list, a location with confirmed light and sound, the people on camera with times, and the equipment checked the day before. Shoot the most important scene first. Arriving without a shot list means missing coverage you cannot reshoot."
+    },
+    {
+      "prompt": "How do I plan a photoshoot on a budget?",
+      "answer": "Decide the images you need and where they will be used, then choose one location with good natural light and a simple wardrobe. Bring references. Booking a studio before knowing the shot list spends money on the wrong thing."
+    },
+    {
+      "prompt": "How do I plan a conference talk?",
+      "answer": "Start from the one idea the audience should remember, build three supporting points and a story for each, then fit it to the time slot. Rehearse aloud twice. Writing slides before the argument produces a deck with no spine."
+    },
+    {
+      "prompt": "How do I plan a workshop that people engage with?",
+      "answer": "Define the outcome, design one activity per concept, and keep talking to short bursts with clear instructions. Prepare materials and a backup with no power. A workshop that is a lecture with a group exercise wastes the format."
+    },
+    {
+      "prompt": "What goes into planning a team offsite?",
+      "answer": "One real decision or problem to work on, time for unstructured conversation, and logistics that do not eat the day. Send pre-reading. Filling the agenda with trust exercises avoids the work people came for."
+    },
+    {
+      "prompt": "How do I plan a sprint that finishes?",
+      "answer": "Take the top items that fit the team's real capacity, split anything larger than two days, and agree the definition of done before starting. Leave room for the interruptions that always arrive. Loading a sprint to a hundred percent guarantees a carryover."
+    },
+    {
+      "prompt": "How do I plan a quarterly roadmap?",
+      "answer": "Choose a small number of outcomes, assign an owner and a metric to each, and state what you will not do. Review monthly. A roadmap of twenty features has no priorities, only a wish list."
+    },
+    {
+      "prompt": "How do I budget for a project?",
+      "answer": "Estimate the main cost lines, add a contingency for the parts you are least sure about, and track actuals weekly against the estimate. Identify what would make the budget break. A single total with no breakdown cannot be managed."
+    },
+    {
+      "prompt": "How do I make a household budget I can keep?",
+      "answer": "List fixed costs, then variable ones from the last three months of statements, and set one realistic target for savings. Review it monthly instead of rebuilding it. A budget with no allowance for fun gets abandoned."
+    },
+    {
+      "prompt": "How do I plan a savings goal?",
+      "answer": "Set the amount and date, divide by the number of pay periods, and automate the transfer on payday. Keep it in a separate account with a name. Relying on what is left at month end saves nothing."
+    },
+    {
+      "prompt": "How do I approach paying off debt?",
+      "answer": "List balances with rates and minimums, keep every minimum paid, and send extra to either the highest rate or the smallest balance. Stop adding new debt while you do it. Paying extra on a low-rate loan while a card compounds is the wrong order."
+    },
+    {
+      "prompt": "How should I think about retirement planning in general?",
+      "answer": "The main levers are how much you save, how early you start and the fees you pay, with compounding doing most of the work later. Use any employer match first. Specific products and amounts depend on your country and situation, so check local guidance."
+    },
+    {
+      "prompt": "How big should an emergency fund be?",
+      "answer": "Many people aim for three to six months of essential expenses, more if income is variable or a single earner supports the household. Keep it in an accessible account. Investing it means selling at a bad time when you need it."
+    },
+    {
+      "prompt": "How do I choose a gift for someone hard to shop for?",
+      "answer": "Pick from something they consume, something that saves them time, or an experience you can share. Ask a person close to them. Buying an object that needs space in a small flat is a common miss."
+    },
+    {
+      "prompt": "How do I plan a surprise party without spoiling it?",
+      "answer": "Recruit one accomplice, fix the date with a believable pretext, and keep the guest list small enough to control. Tell guests the arrival time, not the plan. Posting details in a group chat the guest can see is the usual leak."
+    },
+    {
+      "prompt": "How do I plan a family reunion?",
+      "answer": "Pick a date by survey, choose a venue with space for different ages, and assign a few people to food, money and activities. Collect contributions up front. Planning by committee without one owner stalls at the first decision."
+    },
+    {
+      "prompt": "What should I plan for a hiking trip?",
+      "answer": "Check the route, distance and weather, carry water, layers and a charged phone, and tell someone your plan. Start earlier than feels necessary. Relying on a phone signal for navigation fails exactly where you need it."
+    },
+    {
+      "prompt": "How do I plan a camping trip?",
+      "answer": "Book the site, check fire and weather rules, and pack by category: shelter, sleep, cooking, clothing and repair. Test the tent at home. Arriving after dark to assemble unfamiliar gear is the classic first night."
+    },
+    {
+      "prompt": "How do I plan a beach holiday that is not exhausting?",
+      "answer": "Choose one beach area, plan mornings out and afternoons free, and book shade and water in advance. Keep one day completely unplanned. Booking an excursion every day turns a holiday into a schedule."
+    },
+    {
+      "prompt": "How do I handle a tight flight connection?",
+      "answer": "Check the minimum connection time for that airport, sit near the front and carry only hand luggage, and know the next flight if you miss it. Tell staff early if the first leg is delayed. Booking a short connection through a large airport with a terminal change is asking for a miss."
+    },
+    {
+      "prompt": "How do I plan a trip for someone with limited mobility?",
+      "answer": "Confirm step-free access at every stay and attraction, book assistance at stations and airports in advance, and plan shorter days with rest. Check whether the transport actually has a lift, not just a ramp. Assuming a listing is accessible because it says so is a common disappointment."
+    },
+    {
+      "prompt": "How do I plan a trip with a picky eater?",
+      "answer": "Research a couple of reliable options per area, carry safe snacks and pick accommodation with a kitchen. Mention preferences when booking restaurants. Planning around one specific restaurant and finding it closed ruins the day."
+    },
+    {
+      "prompt": "How do I plan a trip in peak season?",
+      "answer": "Book transport and the first two nights early, expect queues and reserve the few attractions that matter, and plan around early mornings. Keep one flexible day for weather or closures. Arriving with no reservations and hoping is expensive in August."
+    },
+    {
+      "prompt": "How do I travel while working remotely?",
+      "answer": "Confirm the time zone overlap, reliable internet and a workspace before booking, and keep travel days free of meetings. Check the visa and tax rules for longer stays. A beautiful apartment with weak wifi ends the trip early."
+    },
+    {
+      "prompt": "How do I choose between two job offers?",
+      "answer": "Compare the manager, the learning, the stability and the total pay, and write down what you would regret missing in two years. Ask each employer the same three questions. Choosing purely on salary usually ignores the factor that decides whether you stay."
+    },
+    {
+      "prompt": "How do I choose a laptop for school?",
+      "answer": "Start from the software your course requires, then pick a screen size you can carry and at least sixteen gigabytes of memory if you will run heavy apps. Check battery life and keyboard. Buying for gaming when you need portability is a common mismatch."
+    },
+    {
+      "prompt": "How do I choose a phone plan?",
+      "answer": "Compare data allowance, coverage where you actually live and work, contract length and the true monthly cost including the handset. Check what happens when you exceed the allowance. A cheap plan with poor coverage at home is expensive in frustration."
+    },
+    {
+      "prompt": "How should I compare health insurance plans in general terms?",
+      "answer": "Compare the premium, the deductible, the out-of-pocket maximum, the network and whether your regular providers and prescriptions are covered. Total yearly cost matters more than the monthly price. Rules vary by country, so check local guidance before deciding."
+    },
+    {
+      "prompt": "How do I choose a provider for a small business?",
+      "answer": "Shortlist three, ask for references in your industry, and check the contract length, the exit terms and what support looks like when something breaks. Start with a small paid trial. Choosing on the sales call alone hides the operational reality."
+    },
+    {
+      "prompt": "How do I choose a business name?",
+      "answer": "Pick something easy to say and spell, check the domain and the trademark, and make sure it does not mean something unfortunate in another language. Leave room to grow beyond the first product. Naming after your street limits you to that street."
+    },
+    {
+      "prompt": "How do I name a project?",
+      "answer": "Choose a short name people can say in a meeting, check it does not collide with an existing internal project, and write one line explaining it. Names that describe the goal age better than codenames nobody remembers. Irony wears off."
+    },
+    {
+      "prompt": "How do I choose a domain name?",
+      "answer": "Keep it short, easy to say aloud and free of hyphens, prefer a common extension your customers expect, and check the trademark. Say it to someone and watch them type it. Clever spellings cost you repeat visitors."
+    },
+    {
+      "prompt": "How do I choose a colour palette for a brand?",
+      "answer": "Start with one colour that fits the feeling you want, add a neutral for text and surfaces and one accent for actions, then check contrast on real text. Limit yourself to three or four values. A palette of eight bright colours makes every screen noisy."
+    },
+    {
+      "prompt": "How do I choose a font for a website?",
+      "answer": "Pick one family with enough weights, confirm it covers every language you serve, and check how it renders at small sizes. Two families is plenty. Choosing a display font for body text makes long pages unreadable."
+    },
+    {
+      "prompt": "How do I choose a pricing model?",
+      "answer": "Match the price to how customers get value, such as per seat for teams or per usage for heavy workloads, and keep the entry tier simple. Test willingness to pay with real conversations. Adding a tier for every edge case makes the page unreadable."
+    },
+    {
+      "prompt": "How do I choose a marketing channel?",
+      "answer": "Pick the one where your customers already spend attention, run it for a month with a clear measure, then add a second only when the first works. Content, ads, outreach and referrals need different skills. Spreading across five channels at once means none gets enough effort."
+    },
+    {
+      "prompt": "How do I choose a framework for a small team?",
+      "answer": "Prefer what the team already knows, check that the ecosystem covers your needs and that someone can maintain it. Choose boring technology for the core. Picking the newest framework for a two-person team spends learning time instead of shipping."
+    },
+    {
+      "prompt": "How should I weigh renting against buying in general terms?",
+      "answer": "Compare the total monthly cost of owning, including maintenance and fees, with rent and the flexibility it buys, and consider how long you will stay. Buying usually needs a longer horizon to beat the transaction costs. The right answer depends on local prices and your plans, so treat any rule of thumb as a starting point."
+    },
+    {
+      "prompt": "How do I decide whether a course is worth taking?",
+      "answer": "Check what you will be able to do at the end, whether the syllabus matches that, and whether you need the certificate or just the skill. Ask a past student. Buying a course instead of doing the work is the most common outcome."
+    },
+    {
+      "prompt": "What are some good names for a coffee shop?",
+      "answer": "Try something tied to the street or the roast, such as Third Wave Corner, Daily Grind or The Slow Pour. Say each aloud and check the domain. Names that need spelling out on the phone cost you every booking."
+    },
+    {
+      "prompt": "What are some name ideas for a neighbourhood bakery?",
+      "answer": "Consider Crumb & Co, The Early Rise, Butter Lane or Flour Hour, which suggest warmth and morning routine. Check for local duplicates before falling in love. A name that only works with a logo is fragile."
+    },
+    {
+      "prompt": "What are some name ideas for a gym?",
+      "answer": "Try Groundwork, Iron & Oak, Rep Day or The Long Set, which sound strong without shouting. Avoid names that promise a body type. Check the trademark and the handle on the platforms you will use."
+    },
+    {
+      "prompt": "What are some name ideas for a podcast?",
+      "answer": "Use the topic plus a twist, such as After the Meeting, Two Cents Weekly or The Draft Room, and make sure it is searchable. Say the name in the intro out loud. Puns that need explaining fail in audio."
+    },
+    {
+      "prompt": "What are some name ideas for a newsletter?",
+      "answer": "Try The Short Version, Friday Notes, Signal or Five Things, names that promise a format. Put the promise in the name if the format is the product. Clever names with no clue about the content get ignored in an inbox."
+    },
+    {
+      "prompt": "What are some name ideas for a book club?",
+      "answer": "Consider Between the Lines, The Margin Notes, Chapter & Verse or Last Tuesday Readers. Include a hint of the meeting rhythm if it is regular. A name so literary that new members cannot say it keeps the group small."
+    },
+    {
+      "prompt": "What are some blog post ideas I could write this month?",
+      "answer": "Answer the three questions customers asked most this month, document a decision you made and why, and compare two approaches you have actually tried. Add one opinion piece. Writing about what you have not done produces thin posts."
+    },
+    {
+      "prompt": "What are some video ideas for a small channel?",
+      "answer": "A short explainer of one concept, a before-and-after of real work, a mistakes video and a behind-the-scenes of a process. Keep each under the length the idea needs. Chasing trends outside your topic attracts viewers who never return."
+    },
+    {
+      "prompt": "What are some social media post ideas for a small business?",
+      "answer": "Show a customer result, explain how one thing works, introduce the person behind the counter and answer a common question. Repeat your best posts every few months. Only posting promotions trains people to ignore the account."
+    },
+    {
+      "prompt": "What are some email subject line ideas?",
+      "answer": "Name the benefit or the deadline, keep it under eight words and avoid the spam-trigger words. Test one curiosity version against one direct version. Emojis in every subject line stop being an attention device."
+    },
+    {
+      "prompt": "What are some gift ideas for a parent?",
+      "answer": "Something that removes a chore, a framed photo they would actually display, or an experience you do together. Ask what they have complained about recently. Buying another object for someone decluttering misses the point."
+    },
+    {
+      "prompt": "What are some gift ideas for a child?",
+      "answer": "Open-ended toys that allow building or role play, a book series, or an experience like a class or a day out. Match it to what they are currently obsessed with. Large toys with one function lose attention in a week."
+    },
+    {
+      "prompt": "What are some date night ideas that are not dinner?",
+      "answer": "A cooking class, a night walk with a thermos, a board game cafe, a small gig or a museum late opening. Pick something that gives you both something to talk about. Screens at home do not count as time together."
+    },
+    {
+      "prompt": "What are some team-building activities people will not groan at?",
+      "answer": "A shared problem with a time limit, a volunteering half-day, a cooking challenge or a walk with a coffee. Keep it optional and during work hours. Forced trust exercises make people uncomfortable rather than closer."
+    },
+    {
+      "prompt": "What are some fundraising ideas for a small community group?",
+      "answer": "A quiz night, a sponsored walk, a bake sale with pre-orders or a raffle with donated prizes. Pair a low-effort event with one clear donation link. Events that cost more than they raise are common."
+    },
+    {
+      "prompt": "What are some realistic side hustle ideas?",
+      "answer": "Look for work adjacent to your existing skill: editing, bookkeeping, tutoring, small website fixes or weekend photography. Start with one client and a fixed scope. Buying inventory before finding a buyer is how side hustles lose money."
+    },
+    {
+      "prompt": "What app ideas would actually help students?",
+      "answer": "A timetable that turns deadlines into a realistic weekly plan, a shared note space per course, or a second-hand textbook exchange limited to one campus. Solve one recurring annoyance. Another all-in-one productivity app competes with everything and wins nothing."
+    },
+    {
+      "prompt": "What app ideas would help small businesses?",
+      "answer": "A simple booking page with reminders, an invoice nudge tool, a review request after a visit or a stock alert for low items. Choose one task they do weekly by hand. Building a full ERP for a five-person shop is a mismatch."
+    },
+    {
+      "prompt": "What features would a habit tracker need to be useful?",
+      "answer": "One-tap logging, a visible streak with a forgiving skip day, a weekly view and a reminder at a time the user chooses. Make editing yesterday easy. Punishing a missed day makes people quit the app instead of the habit."
+    },
+    {
+      "prompt": "What features would a recipe app need beyond recipes?",
+      "answer": "Scale ingredients by servings, build a shopping list from selected recipes and remember what you cooked recently. Handle allergies as a filter, not a warning. A beautiful gallery with no shopping list is a cookbook, not a tool."
+    },
+    {
+      "prompt": "What features make a booking app trustworthy?",
+      "answer": "Accurate availability, a confirmation with a reference, easy rescheduling and a reminder before the appointment. Let the provider block time themselves. Double bookings destroy trust faster than any missing feature."
+    },
+    {
+      "prompt": "What are some slogans for a local plumbing business?",
+      "answer": "Try Fast, Fair, Fixed or We Answer, We Arrive, We Fix, which promise reliability rather than cleverness. Put the response time in the slogan if it is genuinely fast. A slogan that claims the cheapest price invites a price war you may lose."
+    },
+    {
+      "prompt": "What are some taglines for a productivity product?",
+      "answer": "Try Less Tab, More Done or Your Week, Planned, which name the outcome. Keep it to five words and avoid the word seamless. Taglines built from abstract nouns sound like every competitor."
+    },
+    {
+      "prompt": "What are some campaign ideas for a small launch?",
+      "answer": "A waitlist with a founding discount, a behind-the-scenes build series, a partner newsletter swap and a launch-day live Q and A. Concentrate on two. Launching on every channel with no audience produces silence everywhere."
+    },
+    {
+      "prompt": "What workshop activities get quiet groups talking?",
+      "answer": "Pair interviews with a specific question, a prompt written on cards, and a one-two-four share so nobody speaks to the whole room unprepared. Give thinking time. Asking for volunteers first reinforces the same three voices."
+    },
+    {
+      "prompt": "What are good icebreaker questions for a new team?",
+      "answer": "Ask about the last thing they learned, what they would fix in the product, or a small win from the week. Keep it answerable in one sentence. Questions about hobbies pressure people to perform personality."
+    },
+    {
+      "prompt": "What interview questions reveal how someone actually works?",
+      "answer": "Ask them to walk through a recent decision, what they would do differently and how they found out they were wrong. Follow up with a specific detail. Hypothetical puzzles reveal preparation, not habits."
+    },
+    {
+      "prompt": "What survey questions should I ask after a purchase?",
+      "answer": "Whether they found what they needed, what nearly stopped them buying and how they heard about you. Add one open question about what to improve. A ten-point satisfaction score alone tells you nothing actionable."
+    },
+    {
+      "prompt": "What user research questions avoid leading the participant?",
+      "answer": "Ask about the last time they did the task, what they used, what was hard and what happened next. Ask what, not would you. Would you use this gets a polite yes that means nothing."
+    },
+    {
+      "prompt": "What are some thoughtful ways to say thank you?",
+      "answer": "Name the specific thing they did and what it changed for you, and choose a gesture that fits the relationship: a note, a small gift, or public credit. Send it promptly. A generic gift with no note feels like an obligation."
+    },
+    {
+      "prompt": "What are different ways to apologize sincerely?",
+      "answer": "State what you did, acknowledge the impact, say what you will change and offer repair where possible. Keep the reason short. Adding but it was not my fault undoes the rest."
+    },
+    {
+      "prompt": "How can I start a difficult conversation?",
+      "answer": "Name the topic plainly, say why you want to talk and ask if now works, then start with a question rather than a verdict. Pick a private setting and enough time. Opening with a list of grievances puts the other person on the defensive immediately."
+    },
+    {
+      "prompt": "What are practical ways to save money this month?",
+      "answer": "Cancel subscriptions you have not used in two months, plan meals around what is already in the cupboard, and set a 48-hour rule before any non-essential purchase over a set amount. Track spending for one week first. Cutting small pleasures while fixed costs go unexamined rarely changes much."
+    },
+    {
+      "prompt": "What are simple ways to reduce household waste?",
+      "answer": "Buy fewer things in packaging, repair before replacing, compost food scraps and keep a list so you stop buying duplicates. Start with the waste you produce most. Buying zero-waste gadgets adds waste."
+    },
+    {
+      "prompt": "What are effective ways to improve focus?",
+      "answer": "Work in short blocks with a defined single target, remove the phone from the desk and write down the distraction instead of chasing it. Take real breaks away from screens. Relying on willpower in a noisy environment is the hard way."
+    },
+    {
+      "prompt": "How do I build a habit that actually sticks?",
+      "answer": "Attach it to something you already do, make the first version small enough to do on a bad day, and track it visibly. Plan what happens when you miss. A habit that needs an hour and motivation breaks in the first busy week."
+    },
+    {
+      "prompt": "How do I break a habit I keep returning to?",
+      "answer": "Identify the trigger and the reward, then change the environment so the trigger is harder to reach and substitute an easier alternative. Track the misses without judging them. Relying on saying no in the moment fails whenever you are tired."
+    },
+    {
+      "prompt": "What are good ways to celebrate a small win?",
+      "answer": "Tell the person who helped, write it down somewhere you will see again, and do something small and immediate such as a proper coffee or a walk. Match the size to the win. Saving celebration for a big milestone means most progress goes unnoticed."
+    },
+    {
+      "prompt": "How can I make a long commute useful?",
+      "answer": "Pick one thing per direction, such as a podcast on the way in and reading on the way back, and keep a notebook for ideas. Avoid email for the whole trip. Trying to work on a crowded train usually produces neither work nor rest."
+    },
+    {
+      "prompt": "How do I make a small apartment feel bigger?",
+      "answer": "Keep the floor clear, use one large rug, put storage up the walls and choose light curtains that hang high. Use mirrors opposite a window. Filling every surface with small objects makes the room feel tighter."
+    },
+    {
+      "prompt": "How do I organise a closet I will keep tidy?",
+      "answer": "Empty it, group by category and season, and keep only what fits and you wore this year. Use one type of hanger and leave space at the end for new items. Buying more organisers before removing anything just stores the clutter neatly."
+    },
+    {
+      "prompt": "How can I decorate a rental without losing the deposit?",
+      "answer": "Use removable wallpaper or a large leaning mirror, swap the lighting with a plug-in pendant, and hang art on rails or with damage-free hooks. Keep every change reversible. Painting without permission is the fastest way to lose the deposit."
+    },
+    {
+      "prompt": "How do I make a garden low-maintenance?",
+      "answer": "Choose drought-tolerant plants suited to your climate, group them by water needs, mulch generously and replace lawn edges with gravel or ground cover. Water deeply and less often. A lawn and thirsty annuals demand the most upkeep."
+    },
+    {
+      "prompt": "How do I host a potluck that works?",
+      "answer": "Assign categories rather than dishes, ask about allergies and dietary needs when people sign up, and provide the main dish and drinks yourself. Keep a list visible. Everyone bringing dessert is the classic potluck failure."
+    },
+    {
+      "prompt": "What are good ideas for a family game night?",
+      "answer": "Pick a game with a ten-minute teach and a thirty-minute play, split teams across ages and keep snacks simple. Have a shorter backup. Long rule explanations lose the youngest players before the first turn."
+    },
+    {
+      "prompt": "How do I keep kids busy on a rainy day?",
+      "answer": "Set up one big activity rather than many small ones: a blanket fort, a baking project or a cardboard build, and let it run. Keep a box of craft supplies ready. Screen time works better as a planned part of the day than as the whole day."
+    },
+    {
+      "prompt": "How can I make a boring task more enjoyable?",
+      "answer": "Pair it with something you like, such as music or a podcast, set a timer for a short burst and define what done looks like. Do the worst part first. Saving the unpleasant part for the end makes you avoid starting."
+    },
+    {
+      "prompt": "How can I learn a language faster?",
+      "answer": "Spend most time on listening and speaking real sentences, use spaced repetition for vocabulary and speak with someone weekly even badly. Learn phrases rather than isolated words. Collecting apps and decks feels like progress without practice."
+    },
+    {
+      "prompt": "How can I get better at remembering names?",
+      "answer": "Repeat the name back in your first reply, connect it to something you already know and use it once more before the conversation ends. Write it down afterwards. Nodding and hoping to remember is the reason you forget."
+    },
+    {
+      "prompt": "How do I design a morning routine that survives a bad night?",
+      "answer": "Keep three anchors: something for your body, something for your attention and something for the day's first task. Prepare what you can the night before. A ninety-minute routine collapses the first time you sleep through the alarm."
+    }
+  ]
+}

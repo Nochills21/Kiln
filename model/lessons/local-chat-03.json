@@ -1,0 +1,604 @@
+{
+  "pairs": [
+    {
+      "prompt": "How should I prepare for a job interview the day before?",
+      "answer": "Reread the job description, prepare three stories with concrete results and write two questions for them. Confirm the time, place and who you are meeting. Cramming new material the night before replaces confidence with noise."
+    },
+    {
+      "prompt": "How do I answer tell me about yourself?",
+      "answer": "Give a ninety-second arc: what you do now, one proof point that fits the role and why this job is the next step. Leave hooks for follow-up questions. Reciting your resume in order wastes the moment they are most attentive."
+    },
+    {
+      "prompt": "How do I answer what is your greatest weakness?",
+      "answer": "Name a real limitation, say what you do about it and give evidence of improvement, such as a habit or a tool you use. Choose something not central to the role. I work too hard is heard as evasive."
+    },
+    {
+      "prompt": "How do I answer why do you want this job?",
+      "answer": "Connect something specific about their product, team or problem to your experience, and say what you want to learn. One sentence on the company beats a paragraph of praise. Flattery that could apply to any employer signals you applied everywhere."
+    },
+    {
+      "prompt": "How do I structure an answer to a behavioural question?",
+      "answer": "Describe the situation and the constraint, what you decided, what you did and the measurable result, then one line on what you would change. Keep it to two minutes. Talking about the team in general hides what you personally did."
+    },
+    {
+      "prompt": "How do I negotiate a salary without damaging the offer?",
+      "answer": "Thank them, restate your interest, then give a specific range based on market evidence and name the value you bring. Ask rather than demand. Naming a number far above your evidence without justification stalls the conversation."
+    },
+    {
+      "prompt": "How do I ask for a promotion?",
+      "answer": "Bring evidence that you already work at the next level, describe the responsibilities you have taken on and ask what specifically is missing. Ask for a decision date. Asking based on tenure alone gives your manager nothing to act on."
+    },
+    {
+      "prompt": "How should I ask for a raise?",
+      "answer": "Prepare three results with numbers, market data for your role and a specific figure, then request a meeting with a decision maker and a timeline. Do it after a win, not during a crunch. Apologizing for asking weakens an otherwise fair case."
+    },
+    {
+      "prompt": "How do I ask for flexible hours?",
+      "answer": "Propose the schedule, explain how it covers meetings and handoffs, and offer a trial period with a review. Focus on the work being covered. Framing it as a favor rather than a workable arrangement invites a no."
+    },
+    {
+      "prompt": "How do I ask to work remotely?",
+      "answer": "State the arrangement you want, how you will stay reachable and how output will be measured, and offer a one-month trial. Mention the specific problem it solves, such as a commute. Asking without a plan for collaboration sounds like disengagement."
+    },
+    {
+      "prompt": "What should I focus on in my first weeks at a new job?",
+      "answer": "Learn who does what, how work gets approved and where the documentation lives, then deliver one small visible improvement. Ask questions early. Trying to change processes before understanding them makes you the new person who broke things."
+    },
+    {
+      "prompt": "How do I onboard into a team that is already busy?",
+      "answer": "Ask for a short list of must-read documents, book three intro calls and find one person you can ask small questions. Take notes in public where the team can correct them. Waiting for someone to train you leaves you idle and them guilty."
+    },
+    {
+      "prompt": "What makes a one-on-one meeting useful?",
+      "answer": "Let the report set the agenda, cover blockers, growth and feedback, and keep a running document between meetings. End with one agreed action each. Status updates belong in writing, not in the only private time you have."
+    },
+    {
+      "prompt": "How do I give feedback to my manager?",
+      "answer": "Ask permission first, describe the specific behaviour and its effect, and suggest a concrete alternative. Keep it private and timely. Saving a list of complaints for review season turns feedback into an ambush."
+    },
+    {
+      "prompt": "How do I receive critical feedback well?",
+      "answer": "Listen without defending, ask for an example, summarize what you heard and agree one change, then follow up later. Thank them. Explaining why they are wrong in the moment ends the feedback you need."
+    },
+    {
+      "prompt": "How do I handle a difficult coworker?",
+      "answer": "Address the specific behaviour privately, state its impact on the work and ask for what you need. Keep a record if it repeats, and involve a manager only after a direct attempt. Complaining to everyone except the person solves nothing."
+    },
+    {
+      "prompt": "What should I do when I miss a deadline at work?",
+      "answer": "Tell the people affected as soon as you know, give the new date you can hold and say what you are cutting to get there. Explain the cause once. Silence until the deadline destroys more trust than the delay."
+    },
+    {
+      "prompt": "What does managing up actually involve?",
+      "answer": "Learn your manager's priorities and preferred format, send short updates before they ask, and bring problems with options. Make their decisions easy. Surprising them in front of their boss is the failure mode to avoid."
+    },
+    {
+      "prompt": "How do I delegate a task well?",
+      "answer": "Explain the outcome, the constraints, the deadline and the level of autonomy, then agree how you will check in. Point to an example of good work. Handing over a task with no context guarantees it comes back."
+    },
+    {
+      "prompt": "How do I prioritize a crowded to-do list?",
+      "answer": "List what is due, what blocks other people and what only you can do, then pick three for today. Push everything else to a dated list. Working in arrival order means the important thing waits behind the loud thing."
+    },
+    {
+      "prompt": "How do I say no to extra work politely?",
+      "answer": "Acknowledge the request, state what you are already committed to, and offer a date or a smaller scope if you can. Let your manager decide the tradeoff. Accepting everything quietly guarantees one of the commitments slips."
+    },
+    {
+      "prompt": "How do I set boundaries at work?",
+      "answer": "Decide your hours and response expectations, state them once, and hold them consistently. Point to outcomes rather than hours. Announcing a boundary and then answering at midnight teaches people it was optional."
+    },
+    {
+      "prompt": "What helps when I feel burned out?",
+      "answer": "Cut the load before adding techniques: drop or delegate something real, take the leave you have and protect sleep. Talk to your manager about the workload, not just the symptoms. Resting for a weekend and returning to the same load repeats the cycle."
+    },
+    {
+      "prompt": "How do I take a vacation without guilt?",
+      "answer": "Hand over work in writing, set an out-of-office with a contact for urgent matters, and agree what genuinely cannot wait. Then do not check messages. Leaving no cover means you spend the trip monitoring your inbox."
+    },
+    {
+      "prompt": "What belongs in a personal development plan?",
+      "answer": "One or two skills that matter for the next role, why they matter, how you will practise them and how you will know you improved. Review it quarterly with your manager. A list of ten aspirations with no practice is a wish list."
+    },
+    {
+      "prompt": "How do I approach switching careers?",
+      "answer": "Test the new field with a small paid or volunteer project before committing, then translate your experience into its language. Talk to three people doing the job now. Quitting to study full time before testing the work is the expensive route."
+    },
+    {
+      "prompt": "What makes a portfolio convincing?",
+      "answer": "Three projects with the problem, your role and the result, plus a link to the work itself. Show the decisions, not just the screenshots. A gallery of pretty images with no context reads as decoration."
+    },
+    {
+      "prompt": "How do I network without feeling awkward?",
+      "answer": "Treat it as collecting specific questions and offering help where you can, one conversation at a time. Follow up with something useful rather than a request. Working the room for favors is what feels awkward."
+    },
+    {
+      "prompt": "How do I find a mentor?",
+      "answer": "Start with someone a step or two ahead, ask for one specific conversation about a decision you face, and be easy to help. Come back with what you did. Asking a stranger to be your mentor for the next year rarely works."
+    },
+    {
+      "prompt": "How do I be a good mentor?",
+      "answer": "Ask what they want to achieve, share your experience only where it applies, and agree on a small next step each time. Point them to people who know more than you. Telling them what to do removes the thinking that makes mentoring useful."
+    },
+    {
+      "prompt": "How do I run a retro that produces changes?",
+      "answer": "Set the time frame, gather what went well and what did not, then choose at most two changes with owners and dates. Start the next retro by reviewing them. A retro that ends with feelings and no actions repeats the same complaints."
+    },
+    {
+      "prompt": "How do I facilitate a brainstorm that generates ideas?",
+      "answer": "State the question precisely, generate in silence first, then build on others before judging anything. Group and vote at the end. Mixing criticism into the idea phase shuts down the quiet people."
+    },
+    {
+      "prompt": "What should a project proposal contain?",
+      "answer": "The problem, the proposed approach, the expected benefit, the cost and time, the risks and what you need to start. Keep it to a page with an appendix. A proposal that lists activities without the problem gives the reader nothing to approve."
+    },
+    {
+      "prompt": "How do I estimate a task better?",
+      "answer": "Break it into pieces you have done before, estimate each and add a buffer for the unknowns you can name. Compare the estimate with what similar tasks actually took. A single number with no breakdown cannot be improved."
+    },
+    {
+      "prompt": "How do I handle scope creep?",
+      "answer": "Acknowledge the new request, show its cost against the agreed plan and let the client choose what moves. Record the change in writing. Absorbing extras quietly to be helpful teaches everyone that the plan is negotiable."
+    },
+    {
+      "prompt": "Why document a decision instead of just making it?",
+      "answer": "Because six months later nobody remembers the options or the reason, and the team reopens the same argument. Write the decision, the alternatives and the trigger that would make you revisit it. A decision log prevents silent reversals."
+    },
+    {
+      "prompt": "How do I decide whether a meeting should be a message?",
+      "answer": "If there is no decision to make, no conflict to resolve and no relationship to build, write it down. Use a meeting for debate and commitment. Meetings called to read updates aloud waste the attendees' time."
+    },
+    {
+      "prompt": "What should a weekly status report say?",
+      "answer": "Whether you are on track, what you finished, what is next and the one risk that needs a decision. Keep it under a screen. Narrating every task hides the fact that the milestone slipped."
+    },
+    {
+      "prompt": "How do I present to executives?",
+      "answer": "Lead with the decision or the ask, then three supporting points and the risk. Keep the main slides to five and put detail in an appendix. Starting with methodology loses them before the point."
+    },
+    {
+      "prompt": "How do I present to a non-technical audience?",
+      "answer": "Frame everything as what changes for them, use one analogy instead of jargon and show a concrete example. Explain the tradeoff in time or money. Naming internal systems without context makes the room switch off."
+    },
+    {
+      "prompt": "What do I say when I do not know the answer?",
+      "answer": "Say you do not know, describe how you would find out and when you will follow up, then do it. Guessing confidently is the only real failure. Offer the part you do know first."
+    },
+    {
+      "prompt": "How do I disagree with a colleague respectfully?",
+      "answer": "State the shared goal, describe your concern with evidence and ask what would change their mind. Attack the proposal, not the person. Repeating your position louder is not a disagreement."
+    },
+    {
+      "prompt": "How do I resolve a conflict between two teammates?",
+      "answer": "Meet each privately, find the shared interest, then facilitate a conversation about the specific incident and agree on one behaviour change. Do not pick a winner. Ignoring it until it explodes costs more than an hour now."
+    },
+    {
+      "prompt": "How do I write a performance review that is fair?",
+      "answer": "Cite specific examples for each rating, separate the outcome from the behaviour and state one development area with a concrete next step. Base it on the whole period. Recency bias turns one bad week into the whole year."
+    },
+    {
+      "prompt": "What makes a job posting attract good candidates?",
+      "answer": "State the problem the role solves, the first outcomes and the salary range, then separate must-haves from nice-to-haves. Remove the list of ten technologies. Vague culture language and no pay range filters out the people you want."
+    },
+    {
+      "prompt": "How do I screen a resume efficiently?",
+      "answer": "Look for evidence of the specific outcomes the role needs, not keyword matches, and check for progression and scope. Spend two minutes and note one question per candidate. Screening for exact tool names rejects people who could learn them in a week."
+    },
+    {
+      "prompt": "What should a phone screen establish?",
+      "answer": "Whether the basics match, the candidate's motivation and their salary and start expectations, in fifteen minutes. Leave time for their questions. Turning it into a full technical interview exhausts candidates before the real one."
+    },
+    {
+      "prompt": "How do I make a hiring decision when candidates are close?",
+      "answer": "Go back to the two or three outcomes the role must deliver and score each candidate against evidence. Prefer the one who raises the team's ceiling. Choosing on gut feel after the interviews often just picks the most talkative."
+    },
+    {
+      "prompt": "How do I onboard a contractor quickly?",
+      "answer": "Give access on day one, one named contact, a written scope with acceptance criteria and a first task small enough to finish in a week. Agree the check-in rhythm. Vague scope means you pay for discovery you did not plan."
+    },
+    {
+      "prompt": "How do I end an engagement well?",
+      "answer": "Give notice as the contract requires, finish or hand over the work in writing and settle the final invoice promptly. Leave references and files in good shape. Disappearing at the end destroys the reference you will need."
+    },
+    {
+      "prompt": "How do I calm an angry customer?",
+      "answer": "Let them finish, repeat the problem back, apologize for the impact and state the next concrete step with a time. Do not defend policy yet. Correcting them before acknowledging the frustration escalates the call."
+    },
+    {
+      "prompt": "How do I apologize to a customer properly?",
+      "answer": "Name what went wrong, acknowledge the cost to them, say what you are doing about it and when they will hear next. Keep the blame out of the message. A corporate apology with no specific remedy reads as empty."
+    },
+    {
+      "prompt": "How do I say no to a customer request?",
+      "answer": "Say what you cannot do, why in one sentence and what you can offer instead. Be direct and quick. A long maybe keeps their hopes up and returns as a complaint later."
+    },
+    {
+      "prompt": "How do I set expectations with a customer early?",
+      "answer": "State the timeline, what you need from them and what happens if those inputs slip, then repeat it in writing. Agree the check-in date. Silence about dependencies means every delay becomes your fault."
+    },
+    {
+      "prompt": "How should I handle a refund request?",
+      "answer": "Check the policy, ask one clarifying question if the reason is unclear and answer within the promised window with the outcome and the timing. Explain the amount. Stalling to avoid a refund costs more in chargebacks and reviews."
+    },
+    {
+      "prompt": "What do I say when a delivery will be late?",
+      "answer": "Tell the customer before the promised date, give the new date and the reason briefly and offer a concrete option such as a partial shipment or a discount. Silence on the day is what turns a delay into a complaint."
+    },
+    {
+      "prompt": "How do I respond to a price objection?",
+      "answer": "Ask what they are comparing it to, restate the value in their terms and offer a smaller scope if the budget is fixed. Do not discount immediately. Cutting the price before understanding the objection teaches them to push."
+    },
+    {
+      "prompt": "How do I handle a feature request I cannot build?",
+      "answer": "Thank them, ask what they are trying to accomplish, log the need and say what you will do with the information. Offer a workaround. Promising to build it to close the conversation creates a broken expectation."
+    },
+    {
+      "prompt": "How do I handle a bug report that is hard to reproduce?",
+      "answer": "Ask for the steps, the time, the device and any error text, and try to reproduce with their exact data. Tell them what you found either way. Dismissing it as works for me ends the customer's willingness to report."
+    },
+    {
+      "prompt": "When should I escalate a customer issue?",
+      "answer": "When it involves safety, money you cannot authorize, a repeat failure or a customer who has lost confidence in you. Escalate with a summary and what you have already tried. Escalating without context moves the work instead of the problem."
+    },
+    {
+      "prompt": "What makes a support macro useful?",
+      "answer": "It handles one common situation with the specific steps and a slot for the details only the agent knows. Keep the tone human. A macro that answers a different question than the one asked is obvious."
+    },
+    {
+      "prompt": "How do I write a customer survey people finish?",
+      "answer": "Ask three or four questions, put the most useful one first and keep the scale consistent. Explain how long it takes. A twenty-question survey gets abandoned at question four."
+    },
+    {
+      "prompt": "How do I ask a customer for feedback without annoying them?",
+      "answer": "Ask after a completed outcome, keep it to one or two questions and make it easy to skip. Thank them and act visibly on what you hear. Asking after every interaction trains people to close the prompt."
+    },
+    {
+      "prompt": "How do I follow up with a quiet lead?",
+      "answer": "Send a short message with one new piece of value, such as an answer to something they asked, and a clear question. Space attempts out and stop after a few. Repeating are you still interested gives them nothing to respond to."
+    },
+    {
+      "prompt": "How do I re-engage a lost customer?",
+      "answer": "Reference what they used and what has changed since, and offer a specific reason to return. Keep it short and free of guilt. A generic discount blast ignores why they left."
+    },
+    {
+      "prompt": "When is the right moment to ask for a testimonial?",
+      "answer": "Right after a result they can see, such as a completed project or a metric improvement. Ask for one specific sentence about the outcome and offer to draft it. Asking during onboarding captures enthusiasm, not evidence."
+    },
+    {
+      "prompt": "How do I ask for a referral from a happy customer?",
+      "answer": "Name the kind of person who would benefit, make the introduction easy and offer to write the first message. Ask once per relationship. A vague do you know anyone puts the work back on them."
+    },
+    {
+      "prompt": "How do I handle a cancellation request?",
+      "answer": "Process it without friction, ask one question about why, and confirm what happens to their data and access. Do not trap them in a call queue. A hidden cancellation flow turns one lost customer into a public complaint."
+    },
+    {
+      "prompt": "How do I win back a churned customer?",
+      "answer": "Start from the reason they left, show the specific change that addresses it and offer a low-risk way back. Do not lead with a discount. Winning back without fixing the cause ends in a second churn."
+    },
+    {
+      "prompt": "How do I explain a price increase?",
+      "answer": "Give the date, the new price, what has improved and what stays the same, and state any options such as an annual plan. Announce it early with a direct link. Hiding the increase in a newsletter damages trust more than the price does."
+    },
+    {
+      "prompt": "How do I explain a policy change?",
+      "answer": "State what changed, when it starts, why and what the reader must do differently. Show the old and new rule side by side. Burying a restrictive change in legal language invites backlash."
+    },
+    {
+      "prompt": "How do I explain a delay without losing trust?",
+      "answer": "Say what was delayed, the new date, the cause in one sentence and what you are doing to prevent a repeat. Give the update before the deadline. Explaining the delay after the fact without a new date is just an excuse."
+    },
+    {
+      "prompt": "How do I clear up a misunderstanding with a client?",
+      "answer": "State what you understood, ask them to correct it and restate the agreed version in writing afterwards. Take responsibility for the unclear part. Blaming their reading of the message ends the conversation."
+    },
+    {
+      "prompt": "How do I negotiate scope with a client?",
+      "answer": "Confirm the goal, list what fits the budget and trade any addition for something removed. Put the change in writing with the date impact. Adding scope to keep the peace makes the deadline the thing that breaks."
+    },
+    {
+      "prompt": "How do I handle an unhappy stakeholder?",
+      "answer": "Listen fully, separate the concern from the tone and confirm what outcome would satisfy them. Then say what you can do and by when. Defending your team before understanding the concern makes them escalate."
+    },
+    {
+      "prompt": "How do I give bad news to a stakeholder?",
+      "answer": "Lead with the news, then the impact, the cause and the options with your recommendation. Offer a decision by a date. Building up to it makes the person feel manipulated when they reach the point."
+    },
+    {
+      "prompt": "How do I ask a stakeholder for a decision?",
+      "answer": "State the decision needed, the options with tradeoffs, your recommendation and the date after which the default applies. Keep it to one page. An open question with no options sits in their inbox for weeks."
+    },
+    {
+      "prompt": "How do I build trust with a new client?",
+      "answer": "Do what you said by the date you said, report progress before they ask and raise problems early with a plan. Keep the same person on the account. Overpromising in the first week sets a standard you cannot hold."
+    },
+    {
+      "prompt": "What should a kickoff call produce?",
+      "answer": "A shared goal, the scope and exclusions, the timeline, who decides what and the communication rhythm. Send the summary the same day. Ending without written decisions means the project restarts at the next call."
+    },
+    {
+      "prompt": "How do I run a status call that stays short?",
+      "answer": "Send the written status before the call, then spend the time on decisions and blockers only. Park anything that needs a separate conversation. Reading the update aloud uses the meeting to do what an email already did."
+    },
+    {
+      "prompt": "How do I handle a difficult conversation with a friend?",
+      "answer": "Choose a calm moment, say what you noticed and how it affected you, and ask for their view before proposing a change. Avoid keeping score. Bringing a list of past incidents makes it a trial."
+    },
+    {
+      "prompt": "How do I apologize to a friend?",
+      "answer": "Name what you did, say how it hurt them and what you will do differently, without a but. Ask if there is anything else they need. Waiting for them to get over it leaves the repair unfinished."
+    },
+    {
+      "prompt": "How do I ask a friend for help?",
+      "answer": "Be specific about what you need, how long it will take and why you asked them, and say no is fine. Give them time to decide. Hiding the size of the request makes them feel cornered when they find out."
+    },
+    {
+      "prompt": "How do I support a friend who is struggling?",
+      "answer": "Ask how they are doing and listen without fixing, offer one concrete help such as a meal or a lift, and check in again later. Do not diagnose. Saying let me know if you need anything puts the work on them."
+    },
+    {
+      "prompt": "How do I set a boundary with a family member?",
+      "answer": "State the limit plainly, give the reason once, and say what you will do if it is crossed. Expect discomfort and hold the line. Explaining the boundary for twenty minutes turns it into a debate."
+    },
+    {
+      "prompt": "How do I handle a disagreement with my partner?",
+      "answer": "Pick a calm time, describe the situation without blame, say what you need and ask what they need, then agree one change to try. Take a break if voices rise. Winning the argument at the cost of the relationship is a loss."
+    },
+    {
+      "prompt": "How do we divide household chores fairly?",
+      "answer": "List every task including the planning and noticing, agree who owns each completely and review after a month. Ownership means noticing, not just doing when asked. Splitting only the visible tasks leaves one person managing everything."
+    },
+    {
+      "prompt": "How do I have a family budget conversation?",
+      "answer": "Bring the numbers, set a shared goal and discuss one category at a time without blame. Agree a review date. Starting with accusations about spending ends the conversation before the numbers are seen."
+    },
+    {
+      "prompt": "How do I talk to a child about a mistake?",
+      "answer": "Ask what happened, what they expected and what they would do differently, then agree the repair together. Keep the consequence about the action. Shaming the child teaches hiding rather than honesty."
+    },
+    {
+      "prompt": "How do I talk to a teenager about responsibility?",
+      "answer": "Explain the specific expectation and the reason behind it, give them room to propose how they will meet it and agree what happens if they do not. Listen to their constraint. A lecture with no negotiation gets compliance only while you are watching."
+    },
+    {
+      "prompt": "How do I talk to an older parent about care?",
+      "answer": "Start from what they want for their daily life, share your concern with one concrete example and explore options together rather than announcing a plan. Involve siblings early. Deciding for them removes the autonomy they still have."
+    },
+    {
+      "prompt": "How do I ask a neighbor for a favor?",
+      "answer": "Be specific, give a timeframe and make it easy to decline. Offer to return the favor. A vague ask with no end date puts them in an awkward position."
+    },
+    {
+      "prompt": "How do I deal with a noisy neighbor?",
+      "answer": "Assume they do not realize, describe the specific sound and times and ask for a change. If it continues, keep a record and use the building or local process. Escalating before speaking to them makes the relationship permanently hostile."
+    },
+    {
+      "prompt": "How do I resolve a conflict with a roommate?",
+      "answer": "Talk about the specific behaviour and its practical effect, agree a rule you can both follow and write it down. Revisit in two weeks. Keeping a silent tally until you explode ends the arrangement."
+    },
+    {
+      "prompt": "How should friends split a bill?",
+      "answer": "Agree the method before ordering, split shared items evenly and let people pay for their own extras. Use one card and settle immediately with a transfer. Debating a few pounds after the meal costs more than the difference."
+    },
+    {
+      "prompt": "How do I decline an invitation without hurting feelings?",
+      "answer": "Thank them, decline clearly, give a short reason and suggest another time if you mean it. Reply promptly. A vague maybe leaves the host planning for you."
+    },
+    {
+      "prompt": "How do I welcome a new neighbor?",
+      "answer": "Introduce yourself, mention one practical thing such as bin day, and offer your number for questions. Keep the first visit short. Arriving with a long list of local opinions overwhelms them."
+    },
+    {
+      "prompt": "How do I organize a group gift?",
+      "answer": "Set a suggested amount, pick one gift or a clear contribution link, and give a deadline a few days before the event. Tell people who has contributed privately. Chasing money after the purchase causes friction."
+    },
+    {
+      "prompt": "How do I coordinate a group trip?",
+      "answer": "Agree dates and budget first with a poll, book the refundable parts early and put one person in charge of the shared document. Let people opt out of activities. Planning every hour by committee pleases nobody."
+    },
+    {
+      "prompt": "How do I handle a group chat that is getting out of hand?",
+      "answer": "Move the actual planning to a document, mute the chat outside agreed hours and address personal conflict privately. State the purpose of the group once. Arguing in the thread with an audience makes it worse."
+    },
+    {
+      "prompt": "What can I cook with random things in the fridge?",
+      "answer": "Pick a base such as rice, pasta or potatoes, add a protein and whatever vegetables are oldest, then finish with something sharp or salty. A stir fry, frittata or soup covers most combinations. Starting from a recipe and shopping for it defeats the purpose."
+    },
+    {
+      "prompt": "How do I substitute an ingredient I do not have?",
+      "answer": "Match the job the ingredient does: fat for fat, acid for acid, binder for binder. Buttermilk becomes milk with a spoon of lemon juice, and honey can replace sugar with less liquid. Guessing on leavening is where baking fails."
+    },
+    {
+      "prompt": "How do I fix a soup that tastes bland?",
+      "answer": "Add salt in small amounts first, then acid such as lemon or vinegar, then something savoury like a stock cube or soy. Taste between each. Adding more herbs to a soup missing salt changes nothing."
+    },
+    {
+      "prompt": "How do I rescue a cake that came out dry?",
+      "answer": "Brush it with syrup while still warm, serve it with something moist or turn it into a trifle. Next time check the oven temperature and pull it a few minutes earlier. Frosting a dry cake hides nothing once it is cut."
+    },
+    {
+      "prompt": "How do I plan meals for a picky family?",
+      "answer": "Build meals from a base everyone accepts plus separate add-ons, and introduce one new item alongside familiar food. Keep a list of the ten meals that always work. Cooking a different dish for each person ends in exhaustion."
+    },
+    {
+      "prompt": "How long can leftovers stay in the fridge?",
+      "answer": "Most cooked food keeps three to four days if cooled quickly and stored covered, and reheating should be thorough. Label with the date. The smell test is not a safety check."
+    },
+    {
+      "prompt": "How do I reduce food waste at home?",
+      "answer": "Keep an eat-first shelf, plan meals around what is already there and freeze portions before they turn. Shop with a list. Buying fresh produce for a plan you do not follow is the main source of waste."
+    },
+    {
+      "prompt": "How do I grocery shop on a budget?",
+      "answer": "Plan meals first, buy staples in larger sizes, use frozen vegetables and check unit prices rather than pack prices. Shop once a week with a list. Shopping hungry without a list costs more than any coupon saves."
+    },
+    {
+      "prompt": "How do I read a nutrition label quickly?",
+      "answer": "Check the serving size first, then compare fibre and protein against sugar, salt and saturated fat, and look at the ingredient order. Compare per hundred grams when products differ in pack size. Reading only the calories tells you little about the food."
+    },
+    {
+      "prompt": "How do I start a walking routine?",
+      "answer": "Pick a time you already have free, start with ten minutes and the same route, and add a few minutes each week. Wear shoes you already own. Buying gear before walking once is the standard false start."
+    },
+    {
+      "prompt": "What stretches help at a desk?",
+      "answer": "Stand and move every hour, then stretch the hip flexors, chest and neck with two or three slow holds each. Breathe out as you settle into the stretch. Stretching once for ten minutes does little against eight hours of sitting."
+    },
+    {
+      "prompt": "What actually improves sleep habits?",
+      "answer": "Keep a consistent wake time, get daylight in the morning and keep the room dark and cool. Cut caffeine after early afternoon. Chasing a perfect bedtime while scrolling in bed rarely works."
+    },
+    {
+      "prompt": "How do I wind down before bed?",
+      "answer": "Dim the lights an hour before, do something low-effort with your hands and write down tomorrow's first task so your mind can drop it. Keep the phone out of reach. Watching something intense until you feel tired delays sleep."
+    },
+    {
+      "prompt": "How do I manage screen time without willpower?",
+      "answer": "Remove the apps from the home screen, set app limits with a passcode someone else knows and keep the phone out of the bedroom. Replace the habit with a specific alternative. Deleting an app and reinstalling it the next day is the usual loop."
+    },
+    {
+      "prompt": "How do I keep a house clean with a busy schedule?",
+      "answer": "Do a ten-minute reset each evening, assign one room per day and keep cleaning supplies where the mess happens. Lower the standard for a normal week. Saving it all for Saturday makes the whole day about cleaning."
+    },
+    {
+      "prompt": "How do I do laundry more efficiently?",
+      "answer": "Sort by colour and fabric, wash full loads on the coolest suitable setting and hang what you can. Treat stains before washing. Washing everything hot and drying on high wears clothes out and costs more."
+    },
+    {
+      "prompt": "How do I remove a stain without making it worse?",
+      "answer": "Blot rather than rub, scrape off solids, and rinse from the back with cold water before treating. Check the care label and test on a hidden area. Hot water sets protein stains like blood."
+    },
+    {
+      "prompt": "How do I organize a pantry so I use it?",
+      "answer": "Group by type, put the oldest in front, decant staples into labelled containers and keep a running list of what is low. Store the things you use most at eye level. Deep shelves with no labels hide food until it expires."
+    },
+    {
+      "prompt": "How do I pack a carry-on for a week?",
+      "answer": "Choose one colour scheme, roll soft items, wear the bulkiest shoes and pack three tops for every bottom. Leave a quarter of the bag empty. Packing for every possible weather event costs you the space you need."
+    },
+    {
+      "prompt": "How do I pack for a move without chaos?",
+      "answer": "Pack room by room, label each box with the room and a short contents list, and keep a first-night box with bedding, toiletries and chargers. Move the boxes you need least first. Packing the kettle into an unlabelled box is the classic day-one problem."
+    },
+    {
+      "prompt": "How do I move furniture without hurting myself?",
+      "answer": "Clear the path, empty the drawers, use sliders or a trolley and lift with your legs close to the load. Ask for help with anything taller than your shoulder. Dragging a loaded wardrobe alone damages the floor and your back."
+    },
+    {
+      "prompt": "How do I hang a picture straight?",
+      "answer": "Mark the centre height, tape a paper template the size of the frame, mark the hanging point and check with a level. Use the right fixing for the wall type. Guessing the hook position from the frame edge is why pictures sit crooked."
+    },
+    {
+      "prompt": "How do I fix a squeaky door?",
+      "answer": "Identify whether the noise comes from the hinges or the latch, then lubricate the hinge pins or adjust the strike plate. Tighten loose screws before adding anything. Spraying everything hides the actual cause for a week."
+    },
+    {
+      "prompt": "How do I unclog a drain without chemicals?",
+      "answer": "Start with a plunger, then a drain snake to pull out the blockage, and flush with hot water. Avoid chemical cleaners in a fully blocked pipe. Pouring more chemicals onto standing water risks damage and burns."
+    },
+    {
+      "prompt": "How do I deal with a slow internet connection?",
+      "answer": "Test on a cable or close to the router, restart it, and move the router away from walls and metal. Check how many devices are streaming. Blaming the provider before testing your own setup wastes a support call."
+    },
+    {
+      "prompt": "How should I back up my phone?",
+      "answer": "Turn on automatic cloud backup for photos, messages and settings, and keep an occasional local copy of the irreplaceable items. Check that the backup completed. Assuming it is running without ever restoring a file is how people lose everything."
+    },
+    {
+      "prompt": "How do I choose a phone without overpaying?",
+      "answer": "Decide the two things that matter most, such as camera or battery, set a budget including the case and plan, and check software update support. Buy last year's model if it meets those needs. Paying for features you will not use is the common overspend."
+    },
+    {
+      "prompt": "How do I make my phone battery last longer?",
+      "answer": "Keep the screen dimmer, limit background location for apps that do not need it and avoid charging in the heat. Charge between roughly twenty and eighty percent when convenient. Closing every app constantly actually uses more battery."
+    },
+    {
+      "prompt": "How do I clean a laptop safely?",
+      "answer": "Power it off, use a soft dry cloth on the screen and a little isopropyl alcohol on the keyboard, and blow dust out of the vents. Avoid spraying liquid directly. A damp cloth on a running machine risks the electronics."
+    },
+    {
+      "prompt": "How do I organize digital files so I can find them?",
+      "answer": "Use a shallow folder structure, a date-prefixed name on anything time-bound and one searchable place per project. Archive instead of deleting. Folders nested five levels deep mean nobody remembers where anything is."
+    },
+    {
+      "prompt": "What is a good file naming convention?",
+      "answer": "Put the date first as year-month-day, then the project and a short description, with no spaces or special characters. Keep it consistent across people. Final-final-v2 names make versions impossible to rank."
+    },
+    {
+      "prompt": "How do I remember passwords without reusing them?",
+      "answer": "Use a password manager to generate and store unique passwords, protect it with a long passphrase and turn on two-factor authentication. Memorise only the manager's master password. Reusing one strong password still means one breach unlocks everything."
+    },
+    {
+      "prompt": "Where should I set up two-factor authentication?",
+      "answer": "Start with email, banking, your password manager and any account that can reset the others, using an authenticator app rather than text messages. Save the recovery codes offline. Losing the second factor with no codes locks you out permanently."
+    },
+    {
+      "prompt": "How do I spot a phishing message?",
+      "answer": "Check the sender's actual address, hover the link before clicking and treat urgency and unexpected attachments as warnings. Verify through a channel you already trust. Replying to ask if it is real confirms your address to the sender."
+    },
+    {
+      "prompt": "How do I protect personal data online?",
+      "answer": "Share only what a service needs, review app permissions and privacy settings twice a year and opt out of data sharing where offered. Use unique passwords. Posting your date of birth and address publicly defeats all of it."
+    },
+    {
+      "prompt": "How do I shop safely online?",
+      "answer": "Buy from sites you know or can verify, pay with a method that offers protection and check the return policy before ordering. Look for a real address and contact details. A price far below everyone else is the oldest signal there is."
+    },
+    {
+      "prompt": "How do I return an online purchase without trouble?",
+      "answer": "Check the return window and condition rules before opening anything, keep the packaging and photograph the item before sending it. Use a tracked service. Missing the window by a day is the most common reason a return is refused."
+    },
+    {
+      "prompt": "How do I compare prices properly?",
+      "answer": "Compare the total including delivery, tax and any subscription, and check the unit price for different pack sizes. Save the price for a week before buying. A discount off an inflated list price is not a deal."
+    },
+    {
+      "prompt": "What makes a product review useful to others?",
+      "answer": "State how long you used it, what you used it for and one thing that surprised you, good or bad. Mention who it would not suit. A star rating with no context helps nobody."
+    },
+    {
+      "prompt": "What should I check before signing a contract?",
+      "answer": "Read the term, the termination and notice clauses, what you are agreeing to pay and any auto-renewal, and identify who is liable if something goes wrong. Ask for unclear clauses in writing. Signing because the salesperson explained it verbally leaves you with only the document."
+    },
+    {
+      "prompt": "What should I look for in a lease?",
+      "answer": "The rent, deposit, notice period, who pays for repairs and utilities, and the rules on guests, pets and subletting. Photograph the condition at move-in and get receipts for the deposit. Verbal promises about repairs are not part of the lease."
+    },
+    {
+      "prompt": "How do I understand a utility bill?",
+      "answer": "Separate the standing charge from usage, check the meter readings against the bill and look at the period covered. Compare the unit rate with your contract. Estimated readings are the usual reason a bill jumps."
+    },
+    {
+      "prompt": "How do I dispute a charge on my card?",
+      "answer": "Contact the merchant first, keep the order details, then ask your card issuer to raise a dispute within their deadline if that fails. Put it in writing. Waiting past the window removes your protection."
+    },
+    {
+      "prompt": "How do I budget for a holiday?",
+      "answer": "Set a total, then split it into transport, accommodation, food and activities, and add a small buffer. Track spending daily while away. Budgeting only the flights leaves the rest to credit."
+    },
+    {
+      "prompt": "How can I save on energy bills?",
+      "answer": "Lower the thermostat a degree or two, draught-proof doors and windows, run appliances full and switch off standby loads. Check the tariff and any time-of-use option. Changing supplier without changing habits saves less than expected."
+    },
+    {
+      "prompt": "How do I keep houseplants alive?",
+      "answer": "Match the plant to the light in the room, water when the top of the soil is dry and use a pot with drainage. Repot when roots circle the edge. Watering on a fixed schedule regardless of the soil is the main cause of death."
+    },
+    {
+      "prompt": "What does basic pet care involve day to day?",
+      "answer": "Fresh water, measured food, daily exercise or play, a clean sleeping area and a litter or toilet routine. Keep vaccinations and parasite treatment on schedule. Guessing food amounts is the most common avoidable health issue."
+    },
+    {
+      "prompt": "How do I plan a vet visit?",
+      "answer": "Write down the symptoms with dates, bring medication names and doses and note any change in eating, drinking or behaviour. Use a carrier and keep the visit calm. Describing the problem from memory loses the timeline the vet needs."
+    },
+    {
+      "prompt": "What should I know before travelling with a pet?",
+      "answer": "Check the carrier rules, vaccination and microchip requirements for the destination and the transport operator, and book pet-friendly accommodation. Bring food from home and a familiar blanket. Discovering the paperwork rule at the airport is an expensive lesson."
+    },
+    {
+      "prompt": "How do I handle a flight delay?",
+      "answer": "Check the airline app and the departures board, ask about rebooking before the queue forms, and keep receipts for food and accommodation. Know your compensation rights for the route. Leaving the airport without rebooking can count as a no-show."
+    }
+  ]
+}

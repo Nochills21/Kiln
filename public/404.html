@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page not found — Kiln</title>
+    <meta name="description" content="That address does not match a page on this Kiln deployment." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f2eee5" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        const mode = localStorage.getItem("kiln.site.theme") || "paper";
+        const dark =
+          mode === "ink" ||
+          (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "ink";
+      } catch {}
+    </script>
+  </head>
+  <body class="not-found">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-nav">
+      <a class="wordmark" href="/" aria-label="Kiln home">
+        <span class="mark" aria-hidden="true"></span>
+        kiln<sup>®</sup>
+      </a>
+      <div class="nav-actions">
+        <a class="quiet" href="/">Site</a>
+        <a class="btn btn-sm" href="/app">Open Kiln</a>
+      </div>
+    </header>
+
+    <main id="main" class="not-found-main">
+      <p class="eyebrow">404</p>
+      <h1 class="not-found-title">This page isn’t here.</h1>
+      <p class="not-found-lede">
+        The address may be mistyped, or the link may point at something this deployment does not
+        serve. The site and the studio are both still running.
+      </p>
+      <div class="hero-actions">
+        <a class="btn" href="/">Back to the site</a>
+        <a class="btn btn-quiet" href="/app">Open Kiln</a>
+      </div>
+    </main>
+  </body>
+</html>

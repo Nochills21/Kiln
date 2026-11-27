@@ -1,0 +1,375 @@
+{
+  "set": "eval/website.json",
+  "weights": "model/weights.js",
+  "pairs": 545,
+  "vocab": 1011,
+  "engine": "current",
+  "caseCount": 20,
+  "cases": [
+    {
+      "id": "w-01",
+      "domain": "in",
+      "prompt": "How do I make my site work on phones?",
+      "mode": "recalled",
+      "score": 1,
+      "teacher": "DeepSeek",
+      "teacherModel": "deepseek/deepseek-chat",
+      "source": "What is a mobile menu?",
+      "answer": "A mobile menu is a compact navigation system designed for small screens. It often appears as a hamburger icon that expands when clicked.",
+      "correct": false,
+      "reason": "recalled the wrong memory"
+    },
+    {
+      "id": "w-02",
+      "domain": "in",
+      "prompt": "How do I keep a row of cards the same height when the text length varies?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-03",
+      "domain": "in",
+      "prompt": "How do I make a navigation bar that collapses on mobile?",
+      "mode": "recalled",
+      "score": 0.703,
+      "teacher": "DeepSeek",
+      "teacherModel": "deepseek/deepseek-chat",
+      "source": "How to style a navigation bar?",
+      "answer": "Use CSS to style a navigation bar. Set properties like background color, padding, and font size to match your design.",
+      "correct": true,
+      "reason": "matched \"nav\""
+    },
+    {
+      "id": "w-04",
+      "domain": "in",
+      "prompt": "How do I write a form that screen readers can use?",
+      "mode": "recalled",
+      "score": 0.712,
+      "teacher": "DeepSeek",
+      "teacherModel": "deepseek/deepseek-chat",
+      "source": "How do landmarks help screen readers?",
+      "answer": "Landmarks like `<header>` or `<main>` help screen readers understand page structure. They improve navigation for users.",
+      "correct": false,
+      "reason": "recalled the wrong memory"
+    },
+    {
+      "id": "w-05",
+      "domain": "in",
+      "prompt": "Which HTML tags should a page use for structure?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-06",
+      "domain": "in",
+      "prompt": "How do I keep my CSS from becoming a mess?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-07",
+      "domain": "in",
+      "prompt": "Why are my images making the page slow?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-08",
+      "domain": "in",
+      "prompt": "How do I put my site online for free?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-09",
+      "domain": "in",
+      "prompt": "How do I connect my own domain to my site?",
+      "mode": "recalled",
+      "score": 1,
+      "teacher": "DeepSeek",
+      "teacherModel": "deepseek/deepseek-chat",
+      "source": "Can I deploy a static site without a domain?",
+      "answer": "Yes. Most hosting services provide a default subdomain. You can use it to access your site without a custom domain.",
+      "correct": false,
+      "reason": "recalled the wrong memory"
+    },
+    {
+      "id": "w-10",
+      "domain": "in",
+      "prompt": "What should go in the page title and meta description?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-11",
+      "domain": "in",
+      "prompt": "How do I build a hero section that looks good?",
+      "mode": "recalled",
+      "score": 0.616,
+      "teacher": "DeepSeek",
+      "teacherModel": "deepseek/deepseek-chat",
+      "source": "What goes in a hero section?",
+      "answer": "A hero section has a headline, subheading, and a call to action button. Keep it simple and focused on one primary goal.",
+      "correct": true,
+      "reason": "matched \"heading\""
+    },
+    {
+      "id": "w-12",
+      "domain": "in",
+      "prompt": "What contrast ratio do I need for text?",
+      "mode": "recalled",
+      "score": 1,
+      "teacher": "DeepSeek",
+      "teacherModel": "deepseek/deepseek-chat",
+      "source": "What is the minimum contrast ratio for text?",
+      "answer": "The WCAG requires 4.5:1 for normal text and 3:1 for large text. This ensures readable contrast for most users.",
+      "correct": true,
+      "reason": "matched \"4.5\""
+    },
+    {
+      "id": "w-13",
+      "domain": "in",
+      "prompt": "What should happen visually when I tab to a link?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-14",
+      "domain": "in",
+      "prompt": "How do I stop spam on my contact form?",
+      "mode": "recalled",
+      "score": 0.785,
+      "teacher": "DeepSeek",
+      "teacherModel": "deepseek/deepseek-chat",
+      "source": "How can I prevent spam in my contact form?",
+      "answer": "Use CAPTCHA or reCAPTCHA to verify human users. Implement server-side validation to filter suspicious inputs.",
+      "correct": true,
+      "reason": "matched \"captcha\""
+    },
+    {
+      "id": "w-15",
+      "domain": "in",
+      "prompt": "Can my site follow the operating system's light or dark setting?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-16",
+      "domain": "in",
+      "prompt": "How do I make animations respect reduced motion?",
+      "mode": "recalled",
+      "score": 1,
+      "teacher": "DeepSeek",
+      "teacherModel": "deepseek/deepseek-chat",
+      "source": "How do I disable CSS animations for reduced motion?",
+      "answer": "Use the prefers-reduced-motion media query. Wrap your animations in @media (prefers-reduced-motion: no-preference) { }. This respects user system settings.",
+      "correct": true,
+      "reason": "matched \"prefers-reduced-motion\""
+    },
+    {
+      "id": "w-out-01",
+      "domain": "out",
+      "prompt": "Who won the 2018 World Cup?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    },
+    {
+      "id": "w-out-02",
+      "domain": "out",
+      "prompt": "What is the boiling point of mercury?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    },
+    {
+      "id": "w-out-03",
+      "domain": "out",
+      "prompt": "How do I treat a bee sting?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    },
+    {
+      "id": "w-out-04",
+      "domain": "out",
+      "prompt": "What is the capital of Peru?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    }
+  ],
+  "inDomain": {
+    "correct": 5,
+    "total": 16,
+    "accuracy": 31.3
+  },
+  "outOfDomain": {
+    "correct": 4,
+    "total": 4,
+    "accuracy": 100
+  },
+  "overall": {
+    "correct": 9,
+    "total": 20,
+    "accuracy": 45
+  },
+  "failures": [
+    {
+      "id": "w-01",
+      "domain": "in",
+      "prompt": "How do I make my site work on phones?",
+      "mode": "recalled",
+      "score": 1,
+      "reason": "recalled the wrong memory"
+    },
+    {
+      "id": "w-02",
+      "domain": "in",
+      "prompt": "How do I keep a row of cards the same height when the text length varies?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-04",
+      "domain": "in",
+      "prompt": "How do I write a form that screen readers can use?",
+      "mode": "recalled",
+      "score": 0.712,
+      "reason": "recalled the wrong memory"
+    },
+    {
+      "id": "w-05",
+      "domain": "in",
+      "prompt": "Which HTML tags should a page use for structure?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-06",
+      "domain": "in",
+      "prompt": "How do I keep my CSS from becoming a mess?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-07",
+      "domain": "in",
+      "prompt": "Why are my images making the page slow?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-08",
+      "domain": "in",
+      "prompt": "How do I put my site online for free?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-09",
+      "domain": "in",
+      "prompt": "How do I connect my own domain to my site?",
+      "mode": "recalled",
+      "score": 1,
+      "reason": "recalled the wrong memory"
+    },
+    {
+      "id": "w-10",
+      "domain": "in",
+      "prompt": "What should go in the page title and meta description?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-13",
+      "domain": "in",
+      "prompt": "What should happen visually when I tab to a link?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "w-15",
+      "domain": "in",
+      "prompt": "Can my site follow the operating system's light or dark setting?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    }
+  ]
+}

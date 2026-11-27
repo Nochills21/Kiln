@@ -1,0 +1,604 @@
+{
+  "pairs": [
+    {
+      "prompt": "What should a cold email to a potential client actually say?",
+      "answer": "Open with one specific observation about their business, state the result you can produce and ask for a short conversation. Keep it under a hundred words and skip the life story. The usual mistake is leading with your company history instead of their problem."
+    },
+    {
+      "prompt": "How do I follow up when nobody answered my email?",
+      "answer": "Reply in the same thread after about four working days with one new piece of information rather than a bare nudge. Ask a closed question so answering is easy. Sending the same reminder three times reads as pressure."
+    },
+    {
+      "prompt": "How do I apologize for missing a deadline?",
+      "answer": "Name what slipped, say why in one clause, give the new date you can hold, and state what changes so it does not repeat. Do not over-explain. Apologizing without a new commitment leaves the reader with nothing to plan around."
+    },
+    {
+      "prompt": "What belongs in a thank-you note after an interview?",
+      "answer": "Thank them for the specific part of the conversation, restate one thing you learned about the role and confirm your interest. Keep it to three or four sentences. A generic template that repeats your resume adds nothing."
+    },
+    {
+      "prompt": "How do I ask a coworker for a status update?",
+      "answer": "Name the task, ask for the current state and whether anything is blocking them, and offer to help with the specific part you can. Give a date if you need the answer by then. A vague how is it going gets a vague answer."
+    },
+    {
+      "prompt": "What is a polite way to decline a meeting?",
+      "answer": "Decline promptly, give a brief reason such as a conflicting commitment, and offer an alternative like notes or a shorter call. Thank them for including you. Declining without any alternative is read as disinterest."
+    },
+    {
+      "prompt": "How do I reschedule a meeting at short notice?",
+      "answer": "Say sorry for the short notice, state the reason in a few words, and propose two specific new times. Update the calendar invite yourself. Asking the other person to find a new time shifts the work onto them."
+    },
+    {
+      "prompt": "How do I introduce two people over email?",
+      "answer": "Give each person one line explaining why they are relevant to the other, state what you hope comes of it, and then step back. Ask both before introducing them. An introduction with no stated purpose usually ends in silence."
+    },
+    {
+      "prompt": "How should I ask my manager for feedback?",
+      "answer": "Ask about a specific piece of work and a specific dimension, such as clarity in the last presentation, and say what you will do with the answer. Request it soon after the event. Asking for general feedback invites a polite nothing."
+    },
+    {
+      "prompt": "What should a handover message before vacation contain?",
+      "answer": "Current state per project, the next action and owner, deadlines that fall during your absence, and where the files live. Name one person to contact for each area. A handover that only says I am away leaves colleagues guessing."
+    },
+    {
+      "prompt": "How do I summarize a long email thread fairly?",
+      "answer": "State the decision or open question first, then list who asked for what, then the next step and owner. Leave out the argument that led there unless it affects the decision. Summarizing chronologically buries the answer."
+    },
+    {
+      "prompt": "How do I reply to an angry customer message?",
+      "answer": "Acknowledge the specific problem, apologize for the impact without arguing about intent, state what you are doing now and when they will hear next. Keep it short. Defending policy before acknowledging the problem escalates it."
+    },
+    {
+      "prompt": "How do I remind someone about an unpaid invoice?",
+      "answer": "Reference the invoice number, amount and due date, attach a copy, and ask whether anything is blocking payment. Offer a payment link. A reminder that implies bad faith damages the relationship over a clerical delay."
+    },
+    {
+      "prompt": "What should I include when asking a vendor for a quote?",
+      "answer": "Scope, quantities, timeline, location, and the format you need the quote in, plus the deadline for their response. Ask what is excluded. A vague request produces quotes you cannot compare."
+    },
+    {
+      "prompt": "How do I welcome a new teammate?",
+      "answer": "Say who you are and what you work on, point to the first three things worth reading, and offer a specific offer of help such as a walkthrough on Thursday. Do not dump every process at once. A welcome with no next step leaves them unsure where to start."
+    },
+    {
+      "prompt": "What should a goodbye email on my last day say?",
+      "answer": "Thank specific people for specific things, say what you are moving to in one line, and give a personal address for staying in touch. Keep it short and free of complaints. Using the farewell to settle scores follows you."
+    },
+    {
+      "prompt": "How do I ask for a deadline extension?",
+      "answer": "Ask before the deadline, explain the cause briefly, propose the new date and say what will be delivered. Offer to cut scope if that helps. Asking on the day, with no new date, leaves the other person unable to plan."
+    },
+    {
+      "prompt": "How do I follow up after a job application?",
+      "answer": "Wait about a week past the stated timeline, then send a short note restating your interest and asking whether they need anything else. Reference the role title. Following up daily moves you from keen to difficult."
+    },
+    {
+      "prompt": "What makes a networking message on LinkedIn work?",
+      "answer": "Mention the specific overlap, such as a shared project or a talk they gave, and ask one question you could not answer from their profile. Keep it to three sentences. A blank connection request with no context gets ignored."
+    },
+    {
+      "prompt": "How do I ask a professor for a recommendation?",
+      "answer": "Ask well in advance, name the course and the work they saw, explain what the application needs and offer your resume and notes. Ask whether they can write a strong letter. Assuming yes and listing them as a referee is a common mistake."
+    },
+    {
+      "prompt": "How do I reschedule a doctor appointment?",
+      "answer": "Call or use the portal as early as you can, give the appointment date and time, and ask for the next available slot with the same practitioner. Mention if the reason is urgent. Simply not showing up can incur a fee and delay care."
+    },
+    {
+      "prompt": "How do I complain about a delayed delivery?",
+      "answer": "Give the order number, the promised date, the current status and what you want, such as a replacement or a refund. Keep it factual. Threatening reviews before asking for a fix reduces the chance of a helpful response."
+    },
+    {
+      "prompt": "How do I ask a landlord to fix a problem?",
+      "answer": "Describe the problem, when it started, what you have already tried and how it affects safety or habitability, then ask for a repair date. Send it in writing and keep a copy. A verbal complaint leaves no record if it escalates."
+    },
+    {
+      "prompt": "How should I write to a neighbor about noise?",
+      "answer": "Assume they do not know, name the times and the specific sound, and suggest a simple change. Keep it friendly and leave your door number. Starting with a formal warning makes a small issue permanent."
+    },
+    {
+      "prompt": "What should a party invitation include?",
+      "answer": "What the event is, the date and time, the address, what to bring or wear and a clear way to reply by a date. Mention parking or transport if it is tricky. Omitting the reply date leaves you guessing on numbers."
+    },
+    {
+      "prompt": "How do I cancel a subscription in writing?",
+      "answer": "State the account, the plan and the date you want it to end, and ask for written confirmation. Check whether the contract requires a notice period. Cancelling by phone without a record is how billing disputes start."
+    },
+    {
+      "prompt": "How do I ask a client to clarify requirements?",
+      "answer": "List what you understand, then ask about the two or three points that change the work, such as the audience or the deadline. Offer options rather than open questions. Asking what do you want again sounds like you were not listening."
+    },
+    {
+      "prompt": "What should a message ending a contract say?",
+      "answer": "State that you are ending the agreement, the effective date, what will be delivered before then, and how the final invoice works. Reference the notice clause. Leaving the terms vague invites a dispute."
+    },
+    {
+      "prompt": "How do I check in with a friend I have not spoken to?",
+      "answer": "Mention something specific you remember about them and ask an easy question, with no pressure to reply quickly. Do not open with an apology for the gap. A check-in that is really a request for something is transparent."
+    },
+    {
+      "prompt": "How do I congratulate a colleague properly?",
+      "answer": "Name the achievement and why it mattered, and keep it brief unless you worked on it together. Send it publicly if they would enjoy that. Copy-pasting the same message to the whole team reads as an obligation."
+    },
+    {
+      "prompt": "What do I write when someone has died?",
+      "answer": "Name the person, share one specific memory or quality, and say you are thinking of them, then offer concrete help if you can. Keep it short. Explaining the loss or offering advice makes it about you."
+    },
+    {
+      "prompt": "How do I apologize for a misunderstanding I caused?",
+      "answer": "Say what you meant, acknowledge how it landed, and state what you will do differently. Do not append a but. An apology that argues the other person misheard keeps the conflict open."
+    },
+    {
+      "prompt": "How do I ask for a favor without being awkward?",
+      "answer": "Explain what you need, why you are asking them specifically, how long it will take and that no is a fine answer. Give them a deadline to decide. Hiding the size of the ask feels manipulative when they find out."
+    },
+    {
+      "prompt": "How do I say no without damaging the relationship?",
+      "answer": "Say no clearly, give a brief reason, and offer something you can genuinely do instead. Do not leave a maybe open. A vague non-answer keeps the request alive and annoys both sides."
+    },
+    {
+      "prompt": "How do I negotiate a price over email?",
+      "answer": "State the budget or the number you can accept, explain what you can trade such as scope or timing, and ask whether that works. Keep it in writing. Negotiating against yourself with three concessions in one message ends your leverage."
+    },
+    {
+      "prompt": "How do I ask for a refund politely?",
+      "answer": "Give the order details, the date, what went wrong and the specific amount you are asking for, then ask how to proceed. Keep the tone neutral. A long complaint without a request leaves the agent guessing."
+    },
+    {
+      "prompt": "What makes a useful bug report to support?",
+      "answer": "Steps to reproduce, what you expected, what happened, the time it occurred and a screenshot or error text. Say which browser or device. Reporting only that it does not work makes the issue hard to find."
+    },
+    {
+      "prompt": "How do I request a feature from a product team?",
+      "answer": "Describe the problem you are trying to solve, what you do now instead, and how often it comes up. Say what would make it worth paying for. Leading with a prescribed solution skips the problem they need to understand."
+    },
+    {
+      "prompt": "What should an onboarding message to a new client cover?",
+      "answer": "What happens next, who does what, the timeline for the first milestone and how to reach you. Ask for the one thing you need from them to start. A welcome email without a first action leaves the project idle."
+    },
+    {
+      "prompt": "How do I announce a change in scope?",
+      "answer": "State what changed, why, what it affects in time or cost, and the options available. Put the decision in front of the client with a date. Announcing a change with no options forces a negotiation on your terms."
+    },
+    {
+      "prompt": "How do I set expectations at the start of a project?",
+      "answer": "Agree the outcome, the deadline, what is out of scope and how often you will report. Put it in writing and repeat it at the kickoff. Leaving scope to be discovered later is how fixed-price work loses money."
+    },
+    {
+      "prompt": "How do I share bad news in a work message?",
+      "answer": "Lead with the news in the first line, then the cause, the impact and your proposed next step. Send it as soon as you know. Burying the news under context makes readers feel misled when they reach it."
+    },
+    {
+      "prompt": "What makes positive feedback land?",
+      "answer": "Name the specific behaviour and its effect, and say it soon after the event. Mention it publicly if the person enjoys recognition. Great job on everything is forgotten by lunch."
+    },
+    {
+      "prompt": "How do I give critical feedback without causing a fight?",
+      "answer": "Describe the observed behaviour and its impact, ask for their view, then agree on one change. Keep it private and specific. Framing it as a character flaw closes the conversation."
+    },
+    {
+      "prompt": "How do I ask for more time on a piece of work?",
+      "answer": "Say what is done, what remains, why the estimate changed and the new date you can commit to. Offer a partial delivery if it helps. Waiting until the deadline has passed removes the other person's options."
+    },
+    {
+      "prompt": "How should I confirm a decision in writing?",
+      "answer": "State the decision, who made it, the date, and what happens next with an owner. Ask for a correction if anything is wrong. A confirmation that lists no next steps is just a record."
+    },
+    {
+      "prompt": "How do I summarize a call in a follow-up message?",
+      "answer": "List the decisions, the open questions and the actions with owners and dates, then thank them for the time. Send it the same day. A summary of what was discussed without actions leaves the call with no output."
+    },
+    {
+      "prompt": "How do I introduce a new project to a team?",
+      "answer": "Explain the problem, the outcome you are aiming for, who is involved and what you need from each person this week. Say what is not decided yet. Announcing a project with no ask invites polite silence."
+    },
+    {
+      "prompt": "What should a project closing message include?",
+      "answer": "What was delivered against the goal, the numbers that show it worked, where the documentation lives and who owns it now. Thank the people who did the work. Closing without a handover leaves the work orphaned."
+    },
+    {
+      "prompt": "How do I ask for a referral without being pushy?",
+      "answer": "Explain what you are looking for, why you thought of them, and make the ask small such as an introduction or a name. Attach a short summary they can forward. Asking for a referral without context puts the work on them."
+    },
+    {
+      "prompt": "How do I reconnect with an old contact?",
+      "answer": "Reference the last real interaction, say what you are doing now in one line and ask how their work has gone. No ask in the first message. Opening with a favor after two years of silence is obvious."
+    },
+    {
+      "prompt": "How do I request a meeting that people attend?",
+      "answer": "State the decision the meeting must produce, the length, the attendees and what each should bring. Send an agenda with the invite. A meeting with no stated outcome is the first one people skip."
+    },
+    {
+      "prompt": "How do I change a booking I already made?",
+      "answer": "Give the booking reference, the current date and the date you want, and ask about any fee before confirming. Do it as early as the policy allows. Assuming a free change and disputing the fee later is avoidable."
+    },
+    {
+      "prompt": "How do I confirm an appointment without sounding anxious?",
+      "answer": "One short message naming the date, time and place, asking them to confirm or reschedule. Send it a day or two ahead. Three confirmations for the same appointment read as distrust."
+    },
+    {
+      "prompt": "How do I ask about a job opening that is not posted?",
+      "answer": "Name the role you would want, one line on why you fit, and ask whether they are hiring for it or expect to. Attach a short resume. A long cover letter for an unposted role often goes unread."
+    },
+    {
+      "prompt": "What should a partnership pitch contain?",
+      "answer": "What each side brings, the shared customer and the first small step you propose, such as a joint test. Keep it to one page. Pitching a big vision with no first step rarely gets a second call."
+    },
+    {
+      "prompt": "How do I handle a scheduling conflict gracefully?",
+      "answer": "Say which commitment you already have, propose two alternatives, and ask which suits them. If neither works, suggest an async update. Silently skipping one meeting damages trust more than rescheduling."
+    },
+    {
+      "prompt": "How do I ask for clarification without sounding annoyed?",
+      "answer": "Restate what you understood and ask about the one part that is unclear, using a neutral question such as could you confirm which option you meant. Avoid words like obviously or again. Tone carries more than the question itself."
+    },
+    {
+      "prompt": "How do I set a boundary in a message?",
+      "answer": "State the limit plainly, give the reason once, and say what you can offer instead. Do not apologize repeatedly. A boundary with a long justification invites negotiation."
+    },
+    {
+      "prompt": "How do I repair trust after I made a mistake?",
+      "answer": "Admit the specific error, say what it cost them, and describe the concrete change that prevents a repeat, then follow through. Do not ask for reassurance. Explaining why it was understandable sounds like an excuse."
+    },
+    {
+      "prompt": "What makes a rewritten sentence sound human?",
+      "answer": "Use a subject people can picture doing the action, cut nominalisations such as utilisation, and keep one idea per sentence. Read it aloud. Sentences built from abstract nouns sound like a policy document."
+    },
+    {
+      "prompt": "How do I shorten a paragraph without losing meaning?",
+      "answer": "Delete the setup, keep the claim and the evidence, and remove qualifiers that add nothing. Check that the action or conclusion survives. Cutting the conclusion to hit a word count makes the paragraph pointless."
+    },
+    {
+      "prompt": "How do I make a message warmer?",
+      "answer": "Add a short personal opening that refers to something real, use contractions, and close with a specific wish rather than regards. Keep it brief. Added warmth that references nothing is just decoration."
+    },
+    {
+      "prompt": "How do I make a message more formal?",
+      "answer": "Use full forms, a complete salutation and sign-off, and remove slang and exclamation marks. Keep the sentences direct. Formality does not mean long passive constructions that hide who does what."
+    },
+    {
+      "prompt": "How do I remove passive voice from a paragraph?",
+      "answer": "Find the verb, ask who performs it, and make that the subject, unless the actor is unknown or irrelevant. Read for the word by after a verb. Passive is fine when the receiver matters more than the doer."
+    },
+    {
+      "prompt": "How do I fix an email that rambles?",
+      "answer": "Write the one thing you want the reader to do at the top, then add only the context needed to act, and delete the rest. Move background into a short paragraph at the end. Forcing a reader to hunt for the ask is why rambling emails go unanswered."
+    },
+    {
+      "prompt": "How do I write a subject line people open?",
+      "answer": "State the topic and the action, such as invoice 214 needs approval by Friday, and keep it under eight words. Avoid all caps and fake urgency. A subject that says quick question tells the reader nothing."
+    },
+    {
+      "prompt": "How do I summarize a long document in a few lines?",
+      "answer": "Give the purpose, the main finding or decision, the recommended action and who owns it. Add page references for detail. A summary that lists every section is a table of contents, not a summary."
+    },
+    {
+      "prompt": "How do I turn rough notes into a polished paragraph?",
+      "answer": "Group related points, choose the order that supports the conclusion, and write one sentence per point before smoothing the transitions. Keep the original specifics. Polishing before grouping produces a well-written mess."
+    },
+    {
+      "prompt": "What makes a compelling opening sentence?",
+      "answer": "A concrete fact, question or tension the reader already recognizes, in plain words. Promise what follows. Warming up with background delays the reason to keep reading."
+    },
+    {
+      "prompt": "How do I write a strong closing sentence?",
+      "answer": "End on the action or the consequence, not a restatement of the introduction. Make the next step explicit. Closing with I hope this helps weakens an otherwise clear message."
+    },
+    {
+      "prompt": "How do I avoid cliches in business writing?",
+      "answer": "Replace stock phrases with the specific fact behind them, such as we cut response time to two hours instead of we improved efficiency. Search the draft for phrases you have read a hundred times. Cliches survive because they feel safe."
+    },
+    {
+      "prompt": "How do I replace jargon with plain English?",
+      "answer": "Name the thing a non-expert would call it, and keep the technical term only when it has a precise meaning the reader needs. Test the sentence on someone outside the field. Leverage and synergy usually hide a plain verb."
+    },
+    {
+      "prompt": "How do I write for someone who only skims?",
+      "answer": "Put the conclusion first, use headings that state the point rather than the topic, and bold the one sentence that matters. Keep paragraphs to two or three sentences. Skimmers read the first line of each block, so make it carry the message."
+    },
+    {
+      "prompt": "When does a long message need headings?",
+      "answer": "Once it covers more than three topics or runs past a screen, because headings let the reader jump to the relevant part. Write them as short claims. Numbered headings help when people will reply to specific sections."
+    },
+    {
+      "prompt": "What makes bullet points effective?",
+      "answer": "Keep them parallel in grammar, put the key word first and limit each to one idea. Use bullets when the items are peers. Turning a narrative into twenty fragments destroys the argument."
+    },
+    {
+      "prompt": "What belongs in a one-page brief?",
+      "answer": "The problem, the audience, the desired outcome, the constraints, the deadline and who decides. Add the open questions. A brief without a decision maker stalls at the first disagreement."
+    },
+    {
+      "prompt": "How do I write a product description that sells?",
+      "answer": "Lead with what the product lets the buyer do, then the two details that make it credible, then the price or next step. Use their words, not yours. Listing materials before the benefit loses the reader."
+    },
+    {
+      "prompt": "How do I write a tagline for a small business?",
+      "answer": "Say what you do and for whom in five to eight words, with one concrete detail that makes it memorable. Test it aloud. A tagline that could belong to any company says nothing."
+    },
+    {
+      "prompt": "How do I write a third-person bio?",
+      "answer": "Start with the present role and the work you are known for, add one proof point and one personal detail, and keep it to three sentences. Write it in the same voice throughout. Listing every job since university buries the point."
+    },
+    {
+      "prompt": "How is a first-person bio different?",
+      "answer": "It can use I, admit a preference and speak directly to the reader, which suits a personal site or a speaker page. Keep the same proof points as a formal bio. Switching between first and third person in one paragraph looks careless."
+    },
+    {
+      "prompt": "What should a freelancer about page cover?",
+      "answer": "Who you help, the problem you solve, two examples with results and how to start working with you. Add a photo and one line of personality. A page about your tools and philosophy answers a question nobody asked."
+    },
+    {
+      "prompt": "How do I write a resume summary?",
+      "answer": "State your role, years of relevant experience, one specialism and one measurable result, in two lines. Tailor it to the job. A summary of soft adjectives wastes the most-read part of the resume."
+    },
+    {
+      "prompt": "How should a cover letter open?",
+      "answer": "Name the role and one specific reason you fit it, such as a result that matches their stated problem. Skip the sentence about being excited to apply. Repeating the job posting shows you read it but not that you can do it."
+    },
+    {
+      "prompt": "How do I close a cover letter?",
+      "answer": "Restate the value you would bring in one line and say you would welcome a conversation, then thank them. Keep it to two sentences. Closing with a list of demands about salary and start date is premature."
+    },
+    {
+      "prompt": "How do I write a self-assessment for a performance review?",
+      "answer": "List three outcomes with evidence, one thing you learned, and one area you want to develop with a concrete plan. Tie each to a goal your manager knows. Modesty without numbers makes a strong year look average."
+    },
+    {
+      "prompt": "How do I write a useful peer review?",
+      "answer": "Describe two specific behaviours and their impact, add one suggestion framed as a next step, and keep it about work you saw. Be direct but kind. Praise so general it could apply to anyone reads as filler."
+    },
+    {
+      "prompt": "What makes a meeting agenda work?",
+      "answer": "One decision or outcome per item, a time box, a named owner and the pre-reading. Put the most important item first. An agenda of topics with no owners turns into a status update."
+    },
+    {
+      "prompt": "How do I write meeting notes people use?",
+      "answer": "Record decisions, actions with owners and dates, and open questions, then send them within the day. Skip the transcript. Notes that recount the discussion without decisions get filed and forgotten."
+    },
+    {
+      "prompt": "What belongs in a decision log entry?",
+      "answer": "The decision, the date, who decided, the options considered, the reason and what would make you revisit it. Link the supporting documents. A log of outcomes without reasons cannot help the next team."
+    },
+    {
+      "prompt": "How do I write a project update?",
+      "answer": "State whether it is on track, what shipped since last time, what is next, and the one risk that needs attention. Keep it scannable. A long narrative of activity hides the fact that nothing shipped."
+    },
+    {
+      "prompt": "What should a launch announcement contain?",
+      "answer": "What is available now, who it is for, the one benefit that matters and where to try it. Credit the team and say what comes next. Announcing the roadmap instead of the launch confuses the reader about what they can use today."
+    },
+    {
+      "prompt": "How do I write a changelog entry?",
+      "answer": "Group by added, changed and fixed, describe the user-visible effect and link to details. Mention breaking changes first. Internal refactors with no user impact do not belong in a changelog."
+    },
+    {
+      "prompt": "What makes a FAQ answer useful?",
+      "answer": "Answer the question in the first sentence, then add the detail and the exception. Write the question the way people ask it. Starting with background forces the reader to hunt for the answer."
+    },
+    {
+      "prompt": "How do I write a help center article?",
+      "answer": "State the goal, give numbered steps with the exact labels people see, and add what to do when it fails. Include one screenshot per tricky step. Articles written from memory of the old interface send users to the wrong place."
+    },
+    {
+      "prompt": "How should a tutorial introduction start?",
+      "answer": "Say what the reader will have built by the end, what they need before starting and how long it takes. Set the level honestly. Opening with history delays the reason to continue."
+    },
+    {
+      "prompt": "What makes a step-by-step guide easy to follow?",
+      "answer": "One action per step, the expected result after it, and a way to recover if it differs. Number the steps and keep code copyable. Combining three actions into one step is where readers get lost."
+    },
+    {
+      "prompt": "How do I write a checklist people actually use?",
+      "answer": "Phrase each item as a verifiable action, order them by when they happen and keep the list short enough to finish. Add the reason for any step that seems optional. A checklist of vague reminders gets skipped."
+    },
+    {
+      "prompt": "What belongs in a runbook?",
+      "answer": "The symptom, how to confirm the cause, the exact steps to fix it, how to verify recovery and whom to escalate to. Include commands verbatim. A runbook that assumes context only its author has fails at three in the morning."
+    },
+    {
+      "prompt": "How do I summarize a policy in plain language?",
+      "answer": "State what it covers, what it requires of the reader, what happens if they do not comply and where to ask questions. Keep the original wording for anything legally binding. A friendly summary that changes the meaning creates a second policy."
+    },
+    {
+      "prompt": "How do I summarize a privacy notice for users?",
+      "answer": "List what you collect, why, who sees it and how to get a copy or delete it, in short sections. Link the full notice. Reassuring claims that contradict the actual policy expose you to complaints."
+    },
+    {
+      "prompt": "How do I summarize terms of service without misleading?",
+      "answer": "Cover what the user agrees to, what they may not do, how billing and cancellation work and how disputes are handled. Point to the exact clause for each. Omitting the harsher clauses makes the summary a misrepresentation."
+    },
+    {
+      "prompt": "How do I write an error message that helps?",
+      "answer": "Say what happened, why if known, what the user can do next and whether their data is safe. Use plain words and no codes alone. Blaming the user or showing a stack trace leaves them stuck."
+    },
+    {
+      "prompt": "What should a confirmation message include?",
+      "answer": "What was confirmed, the reference or details, when it takes effect and how to change it. Keep the tone calm. A confirmation that only says success leaves the user unsure what succeeded."
+    },
+    {
+      "prompt": "How should a warning message be written?",
+      "answer": "State the risk, what triggers it, what happens if the user continues and the safer alternative. Put the consequence before the button. Vague warnings get dismissed and then complained about."
+    },
+    {
+      "prompt": "What makes an empty state message good?",
+      "answer": "Explain what belongs here, why it is empty and the one action that fills it. Keep it to two lines. A message that only says no results feels like a dead end."
+    },
+    {
+      "prompt": "How do I write onboarding copy?",
+      "answer": "Use the user's goal as the heading, one sentence of instruction and a button that names the action. Cut the tour. Explaining features before the first task delays the moment of value."
+    },
+    {
+      "prompt": "How do I write a call to action that converts?",
+      "answer": "Name the outcome in the button, such as Start a free trial, and put one sentence of reassurance next to it. Keep one primary action per screen. Learn more as the main button asks for effort without promising anything."
+    },
+    {
+      "prompt": "How do I ask a customer for a testimonial?",
+      "answer": "Ask after a clear success, name the specific result you would like them to talk about and offer to draft something they can edit. Keep it to three questions. Asking for a generic testimonial produces generic praise."
+    },
+    {
+      "prompt": "How do I write a survey question that gets a usable answer?",
+      "answer": "Ask about one thing, offer balanced options and avoid leading wording. Add an optional comment box. Asking two questions in one sentence makes the results uninterpretable."
+    },
+    {
+      "prompt": "What should a job description lead with?",
+      "answer": "The problem the role solves, the first outcomes expected and how success is measured, then the requirements. Separate must-haves from nice-to-haves. A list of fifteen technologies discourages good candidates who know eleven."
+    },
+    {
+      "prompt": "How do I write an interview question that reveals skill?",
+      "answer": "Describe a realistic situation from the job and ask how they would approach it, then probe their reasoning. Leave room for questions. Trivia questions test memory rather than the work."
+    },
+    {
+      "prompt": "How do I reject a candidate with respect?",
+      "answer": "Thank them for their time, state the decision clearly, give one honest reason if you can and invite future applications when that is true. Send it promptly. A silent rejection damages your reputation as an employer."
+    },
+    {
+      "prompt": "What should a job offer email include?",
+      "answer": "The role, the salary, the start date, the benefits summary, the response deadline and who to contact. Attach the full contract. Leaving the deadline out lets the offer drift for weeks."
+    },
+    {
+      "prompt": "How do I write a reference letter that is credible?",
+      "answer": "State your relationship and how long you have known the person, then give two specific examples with results and one honest limitation framed constructively. Keep it to one page. Superlatives with no evidence carry no weight."
+    },
+    {
+      "prompt": "How does a character reference differ from a work reference?",
+      "answer": "A character reference speaks to reliability and conduct rather than job performance, and suits volunteering, renting or a legal matter. Give one concrete example of the trait. Claiming work achievements you did not observe undermines both documents."
+    },
+    {
+      "prompt": "How do I write a formal letter of complaint?",
+      "answer": "State the facts and dates, the loss you suffered, what you already tried and the remedy you want, with a deadline for a reply. Attach evidence. Emotional language without a specific request is easy to deflect."
+    },
+    {
+      "prompt": "How do I write a letter to an editor?",
+      "answer": "Reference the article and date, make one point in the first two sentences, support it with a fact and sign with your name and town. Keep it under two hundred words. Responding to a headline without reading the piece gets discarded."
+    },
+    {
+      "prompt": "What makes a wedding toast work?",
+      "answer": "One story that shows the couple's character, a short tribute to each of them and a simple closing wish, delivered in about two minutes. Practise it aloud. Inside jokes that only three guests understand exclude everyone else."
+    },
+    {
+      "prompt": "How do I write a eulogy that is honest and warm?",
+      "answer": "Choose two or three moments that show who the person was, say what they taught you and close with a direct farewell. Write it short enough to read while emotional. A full biography loses the room."
+    },
+    {
+      "prompt": "How do I write a graduation speech?",
+      "answer": "Open with a shared memory, make one point about what the next stage asks of them, and end with a concrete wish. Keep it under five minutes. Advice stacked in ten bullet points is forgotten by the exit."
+    },
+    {
+      "prompt": "What should a best man speech avoid?",
+      "answer": "Avoid ex-partners, embarrassing stories the couple has not approved and jokes at the bride's expense. Keep the stories affectionate and the length short. Checking a risky story with the couple first is not weakness."
+    },
+    {
+      "prompt": "How do I write a birthday message that is not generic?",
+      "answer": "Mention something specific from the past year and one quality you value in them. Two sentences are enough. Happy birthday with three emoji is fine for an acquaintance and thin for a close friend."
+    },
+    {
+      "prompt": "How do I write a holiday greeting for a mixed audience?",
+      "answer": "Use inclusive wording such as happy holidays unless you know the recipient's tradition, and keep the message short and warm. Add a personal line for people you know well. Assuming one religion for a whole client list is careless."
+    },
+    {
+      "prompt": "What do I write in a condolence card?",
+      "answer": "Name the person who died, share a short memory and say you are thinking of the family, then offer one practical help. Sign it by hand. Trying to explain the death or minimize it with a silver lining hurts."
+    },
+    {
+      "prompt": "How do I write a thank-you card that feels real?",
+      "answer": "Name the gift or favor, say how you used it or what it meant, and add one line about the person. Send it within a couple of weeks. A card that could have been sent to anyone reads as an obligation."
+    },
+    {
+      "prompt": "What should a get-well message say?",
+      "answer": "Say you are sorry they are unwell, offer something concrete such as a meal or a lift, and keep the tone light without minimizing. Skip advice about treatments. A message that demands a reply takes energy they may not have."
+    },
+    {
+      "prompt": "How do I write a congratulations message for a big achievement?",
+      "answer": "Name the achievement, say why it matters given what it took, and ask one question about what comes next. Keep it short. Claiming credit for their success turns the message into a status move."
+    },
+    {
+      "prompt": "How do I write a love note without sounding like a card?",
+      "answer": "Mention one specific thing they did recently and what it made you feel, then say something you want for the two of you. Use your own words. Borrowed poetry is obvious when the details are missing."
+    },
+    {
+      "prompt": "How do I script a difficult conversation?",
+      "answer": "Write the outcome you want, the two facts you must state, and one question to open the discussion, then rehearse the first thirty seconds. Leave room for their response. Scripting every line makes you rigid when they react unexpectedly."
+    },
+    {
+      "prompt": "How do I explain a complex idea to a beginner?",
+      "answer": "Start with what they already know, introduce one new idea at a time and use a concrete example before the definition. Check understanding with a question. Front-loading terminology loses them in the first sentence."
+    },
+    {
+      "prompt": "How do I build a good analogy?",
+      "answer": "Pick something familiar with the same structure as the idea, state where the comparison holds and name where it breaks. Do not stretch it. An analogy carried too far teaches the wrong thing."
+    },
+    {
+      "prompt": "How do I explain a process step by step?",
+      "answer": "Give the goal first, then the steps in order with what each produces, and end with how to check the result. Group related steps. Explaining the mechanism before the goal makes the steps feel arbitrary."
+    },
+    {
+      "prompt": "How do I explain the difference between two similar ideas?",
+      "answer": "Give a one-line definition of each, then a single example that changes depending on which applies. End with the practical test. Listing ten differences buries the one that matters."
+    },
+    {
+      "prompt": "How do I explain why something matters?",
+      "answer": "Connect it to a consequence the listener already cares about, then show what changes if it is ignored. Use their context. Starting with the history of the topic rarely creates interest."
+    },
+    {
+      "prompt": "How do I explain a tradeoff clearly?",
+      "answer": "Name the two options, the cost of each and who bears it, then say which you would choose and why. Avoid pretending there is a free option. Presenting only the benefits is not an explanation."
+    },
+    {
+      "prompt": "How do I explain a risk in plain language?",
+      "answer": "Say what could happen, how likely it is in ordinary terms, what it would affect and what reduces it. Use a concrete comparison instead of a percentage on its own. Naming a risk with no mitigation leaves people anxious without a next step."
+    },
+    {
+      "prompt": "How do I explain a statistic to someone who is not an expert?",
+      "answer": "Turn the percentage into a count of people or things, say what the base is and note what the number does not tell you. One comparison is enough. A percentage without a base is the most common way to mislead."
+    },
+    {
+      "prompt": "How do I explain a legal term in everyday language?",
+      "answer": "Give the plain meaning, one example of when it applies and a note that the exact wording in the contract controls. Avoid promising an outcome. A confident interpretation without the document can cost the listener money."
+    },
+    {
+      "prompt": "How do I explain a medical term helpfully?",
+      "answer": "Define it in plain words, say where it fits in the body or a process, and suggest asking their clinician about their specific case. Do not recommend treatment. A definition that drifts into advice is where harm starts."
+    },
+    {
+      "prompt": "How do I explain a financial term without giving advice?",
+      "answer": "Describe what the term means and how it is normally used, with a generic example that names no product. Say that the right choice depends on their situation. Recommending a specific instrument turns information into advice."
+    },
+    {
+      "prompt": "How do I explain how the internet works simply?",
+      "answer": "Describe your device asking a name server for an address, then sending small numbered packets that routers pass along until the server reassembles and answers. Compare it to posting numbered letters. Skipping the naming step makes the rest confusing."
+    },
+    {
+      "prompt": "How does a credit card work in plain terms?",
+      "answer": "The card issuer pays the merchant immediately and you owe the issuer, with interest if you carry the balance past the due date. A grace period usually means no interest when the full balance is paid. Treating the limit as income is where trouble starts."
+    },
+    {
+      "prompt": "How does insurance work in general terms?",
+      "answer": "Many people pay premiums into a pool, and the pool pays the few who suffer a covered loss, with the insurer keeping a share for administration and profit. The policy defines what counts as covered. Buying on price alone often means discovering exclusions at claim time."
+    },
+    {
+      "prompt": "How does a mortgage work in general terms?",
+      "answer": "A lender buys most of the property for you and holds a claim on it until you repay the loan plus interest over an agreed term. Early payments are mostly interest. Comparing only the monthly payment hides the total cost."
+    },
+    {
+      "prompt": "How do taxes work in broad terms?",
+      "answer": "A government collects a share of income, spending or property to fund public services, with rules set by jurisdiction. Withholding is an estimate settled when you file. Assuming one country's rules apply everywhere is the usual error."
+    },
+    {
+      "prompt": "How do elections work in general terms?",
+      "answer": "Eligible voters choose between candidates or parties under rules that decide who wins, such as first past the post or proportional seats. Turnout and district boundaries shape the result. The rules differ by country and by level of government."
+    },
+    {
+      "prompt": "How does a bill become law in general terms?",
+      "answer": "A proposal is drafted, debated and voted on in a legislature, often reviewed by a second chamber, then signed or rejected by the head of state. Committees usually change the text along the way. The exact stages depend on the country."
+    },
+    {
+      "prompt": "How do vaccines work in general terms?",
+      "answer": "They show the immune system a harmless version or blueprint of a pathogen so it can build a response before a real infection. Protection builds over days to weeks. Which vaccine suits a person is a question for their clinician."
+    },
+    {
+      "prompt": "How do antibiotics work in general terms?",
+      "answer": "They kill bacteria or stop them multiplying by attacking structures bacteria have and human cells do not. They do nothing against viruses. Taking them for a cold both fails to help and feeds resistance."
+    }
+  ]
+}

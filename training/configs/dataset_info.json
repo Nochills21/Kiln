@@ -1,0 +1,34 @@
+{
+  "kiln_sft_train": {
+    "file_name": "data/processed/train_sharegpt.jsonl",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "conversations"
+    }
+  },
+  "kiln_sft_val": {
+    "file_name": "data/processed/val_sharegpt.jsonl",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "conversations"
+    }
+  },
+  "kiln_dpo_train": {
+    "file_name": "data/processed/dpo_train.jsonl",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "conversations",
+      "chosen": "chosen",
+      "rejected": "rejected"
+    }
+  },
+  "kiln_dpo_val": {
+    "file_name": "data/processed/dpo_val.jsonl",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "conversations",
+      "chosen": "chosen",
+      "rejected": "rejected"
+    }
+  }
+}

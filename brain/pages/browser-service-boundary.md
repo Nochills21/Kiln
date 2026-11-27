@@ -1,0 +1,73 @@
+---
+id: browser-service-boundary
+title: Keep browsers and teachers outside the Worker
+category: decision
+status: active
+tags: [architecture, browser, security]
+created: "2026-11-18T10:16:08"
+updated: "2026-11-19T11:54:08"
+---
+
+<!-- compiled_truth -->
+## What was decided
+
+Browsers, SQLite, research, and teacher distillation run in a **private Node service**, not in the Cloudflare Worker. The Worker keeps the public chat surface and proxies preview-fix and research-answer requests to that service.
+
+Boundaries that matter:
+
+- The preview is an opaque sandboxed iframe: `allow-scripts allow-forms allow-modals allow-popups`, never `allow-same-origin`.
+- QA uses its own Chromium process and fresh context, allows only the preview origin, and blocks other requests as `EXTERNAL_REQUEST_BLOCKED`.
+- Research uses a separate Chromium process/context, allows only public HTTP(S), blocks loopback/private/metadata/credential URLs, re-checks redirects, sanitizes content, and wraps it as untrusted.
+- `POST /api/research/answer` serves both the explicit Web research mode and the chat route's local-miss fallback. The fallback sends `allowTeacher:false`, so it returns an extractive cited answer; the explicit mode may ask a configured private teacher to summarize only the untrusted-wrapped evidence. The Worker receives only the final JSON.
+- The Worker forwards a miss only when its local confidence gate refused. Known local answers make no research request.
+- `kiln_memory` stores only proposals that passed the external validator. Unverified fixes never enter recall.
+- The Worker reaches the service only through its configured private URL and optional bearer token; exact-origin CORS and a 1 MB JSON cap apply.
+
+## Why
+
+A Worker cannot run Playwright, Chromium, SQLite files, or a background teacher. Keeping those out of the public bundle also limits the blast radius of generated code and keeps teacher/research credentials in one private place. The explicit research proxy and the local-miss fallback do not make known `/api/chat` answers dependent on a teacher or a search key.
+
+## Consequences
+
+Deployment needs a private host or container for the service, exact `KILN_APP_ORIGINS`/`KILN_PREVIEW_ORIGINS`, a search provider for research answers, and an egress policy for the research browser. Local development uses `127.0.0.1:8790`; production should use a private address behind the app's authenticated proxy. Without a search provider, the service returns a clear unavailable response and chat falls back to the local miss.
+
+See [[grounded-synthesis-and-web-fallback]] and [[web-access-is-not-distillation]].
+
+
+## Timeline
+
+- time: 2026-11-18T10:16:08
+  kind: decision
+  summary: "Created this page: Keep browsers and teachers outside the Worker"
+  source: docs/three-layer-browser.md
+  affects: [browser-service-boundary]
+
+- time: 2026-11-18T10:16:35
+  kind: decision
+  summary: Captured the private service boundary and trust rules
+  source: "docs/three-layer-browser.md, docs/three-layer-integration.md"
+  affects: [browser-service-boundary]
+
+- time: 2026-11-18T13:14:40
+  kind: decision
+  summary: "The private service gained /api/research/answer with cited synthesis/extractive fallback; the Worker proxies it without receiving search or teacher keys."
+  source: "browser/src/researchAnswer.ts, browser/src/server.ts, worker/index.js, docs/three-layer-browser.md"
+  affects: [browser-service-boundary]
+
+- time: 2026-11-18T13:16:10
+  kind: decision
+  summary: "The private service now also owns the opt-in cited research answer path; the Worker proxies it but receives no search or teacher keys."
+  source: "browser/src/researchAnswer.ts, browser/src/server.ts, worker/index.js, docs/three-layer-browser.md"
+  affects: [browser-service-boundary]
+
+- time: 2026-11-19T11:54:06
+  kind: decision
+  summary: "Browsers, research, and teacher work stay in the private service; the Worker may proxy a local-miss research request with the teacher disabled."
+  source: brain update-truth
+  affects: [browser-service-boundary]
+
+- time: 2026-11-19T11:54:08
+  kind: note
+  summary: "The private research route now also serves a teacher-disabled local-miss fallback; known local answers still never reach it."
+  source: "worker/index.js, browser/src/server.ts, browser/src/researchAnswer.ts"
+  affects: [local-first-answer-path, web-access-is-not-distillation]

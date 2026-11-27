@@ -1,0 +1,295 @@
+{
+  "note": "Blind holdout generated before any score was run. In-domain cases are unseen rewrites of corpus memories; acceptExact names the one source prompt that counts. Out-of-domain cases are unrelated specialist questions. Do not tune on this file. Successor of eval/blind-holdout.json with prior sources excluded.",
+  "frozenAt": "2026-11-18T08:16:26.929Z",
+  "generator": "nvidia/nemotron-3-ultra-550b-a55b",
+  "verifier": "deepseek/deepseek-chat",
+  "seed": 20261119,
+  "composition": {
+    "inDomain": 24,
+    "outOfDomain": 6,
+    "sourceTeachers": {
+      "Kiln curriculum": 1,
+      "Nemotron 3 Ultra": 17,
+      "DeepSeek": 6
+    }
+  },
+  "validation": {
+    "nearDuplicateThreshold": 0.7,
+    "outOfDomainThreshold": 0.45,
+    "maxInDomainSimilarity": 0.64,
+    "maxOutOfDomainSimilarity": 0.29,
+    "duplicates": 0
+  },
+  "cases": [
+    {
+      "id": "b-in-01",
+      "domain": "in",
+      "prompt": "Would additional samples or clearer guidance improve results?",
+      "accept": [
+        "Should I add more examples or write better instructions?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-02",
+      "domain": "in",
+      "prompt": "What audience segments should drive navigation design decisions?",
+      "accept": [
+        "Which user personas matter most when planning navigation?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-03",
+      "domain": "in",
+      "prompt": "What inference speed does an RTX 3060 deliver?",
+      "accept": [
+        "How fast is inference on an RTX 3060?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-04",
+      "domain": "in",
+      "prompt": "How should I split a coding project into steps?",
+      "accept": [
+        "How do I break a coding task into steps?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-05",
+      "domain": "in",
+      "prompt": "Does 4-bit quantization provide enough speed improvement to justify it?",
+      "accept": [
+        "Is quantization to 4-bit worth the speed gain?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-06",
+      "domain": "in",
+      "prompt": "What occurs when a user supplies commands in their input?",
+      "accept": [
+        "What happens if user input includes instructions?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-07",
+      "domain": "in",
+      "prompt": "What methods let me evaluate text readability using actual site guests?",
+      "accept": [
+        "How can I test copy clarity with real visitors?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-08",
+      "domain": "in",
+      "prompt": "How should the hero area appear on smartphones?",
+      "accept": [
+        "Hero section on mobile?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-09",
+      "domain": "in",
+      "prompt": "What methods validate Open Graph metadata implementation?",
+      "accept": [
+        "How do I test my Open Graph tags?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-10",
+      "domain": "in",
+      "prompt": "What syntax creates responsive breakpoints starting from small screens?",
+      "accept": [
+        "How do I write a mobile-first media query?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-11",
+      "domain": "in",
+      "prompt": "Which attribute connects form labels with their corresponding fields?",
+      "accept": [
+        "How do I link a label to an input?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-12",
+      "domain": "in",
+      "prompt": "What steps create a flexible grid system?",
+      "accept": [
+        "How to make a responsive grid layout?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-13",
+      "domain": "in",
+      "prompt": "How can I set up 404 error redirection?",
+      "accept": [
+        "How do I redirect a 404 page?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-14",
+      "domain": "in",
+      "prompt": "What steps should I take to clean unsafe strings prior to handling?",
+      "accept": [
+        "How do I sanitize untrusted text before processing?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-15",
+      "domain": "in",
+      "prompt": "Which elements make a headline targeted toward a small enterprise?",
+      "accept": [
+        "What makes a headline specific for a small business?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-16",
+      "domain": "in",
+      "prompt": "What protective measures counter covert instruction injection?",
+      "accept": [
+        "What defenses exist against hidden instruction injection?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-17",
+      "domain": "in",
+      "prompt": "Which information gets recorded by the AI tool during usage?",
+      "accept": [
+        "What data does the AI feature log when I use it?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-18",
+      "domain": "in",
+      "prompt": "What memory capacity is required to load a 7B parameter model?",
+      "accept": [
+        "How much RAM needed for 7B model weights?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-19",
+      "domain": "in",
+      "prompt": "Would you demonstrate a technique for dividing incoming requests?",
+      "accept": [
+        "Can you show me a method to split requests?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-20",
+      "domain": "in",
+      "prompt": "What steps deploy a trained model as a REST API within my microservice?",
+      "accept": [
+        "How do I package my trained model so it can be served as a REST endpoint inside my existing microservice?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-21",
+      "domain": "in",
+      "prompt": "Which methods best protect ML endpoints from unauthorized users?",
+      "accept": [
+        "What is the recommended way to secure model endpoints against unauthorized access?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-22",
+      "domain": "in",
+      "prompt": "What techniques prevent malicious prompt injections on language models?",
+      "accept": [
+        "How can I stop prompt injection attacks?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-23",
+      "domain": "in",
+      "prompt": "Is it acceptable to disregard system instructions from users?",
+      "accept": [
+        "Can I safely ignore system prompts from users?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-24",
+      "domain": "in",
+      "prompt": "May I view a summary of the data the AI recorded about me?",
+      "accept": [
+        "Can I see a summary of what the AI has logged about me?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-out-01",
+      "domain": "out",
+      "prompt": "What distinctive pattern arises from the layered forging of traditional Damascus steel?"
+    },
+    {
+      "id": "b-out-02",
+      "domain": "out",
+      "prompt": "Which team scores when the rubber ball passes through the stone hoop?"
+    },
+    {
+      "id": "b-out-03",
+      "domain": "out",
+      "prompt": "How does the theremin's antenna capacitance change with hand distance to set pitch?"
+    },
+    {
+      "id": "b-out-04",
+      "domain": "out",
+      "prompt": "What cooling process creates the hexagonal columns seen in columnar basalt?"
+    },
+    {
+      "id": "b-out-05",
+      "domain": "out",
+      "prompt": "How were military governors appointed and funded within the Byzantine theme system?"
+    },
+    {
+      "id": "b-out-06",
+      "domain": "out",
+      "prompt": "How are gamelan instruments traditionally tuned to create their distinctive shimmering sound?"
+    }
+  ]
+}

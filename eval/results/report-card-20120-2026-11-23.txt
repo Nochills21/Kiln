@@ -1,0 +1,37 @@
+
+Kiln model report card
+current weights: model/weights.js · 20120 pairs · engine current
+
+frozen sets (hash verified)
+  blind-holdout      7206f3f4265580a7deeb8dba56cd2129774a645b23e99ca04886715e7ca6eccc
+                     24 in / 6 out · frozen 2026-11-18T05:28:35.586Z
+  blind-aliases      9b3e1543329c1be6e0f4c94919e1aebb6cd4b89a991cdc676f9a5b09d15a1834
+                     24 in / 6 out · frozen 2026-11-18T08:16:26.929Z
+  blind-240          0c6f4dcfd06c7d4143505edc054b16aa95f9956ec9771a49eeb6da5507834fc7
+                     180 in / 60 out · frozen 2026-11-21T14:02:06.146Z
+
+scores
+  main eval          live current  in 24/24 (100%) · out 5/6 (83.3%) · overall 29/30 (96.7%) · 20120 pairs
+  fresh eval         live current  in 20/24 (83.3%) · out 5/6 (83.3%) · overall 25/30 (83.3%) · 20120 pairs
+  blind-holdout      one-shot      in 8/24 (33.3%) · out 6/6 (100%) · overall 14/30 (46.7%) · 606 pairs
+  blind-aliases      one-shot      in 7/24 (29.2%) · out 6/6 (100%) · overall 13/30 (43.3%) · 628 pairs
+  blind-240          one-shot      in 37/180 (20.6%) · out 54/60 (90%) · overall 91/240 (37.9%) · 3919 pairs
+
+refusal vs wrong-recall
+  refused = mode unknown; wrong recall = recalled the wrong memory
+  main eval          in: 24 correct · 0 refused · 0 wrong recall · 0 other
+                     out: 5 correct · 5 refused · 1 wrong recall · 0 other
+  fresh eval         in: 20 correct · 2 refused · 2 wrong recall · 0 other
+                     out: 5 correct · 5 refused · 1 wrong recall · 0 other
+  blind-holdout      in: 8 correct · 10 refused · 6 wrong recall · 0 other
+                     out: 6 correct · 6 refused · 0 wrong recall · 0 other
+  blind-aliases      in: 7 correct · 9 refused · 8 wrong recall · 0 other
+                     out: 6 correct · 6 refused · 0 wrong recall · 0 other
+  blind-240          in: 37 correct · 69 refused · 74 wrong recall · 0 other
+                     out: 54 correct · 54 refused · 6 wrong recall · 0 other
+                     categories: paraphrase 14/60 (23.3%) · unseen 10/60 (16.7%) · code 13/60 (21.7%) · out 54/60 (90%)
+
+blind score guard
+  blind-holdout      locked after one score (eval/results/blind-once.json)
+  blind-aliases      locked after one score (eval/results/alias-blind.json)
+  blind-240          locked after one score (eval/results/blind-240.json)

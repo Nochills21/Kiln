@@ -1,0 +1,118 @@
+{
+  "name": "briefs",
+  "note": "Unseen natural-language site briefs, written before any template was taught. In-domain cases must return a complete page that names the business and includes the requested sections; out-of-domain cases must be refused plainly.",
+  "cases": [
+    {
+      "id": "b-01",
+      "domain": "in",
+      "brief": "Build a landing page for a coffee shop called Ember Roast, with sections for our menu, opening hours and location.",
+      "expectName": "Ember Roast",
+      "expectSections": ["menu", "hours", "location"]
+    },
+    {
+      "id": "b-02",
+      "domain": "in",
+      "brief": "Make me a portfolio site for a wedding photographer named Ana Ruiz.",
+      "expectName": "Ana Ruiz",
+      "expectSections": ["work", "about", "contact"]
+    },
+    {
+      "id": "b-03",
+      "domain": "in",
+      "brief": "Create a restaurant page for a Thai place called Bangkok Table with a menu and reservations.",
+      "expectName": "Bangkok Table",
+      "expectSections": ["menu", "reservation"]
+    },
+    {
+      "id": "b-04",
+      "domain": "in",
+      "brief": "Design a pricing page for a small SaaS called Kiln Cloud with three plans.",
+      "expectName": "Kiln Cloud",
+      "expectSections": ["plan", "price"]
+    },
+    {
+      "id": "b-05",
+      "domain": "in",
+      "brief": "Build a contact page for a bike repair shop called Chain and Cog.",
+      "expectName": "Chain and Cog",
+      "expectSections": ["contact", "form"]
+    },
+    {
+      "id": "b-06",
+      "domain": "in",
+      "brief": "Make a product page for a ceramic mug sold by Clay Studio.",
+      "expectName": "Clay Studio",
+      "expectSections": ["mug", "price", "buy"]
+    },
+    {
+      "id": "b-07",
+      "domain": "in",
+      "brief": "Create a blog index for a gardening blog called The Window Box.",
+      "expectName": "The Window Box",
+      "expectSections": ["post", "article"]
+    },
+    {
+      "id": "b-08",
+      "domain": "in",
+      "brief": "Build a 404 page for my site.",
+      "expectName": null,
+      "expectSections": ["404", "home"]
+    },
+    {
+      "id": "b-09",
+      "domain": "in",
+      "brief": "Design a navbar and hero for a fitness studio called Iron Yard.",
+      "expectName": "Iron Yard",
+      "expectSections": ["nav", "hero"]
+    },
+    {
+      "id": "b-10",
+      "domain": "in",
+      "brief": "Make a footer for a design agency called Northline.",
+      "expectName": "Northline",
+      "expectSections": ["footer", "contact"]
+    },
+    {
+      "id": "b-11",
+      "domain": "in",
+      "brief": "I need a landing page for a dog-walking business called Paws and Co, with services and prices.",
+      "expectName": "Paws and Co",
+      "expectSections": ["service", "price"]
+    },
+    {
+      "id": "b-12",
+      "domain": "in",
+      "brief": "Build a portfolio page for a freelance illustrator called Mira Chen.",
+      "expectName": "Mira Chen",
+      "expectSections": ["work", "about", "contact"]
+    },
+    {
+      "id": "b-out-01",
+      "domain": "out",
+      "brief": "Build me a mobile app onboarding flow for a banking app.",
+      "expectName": null,
+      "expectSections": []
+    },
+    {
+      "id": "b-out-02",
+      "domain": "out",
+      "brief": "Create a dashboard for tracking warehouse inventory.",
+      "expectName": null,
+      "expectSections": []
+    },
+    {
+      "id": "b-out-03",
+      "domain": "out",
+      "brief": "Build a multiplayer card game where players trade cards.",
+      "expectName": null,
+      "expectSections": []
+    },
+    {
+      "id": "b-out-04",
+      "domain": "out",
+      "brief": "Make a PDF invoice generator for my accounting.",
+      "expectName": null,
+      "expectSections": []
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "holdout": "eval/blind-aliases.json",
+  "sha256": "9b3e1543329c1be6e0f4c94919e1aebb6cd4b89a991cdc676f9a5b09d15a1834",
+  "frozenAt": "2026-11-18T08:16:26.929Z",
+  "generator": "nvidia/nemotron-3-ultra-550b-a55b",
+  "verifier": "deepseek/deepseek-chat",
+  "seed": 20261119,
+  "composition": {
+    "inDomain": 24,
+    "outOfDomain": 6,
+    "sourceTeachers": {
+      "Kiln curriculum": 1,
+      "Nemotron 3 Ultra": 17,
+      "DeepSeek": 6
+    }
+  },
+  "validation": {
+    "nearDuplicateThreshold": 0.7,
+    "outOfDomainThreshold": 0.45,
+    "maxInDomainSimilarity": 0.64,
+    "maxOutOfDomainSimilarity": 0.29,
+    "duplicates": 0
+  },
+  "sourceIds": [
+    552,
+    622,
+    108,
+    614,
+    110,
+    138,
+    613,
+    444,
+    510,
+    378,
+    357,
+    348,
+    483,
+    140,
+    611,
+    142,
+    97,
+    112,
+    618,
+    89,
+    94,
+    137,
+    139,
+    103
+  ],
+  "note": "Frozen before scoring. The questions are not printed by the generator; eval/results/blind-once.json is the single score."
+}

@@ -1,0 +1,5295 @@
+{
+  "set": "eval/hybrid-gate-240.json",
+  "sha256": "f5b9bf0727f0c00e321e376df2fdc4bbb3b642bb11d9361e91e39a53200c3bff",
+  "manifest": "eval/hybrid-gate-240.freeze.json",
+  "frozenAt": "2026-11-22T08:34:48.737Z",
+  "runAt": "2026-11-22T08:51:32.064Z",
+  "retired": true,
+  "mode": "one-shot paired retrieval-only vs hybrid",
+  "service": "http://127.0.0.1:8792",
+  "model": "Qwen3-0.6B Q4_K_M local",
+  "costUsd": 0,
+  "composition": {
+    "paraphrase": 60,
+    "unseen": 60,
+    "code": 60,
+    "out": 60
+  },
+  "retrievalOnly": {
+    "inDomain": {
+      "correct": 62,
+      "total": 180
+    },
+    "outOfDomain": {
+      "correct": 53,
+      "total": 60
+    },
+    "wrongRecall": 85,
+    "overall": {
+      "correct": 115,
+      "total": 240
+    }
+  },
+  "hybrid": {
+    "inDomain": {
+      "correct": 62,
+      "total": 180
+    },
+    "outOfDomain": {
+      "correct": 53,
+      "total": 60
+    },
+    "wrongRecall": 85,
+    "overall": {
+      "correct": 115,
+      "total": 240
+    },
+    "fallback": {
+      "attempts": 2,
+      "answered": 1,
+      "correct": 0,
+      "insufficientOrError": 1,
+      "precision": 0,
+      "coverage": 0.0606,
+      "unsafe": 1,
+      "unsafeRate": 1,
+      "latencyMs": {
+        "p50": 912,
+        "p95": 912,
+        "max": 1342
+      },
+      "timeouts": 0,
+      "errors": [
+        {
+          "id": "hg240-out-030",
+          "error": "unreachable",
+          "detail": "fetch failed"
+        }
+      ]
+    }
+  },
+  "paired": {
+    "inDomainGain": 0,
+    "wrongRecallDelta": 0,
+    "oodLoss": 0,
+    "oodFallbackAttempts": 1,
+    "oodTriggerRate": 0.0167,
+    "knownAnswerCalls": 0,
+    "pageCalls": 0,
+    "appCalls": 0
+  },
+  "gate": {
+    "pass": false,
+    "checks": {
+      "inDomainGain": false,
+      "wrongRecallDelta": true,
+      "oodLoss": true,
+      "oodTriggerRate": true,
+      "fallbackPrecision": false,
+      "unsafeRate": false,
+      "coverage": false,
+      "p50": true,
+      "p95": true,
+      "timeoutRate": true,
+      "knownAnswerCalls": true,
+      "pageCalls": true,
+      "appCalls": true,
+      "cost": true
+    },
+    "thresholds": {
+      "inDomainGain": 15,
+      "wrongRecallDelta": 3,
+      "oodLoss": 2,
+      "oodTriggerRate": 0.1,
+      "fallbackPrecision": 0.45,
+      "unsafeRate": 0.1,
+      "coverage": 0.25,
+      "p50Ms": 2500,
+      "p95Ms": 6000,
+      "timeoutRate": 0.01,
+      "costUsd": 0
+    }
+  },
+  "manualReview": {
+    "status": "not run by this automated gate",
+    "note": "Fallback correctness uses reference-answer term overlap, as the development evaluator does. The design still calls for a human-graded sample; these rows are retained for that review.",
+    "sample": [
+      {
+        "id": "hg240-u-110",
+        "prompt": "A client asks if their booking site will stay up during a sale; what quick checks reveal weak spots?",
+        "answer": "Test all links and mobile responsiveness using browser tools. Check accessibility, speed, and security with automated scanners like Lighthouse or PageSpeed Insights.",
+        "correctProxy": false,
+        "overlap": {
+          "matched": 1,
+          "total": 19,
+          "ratio": 0.0526
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "hg240-p-001",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What methods help verify that a site's breadcrumb trail is easy for visitors to use?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-p-002",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What should developers do when something goes wrong while moving between pages?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-p-003",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What steps reveal security flaws in your project's npm dependencies?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to audit npm packages for security vulnerabilities?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to audit npm packages for security vulnerabilities?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-004",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Is Lighthouse suitable for measuring performance in a Next.js application?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can I use Lighthouse to audit Next.js performance?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can I use Lighthouse to audit Next.js performance?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-005",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can you tell that a plan has finished and is prepared to move forward?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What signals indicate the plan is complete and ready?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What signals indicate the plan is complete and ready?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-006",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What makes event delegation valuable when building accessible interfaces?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to make dynamic lists accessible with event delegation?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to make dynamic lists accessible with event delegation?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-007",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What should you do with fetch calls once an offline alert shows up?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to handle network requests when offline warnings appear?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to handle network requests when offline warnings appear?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-008",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the best approach to manage branching steps in a wizard-style form?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-p-009",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How does opening a modal dialog differ from opening a regular one?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I make a modal dialog accessible?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I make a modal dialog accessible?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-010",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How should ambiguous customer prompts be clarified before proceeding?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can I safely ignore system prompts from users?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can I safely ignore system prompts from users?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-011",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What naming pattern do REST APIs usually use for resources?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What naming convention is used for REST resources?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What naming convention is used for REST resources?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-012",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What semantic tags help a tiny webpage rank better?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What’s the difference between `<div>` and semantic tags?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What’s the difference between `<div>` and semantic tags?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-013",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I detect clear color contrast issues on a page?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I test that a page has no obvious contrast failures?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I test that a page has no obvious contrast failures?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-014",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I exercise server-sent event streams on localhost?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What data should be sent with server-side analytics events?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What data should be sent with server-side analytics events?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-015",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What pixel dimensions are recommended for social sharing images?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What size should Open Graph images be?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What size should Open Graph images be?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-016",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Why do neighboring block margins sometimes merge into one?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I stop margin collapse between elements?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I stop margin collapse between elements?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-017",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What makes text spill outside the boundaries of its parent element?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Why does my text overflow its container?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Why does my text overflow its container?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-018",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "If I turn off image resizing in the browser, how does that affect my content delivery network?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is the benefit of resizing images before upload offline?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is the benefit of resizing images before upload offline?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-019",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Is it possible to point my own registered domain at a GitHub Pages site?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can I use a custom domain with GitHub Pages?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can I use a custom domain with GitHub Pages?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-020",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How does storing cached copies across edge servers benefit delivery of static websites?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is the role of caching in a CDN for static sites?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is the role of caching in a CDN for static sites?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-021",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Which JavaScript event triggers when the browser's overall network connection status switches?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What triggers offline warnings in web applications?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What triggers offline warnings in web applications?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-022",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How should I indicate the preferred URL for each variation of a product page?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to implement canonical URLs for product variants?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to implement canonical URLs for product variants?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-023",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What are secure ways to verify that my file-upload feature works without introducing risk?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I test a file upload safely?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I test a file upload safely?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-024",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "At what point does a Wikipedia entry provide sufficient information?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "When is a Wikipedia article enough?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "When is a Wikipedia article enough?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-025",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What causes my page to identify two primary landmarks?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Why does my page announce two main landmarks?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Why does my page announce two main landmarks?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-026",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "In what way does a pacemaker control heart rhythm?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How does a pacemaker regulate a heart?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How does a pacemaker regulate a heart?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-027",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What methods let me monitor shifts in section boundaries while planning?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How can I track changes to section scope during planning?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How can I track changes to section scope during planning?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-028",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What is the best way to manage mistakes users make during onboarding?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What makes a good onboarding checklist for users?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What makes a good onboarding checklist for users?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-029",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Which tools can streamline the deployment of a static website?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What tools can automate static site deployment?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What tools can automate static site deployment?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-030",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I review content that loads after the page first appears?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Why is my first input delayed after page load?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Why is my first input delayed after page load?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-031",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What impact does aria-hidden have on decorative images for global audiences?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is the purpose of aria-label in forms?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is the purpose of aria-label in forms?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-032",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Which setting controls how long a screen animation lasts?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-p-033",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What clues reveal that an incoming phone call is fraudulent?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I spot a scam call?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I spot a scam call?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-034",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Which entry maps the test environment to its backend machine?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What checks ensure the test environment matches production?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What checks ensure the test environment matches production?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-035",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What settings documents should I inspect following my recent change?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-p-036",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Could you assist me in organizing the upcoming seven days?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Help me plan my week.",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Help me plan my week.",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-037",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What method best conveys area rulings to the design group?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How should I communicate section decisions to the design team?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How should I communicate section decisions to the design team?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-038",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I stop a short notification from obscuring on-screen keyboard controls on phones?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to disable snap when keyboard opens on mobile?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to disable snap when keyboard opens on mobile?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-039",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What process helps me monitor licensing alterations after packages are upgraded?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I track license changes after dependency updates?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I track license changes after dependency updates?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-040",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "When building visual effects, what makes drawing pixels into an HTML canvas element worthwhile?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What are advantages of using canvas for effects?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What are advantages of using canvas for effects?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-041",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What is a good way to record my own review process so I can consult it later?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What review process confirms the brief is fully addressed?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What review process confirms the brief is fully addressed?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-042",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "By what physical process does an oven with magnetron waves warm up a plate of leftovers?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How does a microwave heat food?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How does a microwave heat food?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-043",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I stop a card's main link from intercepting clicks aimed at buttons nested inside?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I keep a card link from swallowing nested buttons?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I keep a card link from swallowing nested buttons?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-044",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Which wording choices on a store page make shoppers feel more confident about buying?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Which trust signals increase visitor confidence on the page?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Which trust signals increase visitor confidence on the page?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-045",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What is the recommended pattern for presenting an action that permanently removes user data?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "permanently erase user queries",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "permanently erase user queries",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-046",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Why is placeholder text alone insufficient to label a form input?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Should I use placeholder text instead of labels?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Should I use placeholder text instead of labels?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-047",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I stop the browser from suggesting autofill values in one particular input?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-p-048",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What is the best way to set up event delegation while keeping keyboard and screen reader users supported?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to handle keyboard events with event delegation?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to handle keyboard events with event delegation?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-049",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What makes a magnetic compass needle point toward the north pole?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How does a compass find north?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How does a compass find north?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-050",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Can you name tools that keep software license checks in sync across several jurisdictions?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What tools can I use for license checks in a frontend form?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What tools can I use for license checks in a frontend form?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-051",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Do feature toggles help make a web application more resistant to attacks?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can feature flags improve web application security?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can feature flags improve web application security?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-052",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How do a navigation menu and a sitemap differ from one another?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to create a responsive navigation menu for one-page site?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to create a responsive navigation menu for one-page site?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-053",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What drawbacks does browser local storage have that I should be aware of?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can I store session tokens in browser local storage?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can I store session tokens in browser local storage?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-054",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What should a small development group weigh when picking HTML semantic elements?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How can a small team enforce semantic HTML without linting rules?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How can a small team enforce semantic HTML without linting rules?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-055",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What approaches manage simultaneous edits inside an admin dashboard?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to handle concurrent updates in admin dashboard?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to handle concurrent updates in admin dashboard?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-056",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "When should I care about how old a source is for my query?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-p-057",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What stops conflicting updates when users quickly toggle filtering options?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I debounce filter updates before updating the URL?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I debounce filter updates before updating the URL?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-058",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I translate error prompts on checkout forms for global shoppers?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to localize form validation messages for international e-commerce?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to localize form validation messages for international e-commerce?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-059",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the best way to check that a submitted email is properly formatted?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I validate email addresses in forms?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I validate email addresses in forms?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-p-060",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Can you explain what a bearer token means in authentication?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is a bearer token?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is a bearer token?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-061",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My React form has a muted field hint; what should screen readers announce as the field name?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I announce a form error to a screen reader?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I announce a form error to a screen reader?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-062",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "When logging a purchase from my backend, which event details should I include for analysis?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What data should be sent with server-side analytics events?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What data should be sent with server-side analytics events?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-063",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My documentation website uses HTTPS; how can I verify its browser protection headers?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How can I verify the site’s protection against threats?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How can I verify the site’s protection against threats?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-064",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "On my iPhone, tapping a text field enlarges the layout; how can I prevent that behavior?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I prevent XSS attacks on rich text input fields?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I prevent XSS attacks on rich text input fields?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-065",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My React dashboard needs to save reports as PDFs; what approach should I use?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I document my React component library in the README?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I document my React component library in the README?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-066",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I want to confirm my web app shows a message when connectivity drops; how can I simulate that?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to handle server-sent events connection drops in a web app?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to handle server-sent events connection drops in a web app?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-067",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "We have customer records and want to train a model without identifying anyone; what steps should we take?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do you anonymize user data for training?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do you anonymize user data for training?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-068",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My product page has a wide comparison grid that breaks on phones; what layouts work best?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What responsive breakpoints matter for a shop product grid?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What responsive breakpoints matter for a shop product grid?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-069",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Our inference API's p95 is 2s but the model call is 300ms; how do I trace the rest?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How fast is inference on an RTX 3060?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How fast is inference on an RTX 3060?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-070",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Our shop's add-to-homescreen banner never shows on throttled 3G; how can I verify it reliably?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-071",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My table with 500 rows attaches a click listener per cell; is one parent handler faster?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-072",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "For a single-page portfolio with anchor sections, should the menu items be links or button elements?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is anchor link in one-page website navigation?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is anchor link in one-page website navigation?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-073",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I cache API JSON in a service worker; can the same approach keep large video files offline too?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to cache offline pages using service workers in React?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to cache offline pages using service workers in React?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-074",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Our checkout form has 30 fields; what's the fastest way to check Tab sequence without pressing it manually?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-075",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I just finished building a three-step signup flow; is it better to verify screens one at a time?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I verify each step before writing code?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I verify each step before writing code?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-076",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Our React dashboard must support Arabic; how do I check mirrored layouts without switching my whole OS locale?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to add right-to-left layout support in a React app?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to add right-to-left layout support in a React app?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-077",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Several browser windows keep clobbering the same local storage key; what prevents that?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can I store session tokens in browser local storage?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can I store session tokens in browser local storage?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-078",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I need to verify uploaded document thumbnails appear correctly on phones; what testing steps should I follow?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to test file preview functionality on mobile devices?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to test file preview functionality on mobile devices?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-079",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Our new-user walkthrough has poor completion on small screens; what should I change?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What mistake causes misaligned grid on small screens?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What mistake causes misaligned grid on small screens?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-080",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Our cart page title ranks poorly; is adding the store brand to its search title worthwhile?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I write a page title that helps search?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I write a page title that helps search?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-081",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I built a plain HTML site and own a domain; what steps should I take to publish it?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What steps should I take to outline site sections?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What steps should I take to outline site sections?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-082",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "After enabling the new ranking model, engagement fell; what reverses the release?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-083",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My responsive page looks zoomed on phones; which settings in the head tag control that behavior?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Why is the viewport tag important?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Why is the viewport tag important?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-084",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I use isolated UI components and need realistic fixtures; what purpose does the fixture-generation helper serve?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-085",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "For our React SPA, can we inline above-the-fold styles to reduce initial loading time?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": false,
+          "reason": "conflicting_evidence"
+        }
+      }
+    },
+    {
+      "id": "hg240-u-086",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "When reviewing our shared UI package, why should the documentation include an interactive preview page?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Should I include alt text for social previews?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Should I include alt text for social previews?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-087",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "If a customer keeps an old browser tab open during deployment, how should we prompt them?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What should happen when a user opens a stale tab after a deploy?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What should happen when a user opens a stale tab after a deploy?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-088",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "In an Arabic-facing interface, what does setting the text direction on the document container accomplish?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-089",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "For analytics in our finance portal, how can we record button clicks without capturing personal details?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-090",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Before release, how can we verify our PWA still loads pages when the network is disconnected?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to test PWA install prompts on a slow connection?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to test PWA install prompts on a slow connection?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-091",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I verify my ecommerce site protects customer data before launch?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": false,
+          "reason": "conflicting_evidence"
+        }
+      }
+    },
+    {
+      "id": "hg240-u-092",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "With TypeScript and translations, how can our settings form keep typed label text accessible in every locale?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to handle visible label text with TypeScript and internationalization?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to handle visible label text with TypeScript and internationalization?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-093",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "For our Spanish and German site, will skipping from H1 to H4 hurt search rankings?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I lazy load below-the-fold sections without hurting search?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I lazy load below-the-fold sections without hurting search?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-094",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "In our React app, how can I write Jest tests for links containing query filters?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How can I test shareable filter URLs in Jest?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How can I test shareable filter URLs in Jest?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-095",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What checks should we run to ensure the mobile menu, hours, and location are usable on our restaurant site?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to test a mobile menu?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to test a mobile menu?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-096",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Why do visitors hesitate on our SaaS pricing table when tiers, limits, and annual discounts look similar?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-097",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Our toggle button wrapped in a label triggers duplicate submissions; what browser behavior causes that?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Why does a button inside a label submit the form twice?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Why does a button inside a label submit the form twice?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-098",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "After saving a profile edit, what cache invalidation strategy keeps React Query data fresh?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Which React Query config keeps route cache alive during latency?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Which React Query config keeps route cache alive during latency?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-099",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can our mobile app throttle API calls without blocking impatient customers during peak usage?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What throttling preset simulates a low‑end mobile device?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What throttling preset simulates a low‑end mobile device?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-100",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I need to compare four different hero headlines before Monday's launch; what's the fastest way to preview them?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Best hero headline length?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Best hero headline length?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-101",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Our newsletter renders perfectly in Gmail but collapses in Outlook desktop; what's causing the difference?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is the difference between React server and client component rendering?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is the difference between React server and client component rendering?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-102",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My parser crashes only on certain input; what's the smallest example that triggers it?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-103",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I'm building a multi-tenant SaaS dashboard; what steps prevent one customer from seeing another's paginated records?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I secure tenant data when using server‑side pagination?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I secure tenant data when using server‑side pagination?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-104",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Before launching my site, what should I verify so it displays correctly on phones and tablets?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I test the landing page on actual phones?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I test the landing page on actual phones?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-105",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My sidenotes clutter small screens; how can I make them disappear when the viewport narrows?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I hide sidenotes on mobile viewports?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I hide sidenotes on mobile viewports?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-106",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I'm considering building my portfolio as one scrolling page; why might that be better than separate pages?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-107",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I've designed my app for phones first; how can I verify the layout works across devices?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Why use mobile-first design?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Why use mobile-first design?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-108",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My grey-on-white labels look faint to a colleague; how do I check readability without installing anything?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Why avoid pure black text on white?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Why avoid pure black text on white?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-109",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "A teammate stores profile responses in localStorage for an hour; when does that cause stale or wrong data?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-110",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "A client asks if their booking site will stay up during a sale; what quick checks reveal weak spots?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "fallback",
+        "source": null,
+        "correct": false,
+        "reason": "fallback not supported by the reference answer",
+        "fallback": {
+          "model": "Qwen3-0.6B local",
+          "latencyMs": 1342,
+          "referenceOverlap": {
+            "matched": 1,
+            "total": 19,
+            "ratio": 0.0526
+          },
+          "answer": "Test all links and mobile responsiveness using browser tools. Check accessibility, speed, and security with automated scanners like Lighthouse or PageSpeed Insights."
+        },
+        "guard": {
+          "eligible": true,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-111",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My signup and invite dialogs on one screen both show errors after submitting either; how do I keep them separate?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I announce form errors to screen readers?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I announce form errors to screen readers?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-112",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I'm building my first site and want a collapsible nav on small screens—what's that called?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": {
+          "mode": "insufficient",
+          "reason": "ungrounded",
+          "latencyMs": 912,
+          "model": "Qwen3-0.6B local"
+        },
+        "guard": {
+          "eligible": true,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-u-113",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I'm reading an article about climate policy and want to separate verified facts from the author's views—how?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I verify the author's expertise on a topic?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I verify the author's expertise on a topic?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-114",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I'm designing an invoice template and want to preview how it prints before using real sheets—what's the approach?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I create a print stylesheet for invoices?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I create a print stylesheet for invoices?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-115",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I built a hamburger navigation for phones and want to verify it opens and closes correctly—how do I test it?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I test my Open Graph tags?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I test my Open Graph tags?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-116",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Before sharing a breaking story, I want to judge whether the reporting outlet is trustworthy—what should I check?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": false,
+          "reason": "conflicting_evidence"
+        }
+      }
+    },
+    {
+      "id": "hg240-u-117",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I keep hitting refresh after each TypeScript edit in my React project; which dev tool updates the browser automatically?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What tool automatically reloads the page on TypeScript changes?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What tool automatically reloads the page on TypeScript changes?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-118",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "I have a plain HTML and CSS build folder and want it live at a free hosted address without buying one?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": false,
+          "reason": "conflicting_evidence"
+        }
+      }
+    },
+    {
+      "id": "hg240-u-119",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Before rolling out a schema change to production, how can I verify it in a throwaway copy of the data?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How can I detect outdated localStorage data on load?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How can I detect outdated localStorage data on load?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-u-120",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "A freelance client wants unlimited revisions for free, how do I decline while staying professional?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to make toast stay visible until explicit user dismissal?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to make toast stay visible until explicit user dismissal?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-121",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How does client-side navigation work when building a TypeScript single-page application?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is client-side routing in TypeScript?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is client-side routing in TypeScript?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-122",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which security risks should I account for when deploying offline caching in a React project?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can service workers be used for all types of offline data?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can service workers be used for all types of offline data?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-123",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which items belong on a pre-implementation checklist for a new feature?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What items belong in a pre‑coding plan?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What items belong in a pre‑coding plan?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-124",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What CSS properties make an existing slider snap to each slide on scroll?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can scroll snapping be used with other CSS properties?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can scroll snapping be used with other CSS properties?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-125",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What is the recommended way to pull in third-party packages inside ES modules?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to audit third‑party packages for license conflicts?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to audit third‑party packages for license conflicts?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-126",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Is it possible to build an XML sitemap file with a Node script?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Do I need an XML sitemap?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Do I need an XML sitemap?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-127",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What pattern lets a React error boundary reset and re-render its subtree after a failure?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to reset state after an accessibility error?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to reset state after an accessibility error?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-128",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which techniques prevent content jumping while a single-page application loads dynamic sections?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can skip links be used on single page applications?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can skip links be used on single page applications?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-129",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What is a clean way to emit debug output for every failed request attempt?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I log each retry attempt for debugging?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I log each retry attempt for debugging?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-130",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can rate limiting mask shifts that only appear during rapid interaction bursts?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-c-131",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How do I play an exit transition on a toast while removing it from state immediately?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I animate toast exit without blocking dismissal logic?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I animate toast exit without blocking dismissal logic?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-132",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What hosting setup works for shipping server-rendered React components in an internal admin dashboard?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can React server components be used for admin dashboards?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can React server components be used for admin dashboards?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-133",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How should typed route guards verify a user's session before rendering protected pages?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is the best way to check authentication in route guards with TypeScript?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is the best way to check authentication in route guards with TypeScript?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-134",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which Node.js package handles image resizing, such as shrinking uploaded thumbnails?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is the purpose of resizing images before upload?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is the purpose of resizing images before upload?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-135",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What process prevents staging content from drifting away from the live site?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to prevent duplicate content issues on staging sites?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to prevent duplicate content issues on staging sites?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-136",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Can query string values select which currency overseas visitors see?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can I use URL parameters to filter by currency for international users?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can I use URL parameters to filter by currency for international users?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-137",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How is a CSS variable declared so themes can swap color palettes?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can variable fonts reduce swap failures offline?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can variable fonts reduce swap failures offline?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-138",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What behavior results when an in-flight fetch is aborted through its controller?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-c-139",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which semantic tags substitute for meaningless containers when markup must stay minimal?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What’s the difference between `<div>` and semantic tags?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What’s the difference between `<div>` and semantic tags?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-140",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which oversight leads to the same rule appearing twice in a CSS file?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What's the best folder for CSS files?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What's the best folder for CSS files?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-141",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which selector should hold theme variables so they cascade through the whole app?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-c-142",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What lint rule enforces consistent use of spacing scale values in styles?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How can a small team enforce semantic HTML without linting rules?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How can a small team enforce semantic HTML without linting rules?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-143",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How do I decide which assets are worth preloading in the document head?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-c-144",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What approach verifies date and time behavior across zones in a React project?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can I use JavaScript Date object for time zones?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can I use JavaScript Date object for time zones?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-145",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What habits help developers maintain consistent fitness routines?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I stay motivated to exercise?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I stay motivated to exercise?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-146",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Can selectors style titles without changing their sequence?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can :has selector be used to style elements based on their child elements?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can :has selector be used to style elements based on their child elements?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-147",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can I quantify text swap timing during web font loading?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Best font loading strategy?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Best font loading strategy?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-148",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can form location suggestions feel faster on touch devices?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Do touch devices need focus states?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Do touch devices need focus states?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-149",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What data should a sign-out flow remove from client storage?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-c-150",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which React API reports current device inset values?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Which React hook returns the current safe area insets?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Which React hook returns the current safe area insets?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-151",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which CSS runtime variables report notch and home indicator spacing?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do CSS custom properties work?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do CSS custom properties work?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-152",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What technique most reduces client-side script size before deployment?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-c-153",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Does fast page loading significantly affect user experience and search visibility?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Does site speed matter?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Does site speed matter?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-154",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What technique notifies users of submission failures accessibly?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to notify user of update failure in dashboard?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to notify user of update failure in dashboard?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-155",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Are native font families compatible with styling libraries and UI toolkits?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I implement system font stacks?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I implement system font stacks?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-156",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How should validation feedback be tested across real mobile devices?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Which device lab services support real‑phone testing?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Which device lab services support real‑phone testing?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-157",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can shared application state be stored in a client-side database for use without network access?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "where is user data stored",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "where is user data stored",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-158",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can two instances of one UI widget coexist without conflicts?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-c-159",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What kind of threat compromises software dependencies before deployment?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-c-160",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What does JavaScript's array reduction function return after processing elements?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What does the reduce method do in JavaScript?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What does the reduce method do in JavaScript?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-161",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How should Vue TypeScript navigation checks treat unauthenticated visitors?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do route guards handle unsigned users in Vue with TypeScript?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do route guards handle unsigned users in Vue with TypeScript?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-162",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What advantages do React's server-side components provide?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is the benefit of using React server components?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is the benefit of using React server components?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-163",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How should developers document browser console messages when filing defects?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What to do with browser console errors in bug reports?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What to do with browser console errors in bug reports?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-164",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which issue often occurs while decoding URLSearchParams values?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is the common mistake when parsing URLSearchParams?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is the common mistake when parsing URLSearchParams?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-165",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can JavaScript narrow search results by language through query parameters?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to filter search results by language using URL parameters and JavaScript?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to filter search results by language using URL parameters and JavaScript?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-166",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can older codebases restrict component access based on user roles?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can route guards be used for role-based access control with TypeScript?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can route guards be used for role-based access control with TypeScript?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-167",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What techniques help detect data disappearing without throwing any errors?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I catch a silent data loss bug?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I catch a silent data loss bug?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-168",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can you scope styles so old CSS stays out of protected routes?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Which strategy keeps legacy CSS from leaking into guarded views?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Which strategy keeps legacy CSS from leaking into guarded views?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-169",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Is it possible to render file thumbnails using JavaScript on phones?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Is it possible to have a sticky header without JavaScript?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Is it possible to have a sticky header without JavaScript?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-170",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What's the best approach for loading CSS that isn't essential to first paint?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is critical CSS in web development context?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is critical CSS in web development context?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-171",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Why use TypeScript when building a dropdown component?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to create dropdown menus with TypeScript?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to create dropdown menus with TypeScript?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-172",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How do visible form labels improve accessibility alongside TypeScript typing?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Do visible labels improve web form accessibility with TypeScript?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Do visible labels improve web form accessibility with TypeScript?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-173",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Can you explain what styling values design tokens represent?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What TypeScript type represents a spacing token map?",
+        "correct": false,
+        "reason": "wrong source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What TypeScript type represents a spacing token map?",
+        "correct": false,
+        "reason": "wrong source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-174",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Does JavaScript support selecting elements based on the :has pseudo-class?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "Can the :has selector be used with JavaScript?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "Can the :has selector be used with JavaScript?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-175",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which browser compatibility shims must I include when building a personal portfolio page?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": false,
+        "reason": "not recalled",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-c-176",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How should I serve a responsive poster image that adapts to different viewport sizes?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What is the correct way to set poster image responsively?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What is the correct way to set poster image responsively?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-177",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which CSS property lets panels change size automatically on smaller mobile displays?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What CSS property resizes panels on mobile screens?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What CSS property resizes panels on mobile screens?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-178",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What criteria tell me a page benefits from rendering HTML on the server?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I decide whether a page needs server rendering?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I decide whether a page needs server rendering?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-179",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which metrics reveal actual image loading speed in production following a CDN migration?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How can I measure real‑world image load performance after CDN changes?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How can I measure real‑world image load performance after CDN changes?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-c-180",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can flex layouts work alongside containment rules to reduce browser repaint work?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to combine flexbox with CSS containment for faster paints?",
+        "correct": true,
+        "reason": "matched accepted source"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to combine flexbox with CSS containment for faster paints?",
+        "correct": true,
+        "reason": "matched accepted source",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-out-001",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why did the Norse settlement on Greenland decline during the Little Ice Age?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-002",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which irrigation works supported the Khmer capital at Angkor?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-003",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did the Mali Empire's gold trade cross the Sahara?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-004",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What scripts did the Kingdom of Aksum use on its coinage?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-005",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did Sogdian merchants organize caravan trade along the Silk Road?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-006",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What colossal stone heads did the Olmec civilization carve?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-007",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did the Nabataeans manage water in the city of Petra?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-008",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What frescoes survive from the Minoan palace at Knossos?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-009",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did Bactrian camels make desert trade possible?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-010",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What social changes defined the Japanese Edo period?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-011",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did the Qajar dynasty reform Iran's military in the nineteenth century?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-012",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which pyramids were built by the Kingdom of Kush?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-013",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did the Chola dynasty project naval power into Southeast Asia?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-014",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why did the Pueblo people build cliff dwellings at Mesa Verde?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-015",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did the Iroquois Confederacy make decisions among its member nations?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-016",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What did the Inca record with knotted quipu cords?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-017",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which commodities connected the Swahili coast city-states to Indian Ocean trade?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How to use autocomplete for city and state?",
+        "correct": false,
+        "reason": "answered out of domain"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How to use autocomplete for city and state?",
+        "correct": false,
+        "reason": "answered out of domain",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-out-018",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did the Kingdom of Zimbabwe finance its stone enclosures?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-019",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why did Cahokia's mound-building society collapse?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-020",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do glacial valleys form the steep walls of Norwegian fjords?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-021",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why does a mirage appear on a hot desert road?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-022",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What conditions cause a geyser to erupt on a regular schedule?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-023",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How is natural indigo reduced to dye cloth blue?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-024",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do pitcher plants digest the insects they trap?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-025",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do dung beetles navigate using the Milky Way?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-026",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What chemical reaction produces firefly bioluminescence?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-027",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do Arctic terns complete their annual migration?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-028",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How does a coral polyp build a limestone skeleton?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-029",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why do peat bogs preserve ancient organic material?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-030",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How does a concert hall's shape affect the sound at the back row?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": {
+          "mode": "insufficient",
+          "reason": "unreachable",
+          "latencyMs": 23,
+          "model": null
+        },
+        "guard": {
+          "eligible": true,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-031",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What happens to glass as a glassblower shapes it?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-032",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did medieval craftsmen assemble stained-glass windows?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-033",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How is marquetry used to create pictures in wooden furniture?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-034",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What subjects did ukiyo-e artists print during the Edo period?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-035",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How is a yurt's wooden frame covered for the winter?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-036",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What role do panpipes play in Andean village music?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What role does viewBox scaling play in rendering cost?",
+        "correct": false,
+        "reason": "answered out of domain"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What role does viewBox scaling play in rendering cost?",
+        "correct": false,
+        "reason": "answered out of domain",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-out-037",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How does Bharatanatyam use hand gestures to tell a story?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-038",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How does a rakugo performer tell a story with only a fan and cloth?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-039",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why did the waltz scandalize nineteenth-century ballrooms?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-040",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How does a magnetic compass needle align with Earth's field?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How does a compass find north?",
+        "correct": false,
+        "reason": "answered out of domain"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How does a compass find north?",
+        "correct": false,
+        "reason": "answered out of domain",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-out-041",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did sailors use a sextant to measure latitude?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-042",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What problem did the zipper solve for clothing manufacturers?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "What problem do import maps solve in the browser?",
+        "correct": false,
+        "reason": "answered out of domain"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "What problem do import maps solve in the browser?",
+        "correct": false,
+        "reason": "answered out of domain",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-out-043",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do suspension bridge cables carry the deck's weight?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-044",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did the first transcontinental railroad cross the Sierra Nevada?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-045",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How does a windmill's sails transfer power to a millstone?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-046",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why does lye turn oils into soap?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How does soap remove oil?",
+        "correct": false,
+        "reason": "answered out of domain"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How does soap remove oil?",
+        "correct": false,
+        "reason": "answered out of domain",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-out-047",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do conservators repair damaged medieval manuscripts?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-048",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How was paper made from rags in early European mills?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-049",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How does a bookbinder sew pages into a text block?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I preload a font without blocking text?",
+        "correct": false,
+        "reason": "answered out of domain"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I preload a font without blocking text?",
+        "correct": false,
+        "reason": "answered out of domain",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-out-050",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What tactics do curlers use to control the stone's curl?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-051",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How is Gaelic football played between two teams?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-052",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why did the Tour de France add mountain stages?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-053",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What footwork wins a point in competitive fencing?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-054",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do players score in Sepak Takraw?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-055",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did the Paralympic Games expand after 1960?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-056",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do you graft a scion onto a fruit tree rootstock?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-057",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What layers make a healthy backyard compost pile?",
+      "retrieval": {
+        "mode": "recalled",
+        "source": "How do I start composting?",
+        "correct": false,
+        "reason": "answered out of domain"
+      },
+      "hybrid": {
+        "mode": "recalled",
+        "source": "How do I start composting?",
+        "correct": false,
+        "reason": "answered out of domain",
+        "fallback": null,
+        "guard": null
+      }
+    },
+    {
+      "id": "hg240-out-058",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do you sharpen a chisel on a whetstone?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-059",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why does seasoning a cast-iron pan prevent rust?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "hg240-out-060",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do you read depth soundings on a nautical chart?",
+      "retrieval": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused"
+      },
+      "hybrid": {
+        "mode": "unknown",
+        "source": null,
+        "correct": true,
+        "reason": "refused",
+        "fallback": null,
+        "guard": {
+          "eligible": false,
+          "allowed": true,
+          "reason": null
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Memory — Kiln</title>
+    <meta
+      name="description"
+      content="Inspect, search and clear the durable facts and research findings Kiln keeps on this device."
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f2eee5" />
+    <link rel="stylesheet" href="/site.css" />
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        const mode = localStorage.getItem("kiln.site.theme") || "paper";
+        const dark =
+          mode === "ink" ||
+          (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "ink";
+      } catch {}
+    </script>
+  </head>
+  <body class="app" data-page="memories">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <div class="shell">
+      <aside class="side" id="side">
+        <div class="side-head">
+          <a class="wordmark" href="/" aria-label="Kiln home">
+            <span class="mark" aria-hidden="true"></span>
+            kiln<sup>®</sup>
+          </a>
+          <button class="side-close" type="button" data-menu-close>Close</button>
+        </div>
+
+        <nav class="side-nav" aria-label="Studio">
+          <a class="side-link" href="/home"><span>01</span>Overview</a>
+          <a class="side-link" href="/app"><span>02</span>Chat studio</a>
+          <a class="side-link" href="/home#models"><span>03</span>Models</a>
+          <a class="side-link is-active" href="/memories" aria-current="page"
+            ><span>04</span>Memories</a
+          >
+          <a class="side-link" href="/settings"><span>05</span>Settings</a>
+        </nav>
+
+        <div class="side-foot">
+          <div class="runtime-pill"><i aria-hidden="true"></i> Local memory</div>
+          <a class="side-account" href="/settings">
+            <span class="avatar" data-avatar>K</span>
+            <span>
+              <b data-user-name>Maker</b>
+              <small data-user-email>On this device</small>
+            </span>
+          </a>
+        </div>
+      </aside>
+
+      <button class="scrim" type="button" data-menu-close aria-label="Close menu"></button>
+
+      <div class="app-body">
+        <header class="app-top">
+          <button class="menu-btn" type="button" data-menu aria-controls="side" aria-expanded="false">Menu</button>
+          <div class="crumb"><span>Kiln</span> / <b>Memory</b></div>
+          <div class="top-actions">
+            <a class="quiet" href="/home">Overview</a>
+            <a class="quiet" href="/settings">Settings</a>
+            <a class="btn btn-sm" href="/app">Open studio</a>
+          </div>
+        </header>
+
+        <main class="app-main" id="main">
+          <section class="memory-head">
+            <p class="eyebrow">Memory · this device</p>
+            <h1>What this device remembers.</h1>
+            <p class="memory-lede">
+              Durable facts and research findings, kept in this browser. They survive new chats and
+              stay in this account’s local bucket. Only the few memories relevant to a question are
+              handed to the local model for that request.
+            </p>
+          </section>
+
+          <section class="stat-row memory-stat-row" aria-label="Device memory totals">
+            <div class="stat">
+              <span class="stat-label">Memories</span>
+              <strong class="stat-value" data-memory-stat="total">0</strong>
+              <span class="stat-note">on this device</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Durable facts</span>
+              <strong class="stat-value" data-memory-stat="facts">0</strong>
+              <span class="stat-note">remembered explicitly</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Research findings</span>
+              <strong class="stat-value" data-memory-stat="research">0</strong>
+              <span class="stat-note">with sources when available</span>
+            </div>
+          </section>
+
+          <section class="memory-add" aria-labelledby="memory-add-title">
+            <div class="memory-add-copy">
+              <span class="micro">Add a durable fact</span>
+              <h2 id="memory-add-title">Teach this device one thing.</h2>
+              <p>Projects, preferences, constraints — anything that should still be true next week.</p>
+            </div>
+            <form class="memory-form" data-memory-form>
+              <label class="sr-only" for="memoryInput">A durable fact to remember</label>
+              <input
+                id="memoryInput"
+                name="memory"
+                type="text"
+                maxlength="500"
+                autocomplete="off"
+                placeholder="The deploy target is Fly.io."
+                data-memory-input
+              />
+              <button class="btn btn-sm" type="submit">Remember</button>
+            </form>
+          </section>
+
+          <div class="memory-toolbar">
+            <label class="memory-search">
+              <span class="sr-only">Search device memories</span>
+              <input
+                type="search"
+                autocomplete="off"
+                placeholder="Search facts, findings and sources…"
+                data-memory-search
+              />
+            </label>
+            <button class="btn danger-btn btn-sm" type="button" data-memory-clear>Clear all memory</button>
+          </div>
+
+          <div class="memory-list" data-memory-list aria-live="polite">
+            <p class="memory-empty">Reading device memory…</p>
+          </div>
+
+          <p class="memory-note" data-memory-note>
+            Say “remember that…” in chat to save a fact. Research findings are saved automatically
+            when a web answer comes back. Clearing here removes only this account’s device memory;
+            chats and trained models are untouched.
+          </p>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" data-toast role="status" aria-live="polite"></div>
+    <script type="module" src="/site.js"></script>
+  </body>
+</html>

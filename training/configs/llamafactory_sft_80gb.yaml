@@ -1,0 +1,55 @@
+# LLaMA-Factory SFT preset: 1 x 80 GB (A100 / H100).
+# 32B QLoRA at a longer context; lower the cutoff/model if you use a 14B base.
+# Run from the training/ directory:
+#   llamafactory-cli train configs/llamafactory_sft_80gb.yaml
+
+### model
+model_name_or_path: Qwen/Qwen2.5-Coder-32B-Instruct
+trust_remote_code: true
+
+### method
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 128
+lora_alpha: 256
+lora_dropout: 0.05
+lora_target: all
+quantization_bit: 4
+quantization_method: bitsandbytes
+
+### dataset
+dataset: kiln_sft_train
+eval_dataset: kiln_sft_val
+dataset_dir: .
+template: qwen
+cutoff_len: 16384
+preprocessing_num_workers: 16
+dataloader_num_workers: 8
+packing: false
+
+### output
+output_dir: outputs/kiln-sft-32b-80gb
+logging_steps: 10
+save_steps: 500
+save_total_limit: 2
+plot_loss: true
+overwrite_output_dir: true
+report_to: none
+
+### train
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8
+learning_rate: 8.0e-5
+num_train_epochs: 3
+lr_scheduler_type: cosine
+warmup_ratio: 0.03
+bf16: true
+gradient_checkpointing: true
+optim: adamw_8bit
+ddp_timeout: 180000000
+
+### eval
+per_device_eval_batch_size: 1
+eval_strategy: steps
+eval_steps: 100

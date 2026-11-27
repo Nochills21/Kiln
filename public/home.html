@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overview — Kiln</title>
+    <meta name="description" content="Your local Kiln studio at a glance: models, saved chats, training pairs and runtime." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f2eee5" />
+    <link rel="stylesheet" href="/site.css" />
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        const mode = localStorage.getItem("kiln.site.theme") || "paper";
+        const dark =
+          mode === "ink" ||
+          (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "ink";
+      } catch {}
+    </script>
+  </head>
+  <body class="app" data-page="home">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <div class="shell">
+      <aside class="side" id="side">
+        <div class="side-head">
+          <a class="wordmark" href="/" aria-label="Kiln home">
+            <span class="mark" aria-hidden="true"></span>
+            kiln<sup>®</sup>
+          </a>
+          <button class="side-close" type="button" data-menu-close>Close</button>
+        </div>
+
+        <nav class="side-nav" aria-label="Studio">
+          <a class="side-link is-active" href="/home" aria-current="page"><span>01</span>Overview</a>
+          <a class="side-link" href="/app"><span>02</span>Chat studio</a>
+          <a class="side-link" href="/home#models"><span>03</span>Models</a>
+          <a class="side-link" href="/memories"><span>04</span>Memories</a>
+          <a class="side-link" href="/settings"><span>05</span>Settings</a>
+        </nav>
+
+        <div class="side-foot">
+          <div class="runtime-pill"><i aria-hidden="true"></i> Local runtime</div>
+          <a class="side-account" href="/settings">
+            <span class="avatar" data-avatar>K</span>
+            <span>
+              <b data-user-name>Maker</b>
+              <small data-user-email>On this device</small>
+            </span>
+          </a>
+        </div>
+      </aside>
+
+      <button class="scrim" type="button" data-menu-close aria-label="Close menu"></button>
+
+      <div class="app-body">
+        <header class="app-top">
+          <button class="menu-btn" type="button" data-menu aria-controls="side" aria-expanded="false">Menu</button>
+          <div class="crumb"><span>Kiln</span> / <b>Overview</b></div>
+          <div class="top-actions">
+            <a class="quiet" href="/">Site</a>
+            <a class="quiet" href="/settings">Settings</a>
+            <a class="btn btn-sm" href="/app">New chat</a>
+          </div>
+        </header>
+
+        <main class="app-main" id="main">
+          <section class="dash-intro">
+            <p class="eyebrow">Home · <span data-date>Today</span></p>
+            <h1>Good <span data-greeting>evening</span>, <span data-first-name>maker</span>.</h1>
+            <p class="dash-lede">
+              Your studio at a glance. Models, saved chats and training pairs are read from this
+              device. Nothing here is pulled from a server.
+            </p>
+          </section>
+
+          <section class="stat-row" aria-label="Studio totals">
+            <div class="stat">
+              <span class="stat-label">Models</span>
+              <strong class="stat-value" data-stat="models">0</strong>
+              <span class="stat-note">local personas</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Saved chats</span>
+              <strong class="stat-value" data-stat="chats">0</strong>
+              <span class="stat-note">on this device</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Training pairs</span>
+              <strong class="stat-value" data-stat="examples">0</strong>
+              <span class="stat-note">taught here</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Memories</span>
+              <strong class="stat-value" data-stat="memory">0</strong>
+              <span class="stat-note">facts + findings</span>
+            </div>
+          </section>
+
+          <div class="dash-columns">
+            <section class="panel" aria-labelledby="recent-title">
+              <header class="panel-head">
+                <h2 id="recent-title">Recent chats</h2>
+                <a href="/app">Open studio ↗</a>
+              </header>
+              <div class="chat-list" data-recent-chats>
+                <div class="empty-state">
+                  No saved chats yet. Start a conversation and archive it with
+                  <a href="/app">New chat</a>.
+                </div>
+              </div>
+            </section>
+
+            <aside class="dash-aside">
+              <section class="panel" aria-labelledby="runtime-title">
+                <header class="panel-head">
+                  <h2 id="runtime-title">Runtime</h2>
+                  <span class="eyebrow" style="font-size: 8.5px">Live</span>
+                </header>
+                <div class="runtime-list">
+                  <div class="runtime-row"><span>Model</span><b data-runtime="model">Kiln-1</b></div>
+                  <div class="runtime-row"><span>Training pairs</span><b data-runtime="pairs">3,919</b></div>
+                  <div class="runtime-row"><span>Meaning index</span><b data-runtime="semantic">ready</b></div>
+                  <div class="runtime-row"><span>Web research</span><b data-runtime="research">ready</b></div>
+                  <div class="runtime-row"><span>Apps</span><b data-runtime="apps">15</b></div>
+                </div>
+              </section>
+
+              <section class="panel" aria-labelledby="quick-title">
+                <header class="panel-head">
+                  <h2 id="quick-title">Quick actions</h2>
+                </header>
+                <div class="quick-list">
+                  <a class="quick-link" href="/app">New chat <span>01 ↗</span></a>
+                  <a
+                    class="quick-link"
+                    href="/app?prompt=Build%20a%20landing%20page%20for%20a%20coffee%20shop%20called%20Ember%20Roast%2C%20with%20sections%20for%20our%20menu%20and%20opening%20hours."
+                    >Build a page <span>02 ↗</span></a
+                  >
+                  <a class="quick-link" href="/app">Teach a correction <span>03 ↗</span></a>
+                  <a class="quick-link" href="/memories">Device memory <span>04 ↗</span></a>
+                  <a class="quick-link" href="/settings">Settings <span>05 ↗</span></a>
+                </div>
+              </section>
+            </aside>
+          </div>
+
+          <section class="models-block" id="models" aria-labelledby="models-title">
+            <header class="models-head">
+              <h2 id="models-title">Your models</h2>
+              <a href="/app">Manage in studio ↗</a>
+            </header>
+            <div class="models-grid" data-models>
+              <div class="empty-state" style="border: 1px solid var(--line); border-radius: 14px">
+                No models yet. <a href="/app">Open the studio</a> to start with a local model.
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" data-toast role="status" aria-live="polite"></div>
+    <script type="module" src="/site.js"></script>
+  </body>
+</html>

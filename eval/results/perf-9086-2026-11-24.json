@@ -1,0 +1,81 @@
+{
+  "measuredAt": "2026-11-24T08:19:36.479Z",
+  "snapshot": {
+    "pairs": 9086,
+    "weights": "model/weights.js",
+    "vectors": "model/memory-vectors.js",
+    "vectorsCount": 9086
+  },
+  "coldStart": {
+    "runs": [
+      2330.4,
+      2578.9,
+      2409.9,
+      2555.4,
+      2420.8
+    ],
+    "medianMs": 2420.8,
+    "p95Ms": 2578.9
+  },
+  "startupContributors": [
+    {
+      "name": "vector decode",
+      "ms": 1310.3,
+      "sharePct": 56.2
+    },
+    {
+      "name": "engine build",
+      "ms": 705,
+      "sharePct": 30.3
+    },
+    {
+      "name": "memory-vectors.js import",
+      "ms": 213.4,
+      "sharePct": 9.2
+    },
+    {
+      "name": "weights.js import",
+      "ms": 172,
+      "sharePct": 7.4
+    },
+    {
+      "name": "remaining worker modules",
+      "ms": 82.8,
+      "sharePct": 3.6
+    },
+    {
+      "name": "templates import + build",
+      "ms": 18.8,
+      "sharePct": 0.8
+    }
+  ],
+  "latency": {
+    "samples": 240,
+    "compute": {
+      "p50Ms": 212.5,
+      "p95Ms": 297.3,
+      "maxMs": 393
+    },
+    "firstByte": {
+      "p50Ms": 212.5,
+      "p95Ms": 297.3,
+      "maxMs": 393
+    },
+    "total": {
+      "p50Ms": 680.8,
+      "p95Ms": 1172.4,
+      "maxMs": 2038
+    }
+  },
+  "budgets": {
+    "coldStartP50Ms": 1000,
+    "coldStartP95Ms": 1200,
+    "queryP95TotalMs": 1500,
+    "queryP95ComputeMs": 400
+  },
+  "failures": [
+    "cold start 2420.8ms > 1000ms",
+    "cold start p95 2578.9ms > 1200ms"
+  ],
+  "ok": false
+}

@@ -1,0 +1,146 @@
+{
+  "name": "briefs-v2",
+  "note": "Second unseen brief set, written after the first templates shipped and before the generic-website fallback existed. Covers the everyday ask — a website with no page type named — plus every taught page in different wording, and four page-like requests no template teaches.",
+  "cases": [
+    {
+      "id": "g-01",
+      "domain": "in",
+      "brief": "Build a website for a bakery called Crumb and Crust.",
+      "expectName": "Crumb and Crust",
+      "expectSections": []
+    },
+    {
+      "id": "g-02",
+      "domain": "in",
+      "brief": "I need a simple site for my dog grooming business, Paws and Claws.",
+      "expectName": "Paws and Claws",
+      "expectSections": []
+    },
+    {
+      "id": "g-03",
+      "domain": "in",
+      "brief": "Make a one-page site for a personal trainer named Dana Okafor.",
+      "expectName": "Dana Okafor",
+      "expectSections": []
+    },
+    {
+      "id": "g-04",
+      "domain": "in",
+      "brief": "Build a website for a plumber called Pipe and Sons, with services and a contact form.",
+      "expectName": "Pipe and Sons",
+      "expectSections": ["service", "form"]
+    },
+    {
+      "id": "g-05",
+      "domain": "in",
+      "brief": "Create a pricing page for a tutoring business called Study Hall with three plans.",
+      "expectName": "Study Hall",
+      "expectSections": ["plan"]
+    },
+    {
+      "id": "g-06",
+      "domain": "in",
+      "brief": "Design a 404 page for a photo studio called Northlight.",
+      "expectName": "Northlight",
+      "expectSections": ["404", "home"]
+    },
+    {
+      "id": "g-07",
+      "domain": "in",
+      "brief": "Build a restaurant page for a Thai place called Bangkok Kitchen, with a menu and opening hours.",
+      "expectName": "Bangkok Kitchen",
+      "expectSections": ["menu", "hours"]
+    },
+    {
+      "id": "g-08",
+      "domain": "in",
+      "brief": "Make a product page for handmade candles sold by Wax and Wane.",
+      "expectName": "Wax and Wane",
+      "expectSections": ["candle"]
+    },
+    {
+      "id": "g-09",
+      "domain": "in",
+      "brief": "Build a blog page for a gardening site called The Potting Shed.",
+      "expectName": "The Potting Shed",
+      "expectSections": ["post"]
+    },
+    {
+      "id": "g-10",
+      "domain": "in",
+      "brief": "Create a portfolio for a woodworker named Tomas Ivers.",
+      "expectName": "Tomas Ivers",
+      "expectSections": ["work"]
+    },
+    {
+      "id": "g-11",
+      "domain": "in",
+      "brief": "Build a navbar and hero for a coffee roaster called Ember.",
+      "expectName": "Ember",
+      "expectSections": ["nav", "hero"]
+    },
+    {
+      "id": "g-12",
+      "domain": "in",
+      "brief": "Add a footer to my site for a bakery called Crumb and Crust, with contact details.",
+      "expectName": "Crumb and Crust",
+      "expectSections": ["contact"]
+    },
+    {
+      "id": "g-13",
+      "domain": "in",
+      "brief": "Make a contact page for a music school called Note Well, with an address and a form.",
+      "expectName": "Note Well",
+      "expectSections": ["contact", "form"]
+    },
+    {
+      "id": "g-14",
+      "domain": "in",
+      "brief": "Build a landing page for a yoga studio called Still Point with a class schedule.",
+      "expectName": "Still Point",
+      "expectSections": ["schedule"]
+    },
+    {
+      "id": "g-15",
+      "domain": "in",
+      "brief": "I want a clean website for a florist called Wild Stem.",
+      "expectName": "Wild Stem",
+      "expectSections": []
+    },
+    {
+      "id": "g-16",
+      "domain": "in",
+      "brief": "Put together a site for a barber shop called Sharp and Co.",
+      "expectName": "Sharp and Co",
+      "expectSections": []
+    },
+    {
+      "id": "g-out-01",
+      "domain": "out",
+      "brief": "Build a login page for my app.",
+      "expectName": null,
+      "expectSections": []
+    },
+    {
+      "id": "g-out-02",
+      "domain": "out",
+      "brief": "Create an FAQ page for my store.",
+      "expectName": null,
+      "expectSections": []
+    },
+    {
+      "id": "g-out-03",
+      "domain": "out",
+      "brief": "Build a team page for our company.",
+      "expectName": null,
+      "expectSections": []
+    },
+    {
+      "id": "g-out-04",
+      "domain": "out",
+      "brief": "Make a sitemap page for my site.",
+      "expectName": null,
+      "expectSections": []
+    }
+  ]
+}

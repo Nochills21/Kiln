@@ -1,0 +1,295 @@
+{
+  "note": "Blind holdout generated before any score was run. In-domain cases are unseen rewrites of corpus memories; acceptExact names the one source prompt that counts. Out-of-domain cases are unrelated specialist questions. Do not tune on this file.",
+  "frozenAt": "2026-11-18T05:28:35.586Z",
+  "generator": "deepseek/deepseek-chat",
+  "verifier": "deepseek/deepseek-chat",
+  "seed": 20261118,
+  "composition": {
+    "inDomain": 24,
+    "outOfDomain": 6,
+    "sourceTeachers": {
+      "Kiln curriculum": 11,
+      "Nemotron 3 Ultra": 7,
+      "DeepSeek": 6
+    }
+  },
+  "validation": {
+    "nearDuplicateThreshold": 0.7,
+    "outOfDomainThreshold": 0.45,
+    "maxInDomainSimilarity": 0.58,
+    "maxOutOfDomainSimilarity": 0.27,
+    "duplicates": 0
+  },
+  "cases": [
+    {
+      "id": "b-in-01",
+      "domain": "in",
+      "prompt": "When preparing data for training, how should labelled datasets be divided between training and testing phases?",
+      "accept": [
+        "The test set has to stay unseen. How should labelled data be split between fitting and evaluation?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-02",
+      "domain": "in",
+      "prompt": "What steps should we take to ensure a machine learning model is ready for deployment to end users?",
+      "accept": [
+        "Our release checklist is thin. How should we test a model before shipping it to customers?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-03",
+      "domain": "in",
+      "prompt": "How can we prevent the AI assistant from generating false information during customer interactions?",
+      "accept": [
+        "Users caught our support bot inventing refund rules. How do I stop the model from making things up?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-04",
+      "domain": "in",
+      "prompt": "How can I update support responses without disrupting current ones?",
+      "accept": [
+        "A support answer changed after our last corpus update. How do I add new pairs without breaking existing answers?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-05",
+      "domain": "in",
+      "prompt": "Is it possible for multiple users to train distinct models within a single application?",
+      "accept": [
+        "Can two people train separate models inside one app?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-06",
+      "domain": "in",
+      "prompt": "How can I detect duplicate entries in the dataset?",
+      "accept": [
+        "How do I check whether the corpus repeats the same examples?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-07",
+      "domain": "in",
+      "prompt": "Why do identical queries produce inconsistent responses across servers?",
+      "accept": [
+        "Two servers gave different replies to the same question. How do I keep answers stable between deploys?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-08",
+      "domain": "in",
+      "prompt": "Which temperature setting ensures the most accurate information?",
+      "accept": [
+        "What temperature should I use for factual answers?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-09",
+      "domain": "in",
+      "prompt": "What should I do if the prompt is in a language the model doesn't support?",
+      "accept": [
+        "How do I handle a prompt in an unsupported language?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-10",
+      "domain": "in",
+      "prompt": "If reviews mainly come from one location, how can I assess if the data is skewed?",
+      "accept": [
+        "One city supplies most of our reviews, so how can I tell whether the training examples are biased?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-11",
+      "domain": "in",
+      "prompt": "What strategies can I use to maintain model speed as the dataset expands?",
+      "accept": [
+        "How do I keep the model fast while the corpus keeps growing?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln curriculum"
+    },
+    {
+      "id": "b-in-12",
+      "domain": "in",
+      "prompt": "How can I log each model prediction request without modifying the existing code?",
+      "accept": [
+        "What is the simplest way to add request‑level logging for model predictions without changing the model code?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-13",
+      "domain": "in",
+      "prompt": "Is there a way to restrict input size to mitigate potential issues?",
+      "accept": [
+        "Can I limit prompt length to reduce risk?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-14",
+      "domain": "in",
+      "prompt": "What's the estimated power expense for continuous 7B parameter model inference?",
+      "accept": [
+        "What electricity cost for 24/7 7B inference?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-15",
+      "domain": "in",
+      "prompt": "What methods are effective for detecting shifts in data distribution during live model deployment?",
+      "accept": [
+        "How can I monitor model drift in production when the input distribution changes over time?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-16",
+      "domain": "in",
+      "prompt": "How much VRAM is required to run a neural network with three billion parameters?",
+      "accept": [
+        "What GPU memory is needed for a 3B model?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-17",
+      "domain": "in",
+      "prompt": "Is it possible to erase my conversation records from the AI platform?",
+      "accept": [
+        "Can I delete my interaction history from the AI tool?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-in-18",
+      "domain": "in",
+      "prompt": "What steps can I take to make my site usable for everyone?",
+      "accept": [
+        "How do I ensure the website is accessible?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-19",
+      "domain": "in",
+      "prompt": "What's the standard filename for the main page of a website?",
+      "accept": [
+        "How should I name my homepage file?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-20",
+      "domain": "in",
+      "prompt": "What are the best practices for error handling in forms that need to be accessible?",
+      "accept": [
+        "How do I handle errors in accessible forms?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-21",
+      "domain": "in",
+      "prompt": "Is it valid HTML to place input elements directly within label tags?",
+      "accept": [
+        "Can I nest inputs inside labels?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-22",
+      "domain": "in",
+      "prompt": "Are customer support tickets suitable data for training an AI language model?",
+      "accept": [
+        "Can support tickets train a language model effectively?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-23",
+      "domain": "in",
+      "prompt": "Is it possible to host a website with no server on S3?",
+      "accept": [
+        "Can I deploy a static site with AWS S3?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b-in-24",
+      "domain": "in",
+      "prompt": "What methods can identify harmful inputs instantly?",
+      "accept": [
+        "How to detect malicious prompts in real time?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b-out-01",
+      "domain": "out",
+      "prompt": "What unique carbon nanotube structures contribute to the strength of Damascus steel?"
+    },
+    {
+      "id": "b-out-02",
+      "domain": "out",
+      "prompt": "How does the male superb bird-of-paradise transform its appearance during courtship displays?"
+    },
+    {
+      "id": "b-out-03",
+      "domain": "out",
+      "prompt": "What were the consequences for losing teams in the Mesoamerican ballgame?"
+    },
+    {
+      "id": "b-out-04",
+      "domain": "out",
+      "prompt": "How does a theremin player control pitch using hand movements?"
+    },
+    {
+      "id": "b-out-05",
+      "domain": "out",
+      "prompt": "What geological processes lead to the hexagon shapes in columnar basalt?"
+    },
+    {
+      "id": "b-out-06",
+      "domain": "out",
+      "prompt": "How did the Byzantine Empire manage regional governance through the theme system?"
+    }
+  ]
+}

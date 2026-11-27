@@ -1,0 +1,452 @@
+{
+  "pairs": [
+    {
+      "prompt": "How do I add a global search box to an app?",
+      "answer": "Search across the record types that matter, query on the server, and debounce input before sending. Return grouped results with the record type and a short highlight, and always offer a full results page. Searching only the loaded page looks broken as soon as data grows."
+    },
+    {
+      "prompt": "How do I keep global search results relevant?",
+      "answer": "Weight title matches above description matches, include recent items the user opened, and show why each result matched. Rank by exactness rather than by newest. A flat LIKE query ordered by id buries the obvious answer."
+    },
+    {
+      "prompt": "How do I make a search result list keyboard friendly?",
+      "answer": "Support arrow keys to move through results, Enter to open the highlighted one, and Escape to close without navigating. Keep the input focused so typing continues to filter. Announcing the result count through a live region tells screen-reader users what changed."
+    },
+    {
+      "prompt": "How do I add a print view for a record?",
+      "answer": "Build a print stylesheet that hides navigation and controls, expands the fields that matter, and sets a page size with sensible margins. Include the record id and generated timestamp in the header. Printing the interactive screen wastes paper on buttons and truncated cells."
+    },
+    {
+      "prompt": "Why does my printed table cut off columns?",
+      "answer": "Because the table is wider than the printable page and browsers clip instead of shrinking. Reduce columns for print, allow rows to wrap, and set a smaller print font. Landscape orientation helps but does not fix a genuinely wide dataset."
+    },
+    {
+      "prompt": "How should comments work on a record?",
+      "answer": "Store each comment with its author, body, timestamp and the record it belongs to, and render oldest first so the thread reads in order. Allow editing within a short window and never delete silently. Comments belong to the record, so permissions must follow it."
+    },
+    {
+      "prompt": "How do I add mentions inside comments?",
+      "answer": "Parse the mention syntax on the server, resolve each name to a real member of the workspace, and store the resolved ids rather than the typed text. Reject mentions outside the workspace. Rendering the raw text without resolution creates mentions that notify nobody."
+    },
+    {
+      "prompt": "How do I notify people about a comment without spam?",
+      "answer": "Notify the people named, plus anyone who already commented on that record, and nobody else. Batch several comments in a short window into one message. A notification per comment on a busy record trains people to ignore all of them."
+    },
+    {
+      "prompt": "How do I implement saved views for a list?",
+      "answer": "Store the filter, sort and visible columns as a named object owned by the user, and rebuild the list from that object on load. Keep one shared default and let the user set their own. Saving the current URL instead breaks when a parameter is renamed."
+    },
+    {
+      "prompt": "Should a saved view store filters or a full query?",
+      "answer": "Store the structured filter values, not a serialized query string, so the view survives changes to the query format. Keep a schema version with each saved view. Storing generated SQL means an old saved view breaks or, worse, runs stale logic."
+    },
+    {
+      "prompt": "How do I share a saved view with teammates?",
+      "answer": "Give the view a workspace scope, a name and an owner, and let the owner choose private or shared. Resolve the recipient's permission when they open it rather than when it is shared. A shared filter must never expose records the viewer cannot read."
+    },
+    {
+      "prompt": "How do I add performance monitoring to an app?",
+      "answer": "Measure the screens and actions that matter with real user timings, and send a small sample with the route and release. Track server latency separately from render time so you know which half is slow. Dashboards of every metric hide the regression that matters."
+    },
+    {
+      "prompt": "Which performance metrics matter for an app screen?",
+      "answer": "Time until the primary content is visible and usable, and the delay between an interaction and its visible response. Those two cover how fast the screen feels. Bundle size and server response time are causes, not the measure users experience."
+    },
+    {
+      "prompt": "How should an app cache its static assets?",
+      "answer": "Fingerprint filenames at build time and serve them with a long max-age and immutable, while HTML revalidates on every request. That way a deploy is picked up at once and unchanged assets are never re-downloaded. Caching HTML aggressively pins users to an old build."
+    },
+    {
+      "prompt": "Why do users keep seeing an old app version?",
+      "answer": "Usually because HTML or the service worker is cached longer than the build it points at. Revalidate the HTML, version the worker cache per release, and offer a reload when a new build appears. Hard refresh working is the clue that caching is the cause."
+    },
+    {
+      "prompt": "How should an app handle planned maintenance?",
+      "answer": "Put a maintenance flag in front of the app so requests get a clear page and a retry time, and keep the database read-only if you can. Announce the window in advance and keep it short. A maintenance flag also gives you a safe switch during an incident."
+    },
+    {
+      "prompt": "What should a maintenance page say to users?",
+      "answer": "That the service is down for maintenance, roughly when it will return, and what will be preserved. Offer a status link or refresh instead of a dead end. Never show a stack trace or an internal hostname."
+    },
+    {
+      "prompt": "How do I design an app layout for phones first?",
+      "answer": "Start with one column, one primary action per screen and content in reading order, then add columns and sidebars at wider widths. Decide what disappears first when space is tight. Designing desktop first produces screens that only shrink."
+    },
+    {
+      "prompt": "What breaks first when an app is used on a phone?",
+      "answer": "Wide tables, hover-only menus, fixed footers over inputs and buttons placed for a mouse. Test at 320 pixels with real data and the on-screen keyboard open. Those four cover most of the complaints."
+    },
+    {
+      "prompt": "How do I keep an app usable one-handed?",
+      "answer": "Keep the primary actions in the lower half of the screen and the navigation within thumb reach, and avoid destructive controls next to frequent ones. Size touch targets to at least 44 pixels. Top-corner-only controls are hard to reach on a large phone."
+    },
+    {
+      "prompt": "How do I design a sharing flow for an item?",
+      "answer": "Decide first whether sharing means a link, an invitation or a copy of the data, because each has different permissions. Ask who should see it and at what level, then show the resulting access clearly. A share button that silently makes a record public is the dangerous version."
+    },
+    {
+      "prompt": "What should a share dialog ask before creating a link?",
+      "answer": "The access level, an expiry if the link is sensitive, and whether the link can be revoked later. Show the exact URL that will be shared. Defaulting to anyone-with-the-link on internal data is how leaks start."
+    },
+    {
+      "prompt": "How do I let a user share with specific people?",
+      "answer": "Invite by email or workspace member, store one grant per person with a role, and send them a notification rather than the raw link. Resolve access from the grant on each request. Sharing by pasting a link cannot express per-person revocation."
+    },
+    {
+      "prompt": "How do I design an onboarding flow that finishes?",
+      "answer": "Ask only for what the first useful action needs, defer profile details, and show progress with a clear finish line. Let the user do the real task inside onboarding instead of practising. Every extra required step loses a share of new accounts."
+    },
+    {
+      "prompt": "When should onboarding be skippable?",
+      "answer": "Whenever the user already knows what to do, which is most returning and invited users. Keep a dismiss control and a way to reopen the guide. Forcing a walkthrough for the fifth time is what makes people abandon a product."
+    },
+    {
+      "prompt": "How many steps should onboarding have?",
+      "answer": "Fewer than you think: usually one screen for the goal and one action that produces a first result. Split only when a step genuinely depends on the previous answer. Steps added for completeness are the ones people drop out on."
+    },
+    {
+      "prompt": "How do I design subscription plans people understand?",
+      "answer": "Name plans by who they are for and state the single limit that separates them, rather than listing a dozen features. Show the current plan and the difference in one line. Plans differentiated by vague feature bundles generate support questions."
+    },
+    {
+      "prompt": "How do I limit features between plans without confusion?",
+      "answer": "Show the locked feature in place, explain the plan that includes it and what happens to existing data on upgrade or downgrade. Never hide the control entirely, because users cannot then discover the feature. Gate by the server and reflect the same rule in the UI."
+    },
+    {
+      "prompt": "Should annual plans be the default in pricing?",
+      "answer": "Only if you show the monthly equivalent and the saving clearly, and keep a monthly option visible. Defaults steer behaviour, so a preselected annual plan needs to be honest about the commitment. Preselecting the more expensive option erodes trust at checkout."
+    },
+    {
+      "prompt": "How should an API differ for a mobile client?",
+      "answer": "Return compact payloads, support conditional requests and field selection, and avoid requiring many round trips to render one screen. Mobile clients also need explicit cache headers and a stable contract because old app versions stay installed. Desktop-era payloads are too large and too chatty."
+    },
+    {
+      "prompt": "Why is chatty API design bad for mobile?",
+      "answer": "Because each request pays latency, and several serial calls on a mobile network add up to seconds. Batch related reads into one endpoint or expand related data on request. Ten small fetches to draw one list is the usual cause."
+    },
+    {
+      "prompt": "How do I format dates for a user's locale?",
+      "answer": "Use Intl.DateTimeFormat with the user's locale and time zone, and let the platform produce the ordering and names. Never concatenate day, month and year yourself. Store UTC and convert only for display."
+    },
+    {
+      "prompt": "How do I format prices for different countries?",
+      "answer": "Use Intl.NumberFormat with the currency code, and keep the amount in integer minor units so arithmetic stays exact. Show the currency the customer is actually charged in. Formatting by hand gets the symbol position and separators wrong."
+    },
+    {
+      "prompt": "Why should I store dates in UTC only?",
+      "answer": "Because a timestamp with no zone is ambiguous the moment a user travels or a server changes region. Store UTC and the user's zone preference separately. Sorting and comparing local strings produces wrong order across daylight-saving changes."
+    },
+    {
+      "prompt": "How do I run a database migration on a live app?",
+      "answer": "Make each step backward compatible: add the new column, deploy code that writes both, backfill, switch reads, then drop the old column. Run the backfill in batches. A single migration that renames a column breaks the running version."
+    },
+    {
+      "prompt": "How do I make a database migration reversible?",
+      "answer": "Write an explicit down step and test it on a copy of real data, not just an empty database. Back up before destructive steps. A migration that only goes forward turns a bad deploy into a restore."
+    },
+    {
+      "prompt": "What breaks a zero-downtime migration?",
+      "answer": "Long locks from adding an index or rewriting a large table, and code that expects the new column before it exists. Add indexes concurrently where the database supports it and deploy code that tolerates both shapes. The lock, not the data, is usually the outage."
+    },
+    {
+      "prompt": "How do deep links work when the user is signed out?",
+      "answer": "Resolve the target, detect the missing session, and send the user to sign-in with the original path preserved. After authentication, continue to that path rather than the dashboard. Dropping the destination is why shared links feel broken."
+    },
+    {
+      "prompt": "How do I handle an unknown deep link target?",
+      "answer": "Show a not-found screen that names what was missing and offers search or the parent list, and return the correct status for the web case. Log the target so broken links get fixed. Silent redirects to the home page hide real breakage."
+    },
+    {
+      "prompt": "Where should focus go after a route change?",
+      "answer": "Move focus to the new page's main heading or a skip target, and update the document title so the change is announced. Do not move focus on every re-render, only on navigation. Leaving focus in the old content makes keyboard users tab through the wrong screen."
+    },
+    {
+      "prompt": "Why does the screen reader lose its place after navigation?",
+      "answer": "Because the client swapped the content without a focus or title change, so the virtual cursor stays on the old node. Set the title, announce the view, and focus the heading. Single-page apps need to do explicitly what a page load does for free."
+    },
+    {
+      "prompt": "How should a screen behave when the API is slow?",
+      "answer": "Show the shell and a loading state immediately, keep the previous data visible if there is any, and give the user a way to retry or cancel. Do not block the whole page on one request. A blank screen with no timeout is the worst outcome."
+    },
+    {
+      "prompt": "When should I show stale data while loading?",
+      "answer": "When the data is read-mostly and a refresh is in flight, and label it as updating. Never show stale data for money, permissions or destructive actions without confirming. Stale-while-revalidate feels fast only when the user can tell it is refreshing."
+    },
+    {
+      "prompt": "How do I cancel requests when a user leaves a screen?",
+      "answer": "Create an AbortController per screen, pass its signal to every request, and abort it on unmount or when a new query replaces the old. Ignore late responses that arrive anyway. Without this, a slow response can overwrite the screen the user is now on."
+    },
+    {
+      "prompt": "How do I support right-to-left layouts in an app?",
+      "answer": "Set the document direction from the locale, then use logical properties such as margin-inline and padding-inline instead of left and right. Mirror directional icons but keep brand marks and media unmoved. Absolute left positioning breaks the moment the direction flips."
+    },
+    {
+      "prompt": "Which CSS properties break in right-to-left layouts?",
+      "answer": "Physical left and right margins, paddings and borders, plus text-align with hardcoded sides and background positions. Replace them with inline-start and inline-end equivalents. Float and translate values also need mirroring."
+    },
+    {
+      "prompt": "How do I flip icons for right-to-left languages?",
+      "answer": "Mirror only directional icons such as arrows, chevrons and back buttons, using a scaleX transform or a mirrored asset. Icons for clocks, media controls and logos should stay as they are. Flipping everything makes the interface feel wrong."
+    },
+    {
+      "prompt": "How do I instrument error reporting in an app?",
+      "answer": "Catch uncaught errors and unhandled rejections in one place, attach the route, release, and a sampled user id, and send them to a single endpoint. Group by fingerprint so one bug is one issue. Also report failed API calls with their status and endpoint."
+    },
+    {
+      "prompt": "What context makes an error report useful?",
+      "answer": "The release, the route, the browser and viewport, the request that failed, and a correlation id shared with the server log. Without the release you cannot tell whether a deploy caused it. Never include tokens, passwords or form contents."
+    },
+    {
+      "prompt": "How do I avoid logging personal data in errors?",
+      "answer": "Send a curated payload rather than the whole error object or request body, and redact known sensitive keys before transmission. Hash user identifiers. Error trackers become a data store by accident when raw props are attached."
+    },
+    {
+      "prompt": "How do I measure retention without fooling myself?",
+      "answer": "Define the returning action precisely, group users by signup week, and measure whether they did it again in a later window. Compare equal windows for every cohort. Measuring logins instead of value-producing actions gives a flattering, useless curve."
+    },
+    {
+      "prompt": "What makes a retention curve trustworthy?",
+      "answer": "A fixed definition of the action, cohorts of comparable size, and enough time for the newest cohort to be mature. Exclude internal and test accounts. Showing an immature cohort beside a mature one invites the wrong conclusion."
+    },
+    {
+      "prompt": "How do I compare retention across cohorts?",
+      "answer": "Align cohorts by their first day and compare the same elapsed day, not the same calendar day. Plot the curve rather than a single number. A one-day retention figure hides whether people come back later."
+    },
+    {
+      "prompt": "How do I split account settings from workspace settings?",
+      "answer": "Put anything personal, such as name, email, password and notification preferences, under the account, and anything shared, such as members, billing and integrations, under the workspace. Label which object each page changes. Mixing them means a user cannot tell who a change affects."
+    },
+    {
+      "prompt": "Which settings belong to the person and not the workspace?",
+      "answer": "Display name, sign-in methods, personal notification channels, time zone and theme. Anything that changes what other members see belongs to the workspace. A theme stored on the workspace surprises the next member who opens it."
+    },
+    {
+      "prompt": "How do I plan database tables before building screens?",
+      "answer": "List the nouns the product talks about, their identity, their required fields and how they relate, then draw the screens against that model. Decide what is unique and what is required first. Building screens first produces columns that encode UI state instead of facts."
+    },
+    {
+      "prompt": "When should I add a join table?",
+      "answer": "When the relationship is many-to-many or when the relationship itself carries data such as a role or a date. A comma-separated id column in one row blocks queries and constraints. One extra table is cheaper than a migration later."
+    },
+    {
+      "prompt": "How do I model a status field that changes over time?",
+      "answer": "Keep the current status on the record for fast reads and append a history row on each change with the actor and time. Derive reports from the history. Overwriting the field loses the timeline you will need for support."
+    },
+    {
+      "prompt": "How do I prefetch data for the likely next screen?",
+      "answer": "Trigger the fetch on intent, such as hovering or focusing a link, and reuse the same cache entry the next screen will read. Cancel it if the intent does not complete. Prefetching on page load races the requests the user actually needs."
+    },
+    {
+      "prompt": "When is prefetching a waste of bandwidth?",
+      "answer": "When the destination is rarely opened, the payload is large, or the user is on a metered or slow connection. Restrict prefetching to small, likely targets and respect save-data hints. On a phone, speculative downloads cost real money."
+    },
+    {
+      "prompt": "How do I preserve scroll position when going back?",
+      "answer": "Let the history entry own the position and restore it after the list re-renders with the same data, or store the offset and the loaded page yourself. Restoring before the rows exist scrolls to nowhere. Virtualized lists need the index restored too."
+    },
+    {
+      "prompt": "How do I restore list state after a refresh?",
+      "answer": "Keep filters, sort and page in the URL, and restore them on load before fetching. Scroll position cannot survive a refresh reliably, so land at the top of the same filtered result. Without URL state a refresh silently resets the user's work."
+    },
+    {
+      "prompt": "Why does the browser lose my place in a long list?",
+      "answer": "Because the content is re-created after navigation and the saved offset no longer maps to the same items, often after data changed. Re-fetch the same page and restore by item rather than by pixel. Infinite scroll plus back navigation is the usual case."
+    },
+    {
+      "prompt": "What should the user see when a save fails?",
+      "answer": "The record still holding their input, a short reason, and a retry control. Mark the unsaved state clearly so they do not navigate away. A toast that disappears while the form resets loses their work."
+    },
+    {
+      "prompt": "How do I separate server state from client state?",
+      "answer": "Treat fetched records as a cache owned by a query layer keyed by resource, and keep only UI choices such as open panels or drafts in local state. Invalidate the cache after a successful mutation. Copying server data into a global store creates two sources of truth."
+    },
+    {
+      "prompt": "What belongs in client state only?",
+      "answer": "Selections, open and closed panels, draft text, sort toggles not yet applied and transient errors. Anything another user or device can change belongs on the server. Client-only copies of shared data go stale without telling anyone."
+    },
+    {
+      "prompt": "Why is copying server data into a store a mistake?",
+      "answer": "Because the copy and the server drift apart, and each mutation has to update both by hand. Keep a cache with explicit invalidation instead. The bug appears as a list showing a record the detail view already deleted."
+    },
+    {
+      "prompt": "How do I structure an app repo for a small team?",
+      "answer": "Group by feature, with each folder holding its routes, components and data access, and keep genuinely shared primitives in one place. Put the server boundary in one obvious directory. Layer-first folders spread every feature across five trees."
+    },
+    {
+      "prompt": "Which folders does a small app actually need?",
+      "answer": "Routes, features, shared components, a data or API layer, and static assets. Add folders when a second consumer appears, not in advance. A deep tree for a five-screen app slows everyone down."
+    },
+    {
+      "prompt": "How do I support international users without a full team?",
+      "answer": "Externalize user-facing strings, format dates and numbers with Intl, and store a locale preference. Ship one extra language to prove the pipeline. Hardcoded strings are the expensive part, so fix that before hiring translators."
+    },
+    {
+      "prompt": "What should I translate first in an app?",
+      "answer": "The screens on the path to first value: sign-in, onboarding, the main action, errors and empty states. Marketing pages can follow. Translating a settings page while the core flow stays English helps nobody."
+    },
+    {
+      "prompt": "How do I handle names from other cultures in forms?",
+      "answer": "Use one free-text full name field, allow any script and length, and never require a last name or a specific character set. Add a separate optional display name. First-and-last-name validation rejects many real names."
+    },
+    {
+      "prompt": "How do I translate an app interface safely?",
+      "answer": "Keep strings in resource files keyed by meaning, pass variables as named placeholders, and never build sentences by concatenating fragments. Review translations in context. Concatenation produces ungrammatical text in languages with different word order."
+    },
+    {
+      "prompt": "Why do translated strings overflow my buttons?",
+      "answer": "Because German and Finnish words are often much longer than the English label the layout was designed for. Size controls by content with a minimum, allow wrapping, and avoid fixed widths. Truncating a primary action hides what it does."
+    },
+    {
+      "prompt": "How do I handle plural forms in translated text?",
+      "answer": "Use the platform's plural rules with the count as a parameter, because languages have between one and six plural categories. Never append an s to a noun. Intl.PluralRules or an ICU message handles it correctly."
+    },
+    {
+      "prompt": "How should browser back behave with a modal open?",
+      "answer": "Push a history entry when the modal opens so back closes it and returns to the same screen, and pop that entry when the modal closes normally. Otherwise back leaves the page entirely, which feels like lost work. This also makes the modal shareable."
+    },
+    {
+      "prompt": "Why does closing a modal navigate away?",
+      "answer": "Because the modal was never added to history, so the back button targets the previous page. Add a history entry on open and listen for popstate to close. The same fix stops the page behind from reloading."
+    },
+    {
+      "prompt": "How do I design bulk actions for a list?",
+      "answer": "Show a selection count, keep the action bar visible while scrolling, and apply to the selected ids rather than to the current filter. Report partial success per item. Applying to the filter deletes records the user never saw."
+    },
+    {
+      "prompt": "What should a bulk action confirm before running?",
+      "answer": "The number of records affected and any that will be skipped, with the reason. Offer undo for anything reversible and require typing for irreversible mass deletion. A count of zero selected should disable the action."
+    },
+    {
+      "prompt": "How do I handle large data tables in an app?",
+      "answer": "Paginate or virtualize on the server, send only the visible columns, and keep sort and filter server-side. Render stable row heights so scrolling stays smooth. Loading ten thousand rows into the browser is a memory problem, not a layout one."
+    },
+    {
+      "prompt": "How do I keep a wide table usable on a laptop?",
+      "answer": "Let the user choose columns, freeze the identifying column, and make horizontal scrolling reachable by keyboard. Put the most important three columns first. Hiding the actions column off-screen is the common complaint."
+    },
+    {
+      "prompt": "What should an empty data table show?",
+      "answer": "A short explanation of what will appear, the action that creates the first row, and a note if a filter is hiding existing data. Offer to clear filters. A header with no body looks like a loading failure."
+    },
+    {
+      "prompt": "How do I design notifications so they stay useful?",
+      "answer": "Notify on things the person must act on or asked to follow, group repeats, and let them mute per type. Every notification should name the object and the actor. Broadcasting every change turns the bell into noise."
+    },
+    {
+      "prompt": "How do I paginate an API without breaking clients?",
+      "answer": "Return items with a cursor and a has-more flag, and document the ordering key. Keep the shape stable when you add fields. Switching from offset to cursor in place breaks every existing client."
+    },
+    {
+      "prompt": "How do I make a web app installable?",
+      "answer": "Serve over HTTPS with a manifest that has a name, start_url, display standalone and 192 and 512 pixel icons, plus a service worker so the browser offers installation. Keep the scope wide enough to include every route. Missing icons is the usual reason the prompt never appears."
+    },
+    {
+      "prompt": "What should a web app do once installed?",
+      "answer": "Open in its own window, keep the shell cached so it starts fast, and handle offline reads of the last viewed data. Show the version and offer updates. An installed app that behaves like a bookmark disappoints immediately."
+    },
+    {
+      "prompt": "How do I add charts to a dashboard without slowing it?",
+      "answer": "Aggregate on the server and send a small series, render with a lightweight chart library, and draw below-the-fold charts when they scroll into view. Do not ship the raw dataset to the client. Charts rendering thousands of points cost more than they explain."
+    },
+    {
+      "prompt": "When should an app use sessions rather than tokens?",
+      "answer": "For a browser app rendered by your own server, a session cookie is simpler and revocable. Use tokens for third-party and mobile clients that cannot share cookies. The deciding factor is who holds the client."
+    },
+    {
+      "prompt": "How do I import CSV data into an app safely?",
+      "answer": "Validate the header, map columns explicitly, and run a dry pass that reports row-level errors before writing. Import in a transaction or in resumable batches with a job id. A partial import with no report is the failure users cannot recover from."
+    },
+    {
+      "prompt": "How do I invite teammates to a workspace?",
+      "answer": "Create an invitation with the email, the role and an expiry, and send a single-use link. Accept it only while signed in as that address. Adding the member directly by email lets anyone claim an invitation sent to someone else."
+    },
+    {
+      "prompt": "What should happen when an invitation expires?",
+      "answer": "Tell the invitee clearly that the link expired and let an admin resend it from the members list. Do not silently fail at the accept step. Expired invitations should be visible so nobody wonders why access never arrived."
+    },
+    {
+      "prompt": "How do I record an audit log entry for a sensitive change?",
+      "answer": "Capture the actor, the action, the target id, the timestamp and the changed fields, and write it in the same transaction as the change. Make it append-only and readable by admins. A log written after the fact misses the failures."
+    },
+    {
+      "prompt": "How do I retry a failed background job without duplicating effects?",
+      "answer": "Give each job an idempotency key derived from its input, check whether the effect already happened, and skip if it did. Retry with backoff and a cap. Retrying a charge or an email without that check doubles the side effect."
+    },
+    {
+      "prompt": "How do I schedule recurring jobs without double runs?",
+      "answer": "Use one scheduler with a lock, key the run by its period, and store the completion time. If two workers start, the idempotency key makes the second a no-op. Two independent cron entries is the usual double-billing cause."
+    },
+    {
+      "prompt": "What should happen when a plan downgrade reduces seats?",
+      "answer": "Keep existing members but block adding new ones until the count fits, and tell the admin which members would be affected. Never remove people automatically. Silent removal loses access for someone mid-task."
+    },
+    {
+      "prompt": "How do I design a file upload flow that recovers?",
+      "answer": "Validate type and size before uploading, show per-file progress, and allow retrying one failed file without restarting the batch. Keep completed files marked. A single error that discards all progress is the common complaint."
+    },
+    {
+      "prompt": "How do I handle a very large file upload?",
+      "answer": "Upload in chunks with a resumable session id, and verify each chunk before acknowledging it. Assemble on the server and scan before publishing. One long request times out on mobile networks and loses everything."
+    },
+    {
+      "prompt": "How do I design a responsive app shell?",
+      "answer": "Keep a persistent region for navigation that collapses into a drawer below a breakpoint, and let the content area own its own scrolling. Reserve space for the header so content does not jump. Nested scroll containers are what make the shell feel broken."
+    },
+    {
+      "prompt": "What should an app shell avoid doing on resize?",
+      "answer": "Re-mounting the whole content tree or resetting scroll and focus. Measure with container queries or resize observers and keep state outside the layout. A window resize should never lose a half-filled form."
+    },
+    {
+      "prompt": "What should happen when a payment fails mid-session?",
+      "answer": "Keep the user signed in, block only the paid action, and link directly to updating the payment method. Retry through the provider rather than accepting card details again. Signing someone out of their data over a failed charge is punitive."
+    },
+    {
+      "prompt": "How do I show a user what changed since they left?",
+      "answer": "Compare the last-seen timestamp with new activity and summarise the items, linking each to its record. Offer a mark-all-seen control. A badge with a count and no detail forces the user to hunt."
+    },
+    {
+      "prompt": "How do I keep an offline edit from overwriting a newer one?",
+      "answer": "Send the version the edit was based on and reject the write if the server has moved on, then show both versions. Merge per field when they do not overlap. Blindly accepting the last write silently destroys someone else's work."
+    },
+    {
+      "prompt": "How do I test an app flow without a real backend?",
+      "answer": "Run the app against a mock server seeded with representative fixtures, including error and empty cases, and keep the fixtures in version control. Keep one contract test against the real API. Mocks drift silently otherwise."
+    },
+    {
+      "prompt": "How do I handle a user with no permission to a screen?",
+      "answer": "Return a clear explanation of what is missing and who can grant it, instead of a blank page or a redirect loop. Hide navigation the user cannot use, but keep the server check authoritative. A 403 that looks like a crash generates support tickets."
+    },
+    {
+      "prompt": "How do I let an admin act on behalf of a user safely?",
+      "answer": "Use an explicit impersonation session with a short expiry, show a persistent banner, and log the start and end with both identities. Never copy the user's credentials. Unmarked impersonation makes every audit entry ambiguous."
+    },
+    {
+      "prompt": "How do I keep app navigation fast as screens grow?",
+      "answer": "Split code per route, prefetch on intent, and keep the shell mounted so navigation replaces only the content region. Avoid refetching data the cache already holds. Bundling every screen into one file slows the first load for everyone."
+    },
+    {
+      "prompt": "How do I decide when an app needs a background sync?",
+      "answer": "When users create or edit data in places with unreliable connectivity and the work must not be lost. Queue the writes, retry them, and show sync state. For always-online internal tools, a queue adds complexity with no benefit."
+    },
+    {
+      "prompt": "How do I display a long-running job's progress?",
+      "answer": "Give the job an id, store its stage and counts, and poll or subscribe for updates with a resume-on-reload path. Show the current stage rather than a fake percentage. A spinner that resets on refresh looks stuck."
+    },
+    {
+      "prompt": "How do I let a user cancel a long-running job?",
+      "answer": "Set a cancellation flag the worker checks between items, mark the job cancelled, and keep the partial results clearly labelled. Do not pretend cancellation is instant. Killing a process mid-write can leave inconsistent rows."
+    },
+    {
+      "prompt": "How do I recover from a corrupted record in an app?",
+      "answer": "Validate on read, quarantine the record so the list still renders, and log the id for repair. Show a placeholder rather than failing the whole page. One bad row should never take out a dashboard."
+    },
+    {
+      "prompt": "How do I keep an app's error messages consistent?",
+      "answer": "Centralise messages by error code and map server codes to user-facing text in one place. Include the next action in each message. Per-screen ad hoc wording drifts and confuses support."
+    },
+    {
+      "prompt": "How do I show a diff of what a user is about to save?",
+      "answer": "Compare the edited values with the loaded record field by field and list only the changed fields with old and new values. Ask for confirmation only when the change is wide or destructive. Showing the whole record hides the one field that matters."
+    }
+  ]
+}

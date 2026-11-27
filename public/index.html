@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kiln — chat, websites and small apps</title>
+    <meta
+      name="description"
+      content="Kiln is a small local model with a maker's temperament. Chat with it, or hand it a brief for a complete website or a small working app. DeepSeek and Nemotron teach it offline; no teacher is called at request time."
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f8f8f4" />
+    <script>
+      document.documentElement.classList.add("js");
+      (() => {
+        const media = matchMedia("(prefers-color-scheme: dark)");
+        const apply = () => {
+          let mode = "paper";
+          try {
+            mode = localStorage.getItem("kiln.site.theme") || "paper";
+          } catch {}
+          const dark =
+            mode === "ink" || (mode === "system" && media.matches);
+          if (dark) document.documentElement.dataset.theme = "ink";
+          else delete document.documentElement.dataset.theme;
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.content = dark ? "#141210" : "#f8f8f4";
+        };
+        apply();
+        media.addEventListener?.("change", apply);
+      })();
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/inspector.css" />
+    <link rel="stylesheet" href="/preview/kiln-preview.css" />
+  </head>
+  <body class="locked">
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="auth-gate" id="authGate">
+      <div class="auth-card">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>Sign in to Kiln</h1>
+        <p class="auth-lede">
+          Kiln keeps what you teach it. Sign in to open your own chats, models and
+          training.
+        </p>
+        <a class="auth-action" id="authSignIn" href="#">
+          Continue with Google
+        </a>
+        <p class="auth-note" id="authNote" role="status">Checking your session…</p>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Kiln home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-word">kiln</span>
+      </a>
+      <div class="top-actions">
+        <button type="button" class="ghost-btn" id="previewBtn">Preview</button>
+        <button type="button" class="ghost-btn" id="trainBtn" aria-expanded="false" aria-controls="train">
+          Training
+        </button>
+        <button type="button" class="ghost-btn" id="memoriesBtn" aria-expanded="false" aria-controls="inspector">
+          Memories
+        </button>
+        <button type="button" class="ghost-btn new-chat" id="newChatBtn">New chat</button>
+        <div class="account" id="account">
+          <button
+            type="button"
+            class="ghost-btn account-btn"
+            id="accountBtn"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="accountMenu"
+          >
+            <span class="account-avatar" id="accountAvatar" aria-hidden="true"></span>
+            <span class="account-label" id="accountLabel">Sign in</span>
+          </button>
+          <div class="account-menu" id="accountMenu" role="dialog" aria-label="Account" hidden></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="rail">
+        <div class="rail-top">
+          <span class="micro">Your models · on this device</span>
+          <button type="button" class="icon-btn" id="addModelBtn" aria-label="New model" title="New model">+</button>
+        </div>
+        <div class="model-list" id="modelList"></div>
+        <div class="history-block" id="historyBlock">
+          <div class="history-head">
+            <span class="micro">Chat history</span>
+            <span class="history-count" id="historyCount"></span>
+          </div>
+          <div class="history-list" id="historyList" aria-label="Saved chats"></div>
+        </div>
+        <div class="rail-foot">
+          <p class="micro">Local model</p>
+          <div class="engine-card">
+            <span class="engine-name" id="engineName">Kiln-1</span>
+            <span class="engine-sub" id="enginePairs">trained here · loads locally</span>
+          </div>
+          <p class="rail-note">Kiln chats, writes, and builds websites and small apps from briefs. Local replies are computed from these weights. Web research is opt-in and runs in the private service; fetched pages are untrusted sources. DeepSeek and Nemotron teach Kiln offline.</p>
+          <div class="engine-status" id="engineStatus">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="engineStatusText">loading model</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="stage" id="main" aria-label="Chat">
+        <div class="scroll" id="scroll">
+          <div class="empty" id="empty">
+            <p class="empty-model">Working in <span id="emptyModelName">My Model</span></p>
+            <h1>Talk it through.<br /><span class="accent">Build</span> the thing.</h1>
+            <p class="lede">
+              Kiln is a small local model with a maker's temperament: direct, warm, and honest about what it
+              knows. Ask something it was trained on, or hand it a brief for a website or a small working app.
+            </p>
+            <p class="suggest-label">Start with a brief</p>
+            <div class="chips" id="chips"></div>
+          </div>
+          <div class="transcript" id="transcript" aria-live="polite"></div>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="error-banner" id="errorBanner" role="alert" hidden>
+            <span class="error-dot" aria-hidden="true"></span>
+            <p id="errorText"></p>
+            <button type="button" class="ghost-btn small" id="dismissError">Dismiss</button>
+          </div>
+          <form class="composer" id="composer">
+            <textarea
+              id="input"
+              rows="1"
+              placeholder="Ask Kiln anything, or describe what to build…"
+              aria-label="Your prompt"
+            ></textarea>
+            <div class="composer-bar">
+              <span class="model-chip">
+                <span class="model-chip-dot" aria-hidden="true"></span>
+                <span id="modelChipName">Kiln-1</span> · local
+              </span>
+              <span class="kbd">Ctrl ↵</span>
+              <button
+                type="button"
+                class="research-toggle"
+                id="researchBtn"
+                aria-pressed="false"
+                title="Search the web through the private research service; evidence questions also pull scholarly papers"
+              >
+                Web research
+              </button>
+              <button type="submit" class="send" id="send">Send</button>
+            </div>
+          </form>
+          <p class="legal">
+            Local replies come from Kiln-1's own weights. Kiln builds self-contained pages and small apps from a
+            brief. Web research is opt-in and runs in the private service; fetched pages are treated as untrusted
+            sources. Questions that ask for evidence (a study, research, or a paper) also query a scholarly index.
+            Teacher models build the local model offline.
+          </p>
+        </div>
+      </section>
+
+      <aside class="train" id="train" aria-hidden="true">
+        <div class="train-inner">
+          <div class="train-head">
+            <div>
+              <p class="micro">Training</p>
+              <h2 id="trainTitle">My Model</h2>
+            </div>
+            <button type="button" class="icon-btn" id="closeTrain" aria-label="Close training">✕</button>
+          </div>
+
+          <label class="field-block">
+            <span class="micro">Model name</span>
+            <input id="modelName" type="text" maxlength="60" autocomplete="off" />
+          </label>
+
+          <label class="field-block">
+            <span class="micro">Instructions <span class="count" id="instrCount">0</span></span>
+            <textarea
+              id="instructions"
+              rows="6"
+              placeholder="You are a concise product writer. Short sentences, no hype, no exclamation marks."
+            ></textarea>
+          </label>
+
+          <div class="examples-head">
+            <span class="micro">Training examples <span class="count" id="exampleCount">0</span></span>
+            <div class="examples-actions">
+              <button type="button" class="ghost-btn small" id="clearLearnedBtn" hidden>
+                Clear learned
+              </button>
+              <button type="button" class="ghost-btn small" id="addExample">+ Example</button>
+            </div>
+          </div>
+          <div class="examples" id="examples"></div>
+
+          <div class="knowledge-head">
+            <span class="micro">Model knowledge <span class="count" id="knowledgeCount">0</span></span>
+          </div>
+          <div class="knowledge" id="knowledge"></div>
+
+          <div class="knowledge-head" id="sharedHead" hidden>
+            <span class="micro">Shared pairs <span class="count" id="sharedCount">0</span></span>
+          </div>
+          <div class="knowledge shared-queue" id="sharedQueue" hidden></div>
+
+          <div class="train-foot">
+            <div class="train-foot-row">
+              <button type="button" class="ghost-btn small" id="exportBtn">Export dataset</button>
+              <span class="saved" id="saved">Trained</span>
+            </div>
+            <button type="button" class="delete-btn" id="deleteBtn">Delete this model</button>
+          </div>
+        </div>
+      </aside>
+
+      <aside class="inspector" id="inspector" aria-hidden="true">
+        <div class="inspector-inner">
+          <div class="train-head">
+            <div>
+              <p class="micro">Memory inspector</p>
+              <h2>What Kiln knows</h2>
+            </div>
+            <button type="button" class="icon-btn" id="closeInspector" aria-label="Close memory inspector">✕</button>
+          </div>
+
+          <a class="device-memory-strip" href="/memories">
+            <span class="device-memory-copy">
+              <span class="micro">On this device</span>
+              <strong>Device memory <span class="count" id="deviceMemoryCount">0</span></strong>
+              <small>Facts and research findings · inspect or clear</small>
+            </span>
+            <span class="device-memory-arrow" aria-hidden="true">↗</span>
+          </a>
+
+          <section class="why-panel" id="whyPanel" aria-live="polite" hidden></section>
+
+          <label class="memory-search">
+            <span class="micro">Search memories</span>
+            <input
+              id="memorySearch"
+              type="search"
+              autocomplete="off"
+              placeholder="Prompt, answer, or teacher…"
+              aria-label="Search trained memories"
+            />
+          </label>
+          <p class="memory-hint" id="memoryHint">Loading memories…</p>
+          <div class="memory-results" id="memoryResults"></div>
+          <div class="memory-detail" id="memoryDetail"></div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="kiln-preview-root" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/app.js"></script>
+    <script type="module" src="/preview/kiln-preview.js"></script>
+  </body>
+</html>

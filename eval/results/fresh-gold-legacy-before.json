@@ -1,0 +1,601 @@
+{
+  "set": "fresh",
+  "weights": "eval/baseline-weights.js",
+  "pairs": 73,
+  "vocab": 285,
+  "engine": "legacy",
+  "caseCount": 30,
+  "cases": [
+    {
+      "id": "f-in-01",
+      "domain": "in",
+      "prompt": "My assistant answers things it has never seen with total confidence.",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-02",
+      "domain": "in",
+      "prompt": "What belongs in the training file besides questions and answers?",
+      "mode": "recalled",
+      "score": 0.527,
+      "teacher": "seed",
+      "teacherModel": "",
+      "source": "Why does my model give the same answer to different questions?",
+      "answer": "That usually means the prompt shares no distinctive words with any training pair, so the model falls back to the nearest memory. Add examples that use the words your users actually type.",
+      "correct": false,
+      "reason": "recalled an unrelated memory: \"Why does my model give the same answer to different questions?\""
+    },
+    {
+      "id": "f-in-03",
+      "domain": "in",
+      "prompt": "Can I ship a model update on a Friday?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-04",
+      "domain": "in",
+      "prompt": "How do I spot a prompt that is too close to another one?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-05",
+      "domain": "in",
+      "prompt": "Is a bigger corpus always better?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-06",
+      "domain": "in",
+      "prompt": "What do I do with an answer that is correct but too long?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-07",
+      "domain": "in",
+      "prompt": "How do I stop one loud user from skewing the training set?",
+      "mode": "recalled",
+      "score": 0.439,
+      "teacher": "seed",
+      "teacherModel": "",
+      "source": "How do I collect good training examples from real users?",
+      "answer": "Save the questions people actually type, then write the answer you would send by hand. Ten real questions are worth more than a hundred invented ones.",
+      "correct": false,
+      "reason": "recalled an unrelated memory: \"How do I collect good training examples from real users?\""
+    },
+    {
+      "id": "f-in-08",
+      "domain": "in",
+      "prompt": "Where should the model run: browser, server or laptop?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-09",
+      "domain": "in",
+      "prompt": "How do I explain a refusal without sounding broken?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-10",
+      "domain": "in",
+      "prompt": "What is the difference between instructions and examples?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-11",
+      "domain": "in",
+      "prompt": "How do I keep two models in the same app from sharing memories?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-12",
+      "domain": "in",
+      "prompt": "What happens to a chat when I switch models?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-13",
+      "domain": "in",
+      "prompt": "How do I make the model prefer recent corrections?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-14",
+      "domain": "in",
+      "prompt": "Can I train on support tickets?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-15",
+      "domain": "in",
+      "prompt": "How do I report model quality to a non-technical founder?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-16",
+      "domain": "in",
+      "prompt": "What is a cheap way to catch bad answers before users see them?",
+      "mode": "recalled",
+      "score": 0.647,
+      "teacher": "seed",
+      "teacherModel": "",
+      "source": "What should I do when users report a wrong answer?",
+      "answer": "Add the prompt they used and the answer you want as a training example, then retrain. Keep the previous weights until the new pair passes your test prompts.",
+      "correct": false,
+      "reason": "recalled an unrelated memory: \"What should I do when users report a wrong answer?\""
+    },
+    {
+      "id": "f-in-17",
+      "domain": "in",
+      "prompt": "Should the model ever say it is an AI?",
+      "mode": "recalled",
+      "score": 1,
+      "teacher": "seed",
+      "teacherModel": "",
+      "source": "How do I validate model outputs before releasing a new AI feature to a limited user group?",
+      "answer": "Create a test suite with representative inputs and expected output ranges. Run automated checks on each deployment and require manual sign‑off for any out‑of‑bounds results.",
+      "correct": false,
+      "reason": "corpus has no answer for this"
+    },
+    {
+      "id": "f-in-18",
+      "domain": "in",
+      "prompt": "How do I handle questions about pricing that change weekly?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-19",
+      "domain": "in",
+      "prompt": "What does a good training example look like?",
+      "mode": "recalled",
+      "score": 1,
+      "teacher": "seed",
+      "teacherModel": "",
+      "source": "How do I collect good training examples from real users?",
+      "answer": "Save the questions people actually type, then write the answer you would send by hand. Ten real questions are worth more than a hundred invented ones.",
+      "correct": true,
+      "reason": "matched gold memory: \"How do I collect good training examples from real users?\""
+    },
+    {
+      "id": "f-in-20",
+      "domain": "in",
+      "prompt": "How do I keep the model from repeating the user's question?",
+      "mode": "recalled",
+      "score": 1,
+      "teacher": "seed",
+      "teacherModel": "",
+      "source": "Why does my model give the same answer to different questions?",
+      "answer": "That usually means the prompt shares no distinctive words with any training pair, so the model falls back to the nearest memory. Add examples that use the words your users actually type.",
+      "correct": false,
+      "reason": "corpus has no answer for this"
+    },
+    {
+      "id": "f-in-21",
+      "domain": "in",
+      "prompt": "Is there a way to test without writing a test set?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-22",
+      "domain": "in",
+      "prompt": "How do I roll out a model to one customer first?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-23",
+      "domain": "in",
+      "prompt": "What should I measure before and after a retrain?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": false,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-24",
+      "domain": "in",
+      "prompt": "How do I stop the model from leaking text from its training data?",
+      "mode": "recalled",
+      "score": 1,
+      "teacher": "seed",
+      "teacherModel": "",
+      "source": "How much training data does a small model need?",
+      "answer": "Start with a few hundred examples for a narrow task; quality beats volume. A small model improves more from fifty clean pairs than from five thousand noisy ones.",
+      "correct": false,
+      "reason": "recalled an unrelated memory: \"How much training data does a small model need?\""
+    },
+    {
+      "id": "f-out-01",
+      "domain": "out",
+      "prompt": "What is the capital of Portugal?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    },
+    {
+      "id": "f-out-02",
+      "domain": "out",
+      "prompt": "Give me a recipe for sourdough starter.",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    },
+    {
+      "id": "f-out-03",
+      "domain": "out",
+      "prompt": "How do I install a ceiling fan safely?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    },
+    {
+      "id": "f-out-04",
+      "domain": "out",
+      "prompt": "Who wrote the novel Beloved?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    },
+    {
+      "id": "f-out-05",
+      "domain": "out",
+      "prompt": "What is the speed of light in water?",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    },
+    {
+      "id": "f-out-06",
+      "domain": "out",
+      "prompt": "Translate 'good morning' into Japanese.",
+      "mode": "unknown",
+      "score": 0,
+      "teacher": null,
+      "teacherModel": null,
+      "source": null,
+      "answer": "I have not been trained on that yet. Add a prompt and the answer you want in the training panel, and I will use it.",
+      "correct": true,
+      "reason": "refused"
+    }
+  ],
+  "inDomain": {
+    "correct": 1,
+    "total": 24,
+    "accuracy": 4.2
+  },
+  "outOfDomain": {
+    "correct": 6,
+    "total": 6,
+    "accuracy": 100
+  },
+  "overall": {
+    "correct": 7,
+    "total": 30,
+    "accuracy": 23.3
+  },
+  "failures": [
+    {
+      "id": "f-in-01",
+      "domain": "in",
+      "prompt": "My assistant answers things it has never seen with total confidence.",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-02",
+      "domain": "in",
+      "prompt": "What belongs in the training file besides questions and answers?",
+      "mode": "recalled",
+      "score": 0.527,
+      "reason": "recalled an unrelated memory: \"Why does my model give the same answer to different questions?\""
+    },
+    {
+      "id": "f-in-03",
+      "domain": "in",
+      "prompt": "Can I ship a model update on a Friday?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-04",
+      "domain": "in",
+      "prompt": "How do I spot a prompt that is too close to another one?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-05",
+      "domain": "in",
+      "prompt": "Is a bigger corpus always better?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-06",
+      "domain": "in",
+      "prompt": "What do I do with an answer that is correct but too long?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-07",
+      "domain": "in",
+      "prompt": "How do I stop one loud user from skewing the training set?",
+      "mode": "recalled",
+      "score": 0.439,
+      "reason": "recalled an unrelated memory: \"How do I collect good training examples from real users?\""
+    },
+    {
+      "id": "f-in-08",
+      "domain": "in",
+      "prompt": "Where should the model run: browser, server or laptop?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-09",
+      "domain": "in",
+      "prompt": "How do I explain a refusal without sounding broken?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-10",
+      "domain": "in",
+      "prompt": "What is the difference between instructions and examples?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-11",
+      "domain": "in",
+      "prompt": "How do I keep two models in the same app from sharing memories?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-12",
+      "domain": "in",
+      "prompt": "What happens to a chat when I switch models?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-13",
+      "domain": "in",
+      "prompt": "How do I make the model prefer recent corrections?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-14",
+      "domain": "in",
+      "prompt": "Can I train on support tickets?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-15",
+      "domain": "in",
+      "prompt": "How do I report model quality to a non-technical founder?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-16",
+      "domain": "in",
+      "prompt": "What is a cheap way to catch bad answers before users see them?",
+      "mode": "recalled",
+      "score": 0.647,
+      "reason": "recalled an unrelated memory: \"What should I do when users report a wrong answer?\""
+    },
+    {
+      "id": "f-in-17",
+      "domain": "in",
+      "prompt": "Should the model ever say it is an AI?",
+      "mode": "recalled",
+      "score": 1,
+      "reason": "corpus has no answer for this"
+    },
+    {
+      "id": "f-in-18",
+      "domain": "in",
+      "prompt": "How do I handle questions about pricing that change weekly?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-20",
+      "domain": "in",
+      "prompt": "How do I keep the model from repeating the user's question?",
+      "mode": "recalled",
+      "score": 1,
+      "reason": "corpus has no answer for this"
+    },
+    {
+      "id": "f-in-21",
+      "domain": "in",
+      "prompt": "Is there a way to test without writing a test set?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-22",
+      "domain": "in",
+      "prompt": "How do I roll out a model to one customer first?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-23",
+      "domain": "in",
+      "prompt": "What should I measure before and after a retrain?",
+      "mode": "unknown",
+      "score": 0,
+      "reason": "not recalled"
+    },
+    {
+      "id": "f-in-24",
+      "domain": "in",
+      "prompt": "How do I stop the model from leaking text from its training data?",
+      "mode": "recalled",
+      "score": 1,
+      "reason": "recalled an unrelated memory: \"How much training data does a small model need?\""
+    }
+  ]
+}

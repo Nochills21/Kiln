@@ -1,0 +1,56 @@
+# Dataset mix consumed by scripts/04_prepare_dataset.py.
+# Paths are relative to the training/ directory.
+
+seed: 42
+val_fraction: 0.05
+max_seq_len: 8192
+min_tokens: 24
+max_tokens: 8192
+
+# Open instruction datasets do not have Kiln's system prompt. They receive
+# this neutral prompt and remain auxiliary code data, never Kiln protocol data.
+open_system_prompt: >-
+  You are a precise senior software engineer. Produce complete, runnable code
+  and explain only what the user needs to apply it.
+
+dedupe:
+  enabled: true
+  near_duplicate_jaccard: 0.90
+  shingle_size: 5
+
+sources:
+  kiln_live:
+    paths:
+      - data/kiln/sft.jsonl
+    weight: 0.45
+    priority: 100
+  teacher:
+    paths:
+      - data/teacher/sft.jsonl
+    weight: 0.35
+    priority: 90
+  open_code:
+    paths:
+      - data/open/open_sft.jsonl
+    weight: 0.20
+    priority: 50
+
+dpo:
+  paths:
+    - data/kiln/dpo.jsonl
+  weight: 1.0
+  max_pairs: 5000
+
+languages:
+  allow:
+    - typescript
+    - tsx
+    - javascript
+    - jsx
+    - python
+    - html
+    - css
+    - json
+    - yaml
+    - markdown
+    - shell

@@ -1,0 +1,6743 @@
+{
+  "note": "Per-memory domain aliases derived from each memory prompt and its teacher-written phrasings. A phrase is kept only when exactly one memory owns it. The engine gives these exact phrases precedence over lexical ranking. Do not add blind-holdout prompts here.",
+  "generatedBy": "scripts/build-aliases.mjs",
+  "source": [
+    "model/corpus.json",
+    "model/phrasings.json"
+  ],
+  "limits": {
+    "minWords": 2,
+    "maxWords": 3,
+    "perMemory": 6
+  },
+  "noteDetail": "Aliases are normalized content-word phrases (stems), so punctuation and stop words do not affect the match.",
+  "candidates": 19866,
+  "aliases": [
+    {
+      "of": "Explain how a heat pump heats a house, in plain English.",
+      "aliases": [
+        "heat pump heat",
+        "pump heat house",
+        "heat house plain",
+        "house plain english",
+        "pump heat",
+        "heat house"
+      ]
+    },
+    {
+      "of": "Show a small code snippet for a thermostat rule.",
+      "aliases": [
+        "smal code snippet",
+        "code snippet thermostat",
+        "snippet thermostat rule",
+        "smal code",
+        "code snippet",
+        "snippet thermostat"
+      ]
+    },
+    {
+      "of": "Do heat pumps still work when it is very cold outside?",
+      "aliases": [
+        "heat pump stil",
+        "pump stil work",
+        "stil work cold",
+        "work cold outside",
+        "pump stil",
+        "work cold"
+      ]
+    },
+    {
+      "of": "Rewrite this so it sounds human: \"We are thrilled to announce our new platform.\"",
+      "aliases": [
+        "thi sound human",
+        "sound human thril",
+        "human thril announce",
+        "thril announce new",
+        "announce new platform",
+        "sound human"
+      ]
+    },
+    {
+      "of": "Make this warmer: \"Send the file by Friday.\"",
+      "aliases": [
+        "thi warmer send",
+        "warmer send file",
+        "send file friday",
+        "thi warmer",
+        "warmer send",
+        "send file"
+      ]
+    },
+    {
+      "of": "Shorten this paragraph without losing the numbers.",
+      "aliases": [
+        "thi paragraph los",
+        "paragraph los number",
+        "paragraph los",
+        "los number",
+        "condense thi",
+        "numerical data"
+      ]
+    },
+    {
+      "of": "Write a cold email to a design studio about our checkout tool.",
+      "aliases": [
+        "cold email design",
+        "email design studio",
+        "design studio checkout",
+        "studio checkout tool",
+        "email design",
+        "design studio"
+      ]
+    },
+    {
+      "of": "Write a follow-up email after no reply.",
+      "aliases": [
+        "follow email reply",
+        "follow email",
+        "polite reminder",
+        "reminder email",
+        "draft polite reminder",
+        "follow professionally someone"
+      ]
+    },
+    {
+      "of": "Write an apology email for a late delivery.",
+      "aliases": [
+        "apology email late",
+        "email late delivery",
+        "apology email",
+        "email late",
+        "late delivery",
+        "email say sorry"
+      ]
+    },
+    {
+      "of": "Plan a three-day trip to Kyoto in November for someone who hates crowds.",
+      "aliases": [
+        "plan three day",
+        "three day trip",
+        "day trip kyoto",
+        "trip kyoto november",
+        "kyoto november someone",
+        "november someone hate"
+      ]
+    },
+    {
+      "of": "Is Kyoto crowded in November?",
+      "aliases": [
+        "kyoto crowd november",
+        "kyoto crowd",
+        "crowd november",
+        "dur november",
+        "doe kyoto",
+        "visitor kyoto"
+      ]
+    },
+    {
+      "of": "What should I pack for Kyoto in November?",
+      "aliases": [
+        "pack kyoto november",
+        "pack kyoto",
+        "visit kyoto november",
+        "essential item",
+        "bring november",
+        "november weather"
+      ]
+    },
+    {
+      "of": "Write a launch post for our new product.",
+      "aliases": [
+        "launch post new",
+        "post new product",
+        "launch post",
+        "post new",
+        "new product",
+        "draft announcement"
+      ]
+    },
+    {
+      "of": "Give me a tagline for a coffee shop.",
+      "aliases": [
+        "tagline coffee shop",
+        "tagline coffee",
+        "coffee shop",
+        "phrase caf",
+        "slogan coffee",
+        "catchy phrase caf"
+      ]
+    },
+    {
+      "of": "Write a product description for a notebook.",
+      "aliases": [
+        "product description notebook",
+        "description notebook",
+        "describe paper notebook'",
+        "market copy simple",
+        "describe writ pad'",
+        "engag copy summariz"
+      ]
+    },
+    {
+      "of": "Write a tweet about shipping a feature.",
+      "aliases": [
+        "tweet ship feature",
+        "tweet ship",
+        "ship feature",
+        "compose tweet announc",
+        "announc new feature",
+        "compose tweet"
+      ]
+    },
+    {
+      "of": "Explain DNS like I am new to this.",
+      "aliases": [
+        "dns am new",
+        "am new thi",
+        "dns am",
+        "am new",
+        "new thi",
+        "dns someone"
+      ]
+    },
+    {
+      "of": "What is the difference between HTTP and HTTPS?",
+      "aliases": [
+        "difference http http",
+        "difference http",
+        "http http",
+        "http http protocol",
+        "http protocol",
+        "http differ"
+      ]
+    },
+    {
+      "of": "Explain git rebase versus merge.",
+      "aliases": [
+        "git rebase versu",
+        "rebase versu merge",
+        "git rebase",
+        "rebase versu",
+        "versu merge",
+        "distinction git rebase"
+      ]
+    },
+    {
+      "of": "Explain SQL joins.",
+      "aliases": [
+        "sql join",
+        "join table sql",
+        "data multiple",
+        "join table",
+        "table sql",
+        "join function"
+      ]
+    },
+    {
+      "of": "Explain regex basics.",
+      "aliases": [
+        "regex basic",
+        "regular expression",
+        "basic regular expression",
+        "basic regular",
+        "teach regular expression",
+        "basic pattern match"
+      ]
+    },
+    {
+      "of": "Why does caching help and what is the catch?",
+      "aliases": [
+        "doe cach catch",
+        "doe cach",
+        "cach catch",
+        "benefit drawback cach",
+        "benefit drawback",
+        "drawback cach"
+      ]
+    },
+    {
+      "of": "Explain quantum error correction to a smart teenager.",
+      "aliases": [
+        "quantum error correction",
+        "error correction smart",
+        "correction smart teenager",
+        "quantum error",
+        "error correction",
+        "correction smart"
+      ]
+    },
+    {
+      "of": "Write a debounce function in JavaScript.",
+      "aliases": [
+        "debounce function javascript",
+        "debounce function",
+        "function javascript",
+        "create javascript function",
+        "create javascript",
+        "implement debounc"
+      ]
+    },
+    {
+      "of": "How do I read a CSV file in Python?",
+      "aliases": [
+        "read csv file",
+        "csv file python",
+        "read csv",
+        "csv file",
+        "file python",
+        "csv data python"
+      ]
+    },
+    {
+      "of": "How do I center a div?",
+      "aliases": [
+        "center div",
+        "method center div",
+        "center div element",
+        "method center",
+        "align div",
+        "tel horizontally align"
+      ]
+    },
+    {
+      "of": "Show me how to fetch JSON with async await.",
+      "aliases": [
+        "fetch json async",
+        "json async await",
+        "fetch json",
+        "json async",
+        "async await",
+        "json data"
+      ]
+    },
+    {
+      "of": "Write a SQL query for the top ten customers by spend.",
+      "aliases": [
+        "sql query top",
+        "query top ten",
+        "top ten customer",
+        "ten customer spend",
+        "sql query",
+        "query top"
+      ]
+    },
+    {
+      "of": "Make me a study plan for an exam next week.",
+      "aliases": [
+        "study plan exam",
+        "plan exam next",
+        "exam next week",
+        "study plan",
+        "exam next",
+        "next week"
+      ]
+    },
+    {
+      "of": "Write an agenda for a thirty minute decision meeting.",
+      "aliases": [
+        "agenda thirty minute",
+        "thirty minute decision",
+        "minute decision meet",
+        "agenda thirty",
+        "thirty minute",
+        "minute decision"
+      ]
+    },
+    {
+      "of": "Help me budget a trip.",
+      "aliases": [
+        "budget trip",
+        "travel budget",
+        "assist creat budget",
+        "plan financial outline",
+        "create travel budget",
+        "s budget trip"
+      ]
+    },
+    {
+      "of": "Help me plan my week.",
+      "aliases": [
+        "schedule activity week",
+        "organize weekly task",
+        "efficiently organize week",
+        "plan weekly schedule",
+        "organize upcom week'",
+        "structure activity next"
+      ]
+    },
+    {
+      "of": "Write a reply to a customer asking for a refund.",
+      "aliases": [
+        "reply customer ask",
+        "customer ask refund",
+        "reply customer",
+        "customer ask",
+        "ask refund",
+        "response refund request"
+      ]
+    },
+    {
+      "of": "Write a status update during an outage.",
+      "aliases": [
+        "statu update dur",
+        "update dur outage",
+        "statu update",
+        "update dur",
+        "dur outage",
+        "dur service"
+      ]
+    },
+    {
+      "of": "What does the amber status light mean?",
+      "aliases": [
+        "doe amber statu",
+        "amber statu light",
+        "statu light mean",
+        "doe amber",
+        "amber statu",
+        "statu light"
+      ]
+    },
+    {
+      "of": "Reply to a feature request politely.",
+      "aliases": [
+        "reply feature request",
+        "feature request politely",
+        "reply feature",
+        "feature request",
+        "request politely",
+        "compose courteou reply"
+      ]
+    },
+    {
+      "of": "Summarize a long email into its asks.",
+      "aliases": [
+        "summarize long email",
+        "long email ask",
+        "summarize long",
+        "long email",
+        "email ask",
+        "condense lengthy"
+      ]
+    },
+    {
+      "of": "Summarize meeting notes.",
+      "aliases": [
+        "summarize meet note",
+        "provide brief summary",
+        "condense point discuss",
+        "create summary discussion",
+        "outline main point",
+        "create brief discussion"
+      ]
+    },
+    {
+      "of": "Give me name ideas for a bakery.",
+      "aliases": [
+        "name idea bakery",
+        "idea bakery",
+        "suggest creative name",
+        "suggest creative",
+        "come unique bakery",
+        "brainstorm title idea"
+      ]
+    },
+    {
+      "of": "Give me name ideas for an AI tool.",
+      "aliases": [
+        "name idea ai",
+        "idea ai tool",
+        "idea ai",
+        "name ai",
+        "intelligence application",
+        "suggest name ai"
+      ]
+    },
+    {
+      "of": "Write an intro for a blog post about remote work.",
+      "aliases": [
+        "intro blog post",
+        "blog post remote",
+        "post remote work",
+        "intro blog",
+        "post remote",
+        "remote work"
+      ]
+    },
+    {
+      "of": "Give me newsletter subject lines.",
+      "aliases": [
+        "newsletter subject line",
+        "newsletter subject",
+        "email update",
+        "generate subject",
+        "create catchy title",
+        "suggest engag headline"
+      ]
+    },
+    {
+      "of": "Pitch our product in one sentence.",
+      "aliases": [
+        "pitch product one",
+        "product one sentence",
+        "pitch product",
+        "product one",
+        "one sentence",
+        "summarize product' value"
+      ]
+    },
+    {
+      "of": "Explain compound interest.",
+      "aliases": [
+        "describe compound interest",
+        "concept earn interest",
+        "define concept compound",
+        "interest build itself",
+        "define interest accumulate",
+        "earn growth sav"
+      ]
+    },
+    {
+      "of": "Explain inflation simply.",
+      "aliases": [
+        "inflation mean",
+        "ris price",
+        "define inflation easy",
+        "inflation mean simple",
+        "describe inflation simple",
+        "ris price mean"
+      ]
+    },
+    {
+      "of": "How do I negotiate a salary offer?",
+      "aliases": [
+        "negotiate salary offer",
+        "negotiate salary",
+        "salary offer",
+        "discuss salary",
+        "advise handl job",
+        "s discuss salary"
+      ]
+    },
+    {
+      "of": "How should I prepare for an interview?",
+      "aliases": [
+        "ready job",
+        "ready job interview",
+        "offer tip prepar",
+        "step take interview",
+        "ready job talk",
+        "practice interview preparation"
+      ]
+    },
+    {
+      "of": "Turn this responsibility into a resume bullet.",
+      "aliases": [
+        "turn thi responsibility",
+        "thi responsibility resume",
+        "responsibility resume bullet",
+        "turn thi",
+        "thi responsibility",
+        "responsibility resume"
+      ]
+    },
+    {
+      "of": "How should I write a commit message?",
+      "aliases": [
+        "commit message",
+        "guideline writ effective",
+        "effective commit message",
+        "guideline writ",
+        "writ effective",
+        "effective commit"
+      ]
+    },
+    {
+      "of": "How do I write a good code review comment?",
+      "aliases": [
+        "code review comment",
+        "code review",
+        "review comment",
+        "helpful code review",
+        "feedback code",
+        "helpful code"
+      ]
+    },
+    {
+      "of": "What is an API?",
+      "aliases": [
+        "doe api stand",
+        "api doe",
+        "doe api",
+        "api stand",
+        "define term api",
+        "describe application program"
+      ]
+    },
+    {
+      "of": "What is machine learning?",
+      "aliases": [
+        "define machine learn",
+        "machine learn simple",
+        "learn simple term",
+        "define machine",
+        "learn simple",
+        "basic machine learn"
+      ]
+    },
+    {
+      "of": "What is fine-tuning?",
+      "aliases": [
+        "doe fine tun",
+        "doe fine",
+        "fine tun involve",
+        "fine tun model",
+        "tun involve",
+        "tun model"
+      ]
+    },
+    {
+      "of": "Should I fine-tune or use retrieval?",
+      "aliases": [
+        "fine tune retrieval",
+        "fine tune",
+        "tune retrieval",
+        "fine tun retrieval",
+        "tun retrieval",
+        "fine tune versu"
+      ]
+    },
+    {
+      "of": "How do I get better at programming?",
+      "aliases": [
+        "improve cod skil",
+        "improve cod",
+        "cod skil",
+        "become programmer",
+        "strategy become programmer",
+        "s improve program"
+      ]
+    },
+    {
+      "of": "How do I write a README?",
+      "aliases": [
+        "readme file",
+        "create readme file",
+        "create readme",
+        "what' create readme",
+        "structure documentation project",
+        "s right create"
+      ]
+    },
+    {
+      "of": "How much training data does a small model need?",
+      "aliases": [
+        "train data doe",
+        "data doe smal",
+        "doe smal model",
+        "data requir",
+        "data requir smal",
+        "requir smal model"
+      ]
+    },
+    {
+      "of": "How do I evaluate whether my model is good?",
+      "aliases": [
+        "quality model",
+        "method assess model'",
+        "know ai work",
+        "assess quality model",
+        "method evaluate model",
+        "method assess model"
+      ]
+    },
+    {
+      "of": "Why does my model give the same answer to different questions?",
+      "aliases": [
+        "doe model answer",
+        "model answer different",
+        "answer different question",
+        "model answer",
+        "answer different",
+        "different question"
+      ]
+    },
+    {
+      "of": "How should I version a trained model?",
+      "aliases": [
+        "version train model",
+        "version train",
+        "model iteration",
+        "what' proper track",
+        "manage different version",
+        "s proper version"
+      ]
+    },
+    {
+      "of": "The test set has to stay unseen. How should labelled data be split between fitting and evaluation?",
+      "aliases": [
+        "test set stay",
+        "set stay unseen",
+        "stay unseen label",
+        "unseen label data",
+        "label data split",
+        "data split fit"
+      ]
+    },
+    {
+      "of": "How do I handle a prompt my model does not know?",
+      "aliases": [
+        "handle prompt model",
+        "prompt model doe",
+        "model doe know",
+        "unfamiliar prompt",
+        "respond unfamiliar",
+        "encounter unknown"
+      ]
+    },
+    {
+      "of": "What should I do when users report a wrong answer?",
+      "aliases": [
+        "user report wrong",
+        "report wrong answer",
+        "report wrong",
+        "wrong answer",
+        "address incorrect",
+        "report user"
+      ]
+    },
+    {
+      "of": "How do I collect good training examples from real users?",
+      "aliases": [
+        "train example real",
+        "example real user",
+        "example real",
+        "real user",
+        "technique gather effective",
+        "obtain quality user"
+      ]
+    },
+    {
+      "of": "Can the model tell me when it is unsure?",
+      "aliases": [
+        "model tel unsure",
+        "model tel",
+        "tel unsure",
+        "model capable indicat",
+        "capable indicat uncertainty",
+        "model capable"
+      ]
+    },
+    {
+      "of": "How do I make product copy sound less like marketing?",
+      "aliases": [
+        "product copy sound",
+        "copy sound less",
+        "sound less market",
+        "product copy",
+        "copy sound",
+        "less market"
+      ]
+    },
+    {
+      "of": "How long should a landing page headline be?",
+      "aliases": [
+        "long land page",
+        "land page headline",
+        "long land",
+        "page headline",
+        "ideal length homepage",
+        "headline land page"
+      ]
+    },
+    {
+      "of": "When should I use a serif font in an app?",
+      "aliases": [
+        "serif font app",
+        "serif font",
+        "font app",
+        "serif typeface",
+        "cas ap",
+        "appropriate application"
+      ]
+    },
+    {
+      "of": "How do I write an empty state that is not annoying?",
+      "aliases": [
+        "empty state annoy",
+        "empty state",
+        "state annoy",
+        "design empty screen",
+        "helpful zero state",
+        "empty state design"
+      ]
+    },
+    {
+      "of": "How do I validate model outputs before releasing a new AI feature to a limited user group?",
+      "aliases": [
+        "model output releas",
+        "output releas new",
+        "releas new ai",
+        "new ai feature",
+        "ai feature limit",
+        "feature limit user"
+      ]
+    },
+    {
+      "of": "What monitoring should I set up to catch regressions after the feature goes live?",
+      "aliases": [
+        "monitor set catch",
+        "set catch regression",
+        "catch regression feature",
+        "regression feature goe",
+        "feature goe live",
+        "monitor set"
+      ]
+    },
+    {
+      "of": "How can I roll back the AI feature quickly if users report unexpected behavior?",
+      "aliases": [
+        "rol back ai",
+        "back ai feature",
+        "ai feature quick",
+        "feature quick user",
+        "quick user report",
+        "user report unexpect"
+      ]
+    },
+    {
+      "of": "What data privacy steps are needed when the feature processes user‑generated content?",
+      "aliases": [
+        "privacy step feature",
+        "step feature process",
+        "feature process user",
+        "process user generat",
+        "step feature",
+        "feature process"
+      ]
+    },
+    {
+      "of": "How do I ensure my training data is not biased?",
+      "aliases": [
+        "ensure train data",
+        "ensure train",
+        "bia train",
+        "prevent bia dataset",
+        "method eliminate skew",
+        "prevent skew dataset"
+      ]
+    },
+    {
+      "of": "What’s a good way to clean noisy training data?",
+      "aliases": [
+        "s clean noisy",
+        "messy train data",
+        "low quality",
+        "messy train",
+        "technique improve low",
+        "refine inaccurate data"
+      ]
+    },
+    {
+      "of": "How much data is enough for a small language model?",
+      "aliases": [
+        "data enough smal",
+        "enough smal language",
+        "data enough",
+        "enough smal",
+        "smal scale language",
+        "scale language model"
+      ]
+    },
+    {
+      "of": "Should I include outdated information in my training data?",
+      "aliases": [
+        "include outdat information",
+        "outdat information train",
+        "information train data",
+        "include outdat",
+        "information train",
+        "part train"
+      ]
+    },
+    {
+      "of": "How do I handle sensitive or private data?",
+      "aliases": [
+        "handle sensitive private",
+        "manag confidential",
+        "what' proper procedure",
+        "personally identifiable data",
+        "protocol manag confidential",
+        "proper handle private"
+      ]
+    },
+    {
+      "of": "Is it better to use user-generated data or curated datasets?",
+      "aliases": [
+        "user generat data",
+        "generat data curat",
+        "data curat dataset",
+        "generat data",
+        "data curat",
+        "curat dataset"
+      ]
+    },
+    {
+      "of": "How often should I update my training data?",
+      "aliases": [
+        "often update train",
+        "update train data",
+        "update train",
+        "frequency refresh model",
+        "refresh model train",
+        "frequency refresh"
+      ]
+    },
+    {
+      "of": "What’s the best way to label training data?",
+      "aliases": [
+        "s label train",
+        "s label",
+        "tag effectively",
+        "annotat train",
+        "label approach work",
+        "what' optimal method"
+      ]
+    },
+    {
+      "of": "How do I ensure my small model generalizes well using held-out test prompts?",
+      "aliases": [
+        "ensure smal model",
+        "smal model generaliz",
+        "model generaliz wel",
+        "generaliz wel held",
+        "wel held test",
+        "ensure smal"
+      ]
+    },
+    {
+      "of": "What metrics should I use for regression checks on a small model?",
+      "aliases": [
+        "metric regression check",
+        "evaluat regression",
+        "performance indicator work",
+        "measurement evaluate compact",
+        "measurement suitable evaluat",
+        "indicator assess smal"
+      ]
+    },
+    {
+      "of": "How can I avoid overfitting when evaluating a small model?",
+      "aliases": [
+        "avoid overfit evaluat",
+        "overfit evaluat smal",
+        "evaluat smal model",
+        "avoid overfit",
+        "overfit evaluat",
+        "evaluat smal"
+      ]
+    },
+    {
+      "of": "Can I use regression checks to detect performance drift in a small model?",
+      "aliases": [
+        "regression check detect",
+        "check detect performance",
+        "detect performance drift",
+        "performance drift smal",
+        "drift smal model",
+        "check detect"
+      ]
+    },
+    {
+      "of": "How do I create effective held-out test prompts for a small model?",
+      "aliases": [
+        "create effective held",
+        "effective held test",
+        "test prompt smal",
+        "prompt smal model",
+        "effective held",
+        "prompt smal"
+      ]
+    },
+    {
+      "of": "What should I do if regression checks show degraded performance?",
+      "aliases": [
+        "regression check degrad",
+        "check degrad performance",
+        "check degrad",
+        "degrad performance",
+        "action follow fail",
+        "address worsen performance"
+      ]
+    },
+    {
+      "of": "Is it necessary to run regression checks after every model update?",
+      "aliases": [
+        "necessary run regression",
+        "run regression check",
+        "regression check model",
+        "check model update",
+        "run regression",
+        "updat model"
+      ]
+    },
+    {
+      "of": "How can I automate regression checks for my small model?",
+      "aliases": [
+        "automate regression check",
+        "automate regression",
+        "automate regression test",
+        "regression test smal",
+        "test smal model",
+        "test smal"
+      ]
+    },
+    {
+      "of": "How do I package my trained model so it can be served as a REST endpoint inside my existing microservice?",
+      "aliases": [
+        "package train model",
+        "train model serv",
+        "model serv rest",
+        "serv rest endpoint",
+        "rest endpoint inside",
+        "endpoint inside exist"
+      ]
+    },
+    {
+      "of": "What is the simplest way to add request‑level logging for model predictions without changing the model code?",
+      "aliases": [
+        "simplest add request",
+        "add request level",
+        "request level log",
+        "level log model",
+        "log model prediction",
+        "model prediction chang"
+      ]
+    },
+    {
+      "of": "How can I monitor model drift in production when the input distribution changes over time?",
+      "aliases": [
+        "monitor model drift",
+        "model drift production",
+        "drift production input",
+        "production input distribution",
+        "input distribution change",
+        "distribution change time"
+      ]
+    },
+    {
+      "of": "What strategy should I use to roll out a new model version to a subset of users before a full launch?",
+      "aliases": [
+        "strategy rol new",
+        "rol new model",
+        "new model version",
+        "model version subset",
+        "version subset user",
+        "subset user ful"
+      ]
+    },
+    {
+      "of": "How do I set up automated retraining when performance drops below a target metric?",
+      "aliases": [
+        "set automat retrain",
+        "automat retrain performance",
+        "retrain performance drop",
+        "performance drop below",
+        "drop below target",
+        "below target metric"
+      ]
+    },
+    {
+      "of": "What is the recommended way to secure model endpoints against unauthorized access?",
+      "aliases": [
+        "recommend secure model",
+        "secure model endpoint",
+        "model endpoint against",
+        "endpoint against unauthoriz",
+        "against unauthoriz access",
+        "recommend secure"
+      ]
+    },
+    {
+      "of": "How can I correlate model prediction latency with downstream service latency to find bottlenecks?",
+      "aliases": [
+        "correlate model prediction",
+        "model prediction latency",
+        "prediction latency downstream",
+        "latency downstream service",
+        "downstream service latency",
+        "service latency find"
+      ]
+    },
+    {
+      "of": "What metrics should I expose for Prometheus to monitor model health in real time?",
+      "aliases": [
+        "metric expose prometheu",
+        "expose prometheu monitor",
+        "prometheu monitor model",
+        "monitor model health",
+        "model health real",
+        "health real time"
+      ]
+    },
+    {
+      "of": "What data does the AI feature log when I use it?",
+      "aliases": [
+        "data doe ai",
+        "doe ai feature",
+        "ai feature log",
+        "feature log",
+        "record ai feature",
+        "log ai feature"
+      ]
+    },
+    {
+      "of": "Can I delete my interaction history from the AI tool?",
+      "aliases": [
+        "delete interaction history",
+        "interaction history ai",
+        "history ai tool",
+        "delete interaction",
+        "interaction history",
+        "history ai"
+      ]
+    },
+    {
+      "of": "Does the AI share my conversations with third parties?",
+      "aliases": [
+        "doe ai share",
+        "ai share conversation",
+        "share conversation third",
+        "conversation third party",
+        "ai share",
+        "share conversation"
+      ]
+    },
+    {
+      "of": "How is my data encrypted while it is being processed?",
+      "aliases": [
+        "data encrypt process",
+        "data encrypt",
+        "encrypt process",
+        "encryption method",
+        "dur process",
+        "protect data"
+      ]
+    },
+    {
+      "of": "Is there a way to run the AI feature locally without sending data to the cloud?",
+      "aliases": [
+        "feature locally send",
+        "locally send data",
+        "send data cloud",
+        "locally send",
+        "send data",
+        "data cloud"
+      ]
+    },
+    {
+      "of": "What happens to my data if the service is discontinued?",
+      "aliases": [
+        "happen data service",
+        "data service discontinu",
+        "happen data",
+        "data service",
+        "service discontinu",
+        "ai service"
+      ]
+    },
+    {
+      "of": "Can I see a summary of what the AI has logged about me?",
+      "aliases": [
+        "see summary ai",
+        "summary ai log",
+        "see summary",
+        "summary ai",
+        "ai log",
+        "ai record"
+      ]
+    },
+    {
+      "of": "How does the AI handle sensitive information like passwords or API keys?",
+      "aliases": [
+        "doe ai handle",
+        "ai handle sensitive",
+        "sensitive information password",
+        "information password api",
+        "password api key",
+        "ai handle"
+      ]
+    },
+    {
+      "of": "How much does a 7B model cost to run locally?",
+      "aliases": [
+        "7b model cost",
+        "model cost run",
+        "cost run locally",
+        "model cost",
+        "cost run",
+        "run locally"
+      ]
+    },
+    {
+      "of": "What GPU memory is needed for a 3B model?",
+      "aliases": [
+        "gpu memory 3b",
+        "memory 3b model",
+        "gpu memory",
+        "memory 3b",
+        "3b model",
+        "gpu ram requirement"
+      ]
+    },
+    {
+      "of": "Can I run a 1B model on a CPU only?",
+      "aliases": [
+        "run 1b model",
+        "1b model cpu",
+        "run 1b",
+        "1b model",
+        "model cpu",
+        "cpu gpu"
+      ]
+    },
+    {
+      "of": "How fast is inference on an RTX 3060?",
+      "aliases": [
+        "fast inference rtx",
+        "inference rtx 3060",
+        "fast inference",
+        "inference rtx",
+        "rtx 3060",
+        "quick rtx 3060"
+      ]
+    },
+    {
+      "of": "What electricity cost for 24/7 7B inference?",
+      "aliases": [
+        "electricity cost 24",
+        "cost 24 7",
+        "24 7 7b",
+        "7 7b inference",
+        "cost 24",
+        "24 7"
+      ]
+    },
+    {
+      "of": "Is quantization to 4-bit worth the speed gain?",
+      "aliases": [
+        "quantization 4 bit",
+        "4 bit worth",
+        "bit worth spe",
+        "worth spe gain",
+        "quantization 4",
+        "4 bit"
+      ]
+    },
+    {
+      "of": "Which cheap GPU works for 13B model?",
+      "aliases": [
+        "cheap gpu work",
+        "gpu work 13b",
+        "work 13b model",
+        "cheap gpu",
+        "gpu work",
+        "work 13b"
+      ]
+    },
+    {
+      "of": "How much RAM needed for 7B model weights?",
+      "aliases": [
+        "ram 7b model",
+        "7b model weight",
+        "ram 7b",
+        "model weight",
+        "memory doe",
+        "memory doe 7b"
+      ]
+    },
+    {
+      "of": "How do I collect user feedback?",
+      "aliases": [
+        "obtain feedback",
+        "obtain feedback user",
+        "feedback user",
+        "user opinion",
+        "method exist gather",
+        "obtain feedback people"
+      ]
+    },
+    {
+      "of": "What metrics track answer quality?",
+      "aliases": [
+        "metric track answer",
+        "track answer quality",
+        "metric track",
+        "track answer",
+        "answer quality",
+        "used assess"
+      ]
+    },
+    {
+      "of": "How can feedback improve answers?",
+      "aliases": [
+        "feedback improve answer",
+        "feedback improve",
+        "improve answer",
+        "feedback enhance response",
+        "enhance response quality",
+        "feedback enhance"
+      ]
+    },
+    {
+      "of": "What's a simple way to measure quality?",
+      "aliases": [
+        "what' simple measure",
+        "simple measure quality",
+        "what' simple",
+        "simple measure",
+        "measure quality",
+        "easy method"
+      ]
+    },
+    {
+      "of": "How do I know if answers are helpful?",
+      "aliases": [
+        "know answer helpful",
+        "answer helpful",
+        "assess whether respons",
+        "determine given answer",
+        "determine respons useful",
+        "indicate answer beneficial"
+      ]
+    },
+    {
+      "of": "Can feedback be automated?",
+      "aliases": [
+        "feedback automat",
+        "feedback collection",
+        "done manual effort",
+        "done manual",
+        "manual effort",
+        "feedback collection automatic"
+      ]
+    },
+    {
+      "of": "What if users don't leave feedback?",
+      "aliases": [
+        "user don't leave",
+        "don't leave feedback",
+        "user don't",
+        "don't leave",
+        "leave feedback",
+        "provide feedback"
+      ]
+    },
+    {
+      "of": "How often should I evaluate feedback?",
+      "aliases": [
+        "often evaluate feedback",
+        "often evaluate",
+        "evaluate feedback",
+        "frequently feedback",
+        "feedback assess",
+        "frequently feedback assess"
+      ]
+    },
+    {
+      "of": "What should you do if you don't know?",
+      "aliases": [
+        "proce unsure someth",
+        "proce unsure",
+        "unsure someth",
+        "step take unsure",
+        "action appropriate uncertain",
+        "action taken cas"
+      ]
+    },
+    {
+      "of": "How do you handle unknown questions?",
+      "aliases": [
+        "handle unknown question",
+        "handle unknown",
+        "unknown question",
+        "unfamiliar question",
+        "manage unfamiliar",
+        "unknown query"
+      ]
+    },
+    {
+      "of": "What is your response when uncertain?",
+      "aliases": [
+        "your response uncertain",
+        "your response",
+        "response uncertain",
+        "your reaction uncertain",
+        "your reaction",
+        "reaction uncertain"
+      ]
+    },
+    {
+      "of": "If you don't know, what next?",
+      "aliases": [
+        "don't know next",
+        "know next",
+        "next step",
+        "done lack knowledge",
+        "unsure next step",
+        "done next unsure"
+      ]
+    },
+    {
+      "of": "What do you say when unsure?",
+      "aliases": [
+        "say unsure",
+        "reply re uncertain",
+        "s response unsure",
+        "phrase reply unsure",
+        "s respond uncertain",
+        "response unsure answer"
+      ]
+    },
+    {
+      "of": "How to respond when answer missing?",
+      "aliases": [
+        "respond answer miss",
+        "respond answer",
+        "answer miss",
+        "reply answer",
+        "reply answer absent",
+        "response given answer"
+      ]
+    },
+    {
+      "of": "What happens when you lack info?",
+      "aliases": [
+        "happen lack info",
+        "happen lack",
+        "lack info",
+        "occur absence",
+        "occur absence information",
+        "information miss happen"
+      ]
+    },
+    {
+      "of": "What should you output if clueless?",
+      "aliases": [
+        "output clueless",
+        "clueless appropriate response",
+        "return don't know",
+        "respond i'm uncertain",
+        "unsure response given",
+        "respond completely uncertain"
+      ]
+    },
+    {
+      "of": "how to delete a model",
+      "aliases": [
+        "remove train model",
+        "remove train",
+        "process delete model",
+        "what' process eras",
+        "procedure eliminat ai",
+        "step erase exist"
+      ]
+    },
+    {
+      "of": "delete all my training data",
+      "aliases": [
+        "delete train data",
+        "delete train",
+        "remove piece",
+        "train information",
+        "erase train data",
+        "step delete train"
+      ]
+    },
+    {
+      "of": "where is user data stored",
+      "aliases": [
+        "user data stor",
+        "data stor",
+        "doe system store",
+        "location personal",
+        "system store",
+        "user detail"
+      ]
+    },
+    {
+      "of": "clear my fine-tuning examples",
+      "aliases": [
+        "clear fine tun",
+        "fine tun example",
+        "clear fine",
+        "tun example",
+        "remove fine tun",
+        "remove customiz train"
+      ]
+    },
+    {
+      "of": "does deleting a model free space",
+      "aliases": [
+        "doe delet model",
+        "delet model free",
+        "model free space",
+        "doe delet",
+        "delet model",
+        "model free"
+      ]
+    },
+    {
+      "of": "privacy policy for model data",
+      "aliases": [
+        "privacy policy model",
+        "policy model data",
+        "privacy policy",
+        "policy model",
+        "model data",
+        "rule ai model"
+      ]
+    },
+    {
+      "of": "permanently erase user queries",
+      "aliases": [
+        "permanently erase user",
+        "erase user query",
+        "permanently erase",
+        "erase user",
+        "user query",
+        "completely remove"
+      ]
+    },
+    {
+      "of": "export data before deleting",
+      "aliases": [
+        "export data delet",
+        "export data",
+        "data delet",
+        "save information",
+        "backup data",
+        "data prior"
+      ]
+    },
+    {
+      "of": "How can I stop prompt injection attacks?",
+      "aliases": [
+        "stop prompt injection",
+        "prompt injection attack",
+        "stop prompt",
+        "injection attack",
+        "defend against",
+        "prompt manipulation"
+      ]
+    },
+    {
+      "of": "What happens if user input includes instructions?",
+      "aliases": [
+        "happen user input",
+        "user input include",
+        "input include instruction",
+        "input include",
+        "include instruction",
+        "contain command"
+      ]
+    },
+    {
+      "of": "Can I safely ignore system prompts from users?",
+      "aliases": [
+        "safe ignore system",
+        "ignore system prompt",
+        "system prompt user",
+        "safe ignore",
+        "ignore system",
+        "system prompt"
+      ]
+    },
+    {
+      "of": "How do I sanitize untrusted text before processing?",
+      "aliases": [
+        "sanitize untrust text",
+        "untrust text process",
+        "sanitize untrust",
+        "untrust text",
+        "text process",
+        "potentially dangerou text"
+      ]
+    },
+    {
+      "of": "Is it safe to embed user messages in prompts?",
+      "aliases": [
+        "safe emb user",
+        "emb user message",
+        "user message prompt",
+        "safe emb",
+        "emb user",
+        "user message"
+      ]
+    },
+    {
+      "of": "What defenses exist against hidden instruction injection?",
+      "aliases": [
+        "defens exist against",
+        "exist against hidden",
+        "against hidden instruction",
+        "hidden instruction injection",
+        "defens exist",
+        "exist against"
+      ]
+    },
+    {
+      "of": "How to detect malicious prompts in real time?",
+      "aliases": [
+        "detect maliciou prompt",
+        "maliciou prompt real",
+        "prompt real time",
+        "detect maliciou",
+        "maliciou prompt",
+        "prompt real"
+      ]
+    },
+    {
+      "of": "Can I limit prompt length to reduce risk?",
+      "aliases": [
+        "limit prompt length",
+        "prompt length reduce",
+        "length reduce risk",
+        "limit prompt",
+        "prompt length",
+        "length reduce"
+      ]
+    },
+    {
+      "of": "How do I keep cilantro fresh for longer?",
+      "aliases": [
+        "keep cilantro fresh",
+        "cilantro fresh longer",
+        "keep cilantro",
+        "cilantro fresh",
+        "extend cilantro",
+        "s extend cilantro"
+      ]
+    },
+    {
+      "of": "Why did my rice turn out mushy?",
+      "aliases": [
+        "rice turn mushy",
+        "rice turn",
+        "turn mushy",
+        "caus rice become",
+        "caus rice",
+        "rice become"
+      ]
+    },
+    {
+      "of": "What is a quick way to roast vegetables?",
+      "aliases": [
+        "quick roast vegetable",
+        "quick roast",
+        "roast vegetable",
+        "roast veggy",
+        "s fast",
+        "method roast vegetable"
+      ]
+    },
+    {
+      "of": "How long can I keep cooked chicken in the fridge?",
+      "aliases": [
+        "long keep cook",
+        "keep cook chicken",
+        "cook chicken fridge",
+        "long keep",
+        "keep cook",
+        "cook chicken"
+      ]
+    },
+    {
+      "of": "Can I freeze leftover soup?",
+      "aliases": [
+        "freeze leftover soup",
+        "freeze leftover",
+        "leftover soup",
+        "soup leftover",
+        "extra soup",
+        "freez soup leftover"
+      ]
+    },
+    {
+      "of": "How do I stop pasta from sticking together?",
+      "aliases": [
+        "stop pasta stick",
+        "pasta stick together",
+        "stop pasta",
+        "pasta stick",
+        "stick together",
+        "prevent pasta clump"
+      ]
+    },
+    {
+      "of": "What can I use instead of butter in baking?",
+      "aliases": [
+        "instead butter bak",
+        "instead butter",
+        "butter bak",
+        "replace butter",
+        "replace butter bak",
+        "alternative butter bak"
+      ]
+    },
+    {
+      "of": "How do I make scrambled eggs creamier?",
+      "aliases": [
+        "scrambl eg creamier",
+        "scrambl eg",
+        "eg creamier",
+        "achieve creamier scrambl",
+        "creamier scrambl eg",
+        "achieve creamier"
+      ]
+    },
+    {
+      "of": "What temperature is medium-rare steak?",
+      "aliases": [
+        "temperature medium rare",
+        "medium rare steak",
+        "temperature medium",
+        "medium rare",
+        "rare steak",
+        "s ideal temp"
+      ]
+    },
+    {
+      "of": "How do I cook salmon without drying it out?",
+      "aliases": [
+        "cook salmon dry",
+        "cook salmon",
+        "salmon dry",
+        "salmon stay moist",
+        "prevent salmon",
+        "salmon stay"
+      ]
+    },
+    {
+      "of": "How do I make a simple vinaigrette?",
+      "aliases": [
+        "simple vinaigrette",
+        "basic vinaigrette",
+        "quick basic vinaigrette",
+        "s easy recipe",
+        "quick basic",
+        "easy recipe"
+      ]
+    },
+    {
+      "of": "Why does my coffee taste bitter?",
+      "aliases": [
+        "doe coffee taste",
+        "coffee taste bitter",
+        "coffee taste",
+        "taste bitter",
+        "caus coffee",
+        "coffee bitter"
+      ]
+    },
+    {
+      "of": "How do I store fresh herbs?",
+      "aliases": [
+        "store fresh herb",
+        "store fresh",
+        "fresh herb stor",
+        "herb stor",
+        "s proper keep",
+        "s correct keep"
+      ]
+    },
+    {
+      "of": "What spices go with chicken?",
+      "aliases": [
+        "spice go chicken",
+        "spice go",
+        "go chicken",
+        "complement chicken",
+        "spice complement chicken",
+        "complement chicken dish"
+      ]
+    },
+    {
+      "of": "How do I meal prep for a week without getting bored?",
+      "aliases": [
+        "meal prep week",
+        "prep week bor",
+        "meal prep",
+        "prep week",
+        "week bor",
+        "plan meal week"
+      ]
+    },
+    {
+      "of": "How do I know if leftovers are still safe?",
+      "aliases": [
+        "know leftover stil",
+        "leftover stil safe",
+        "know leftover",
+        "leftover stil",
+        "stil safe",
+        "tel leftover"
+      ]
+    },
+    {
+      "of": "How do I caramelize onions faster?",
+      "aliases": [
+        "caramelize onion faster",
+        "caramelize onion",
+        "onion faster",
+        "carameliz onion",
+        "s quick method",
+        "spe onion caramelization"
+      ]
+    },
+    {
+      "of": "What is the best way to defrost chicken?",
+      "aliases": [
+        "defrost chicken",
+        "thaw chicken",
+        "safest thaw chicken",
+        "safest thaw",
+        "s safest thaw",
+        "chicken defrost proper"
+      ]
+    },
+    {
+      "of": "How do I keep fruit from rotting so fast?",
+      "aliases": [
+        "keep fruit rot",
+        "fruit rot fast",
+        "keep fruit",
+        "fruit rot",
+        "rot fast",
+        "prevent fruit spoil"
+      ]
+    },
+    {
+      "of": "How do I make pancakes fluffy?",
+      "aliases": [
+        "pancake fluffy",
+        "fluffy pancake",
+        "light airy",
+        "s trick mak",
+        "light airy pancake",
+        "airy pancake"
+      ]
+    },
+    {
+      "of": "How much water should I use for pasta?",
+      "aliases": [
+        "water pasta",
+        "water cook",
+        "water cook pasta",
+        "cook pasta",
+        "boil pasta",
+        "water boil pasta"
+      ]
+    },
+    {
+      "of": "How do I grill vegetables without burning them?",
+      "aliases": [
+        "gril vegetable burn",
+        "gril vegetable",
+        "vegetable burn",
+        "gril veggy char",
+        "gril veggy",
+        "veggy char"
+      ]
+    },
+    {
+      "of": "What can I cook with canned chickpeas?",
+      "aliases": [
+        "cook chickpea",
+        "chickpea cook",
+        "dish chickpea",
+        "meal prepare chickpea",
+        "recipe work wel",
+        "meal store bought"
+      ]
+    },
+    {
+      "of": "How do I fix an overly salty soup?",
+      "aliases": [
+        "fix overly salty",
+        "overly salty soup",
+        "fix overly",
+        "overly salty",
+        "salty soup",
+        "reduce saltiness soup"
+      ]
+    },
+    {
+      "of": "How do I clean a microwave?",
+      "aliases": [
+        "clean microwave",
+        "clean microwave effectively",
+        "easiest clean microwave",
+        "method clean microwave",
+        "microwave effectively",
+        "easiest clean"
+      ]
+    },
+    {
+      "of": "What should I pack for Iceland in March?",
+      "aliases": [
+        "pack iceland march",
+        "pack iceland",
+        "iceland march",
+        "essential bring iceland",
+        "bring iceland march",
+        "bring iceland"
+      ]
+    },
+    {
+      "of": "How do I avoid jet lag on a long flight?",
+      "aliases": [
+        "avoid jet lag",
+        "jet lag long",
+        "lag long flight",
+        "avoid jet",
+        "jet lag",
+        "lag long"
+      ]
+    },
+    {
+      "of": "Is travel insurance worth it?",
+      "aliases": [
+        "travel insurance worth",
+        "travel insurance",
+        "insurance worth",
+        "doe travel insurance",
+        "buy travel insurance",
+        "purchas travel insurance"
+      ]
+    },
+    {
+      "of": "How do I keep my passport safe while travelling?",
+      "aliases": [
+        "keep passport safe",
+        "passport safe travel",
+        "keep passport",
+        "passport safe",
+        "passport abroad",
+        "protect passport dur"
+      ]
+    },
+    {
+      "of": "What is the 3-1-1 rule for carry-on liquids?",
+      "aliases": [
+        "3 1 1",
+        "1 1 rule",
+        "1 rule carry",
+        "rule carry liquid",
+        "3 1",
+        "1 1"
+      ]
+    },
+    {
+      "of": "How early should I get to the airport?",
+      "aliases": [
+        "early airport",
+        "time allow flight",
+        "time allow",
+        "allow flight",
+        "arrive airport departure",
+        "s ideal arrival"
+      ]
+    },
+    {
+      "of": "What do I do if my flight is cancelled?",
+      "aliases": [
+        "flight cancel",
+        "step take flight",
+        "take flight cancel",
+        "take flight",
+        "handle cancel flight",
+        "handle cancel"
+      ]
+    },
+    {
+      "of": "How do I find cheap train tickets in Europe?",
+      "aliases": [
+        "find cheap train",
+        "cheap train ticket",
+        "train ticket europe",
+        "find cheap",
+        "cheap train",
+        "train ticket"
+      ]
+    },
+    {
+      "of": "How do I use my phone abroad without huge bills?",
+      "aliases": [
+        "phone abroad huge",
+        "abroad huge bil",
+        "phone abroad",
+        "abroad huge",
+        "huge bil",
+        "s trick phone"
+      ]
+    },
+    {
+      "of": "How do I deal with lost luggage?",
+      "aliases": [
+        "deal lost luggage",
+        "deal lost",
+        "lost luggage",
+        "luggage lost",
+        "misplac luggage",
+        "handle situation bag"
+      ]
+    },
+    {
+      "of": "What is a good way to plan a road trip?",
+      "aliases": [
+        "plan road trip",
+        "plan road",
+        "road trip",
+        "method organiz road",
+        "organiz road trip",
+        "method organiz"
+      ]
+    },
+    {
+      "of": "How do I travel solo safely?",
+      "aliases": [
+        "travel solo safe",
+        "travel solo",
+        "solo safe",
+        "travel alone",
+        "ensure safety travel",
+        "ensure safety"
+      ]
+    },
+    {
+      "of": "Do I need a visa for a short trip?",
+      "aliases": [
+        "visa short trip",
+        "visa short",
+        "short trip",
+        "visa requir brief",
+        "visa requir",
+        "requir brief"
+      ]
+    },
+    {
+      "of": "How do I handle altitude sickness?",
+      "aliases": [
+        "handle altitude sickness",
+        "handle altitude",
+        "altitude sickness",
+        "high altitude",
+        "cope symptom high",
+        "cope symptom"
+      ]
+    },
+    {
+      "of": "How do I prevent seasickness?",
+      "aliases": [
+        "prevent seasickness",
+        "feel nauseou",
+        "stop seasick boat",
+        "avoid motion sickness",
+        "s avoid seasick",
+        "prevent feel nauseou"
+      ]
+    },
+    {
+      "of": "What should I know about tipping in the US?",
+      "aliases": [
+        "know tip",
+        "unit state",
+        "tip unit state",
+        "tip unit",
+        "tip custom america",
+        "s etiquette tip"
+      ]
+    },
+    {
+      "of": "How do I pack a carry-on for a week?",
+      "aliases": [
+        "pack carry week",
+        "pack carry",
+        "carry week",
+        "efficiently pack carry",
+        "week s worth",
+        "s worth item"
+      ]
+    },
+    {
+      "of": "Is it safe to drink tap water in most of Europe?",
+      "aliases": [
+        "safe drink tap",
+        "drink tap water",
+        "tap water europe",
+        "safe drink",
+        "drink tap",
+        "water europe"
+      ]
+    },
+    {
+      "of": "How do I get around Kyoto without a car?",
+      "aliases": [
+        "around kyoto car",
+        "around kyoto",
+        "kyoto car",
+        "explore kyoto",
+        "s explore kyoto",
+        "s explore"
+      ]
+    },
+    {
+      "of": "What should I do if I get sick abroad?",
+      "aliases": [
+        "sick abroad",
+        "travel abroad",
+        "fal ill",
+        "handle sick",
+        "ill oversea",
+        "step take fal"
+      ]
+    },
+    {
+      "of": "Why do I wake up with a dry mouth?",
+      "aliases": [
+        "wake dry mouth",
+        "wake dry",
+        "dry mouth",
+        "doe mouth feel",
+        "doe mouth",
+        "mouth feel"
+      ]
+    },
+    {
+      "of": "How much water should I drink a day?",
+      "aliases": [
+        "water drink day",
+        "water drink",
+        "drink day",
+        "recommend daily",
+        "recommend daily water",
+        "daily water intake"
+      ]
+    },
+    {
+      "of": "How do I get rid of a tension headache?",
+      "aliases": [
+        "rid tension headache",
+        "rid tension",
+        "tension headache",
+        "relieve tension headache",
+        "remedy work",
+        "relieve tension"
+      ]
+    },
+    {
+      "of": "How often should I apply sunscreen?",
+      "aliases": [
+        "often apply sunscreen",
+        "often apply",
+        "apply sunscreen",
+        "reapply sunscreen",
+        "put sunscreen",
+        "frequently put sun"
+      ]
+    },
+    {
+      "of": "What helps a common cold?",
+      "aliases": [
+        "common cold",
+        "remedy cold",
+        "eas symptom mild",
+        "fight regular cold",
+        "alleviate symptom common",
+        "remedy cold symptom"
+      ]
+    },
+    {
+      "of": "How do I improve my posture at a desk?",
+      "aliases": [
+        "improve posture desk",
+        "improve posture",
+        "posture desk",
+        "sit posture",
+        "desk posture",
+        "sit correctly computer"
+      ]
+    },
+    {
+      "of": "Why are my eyes dry and tired?",
+      "aliases": [
+        "eye dry tir",
+        "eye dry",
+        "dry tir",
+        "eye feel",
+        "dry fatigu",
+        "eye feel irritat"
+      ]
+    },
+    {
+      "of": "How often should I see a dentist?",
+      "aliases": [
+        "often see dentist",
+        "often see",
+        "see dentist",
+        "dental checkup",
+        "dentist visit",
+        "often dental checkup"
+      ]
+    },
+    {
+      "of": "How do I manage stress at work?",
+      "aliases": [
+        "manage stress work",
+        "manage stress",
+        "stress work",
+        "handle workplace",
+        "relat stress",
+        "strategy deal job"
+      ]
+    },
+    {
+      "of": "When should I see a doctor for a fever?",
+      "aliases": [
+        "see doctor fever",
+        "see doctor",
+        "doctor fever",
+        "doe fever",
+        "fever seriou enough",
+        "doe fever require"
+      ]
+    },
+    {
+      "of": "How do I treat a minor burn?",
+      "aliases": [
+        "treat minor burn",
+        "treat minor",
+        "minor burn",
+        "smal burn",
+        "care smal burn",
+        "care smal"
+      ]
+    },
+    {
+      "of": "Why do my joints hurt when it rains?",
+      "aliases": [
+        "joint hurt rain",
+        "joint hurt",
+        "hurt rain",
+        "joint pain",
+        "joint ache",
+        "doe rain"
+      ]
+    },
+    {
+      "of": "How do I stop snoring?",
+      "aliases": [
+        "stop snor",
+        "snor night",
+        "stop snor night",
+        "stop myself snor",
+        "method reduce snor",
+        "prevent loud breath"
+      ]
+    },
+    {
+      "of": "What is a healthy breakfast?",
+      "aliases": [
+        "healthy breakfast",
+        "nutritiou morn meal",
+        "nutritiou morn",
+        "morn meal",
+        "eat breakfast stay",
+        "constitute nutritiou breakfast"
+      ]
+    },
+    {
+      "of": "How do I lower my cholesterol?",
+      "aliases": [
+        "lower cholesterol",
+        "cholesterol level",
+        "reduce cholesterol level",
+        "bring cholesterol",
+        "reduce cholesterol",
+        "step take reduce"
+      ]
+    },
+    {
+      "of": "How do I know if I am dehydrated?",
+      "aliases": [
+        "know am dehydrat",
+        "know am",
+        "am dehydrat",
+        "sign dehydration",
+        "sign dehydration body",
+        "tel body lack"
+      ]
+    },
+    {
+      "of": "How do I protect my hearing at concerts?",
+      "aliases": [
+        "protect hear concert",
+        "protect hear",
+        "hear concert",
+        "prevent hear damage",
+        "hear damage loud",
+        "prevent hear"
+      ]
+    },
+    {
+      "of": "What should I do about a persistent cough?",
+      "aliases": [
+        "persistent cough",
+        "cough won t",
+        "won t go",
+        "t go away",
+        "cough won",
+        "cough persist"
+      ]
+    },
+    {
+      "of": "How do I build a habit of walking daily?",
+      "aliases": [
+        "build habit walk",
+        "habit walk daily",
+        "build habit",
+        "habit walk",
+        "walk daily",
+        "walk day"
+      ]
+    },
+    {
+      "of": "How do I handle a panic attack?",
+      "aliases": [
+        "handle panic attack",
+        "handle panic",
+        "panic attack",
+        "dur panic",
+        "dur panic attack",
+        "manage panic"
+      ]
+    },
+    {
+      "of": "How do I start running as a beginner?",
+      "aliases": [
+        "start run beginner",
+        "start run",
+        "run beginner",
+        "begin run",
+        "s start run",
+        "s start"
+      ]
+    },
+    {
+      "of": "How many rest days do I need?",
+      "aliases": [
+        "rest day",
+        "rest day recovery",
+        "day recovery",
+        "day rest workout",
+        "ideal number rest",
+        "number rest day"
+      ]
+    },
+    {
+      "of": "How do I get stronger without a gym?",
+      "aliases": [
+        "stronger gym",
+        "strength gym",
+        "build strength gym",
+        "stronger gym equipment",
+        "build strength",
+        "increase strength"
+      ]
+    },
+    {
+      "of": "How do I fix my sleep schedule?",
+      "aliases": [
+        "fix sleep schedule",
+        "fix sleep",
+        "sleep schedule",
+        "improve sleep",
+        "adjust sleep",
+        "sleep routine"
+      ]
+    },
+    {
+      "of": "Why do I wake up at 3am?",
+      "aliases": [
+        "wake 3am",
+        "wak 3",
+        "3 am",
+        "wak 3 am",
+        "wak 3 morn",
+        "caus wak"
+      ]
+    },
+    {
+      "of": "How long should I stretch?",
+      "aliases": [
+        "long stretch",
+        "ideal duration stretch",
+        "ideal duration",
+        "duration stretch",
+        "stretch exercis",
+        "s ideal duration"
+      ]
+    },
+    {
+      "of": "Is walking enough exercise?",
+      "aliases": [
+        "walk enough exercise",
+        "walk enough",
+        "enough exercise",
+        "walk alone",
+        "walk sufficient",
+        "doe walk"
+      ]
+    },
+    {
+      "of": "How do I stop late-night snacking?",
+      "aliases": [
+        "stop late night",
+        "late night snack",
+        "stop late",
+        "late night",
+        "night snack",
+        "avoid eat"
+      ]
+    },
+    {
+      "of": "How do I recover faster after workouts?",
+      "aliases": [
+        "recover faster workout",
+        "recover faster",
+        "faster workout",
+        "spe post workout",
+        "bounce back quicker",
+        "post workout recovery"
+      ]
+    },
+    {
+      "of": "How do I stay motivated to exercise?",
+      "aliases": [
+        "stay motivat exercise",
+        "stay motivat",
+        "motivat exercise",
+        "maintain exercise",
+        "maintain exercise motivation",
+        "exercise motivation"
+      ]
+    },
+    {
+      "of": "How do I do a plank correctly?",
+      "aliases": [
+        "plank correctly",
+        "form plank",
+        "hold plank",
+        "what' proper form",
+        "position body dur",
+        "s correct form"
+      ]
+    },
+    {
+      "of": "What should I eat after a workout?",
+      "aliases": [
+        "eat workout",
+        "post exercise meal",
+        "food recovery physical",
+        "post workout food",
+        "consume finish workout",
+        "s post workout"
+      ]
+    },
+    {
+      "of": "Does caffeine affect sleep?",
+      "aliases": [
+        "doe caffeine affect",
+        "caffeine affect sleep",
+        "doe caffeine",
+        "caffeine affect",
+        "affect sleep",
+        "doe caffeine influence"
+      ]
+    },
+    {
+      "of": "How do I improve my cardio fitness?",
+      "aliases": [
+        "improve cardio fitness",
+        "improve cardio",
+        "cardio fitness",
+        "boost cardiovascular",
+        "enhance heart lung",
+        "boost cardiovascular fitness"
+      ]
+    },
+    {
+      "of": "How do I prevent sore muscles after a new routine?",
+      "aliases": [
+        "prevent sore muscle",
+        "sore muscle new",
+        "muscle new routine",
+        "prevent sore",
+        "sore muscle",
+        "muscle new"
+      ]
+    },
+    {
+      "of": "What is the 50/30/20 budget?",
+      "aliases": [
+        "50 30 20",
+        "30 20 budget",
+        "50 30",
+        "30 20",
+        "20 budget",
+        "doe 50 30"
+      ]
+    },
+    {
+      "of": "How big should my emergency fund be?",
+      "aliases": [
+        "big emergency fund",
+        "big emergency",
+        "set aside emergency",
+        "aside emergency",
+        "amount rainy day",
+        "money constitute proper"
+      ]
+    },
+    {
+      "of": "How do I improve my credit score?",
+      "aliases": [
+        "improve credit score",
+        "improve credit",
+        "credit score",
+        "credit rat",
+        "boost credit rat",
+        "increase credit"
+      ]
+    },
+    {
+      "of": "How do I pay off credit card debt?",
+      "aliases": [
+        "pay credit card",
+        "credit card debt",
+        "pay credit",
+        "card debt",
+        "credit card balance",
+        "card balance"
+      ]
+    },
+    {
+      "of": "Should I invest or pay off debt?",
+      "aliases": [
+        "invest pay debt",
+        "invest pay",
+        "pay debt",
+        "prioritize invest clear",
+        "invest money pay",
+        "invest clear debt"
+      ]
+    },
+    {
+      "of": "What is an index fund?",
+      "aliases": [
+        "index fund",
+        "market index investment",
+        "index investment fund",
+        "market index",
+        "define index",
+        "index investment"
+      ]
+    },
+    {
+      "of": "How do I start investing with little money?",
+      "aliases": [
+        "start invest little",
+        "invest little money",
+        "start invest",
+        "invest little",
+        "little money",
+        "begin invest"
+      ]
+    },
+    {
+      "of": "What is a Roth IRA?",
+      "aliases": [
+        "roth ira",
+        "doe roth ira",
+        "doe roth",
+        "roth ira account",
+        "feature roth",
+        "ira account"
+      ]
+    },
+    {
+      "of": "How do I negotiate a bill?",
+      "aliases": [
+        "negotiate bil",
+        "lower bil",
+        "bil negotiation",
+        "negotiat bil",
+        "lower bil negotiation",
+        "s haggle payment"
+      ]
+    },
+    {
+      "of": "How do I cancel subscriptions I forgot about?",
+      "aliases": [
+        "cancel subscription forgot",
+        "cancel subscription",
+        "subscription forgot",
+        "cancel forgotten subscription",
+        "end subscription",
+        "subscription longer"
+      ]
+    },
+    {
+      "of": "What is the difference between saving and investing?",
+      "aliases": [
+        "difference sav invest",
+        "difference sav",
+        "sav invest",
+        "distinguish sav",
+        "sav differ",
+        "distinguish sav invest"
+      ]
+    },
+    {
+      "of": "How do I save for a house deposit?",
+      "aliases": [
+        "save house deposit",
+        "save house",
+        "house deposit",
+        "home payment",
+        "sav home payment",
+        "sav home"
+      ]
+    },
+    {
+      "of": "How do I check my credit report?",
+      "aliases": [
+        "check credit report",
+        "check credit",
+        "credit report",
+        "review credit",
+        "review credit report",
+        "review credit history"
+      ]
+    },
+    {
+      "of": "Should I use a debit or credit card?",
+      "aliases": [
+        "debit credit card",
+        "debit credit",
+        "debit card credit",
+        "card credit card",
+        "debit card",
+        "card credit"
+      ]
+    },
+    {
+      "of": "How do I budget with irregular income?",
+      "aliases": [
+        "budget irregular income",
+        "budget irregular",
+        "irregular income",
+        "manage budget fluctuat",
+        "budget fluctuat income",
+        "manage budget"
+      ]
+    },
+    {
+      "of": "What is an emergency fund for?",
+      "aliases": [
+        "purpose hav emergency",
+        "purpose hav",
+        "hav emergency",
+        "s purpose hav",
+        "set aside money",
+        "doe emergency fund"
+      ]
+    },
+    {
+      "of": "How do I teach a teenager about money?",
+      "aliases": [
+        "teach teenager money",
+        "teach teenager",
+        "teenager money",
+        "educate teen",
+        "s teach",
+        "teen manag"
+      ]
+    },
+    {
+      "of": "What is compound interest?",
+      "aliases": [
+        "doe compound interest",
+        "compound interest work",
+        "doe compound",
+        "interest work",
+        "doe interest accumulate",
+        "earn grow compound"
+      ]
+    },
+    {
+      "of": "How do I avoid bank fees?",
+      "aliases": [
+        "avoid bank fee",
+        "avoid bank",
+        "bank fee",
+        "unnecessary bank fee",
+        "unnecessary bank",
+        "charge bank"
+      ]
+    },
+    {
+      "of": "How do I spot a scam call?",
+      "aliases": [
+        "spot scam cal",
+        "scam cal",
+        "phone cal",
+        "fraudulent phone cal",
+        "fraudulent phone",
+        "sign scam"
+      ]
+    },
+    {
+      "of": "How do I get rid of ants in the kitchen?",
+      "aliases": [
+        "rid ant kitchen",
+        "rid ant",
+        "ant kitchen",
+        "eliminate ant kitchen",
+        "remove ant",
+        "ant cook"
+      ]
+    },
+    {
+      "of": "How do I get rid of mice in the house?",
+      "aliases": [
+        "rid mice house",
+        "rid mice",
+        "mice house",
+        "mice home",
+        "s effective remove",
+        "effective remove"
+      ]
+    },
+    {
+      "of": "How do I stop mould in the bathroom?",
+      "aliases": [
+        "stop mold bathroom",
+        "stop mold",
+        "mold bathroom",
+        "prevent mold",
+        "mold growth",
+        "mold form"
+      ]
+    },
+    {
+      "of": "How do I unclog a slow drain?",
+      "aliases": [
+        "unclog slow drain",
+        "unclog slow",
+        "slow drain",
+        "fix drain",
+        "drain slow",
+        "fix drain that'"
+      ]
+    },
+    {
+      "of": "Why does my washing machine smell?",
+      "aliases": [
+        "doe wash machine",
+        "wash machine smel",
+        "doe wash",
+        "machine smel",
+        "odor wash machine",
+        "odor wash"
+      ]
+    },
+    {
+      "of": "How do I clean the dryer lint trap properly?",
+      "aliases": [
+        "clean dryer lint",
+        "dryer lint trap",
+        "lint trap proper",
+        "clean dryer",
+        "dryer lint",
+        "lint trap"
+      ]
+    },
+    {
+      "of": "How do I paint a room without making a mess?",
+      "aliases": [
+        "paint room mak",
+        "room mak mess",
+        "paint room",
+        "room mak",
+        "mak mess",
+        "paint creat"
+      ]
+    },
+    {
+      "of": "How do I fix a squeaky door?",
+      "aliases": [
+        "fix squeaky door",
+        "fix squeaky",
+        "squeaky door",
+        "door squeak",
+        "silence noisy door",
+        "noisy door hinge"
+      ]
+    },
+    {
+      "of": "Why is my fridge not cold enough?",
+      "aliases": [
+        "fridge cold enough",
+        "fridge cold",
+        "cold enough",
+        "refrigerator cool proper",
+        "refrigerator cool",
+        "cool proper"
+      ]
+    },
+    {
+      "of": "Why is my dishwasher not cleaning properly?",
+      "aliases": [
+        "dishwasher clean proper",
+        "dishwasher clean",
+        "clean proper",
+        "caus dishwasher",
+        "caus dishwasher clean",
+        "isn't dishwasher"
+      ]
+    },
+    {
+      "of": "Why is my smoke detector chirping?",
+      "aliases": [
+        "smoke detector chirp",
+        "smoke detector",
+        "detector chirp",
+        "smoke alarm",
+        "keep beep",
+        "doe smoke alarm"
+      ]
+    },
+    {
+      "of": "Why is my water only lukewarm?",
+      "aliases": [
+        "water lukewarm",
+        "water stay",
+        "caus water stay",
+        "water stay lukewarm",
+        "water heat proper",
+        "won't water"
+      ]
+    },
+    {
+      "of": "How do I lower my energy bill?",
+      "aliases": [
+        "lower energy bil",
+        "lower energy",
+        "cut electricity cost",
+        "cut electricity",
+        "reduce power bil",
+        "decrease electricity cost"
+      ]
+    },
+    {
+      "of": "How do I clean grout?",
+      "aliases": [
+        "clean grout",
+        "clean tile",
+        "tile grout",
+        "clean tile grout",
+        "grout line",
+        "what' method clean"
+      ]
+    },
+    {
+      "of": "How do I reduce humidity indoors?",
+      "aliases": [
+        "reduce humidity indoor",
+        "reduce humidity",
+        "humidity indoor",
+        "moisture inside home",
+        "decrease moisture",
+        "indoor air"
+      ]
+    },
+    {
+      "of": "What is a sensible moving checklist?",
+      "aliases": [
+        "sensible mov checklist",
+        "sensible mov",
+        "mov checklist",
+        "practical mov",
+        "practical mov list",
+        "include practical mov"
+      ]
+    },
+    {
+      "of": "How do I remove sticker residue from glass?",
+      "aliases": [
+        "remove sticker residue",
+        "sticker residue glass",
+        "remove sticker",
+        "sticker residue",
+        "residue glass",
+        "sticky residue glass"
+      ]
+    },
+    {
+      "of": "How do I stop condensation on windows?",
+      "aliases": [
+        "stop condensation window",
+        "stop condensation",
+        "condensation window",
+        "prevent window condensation",
+        "prevent window",
+        "window condensation"
+      ]
+    },
+    {
+      "of": "Why is my washing machine leaking?",
+      "aliases": [
+        "wash machine leak",
+        "machine leak",
+        "water com",
+        "caus water leak",
+        "water com washer",
+        "caus washer leak"
+      ]
+    },
+    {
+      "of": "How do I organise a small apartment?",
+      "aliases": [
+        "organize smal apartment",
+        "organize smal",
+        "smal apartment",
+        "maximize space tiny",
+        "maximize space",
+        "space tiny"
+      ]
+    },
+    {
+      "of": "Why does my monstera have brown tips?",
+      "aliases": [
+        "doe monstera brown",
+        "monstera brown tip",
+        "doe monstera",
+        "monstera brown",
+        "brown tip",
+        "edge monstera"
+      ]
+    },
+    {
+      "of": "How often should I water houseplants?",
+      "aliases": [
+        "often water houseplant",
+        "often water",
+        "water houseplant",
+        "water schedule",
+        "water schedule houseplant",
+        "proper water"
+      ]
+    },
+    {
+      "of": "Why are my plant leaves turning yellow?",
+      "aliases": [
+        "plant leave turn",
+        "leave turn yellow",
+        "leave turn",
+        "turn yellow",
+        "chang yellow",
+        "indoor plant leave"
+      ]
+    },
+    {
+      "of": "How do I repot a plant?",
+      "aliases": [
+        "repot plant",
+        "transfer plant new",
+        "move plant",
+        "transfer plant",
+        "plant new",
+        "what' process transfer"
+      ]
+    },
+    {
+      "of": "How do I care for houseplants in winter?",
+      "aliases": [
+        "care houseplant winter",
+        "care houseplant",
+        "houseplant winter",
+        "care indoor plant",
+        "indoor plant winter",
+        "dur colder month"
+      ]
+    },
+    {
+      "of": "How do I grow herbs indoors?",
+      "aliases": [
+        "grow herb indoor",
+        "grow herb",
+        "herb indoor",
+        "herb inside",
+        "cultivate herb inside",
+        "herb inside home"
+      ]
+    },
+    {
+      "of": "How do I grow tomatoes in a small garden?",
+      "aliases": [
+        "grow tomatoe smal",
+        "tomatoe smal garden",
+        "grow tomatoe",
+        "tomatoe smal",
+        "smal garden",
+        "grow tomatoe limit"
+      ]
+    },
+    {
+      "of": "How do I start composting?",
+      "aliases": [
+        "start compost",
+        "what' begin compost",
+        "begin compost home",
+        "compost pile",
+        "begin compost",
+        "mak compost"
+      ]
+    },
+    {
+      "of": "How do I take a plant cutting?",
+      "aliases": [
+        "take plant cut",
+        "take plant",
+        "plant cut",
+        "cut plant",
+        "propagat plant cut",
+        "propagate plant"
+      ]
+    },
+    {
+      "of": "What soil do succulents need?",
+      "aliases": [
+        "soil succulent",
+        "succulent plant",
+        "type soil",
+        "type soil work",
+        "soil succulent plant",
+        "soil work succulent"
+      ]
+    },
+    {
+      "of": "How do I get rid of fungus gnats?",
+      "aliases": [
+        "rid fungu gnat",
+        "rid fungu",
+        "fungu gnat",
+        "tiny fly pest",
+        "eliminate fungu gnat",
+        "fly pest around"
+      ]
+    },
+    {
+      "of": "How do I use fertiliser correctly?",
+      "aliases": [
+        "fertiliser correctly",
+        "what' right apply",
+        "right apply",
+        "plant fertilizer",
+        "right apply plant",
+        "apply plant fertilizer"
+      ]
+    },
+    {
+      "of": "How do I fix a patchy lawn?",
+      "aliases": [
+        "fix patchy lawn",
+        "fix patchy",
+        "patchy lawn",
+        "repair bare spot",
+        "bare spot lawn",
+        "uneven grass"
+      ]
+    },
+    {
+      "of": "When should I prune a shrub?",
+      "aliases": [
+        "prune shrub",
+        "cut back shrub",
+        "cut back",
+        "trim bush",
+        "back shrub",
+        "ideal time trim"
+      ]
+    },
+    {
+      "of": "What can I grow on a balcony?",
+      "aliases": [
+        "grow balcony",
+        "plant grow wel",
+        "grow wel balcony",
+        "wel balcony container",
+        "wel balcony",
+        "balcony container"
+      ]
+    },
+    {
+      "of": "How do I stop my dog pulling on the leash?",
+      "aliases": [
+        "stop dog pul",
+        "dog pul leash",
+        "stop dog",
+        "dog pul",
+        "pul leash",
+        "dog pul walk"
+      ]
+    },
+    {
+      "of": "How do I stop my cat scratching the furniture?",
+      "aliases": [
+        "stop cat scratch",
+        "cat scratch furniture",
+        "stop cat",
+        "cat scratch",
+        "scratch furniture",
+        "prevent cat"
+      ]
+    },
+    {
+      "of": "How do I keep the litter box from smelling?",
+      "aliases": [
+        "keep litter box",
+        "litter box smel",
+        "keep litter",
+        "litter box",
+        "box smel",
+        "control odor cat'"
+      ]
+    },
+    {
+      "of": "How do I help a dog with separation anxiety?",
+      "aliases": [
+        "dog separation anxiety",
+        "dog separation",
+        "separation anxiety",
+        "ease dog'",
+        "alleviate dog' fear",
+        "dog cope apart"
+      ]
+    },
+    {
+      "of": "How much should I feed my dog?",
+      "aliases": [
+        "feed dog",
+        "dog food",
+        "what' proper food",
+        "proper food",
+        "correct amount food",
+        "dog food pet"
+      ]
+    },
+    {
+      "of": "How do I get rid of fleas on my pet?",
+      "aliases": [
+        "rid flea pet",
+        "rid flea",
+        "flea pet",
+        "remove flea animal",
+        "flea treatment pet",
+        "eliminate flea"
+      ]
+    },
+    {
+      "of": "How do I reduce cat hairballs?",
+      "aliases": [
+        "reduce cat hairbal",
+        "reduce cat",
+        "cat hairbal",
+        "hairbal feline",
+        "reduce formation hairbal",
+        "lessen occurrence hairbal"
+      ]
+    },
+    {
+      "of": "How do I crate train a puppy?",
+      "aliases": [
+        "crate train puppy",
+        "crate train",
+        "train puppy",
+        "train puppy crate",
+        "young dog",
+        "puppy crate"
+      ]
+    },
+    {
+      "of": "How do I keep my dog safe in hot weather?",
+      "aliases": [
+        "keep dog safe",
+        "dog safe hot",
+        "safe hot weather",
+        "dog safe",
+        "safe hot",
+        "hot weather"
+      ]
+    },
+    {
+      "of": "Why is my fish tank cloudy?",
+      "aliases": [
+        "fish tank cloudy",
+        "fish tank",
+        "tank cloudy",
+        "water fish tank",
+        "water fish",
+        "aquarium water"
+      ]
+    },
+    {
+      "of": "Why has my cat stopped eating?",
+      "aliases": [
+        "cat stop eat",
+        "cat stop",
+        "stop eat",
+        "cat lose appetite",
+        "cat lose",
+        "isn't feline"
+      ]
+    },
+    {
+      "of": "How do I brush my dog's teeth?",
+      "aliases": [
+        "brush dog' teeth",
+        "brush dog'",
+        "dog' teeth",
+        "dental hygiene",
+        "maintain dog' dental",
+        "s proper brush"
+      ]
+    },
+    {
+      "of": "How do I ask for a raise?",
+      "aliases": [
+        "ask raise",
+        "salary increase",
+        "request salary increase",
+        "approach boss",
+        "request salary",
+        "higher pay"
+      ]
+    },
+    {
+      "of": "How do I prepare for an interview?",
+      "aliases": [
+        "preparation job interview",
+        "ready employment interview",
+        "preparation job",
+        "ready employment",
+        "employment interview",
+        "ready upcom interview"
+      ]
+    },
+    {
+      "of": "How do I explain a gap in my resume?",
+      "aliases": [
+        "gap resume",
+        "resume gap",
+        "account career break",
+        "s describe resume",
+        "address time work",
+        "what' employment gap"
+      ]
+    },
+    {
+      "of": "How do I deal with a difficult coworker?",
+      "aliases": [
+        "deal difficult coworker",
+        "deal difficult",
+        "difficult coworker",
+        "handle problematic colleague",
+        "problematic colleague work",
+        "manage conflict"
+      ]
+    },
+    {
+      "of": "How do I deal with burnout?",
+      "aliases": [
+        "deal burnout",
+        "feel completely",
+        "recover work",
+        "step take overcome",
+        "prevent feel overwhelm",
+        "feel completely exhaust"
+      ]
+    },
+    {
+      "of": "How do I negotiate a job offer?",
+      "aliases": [
+        "negotiate job offer",
+        "negotiate job",
+        "condition new",
+        "new role",
+        "employment term",
+        "approach negotiat term"
+      ]
+    },
+    {
+      "of": "How do I get promoted?",
+      "aliases": [
+        "lead advanc",
+        "action lead advanc",
+        "position myself promotion",
+        "step lead advanc",
+        "advance current position",
+        "step move career"
+      ]
+    },
+    {
+      "of": "How do I take useful meeting notes?",
+      "aliases": [
+        "take useful meet",
+        "useful meet note",
+        "take useful",
+        "useful meet",
+        "record important",
+        "point dur"
+      ]
+    },
+    {
+      "of": "How do I set boundaries when working from home?",
+      "aliases": [
+        "set boundary work",
+        "boundary work home",
+        "set boundary",
+        "boundary work",
+        "separate work",
+        "separate work personal"
+      ]
+    },
+    {
+      "of": "How do I give feedback to a colleague?",
+      "aliases": [
+        "feedback colleague",
+        "provide constructive criticism",
+        "constructive criticism peer",
+        "constructive criticism",
+        "criticism peer",
+        "s right offer"
+      ]
+    },
+    {
+      "of": "How do I manage my time better at work?",
+      "aliases": [
+        "manage time work",
+        "manage time",
+        "productive work hour",
+        "improve efficiency dur",
+        "efficiency dur workday",
+        "productive work"
+      ]
+    },
+    {
+      "of": "How do I present more confidently?",
+      "aliases": [
+        "present confidently",
+        "appear assur",
+        "assur speak",
+        "appear assur dur",
+        "tip boost confidence",
+        "appear self assur"
+      ]
+    },
+    {
+      "of": "How do I resign from a job properly?",
+      "aliases": [
+        "resign job proper",
+        "resign job",
+        "job proper",
+        "quit job",
+        "resign position",
+        "hand resignation"
+      ]
+    },
+    {
+      "of": "How do I run a good one-on-one?",
+      "aliases": [
+        "run one one",
+        "run one",
+        "one one",
+        "individual meet",
+        "productive individual meet",
+        "conduct effective"
+      ]
+    },
+    {
+      "of": "How do I get through email faster?",
+      "aliases": [
+        "email faster",
+        "process email efficiently",
+        "process email",
+        "email efficiently",
+        "streamline email workflow",
+        "s fastest process"
+      ]
+    },
+    {
+      "of": "How do I write a cold email that gets replies?",
+      "aliases": [
+        "cold email reply",
+        "cold outreach",
+        "outreach message",
+        "craft email prompt",
+        "cold outreach email",
+        "respons unsolicit professional"
+      ]
+    },
+    {
+      "of": "How do I apologise in an email?",
+      "aliases": [
+        "apologise email",
+        "via email",
+        "proper say sorry",
+        "say sorry via",
+        "sorry via email",
+        "proper say"
+      ]
+    },
+    {
+      "of": "How do I follow up after no reply?",
+      "aliases": [
+        "follow reply",
+        "proce s response",
+        "s appropriate follow",
+        "someone doesn't respond",
+        "remind someone receiv",
+        "follow someone hasn't"
+      ]
+    },
+    {
+      "of": "How do I write a good subject line?",
+      "aliases": [
+        "email subject line",
+        "subject line effective",
+        "attention grab subject",
+        "email subject",
+        "attention grab",
+        "line effective"
+      ]
+    },
+    {
+      "of": "How do I make my writing clearer?",
+      "aliases": [
+        "writ clearer",
+        "improve clarity writ",
+        "clarity writ",
+        "communicate clearly writ",
+        "express idea understandably",
+        "improve readability document"
+      ]
+    },
+    {
+      "of": "How do I write a thank-you note?",
+      "aliases": [
+        "thank note",
+        "what' approach writ",
+        "proper thank message",
+        "what' appropriate express",
+        "word appreciation message",
+        "proper format thank"
+      ]
+    },
+    {
+      "of": "How do I write a complaint letter?",
+      "aliases": [
+        "complaint letter",
+        "what' right complaint",
+        "formally express dissatisfaction",
+        "formally register dissatisfaction",
+        "what' professional approach",
+        "right complaint letter"
+      ]
+    },
+    {
+      "of": "How do I write a meeting recap?",
+      "aliases": [
+        "meet recap",
+        "summarize meet writ",
+        "what' document meet",
+        "summarize key meet",
+        "what' format post",
+        "document meet minute"
+      ]
+    },
+    {
+      "of": "How do I write a LinkedIn summary?",
+      "aliases": [
+        "linkedin summary",
+        "linkedin profile summary",
+        "linkedin profile",
+        "linkedin bio",
+        "profile summary",
+        "effective linkedin profile"
+      ]
+    },
+    {
+      "of": "How do I sound warmer in work messages?",
+      "aliases": [
+        "sound warmer work",
+        "warmer work message",
+        "warmer work",
+        "work message",
+        "work communication personable",
+        "professional message feel"
+      ]
+    },
+    {
+      "of": "How does spaced repetition work?",
+      "aliases": [
+        "doe spac repetition",
+        "spac repetition work",
+        "doe spac",
+        "spac repetition",
+        "repetition work",
+        "doe spac learn"
+      ]
+    },
+    {
+      "of": "How do I focus while studying?",
+      "aliases": [
+        "focu study",
+        "maintain concentration dur",
+        "maintain concentration",
+        "concentration dur",
+        "stay focus learn",
+        "avoid distraction try"
+      ]
+    },
+    {
+      "of": "How do I plan for an exam?",
+      "aliases": [
+        "what' strategy exam",
+        "organize study test",
+        "what' effective strategy",
+        "organize time exam",
+        "strategy exam preparation",
+        "effective strategy test"
+      ]
+    },
+    {
+      "of": "What is a good way to take notes?",
+      "aliases": [
+        "take note",
+        "note tak",
+        "improve note tak",
+        "effective note tak",
+        "improve note",
+        "jot note"
+      ]
+    },
+    {
+      "of": "How do I memorise things faster?",
+      "aliases": [
+        "memorise faster",
+        "improve memorization spe",
+        "improve memorization",
+        "memorization spe",
+        "technique faster information",
+        "technique quicker memorization"
+      ]
+    },
+    {
+      "of": "How do I read a textbook effectively?",
+      "aliases": [
+        "read textbook effectively",
+        "read textbook",
+        "textbook effectively",
+        "study textbook",
+        "textbook read",
+        "what' approach textbook"
+      ]
+    },
+    {
+      "of": "How do I stop procrastinating?",
+      "aliases": [
+        "stop procrastinat",
+        "overcome delay important",
+        "stop people put",
+        "strategy prevent procrastination",
+        "avoid put time",
+        "effective avoid procrastination"
+      ]
+    },
+    {
+      "of": "How do I learn a language on my own?",
+      "aliases": [
+        "learn language",
+        "new language",
+        "learn new language",
+        "new language independently",
+        "self study language",
+        "teach myself"
+      ]
+    },
+    {
+      "of": "Why does my laptop battery drain overnight?",
+      "aliases": [
+        "doe laptop battery",
+        "laptop battery drain",
+        "battery drain overnight",
+        "doe laptop",
+        "laptop battery",
+        "battery drain"
+      ]
+    },
+    {
+      "of": "How do I free up space on my phone?",
+      "aliases": [
+        "free space phone",
+        "space phone",
+        "clear storage",
+        "create storage device",
+        "what' clear phone",
+        "s easiest clear"
+      ]
+    },
+    {
+      "of": "Why should I use a password manager?",
+      "aliases": [
+        "password manager",
+        "benefit password",
+        "benefit password manager",
+        "someone recommend password",
+        "password manager idea",
+        "benefit password management"
+      ]
+    },
+    {
+      "of": "Why is my wifi slow?",
+      "aliases": [
+        "wifi slow",
+        "caus slow internet",
+        "caus slow",
+        "wireless connection",
+        "slow internet",
+        "doe wifi lag"
+      ]
+    },
+    {
+      "of": "How should I back up my photos?",
+      "aliases": [
+        "back photo",
+        "ensure photo back",
+        "securely store photo",
+        "ensure photo",
+        "securely store",
+        "photo back"
+      ]
+    },
+    {
+      "of": "Why is my computer slow?",
+      "aliases": [
+        "computer slow",
+        "computer run slow",
+        "computer run",
+        "doe pc take",
+        "pc perform sluggishly",
+        "caus delay computer"
+      ]
+    },
+    {
+      "of": "How do I spot a phishing email?",
+      "aliases": [
+        "spot phish email",
+        "spot phish",
+        "phish email",
+        "phish attempt",
+        "fraudulent email",
+        "identify fraudulent email"
+      ]
+    },
+    {
+      "of": "Should I use SMS or an app for two-factor codes?",
+      "aliases": [
+        "sms app two",
+        "app two factor",
+        "two factor code",
+        "sms app",
+        "app two",
+        "two factor"
+      ]
+    },
+    {
+      "of": "How do I take a screenshot on Windows?",
+      "aliases": [
+        "take screenshot window",
+        "take screenshot",
+        "screenshot window",
+        "screen window",
+        "s process captur",
+        "process captur screen"
+      ]
+    },
+    {
+      "of": "How often should I update my phone?",
+      "aliases": [
+        "often update phone",
+        "update phone",
+        "frequently update",
+        "phone software",
+        "s software",
+        "frequently update smartphone"
+      ]
+    },
+    {
+      "of": "How often do I need an oil change?",
+      "aliases": [
+        "often oil change",
+        "often oil",
+        "oil change",
+        "s interval replac",
+        "interval replac car",
+        "replac car oil"
+      ]
+    },
+    {
+      "of": "How do I check my tire pressure?",
+      "aliases": [
+        "check tire pressure",
+        "check tire",
+        "tire pressure",
+        "air pressure",
+        "air pressure tire",
+        "pressure tire"
+      ]
+    },
+    {
+      "of": "Why are my brakes squealing?",
+      "aliases": [
+        "brake squeal",
+        "caus noise car",
+        "car brake mak",
+        "caus brake squeak",
+        "hear screech sound",
+        "brake high pitch"
+      ]
+    },
+    {
+      "of": "What do I do if my car battery is dead?",
+      "aliases": [
+        "car battery dead",
+        "car battery",
+        "battery dead",
+        "won't start",
+        "step take car",
+        "handle dead car"
+      ]
+    },
+    {
+      "of": "What does a warning light on the dashboard mean?",
+      "aliases": [
+        "doe warn light",
+        "warn light dashboard",
+        "light dashboard mean",
+        "doe warn",
+        "light dashboard",
+        "dashboard mean"
+      ]
+    },
+    {
+      "of": "How do I get a refund for something I bought?",
+      "aliases": [
+        "refund someth bought",
+        "refund someth",
+        "someth bought",
+        "refund item bought",
+        "refund item",
+        "item bought"
+      ]
+    },
+    {
+      "of": "How do I dispute a charge on my credit card?",
+      "aliases": [
+        "dispute charge credit",
+        "charge credit card",
+        "dispute charge",
+        "charge credit",
+        "challenge charge credit",
+        "s process disput"
+      ]
+    },
+    {
+      "of": "How do warranties work?",
+      "aliases": [
+        "warranty work",
+        "warranty function",
+        "product warranty function",
+        "s mechanism behind",
+        "doe warranty function",
+        "s involv operation"
+      ]
+    },
+    {
+      "of": "What do I do if a delivery never arrived?",
+      "aliases": [
+        "delivery never arriv",
+        "delivery never",
+        "never arriv",
+        "step take package",
+        "contact miss shipment",
+        "package hasn t"
+      ]
+    },
+    {
+      "of": "Is an extended warranty worth buying?",
+      "aliases": [
+        "extend warranty worth",
+        "warranty worth buy",
+        "extend warranty",
+        "warranty worth",
+        "worth buy",
+        "additional coverage plan"
+      ]
+    },
+    {
+      "of": "How should I budget my first salary?",
+      "aliases": [
+        "budget first salary",
+        "budget first",
+        "first salary",
+        "manage initial",
+        "what' manage initial",
+        "plan spend first"
+      ]
+    },
+    {
+      "of": "How to center items in CSS Grid?",
+      "aliases": [
+        "center item css",
+        "item css grid",
+        "center element css",
+        "s method align",
+        "element css grid",
+        "method align item"
+      ]
+    },
+    {
+      "of": "What's the difference between Grid and Flexbox?",
+      "aliases": [
+        "what' difference grid",
+        "difference grid flexbox",
+        "difference grid",
+        "distinguish grid flexbox",
+        "grid flexbox different",
+        "distinguish grid"
+      ]
+    },
+    {
+      "of": "How to make a responsive grid layout?",
+      "aliases": [
+        "responsive grid layout",
+        "responsive grid",
+        "design grid adjust",
+        "s technique creat",
+        "grid adjust different",
+        "technique creat grid"
+      ]
+    },
+    {
+      "of": "How to align Flexbox items vertically?",
+      "aliases": [
+        "align flexbox item",
+        "flexbox item vertically",
+        "align flexbox",
+        "item vertically",
+        "vertically align item",
+        "s center flexbox"
+      ]
+    },
+    {
+      "of": "Can Grid and Flexbox be used together?",
+      "aliases": [
+        "grid flexbox used",
+        "flexbox used together",
+        "flexbox used",
+        "used together",
+        "possible combine grid",
+        "grid flexbox integrat"
+      ]
+    },
+    {
+      "of": "How to create gaps in CSS Grid?",
+      "aliases": [
+        "create gap css",
+        "gap css grid",
+        "create gap",
+        "gap css",
+        "add spac grid",
+        "s method creat"
+      ]
+    },
+    {
+      "of": "How to make Flexbox items wrap?",
+      "aliases": [
+        "flexbox item wrap",
+        "item wrap",
+        "item wrap next",
+        "wrap next line",
+        "method wrap",
+        "wrap next"
+      ]
+    },
+    {
+      "of": "How to span items across Grid columns?",
+      "aliases": [
+        "span item grid",
+        "item grid column",
+        "span item",
+        "item grid",
+        "grid column",
+        "span grid item"
+      ]
+    },
+    {
+      "of": "How to justify content in Flexbox?",
+      "aliases": [
+        "justify content flexbox",
+        "justify content",
+        "content flexbox",
+        "align content horizontally",
+        "s justify item",
+        "align item along"
+      ]
+    },
+    {
+      "of": "How to define Grid rows and columns?",
+      "aliases": [
+        "define grid row",
+        "grid row column",
+        "define grid",
+        "grid row",
+        "row column",
+        "row column css"
+      ]
+    },
+    {
+      "of": "Why use labels in HTML forms?",
+      "aliases": [
+        "label html form",
+        "label html",
+        "html form",
+        "label important",
+        "s benefit includ",
+        "label important form"
+      ]
+    },
+    {
+      "of": "How do I link a label to an input?",
+      "aliases": [
+        "link label input",
+        "link label",
+        "label input",
+        "associate label input",
+        "label input field",
+        "associate label"
+      ]
+    },
+    {
+      "of": "Can I nest inputs inside labels?",
+      "aliases": [
+        "nest input inside",
+        "input inside label",
+        "nest input",
+        "input inside",
+        "inside label",
+        "label tag"
+      ]
+    },
+    {
+      "of": "What is the purpose of aria-label in forms?",
+      "aliases": [
+        "purpose aria label",
+        "aria label form",
+        "purpose aria",
+        "aria label",
+        "doe aria label",
+        "doe aria"
+      ]
+    },
+    {
+      "of": "How do I make radio buttons accessible?",
+      "aliases": [
+        "radio button accessible",
+        "radio button",
+        "button accessible",
+        "improve accessibility radio",
+        "s practice mak",
+        "ensure radio button"
+      ]
+    },
+    {
+      "of": "Should I use placeholder text instead of labels?",
+      "aliases": [
+        "placeholder text instead",
+        "text instead label",
+        "placeholder text",
+        "text instead",
+        "instead label",
+        "replace label"
+      ]
+    },
+    {
+      "of": "How do I handle errors in accessible forms?",
+      "aliases": [
+        "handle error accessible",
+        "error accessible form",
+        "handle error",
+        "error accessible",
+        "form error",
+        "manage error form"
+      ]
+    },
+    {
+      "of": "Is it okay to hide labels visually?",
+      "aliases": [
+        "okay hide label",
+        "hide label visually",
+        "okay hide",
+        "hide label",
+        "label visually",
+        "hid label"
+      ]
+    },
+    {
+      "of": "How do I make dropdowns accessible?",
+      "aliases": [
+        "dropdown accessible",
+        "ensure dropdown menu",
+        "s dropdown user",
+        "create dropdown menu",
+        "select element fully",
+        "dropdown optimiz accessibility"
+      ]
+    },
+    {
+      "of": "What’s the best way to test form accessibility?",
+      "aliases": [
+        "s test form",
+        "test form accessibility",
+        "test form",
+        "check form accessibility",
+        "form accessible",
+        "check form"
+      ]
+    },
+    {
+      "of": "What is semantic HTML?",
+      "aliases": [
+        "doe semantic html",
+        "semantic html mean",
+        "doe semantic",
+        "html mean",
+        "semantic html defin",
+        "define semantic markup"
+      ]
+    },
+    {
+      "of": "Why use `<header>` in HTML?",
+      "aliases": [
+        "header html",
+        "header tag",
+        "header element",
+        "header tag useful",
+        "s purpose header",
+        "s advantage header"
+      ]
+    },
+    {
+      "of": "What does `<main>` do in HTML?",
+      "aliases": [
+        "doe main html",
+        "doe main",
+        "main html",
+        "main tag",
+        "function main element",
+        "html role doe"
+      ]
+    },
+    {
+      "of": "When should I use `<nav>`?",
+      "aliases": [
+        "nav element",
+        "nav tag",
+        "nav element appropriate",
+        "situation cal employ",
+        "appropriate utilize nav",
+        "purpose someone nav"
+      ]
+    },
+    {
+      "of": "What’s the purpose of `<footer>`?",
+      "aliases": [
+        "s purpose footer",
+        "purpose footer",
+        "footer tag",
+        "footer tag meant",
+        "someone include footer",
+        "functionality doe footer"
+      ]
+    },
+    {
+      "of": "Why is `<article>` important?",
+      "aliases": [
+        "article important",
+        "article element",
+        "doe article tag",
+        "doe article",
+        "article tag",
+        "article element significant"
+      ]
+    },
+    {
+      "of": "What is `<section>` used for?",
+      "aliases": [
+        "section used",
+        "section element",
+        "purpose section tag",
+        "html section element",
+        "type content goe",
+        "section element intend"
+      ]
+    },
+    {
+      "of": "How does `<aside>` work?",
+      "aliases": [
+        "doe aside work",
+        "doe aside",
+        "aside work",
+        "aside tag",
+        "aside element",
+        "behavior expect aside"
+      ]
+    },
+    {
+      "of": "What’s the difference between `<div>` and semantic tags?",
+      "aliases": [
+        "s difference div",
+        "difference div semantic",
+        "div semantic tag",
+        "difference div",
+        "div semantic",
+        "semantic tag"
+      ]
+    },
+    {
+      "of": "How do landmarks help screen readers?",
+      "aliases": [
+        "landmark screen reader",
+        "landmark screen",
+        "landmark improve",
+        "landmark assist screen",
+        "html landmark improve",
+        "landmark role assist"
+      ]
+    },
+    {
+      "of": "What is a mobile-first media query?",
+      "aliases": [
+        "define media query",
+        "constitute media query",
+        "define mobile first",
+        "media query follow",
+        "media query design",
+        "first breakpoint structur"
+      ]
+    },
+    {
+      "of": "Why use mobile-first design?",
+      "aliases": [
+        "benefit adopt mobile",
+        "developer choose mobile",
+        "benefit design mobile",
+        "prioritize mobile layout",
+        "mobile first strategy",
+        "doe start mobile"
+      ]
+    },
+    {
+      "of": "How do I write a mobile-first media query?",
+      "aliases": [
+        "syntax mobile first",
+        "media query mobile",
+        "query mobile first",
+        "one structure",
+        "syntax mobile",
+        "query mobile"
+      ]
+    },
+    {
+      "of": "What is the viewport meta tag?",
+      "aliases": [
+        "meta tag html",
+        "describe viewport meta",
+        "what' role meta",
+        "include viewport meta",
+        "role meta viewport",
+        "meta tag webpage"
+      ]
+    },
+    {
+      "of": "Why is the viewport tag important?",
+      "aliases": [
+        "viewport tag important",
+        "tag important",
+        "tag essential",
+        "viewport tag essential",
+        "can't omit viewport",
+        "doe viewport tag"
+      ]
+    },
+    {
+      "of": "How do media queries handle different screen sizes?",
+      "aliases": [
+        "media query handle",
+        "query handle different",
+        "handle different screen",
+        "query handle",
+        "handle different",
+        "query adapt variou"
+      ]
+    },
+    {
+      "of": "Can I use mobile-first queries for tablets?",
+      "aliases": [
+        "mobile first query",
+        "first query tablet",
+        "first query",
+        "query tablet",
+        "query suitable tablet",
+        "query suitable"
+      ]
+    },
+    {
+      "of": "What breakpoints should I use for mobile-first?",
+      "aliases": [
+        "breakpoint mobile first",
+        "breakpoint mobile",
+        "work mobile first",
+        "breakpoint work mobile",
+        "recommend screen size",
+        "dimension work mobile"
+      ]
+    },
+    {
+      "of": "Does mobile-first affect performance?",
+      "aliases": [
+        "mobile first affect",
+        "first affect performance",
+        "first affect",
+        "affect performance",
+        "doe prioritiz mobile",
+        "prioritiz mobile first"
+      ]
+    },
+    {
+      "of": "How do I test mobile-first designs?",
+      "aliases": [
+        "test mobile first",
+        "method test mobile",
+        "evaluate mobile first",
+        "tool test mobile",
+        "validate mobile first",
+        "first design effectively"
+      ]
+    },
+    {
+      "of": "How to optimize website images?",
+      "aliases": [
+        "optimize website image",
+        "optimize website",
+        "website image load",
+        "enhance website image",
+        "improve optimization image",
+        "technique improve website"
+      ]
+    },
+    {
+      "of": "Why lazy load images?",
+      "aliases": [
+        "lazy load image",
+        "load image",
+        "purpose implement lazy",
+        "someone choose lazy",
+        "benefit lazy load",
+        "choose lazy load"
+      ]
+    },
+    {
+      "of": "Best font loading strategy?",
+      "aliases": [
+        "font load strategy",
+        "font load",
+        "load strategy",
+        "load font",
+        "strategy work load",
+        "font load optimal"
+      ]
+    },
+    {
+      "of": "How to check image sizes?",
+      "aliases": [
+        "check image siz",
+        "check image",
+        "image siz",
+        "size image",
+        "image dimension",
+        "verify size image"
+      ]
+    },
+    {
+      "of": "Does SVG improve performance?",
+      "aliases": [
+        "doe svg improve",
+        "svg improve performance",
+        "doe svg",
+        "svg improve",
+        "svg enhance website",
+        "enhance website performance"
+      ]
+    },
+    {
+      "of": "How to lazy load iframes?",
+      "aliases": [
+        "lazy load iframe",
+        "load iframe",
+        "process lazy load",
+        "process lazy",
+        "iframe set load",
+        "s process lazy"
+      ]
+    },
+    {
+      "of": "What slows down font rendering?",
+      "aliases": [
+        "slow font render",
+        "slow font",
+        "font render",
+        "caus font render",
+        "font render slow",
+        "caus font"
+      ]
+    },
+    {
+      "of": "How to preload above-the-fold images?",
+      "aliases": [
+        "preload above fold",
+        "above fold image",
+        "preload above",
+        "fold image",
+        "preload image",
+        "preload image appear"
+      ]
+    },
+    {
+      "of": "When to use base64 encoded images?",
+      "aliases": [
+        "base64 encod image",
+        "base64 encod",
+        "encod image",
+        "base64 image",
+        "appropriate base64 encod",
+        "scenario base64 image"
+      ]
+    },
+    {
+      "of": "How to test lazy loading?",
+      "aliases": [
+        "test lazy load",
+        "test lazy",
+        "step involv test",
+        "lazy load functionality",
+        "verify lazy load",
+        "test confirm lazy"
+      ]
+    },
+    {
+      "of": "How do I deploy a static site on GitHub Pages?",
+      "aliases": [
+        "static site github",
+        "site github page",
+        "site github",
+        "s process github",
+        "process github page",
+        "github page deployment"
+      ]
+    },
+    {
+      "of": "What is the fastest way to deploy a static site?",
+      "aliases": [
+        "fastest deploy static",
+        "fastest deploy",
+        "s quickest method",
+        "static site rapidly",
+        "site rapidly",
+        "one deploy static"
+      ]
+    },
+    {
+      "of": "Can I deploy a static site with AWS S3?",
+      "aliases": [
+        "static site aws",
+        "site aws s3",
+        "site aws",
+        "aws s3",
+        "aws s3 used",
+        "s3 used static"
+      ]
+    },
+    {
+      "of": "How do I deploy a static site using FTP?",
+      "aliases": [
+        "static site ftp",
+        "site ftp",
+        "upload static site",
+        "s process ftp",
+        "s method ftp",
+        "process ftp bas"
+      ]
+    },
+    {
+      "of": "What tools can automate static site deployment?",
+      "aliases": [
+        "tool automate static",
+        "automate static site",
+        "tool automate",
+        "automate static",
+        "software automate static",
+        "program deploy static"
+      ]
+    },
+    {
+      "of": "How do I deploy a static site to Cloudflare Pages?",
+      "aliases": [
+        "static site cloudflare",
+        "site cloudflare page",
+        "site cloudflare",
+        "cloudflare page",
+        "step publish static",
+        "push static site"
+      ]
+    },
+    {
+      "of": "Can I deploy a static site without a domain?",
+      "aliases": [
+        "possible deploy static",
+        "static site launch",
+        "domain deploy static",
+        "domain requir launch",
+        "site launch hav",
+        "static website don"
+      ]
+    },
+    {
+      "of": "How do I deploy a static site with a custom domain?",
+      "aliases": [
+        "static site custom",
+        "site custom domain",
+        "site custom",
+        "static site personaliz",
+        "site personaliz domain",
+        "site personaliz"
+      ]
+    },
+    {
+      "of": "What is the cost of deploying a static site?",
+      "aliases": [
+        "cost deploy static",
+        "cost deploy",
+        "expens involv static",
+        "doe cost launch",
+        "doe cost publish",
+        "s expense deploy"
+      ]
+    },
+    {
+      "of": "How do I deploy a static site with Docker?",
+      "aliases": [
+        "static site docker",
+        "site docker",
+        "docker used deploy",
+        "s method publish",
+        "docker deploy static",
+        "used deploy static"
+      ]
+    },
+    {
+      "of": "How do I add a custom domain?",
+      "aliases": [
+        "add custom domain",
+        "add custom",
+        "domain site",
+        "configure custom domain",
+        "include personaliz domain",
+        "s procedure ad"
+      ]
+    },
+    {
+      "of": "What is an SSL certificate?",
+      "aliases": [
+        "ssl certificate",
+        "doe ssl certificate",
+        "doe ssl",
+        "ssl certificate function",
+        "certificate function",
+        "purpose ssl certificate"
+      ]
+    },
+    {
+      "of": "How do I set up HTTPS?",
+      "aliases": [
+        "configure http website",
+        "configure http",
+        "enable http",
+        "http website",
+        "http site",
+        "step enable http"
+      ]
+    },
+    {
+      "of": "What DNS records do I need?",
+      "aliases": [
+        "dns record requir",
+        "dns configuration",
+        "record requir",
+        "dns configuration necessary",
+        "dns record necessary",
+        "dns configuration set"
+      ]
+    },
+    {
+      "of": "How long does DNS propagation take?",
+      "aliases": [
+        "long doe dns",
+        "doe dns propagation",
+        "dns propagation take",
+        "long doe",
+        "doe dns",
+        "dns propagation"
+      ]
+    },
+    {
+      "of": "Can I use HTTPS without a custom domain?",
+      "aliases": [
+        "http custom domain",
+        "http custom",
+        "http possible personaliz",
+        "possible personaliz domain",
+        "http possible",
+        "possible personaliz"
+      ]
+    },
+    {
+      "of": "What’s the difference between CNAME and A record?",
+      "aliases": [
+        "s difference cname",
+        "difference cname record",
+        "difference cname",
+        "cname record",
+        "cname record differ",
+        "record differ"
+      ]
+    },
+    {
+      "of": "How do I verify DNS is working?",
+      "aliases": [
+        "verify dns work",
+        "verify dns",
+        "dns function correctly",
+        "check dns",
+        "dns function",
+        "confirm dns"
+      ]
+    },
+    {
+      "of": "Can I use a custom domain with GitHub Pages?",
+      "aliases": [
+        "custom domain github",
+        "domain github page",
+        "domain github",
+        "github page support",
+        "page support personaliz",
+        "support personaliz domain"
+      ]
+    },
+    {
+      "of": "Why is my custom domain not loading?",
+      "aliases": [
+        "custom domain load",
+        "domain load",
+        "s caus custom",
+        "caus custom domain",
+        "custom domain fail",
+        "domain fail load"
+      ]
+    },
+    {
+      "of": "What is SEO?",
+      "aliases": [
+        "doe seo stand",
+        "doe seo",
+        "seo stand",
+        "define search engine",
+        "describe purpose seo",
+        "engine optimization mean"
+      ]
+    },
+    {
+      "of": "How do I choose keywords?",
+      "aliases": [
+        "choose keyword",
+        "what' pick keyword",
+        "select term content",
+        "pick right word",
+        "what' select keyword",
+        "advise choos effective"
+      ]
+    },
+    {
+      "of": "Should I use meta tags?",
+      "aliases": [
+        "meta tag stil",
+        "tag stil",
+        "tag html head",
+        "meta tag search",
+        "website include meta",
+        "worth ad metadata"
+      ]
+    },
+    {
+      "of": "How often to update content?",
+      "aliases": [
+        "often update content",
+        "update content",
+        "frequently content refresh",
+        "frequently content",
+        "content refresh",
+        "revise website"
+      ]
+    },
+    {
+      "of": "Does site speed matter?",
+      "aliases": [
+        "doe site spe",
+        "site spe matter",
+        "doe site",
+        "spe matter",
+        "load time important",
+        "doe fast"
+      ]
+    },
+    {
+      "of": "What are backlinks?",
+      "aliases": [
+        "inbound link mean",
+        "define backlink seo",
+        "link mean site",
+        "backlink seo term",
+        "inbound link",
+        "define backlink"
+      ]
+    },
+    {
+      "of": "How long should blog posts be?",
+      "aliases": [
+        "long blog post",
+        "long blog",
+        "word blog content",
+        "ideal length article",
+        "word blog",
+        "blog content"
+      ]
+    },
+    {
+      "of": "Do I need an XML sitemap?",
+      "aliases": [
+        "xml sitemap",
+        "xml sitemap necessary",
+        "search engine require",
+        "sitemap necessary website",
+        "engine require sitemap",
+        "require sitemap file"
+      ]
+    },
+    {
+      "of": "How to check my rankings?",
+      "aliases": [
+        "check rank",
+        "see search result",
+        "tool website' rank",
+        "search result position",
+        "website' rank google",
+        "see search"
+      ]
+    },
+    {
+      "of": "Should I rewrite URLs?",
+      "aliases": [
+        "url structure modification",
+        "change web address",
+        "structure modification recommend",
+        "web address appear",
+        "modification recommend seo",
+        "url structure"
+      ]
+    },
+    {
+      "of": "What is a mobile menu?",
+      "aliases": [
+        "what' mobile version",
+        "site navigation menu",
+        "mobile version website",
+        "navigation menu work",
+        "version website menu",
+        "menu work phone"
+      ]
+    },
+    {
+      "of": "How to style a navigation bar?",
+      "aliases": [
+        "style navigation bar",
+        "style navigation",
+        "css navigation bar",
+        "design attractive site",
+        "attractive site menu",
+        "css navigation"
+      ]
+    },
+    {
+      "of": "Why use a hamburger icon?",
+      "aliases": [
+        "hamburger icon",
+        "what' purpose three",
+        "mobile site stack",
+        "purpose three line",
+        "site stack line",
+        "three line menu"
+      ]
+    },
+    {
+      "of": "How to make a responsive navigation bar?",
+      "aliases": [
+        "responsive navigation bar",
+        "responsive navigation",
+        "create menu adjust",
+        "technique navigation work",
+        "menu adjust screen",
+        "navigation work device"
+      ]
+    },
+    {
+      "of": "What are common navigation bar items?",
+      "aliases": [
+        "common navigation bar",
+        "navigation bar item",
+        "common navigation",
+        "bar item",
+        "element normally appear",
+        "people typically include"
+      ]
+    },
+    {
+      "of": "How to add a dropdown to a navbar?",
+      "aliases": [
+        "add dropdown navbar",
+        "add dropdown",
+        "dropdown navbar",
+        "what' method ad",
+        "implement nest option",
+        "method ad submenu"
+      ]
+    },
+    {
+      "of": "What is a sticky navigation bar?",
+      "aliases": [
+        "sticky navigation bar",
+        "sticky navigation",
+        "fix navigation bar",
+        "stay place scrol",
+        "fix navigation",
+        "place scrol"
+      ]
+    },
+    {
+      "of": "How to test a mobile menu?",
+      "aliases": [
+        "test mobile menu",
+        "mobile menu work",
+        "check mobile menu",
+        "menu work proper",
+        "verify mobile",
+        "what' method check"
+      ]
+    },
+    {
+      "of": "What is the purpose of a navbar?",
+      "aliases": [
+        "purpose navbar",
+        "website navigation",
+        "website navigation bar",
+        "function doe",
+        "function doe website'",
+        "function doe top"
+      ]
+    },
+    {
+      "of": "How to align navbar items horizontally?",
+      "aliases": [
+        "align navbar item",
+        "navbar item horizontally",
+        "align navbar",
+        "navbar item",
+        "side side",
+        "css position navbar"
+      ]
+    },
+    {
+      "of": "What goes in a hero section?",
+      "aliases": [
+        "goe hero section",
+        "goe hero",
+        "main banner",
+        "element belong website'",
+        "component hero section",
+        "content belong hero"
+      ]
+    },
+    {
+      "of": "Best CTA button text?",
+      "aliases": [
+        "cta button text",
+        "cta button",
+        "button text"
+      ]
+    },
+    {
+      "of": "Hero section length?",
+      "aliases": [
+        "hero section length",
+        "section length"
+      ]
+    },
+    {
+      "of": "Hero image or no?",
+      "aliases": [
+        "hero image"
+      ]
+    },
+    {
+      "of": "How many CTAs per hero?",
+      "aliases": [
+        "cta hero"
+      ]
+    },
+    {
+      "of": "Above the fold meaning?",
+      "aliases": [
+        "above fold mean",
+        "fold mean"
+      ]
+    },
+    {
+      "of": "Best hero headline length?",
+      "aliases": [
+        "hero headline length",
+        "hero headline",
+        "headline length"
+      ]
+    },
+    {
+      "of": "Dark or light hero background?",
+      "aliases": [
+        "dark light hero",
+        "light hero background",
+        "light hero",
+        "hero background"
+      ]
+    },
+    {
+      "of": "Hero section on mobile?",
+      "aliases": [
+        "hero section mobile",
+        "section mobile"
+      ]
+    },
+    {
+      "of": "Hero section A/B testing?",
+      "aliases": [
+        "hero section b",
+        "section b test",
+        "section b",
+        "b test"
+      ]
+    },
+    {
+      "of": "What is the minimum contrast ratio for text?",
+      "aliases": [
+        "minimum contrast ratio",
+        "contrast ratio text",
+        "minimum contrast",
+        "ratio text"
+      ]
+    },
+    {
+      "of": "How does font weight affect accessibility?",
+      "aliases": [
+        "doe font weight",
+        "font weight affect",
+        "weight affect accessibility",
+        "font weight",
+        "weight affect",
+        "affect accessibility"
+      ]
+    },
+    {
+      "of": "Why avoid pure black text on white?",
+      "aliases": [
+        "avoid pure black",
+        "pure black text",
+        "black text white",
+        "avoid pure",
+        "pure black",
+        "black text"
+      ]
+    },
+    {
+      "of": "Can light gray text ever be accessible?",
+      "aliases": [
+        "light gray text",
+        "gray text ever",
+        "text ever accessible",
+        "light gray",
+        "gray text",
+        "text ever"
+      ]
+    },
+    {
+      "of": "What's the best background color for readability?",
+      "aliases": [
+        "what' background color",
+        "background color readability",
+        "what' background",
+        "background color",
+        "color readability",
+        "background color content"
+      ]
+    },
+    {
+      "of": "How do I check my color contrast?",
+      "aliases": [
+        "check color contrast",
+        "check color",
+        "color enough contrast",
+        "color contrast compliance",
+        "test color",
+        "color enough"
+      ]
+    },
+    {
+      "of": "Does color contrast matter for icons?",
+      "aliases": [
+        "doe color contrast",
+        "color contrast matter",
+        "contrast matter icon",
+        "doe color",
+        "contrast matter",
+        "matter icon"
+      ]
+    },
+    {
+      "of": "What font size counts as large text?",
+      "aliases": [
+        "font size count",
+        "size count large",
+        "count large text",
+        "font size",
+        "size count",
+        "count large"
+      ]
+    },
+    {
+      "of": "Should link colors have special contrast?",
+      "aliases": [
+        "link color special",
+        "color special contrast",
+        "link color",
+        "color special",
+        "special contrast",
+        "clickable text"
+      ]
+    },
+    {
+      "of": "How does lighting affect color contrast?",
+      "aliases": [
+        "doe light affect",
+        "light affect color",
+        "affect color contrast",
+        "light affect",
+        "affect color",
+        "doe ambient light"
+      ]
+    },
+    {
+      "of": "What is a keyboard focus state?",
+      "aliases": [
+        "keyboard focu state",
+        "indicate keyboard navigation",
+        "keyboard navigation focu",
+        "indicate keyboard",
+        "keyboard navigation",
+        "navigation focu"
+      ]
+    },
+    {
+      "of": "Why are focus states important?",
+      "aliases": [
+        "focu state important",
+        "state important",
+        "keyboard focu clearly",
+        "focu indicator essential",
+        "can't skip focu",
+        "happen focu state"
+      ]
+    },
+    {
+      "of": "How do I style focus states in CSS?",
+      "aliases": [
+        "style focu state",
+        "focu state css",
+        "style focu",
+        "state css",
+        "focu appearance",
+        "css property modify"
+      ]
+    },
+    {
+      "of": "Should buttons have hover and focus states?",
+      "aliases": [
+        "button hover focu",
+        "hover focu state",
+        "button hover",
+        "hover focu",
+        "interactive element distinct",
+        "element distinct hover"
+      ]
+    },
+    {
+      "of": "What color should focus outlines be?",
+      "aliases": [
+        "color focu outline",
+        "color focu",
+        "work focu",
+        "shade work focu",
+        "outline color meet",
+        "color work focu"
+      ]
+    },
+    {
+      "of": "Can I remove focus outlines completely?",
+      "aliases": [
+        "remove focu outline",
+        "focu outline completely",
+        "remove focu",
+        "outline completely",
+        "hid focu outline",
+        "focu indicator completely"
+      ]
+    },
+    {
+      "of": "How do focus states work with screen readers?",
+      "aliases": [
+        "focu state work",
+        "state work screen",
+        "work screen reader",
+        "state work",
+        "work screen",
+        "assistive tool"
+      ]
+    },
+    {
+      "of": "Do touch devices need focus states?",
+      "aliases": [
+        "touch device focu",
+        "device focu state",
+        "touch device",
+        "device focu",
+        "visual focu feedback",
+        "visual focu"
+      ]
+    },
+    {
+      "of": "What's the difference between :focus and :focus-visible?",
+      "aliases": [
+        "what' difference focu",
+        "difference focu focu",
+        "focu focu visible",
+        "difference focu",
+        "focu focu",
+        "focu visible"
+      ]
+    },
+    {
+      "of": "How do I test focus states?",
+      "aliases": [
+        "test focu state",
+        "test focu",
+        "check focu state",
+        "method used",
+        "check focu",
+        "method used check"
+      ]
+    },
+    {
+      "of": "How can I prevent spam in my contact form?",
+      "aliases": [
+        "prevent spam contact",
+        "spam contact form",
+        "spam contact",
+        "contact form",
+        "strategy prevent spam",
+        "stop spam form"
+      ]
+    },
+    {
+      "of": "What is the simplest way to add CAPTCHA?",
+      "aliases": [
+        "simplest add captcha",
+        "add captcha",
+        "quick add captcha",
+        "easiest method implement",
+        "method implement captcha",
+        "quick add"
+      ]
+    },
+    {
+      "of": "Can hidden fields help stop spam bots?",
+      "aliases": [
+        "hidden field stop",
+        "field stop spam",
+        "stop spam bot",
+        "hidden field",
+        "field stop",
+        "spam bot"
+      ]
+    },
+    {
+      "of": "Should I use honeypots for spam prevention?",
+      "aliases": [
+        "honeypot spam prevention",
+        "honeypot spam",
+        "spam prevention",
+        "honeypot used",
+        "honeypot useful stop",
+        "honeypot used prevent"
+      ]
+    },
+    {
+      "of": "How do I validate email addresses in forms?",
+      "aliases": [
+        "validate email address",
+        "email address form",
+        "validate email",
+        "email address",
+        "address form",
+        "ensure email"
+      ]
+    },
+    {
+      "of": "What tools can I use for form validation?",
+      "aliases": [
+        "tool form validation",
+        "tool form",
+        "validat form",
+        "tool effective validat",
+        "software form validation",
+        "tool available validat"
+      ]
+    },
+    {
+      "of": "How do I block spam IPs from my form?",
+      "aliases": [
+        "block spam ips",
+        "spam ips form",
+        "spam ips",
+        "ips form",
+        "stop spam ips",
+        "ips submit"
+      ]
+    },
+    {
+      "of": "Can I limit form submissions per user?",
+      "aliases": [
+        "limit form submission",
+        "form submission user",
+        "limit form",
+        "submission user",
+        "restrict form",
+        "possible restrict form"
+      ]
+    },
+    {
+      "of": "Is JavaScript validation enough to stop spam?",
+      "aliases": [
+        "javascript validation enough",
+        "validation enough stop",
+        "enough stop spam",
+        "javascript validation",
+        "validation enough",
+        "enough stop"
+      ]
+    },
+    {
+      "of": "How do I sanitize user inputs in forms?",
+      "aliases": [
+        "sanitize user input",
+        "user input form",
+        "sanitize user",
+        "clean input data",
+        "s process sanitiz",
+        "clean user input"
+      ]
+    },
+    {
+      "of": "What is a 404 error page?",
+      "aliases": [
+        "doe 404 error",
+        "doe 404",
+        "404 page suppos",
+        "mean 404 page",
+        "s purpose 404",
+        "impli 404 error"
+      ]
+    },
+    {
+      "of": "How do I customize my 404 page?",
+      "aliases": [
+        "customize 404 page",
+        "customize 404",
+        "step customize 404",
+        "personalize 404",
+        "step customize",
+        "personalize 404 error"
+      ]
+    },
+    {
+      "of": "Why should I design a good error page?",
+      "aliases": [
+        "design error page",
+        "design error",
+        "design useful error",
+        "s benefit creat",
+        "important create effective",
+        "justify hav wel"
+      ]
+    },
+    {
+      "of": "What should a 404 page include?",
+      "aliases": [
+        "404 page include",
+        "page include",
+        "element belong 404",
+        "includ 404 error",
+        "element essential 404",
+        "includ effective 404"
+      ]
+    },
+    {
+      "of": "How do I test my 404 page?",
+      "aliases": [
+        "test 404 page",
+        "test 404",
+        "404 page work",
+        "check 404 page",
+        "verify 404",
+        "check 404"
+      ]
+    },
+    {
+      "of": "Can 404 pages hurt my SEO?",
+      "aliases": [
+        "404 page hurt",
+        "page hurt seo",
+        "page hurt",
+        "hurt seo",
+        "negatively impact search",
+        "negatively impact"
+      ]
+    },
+    {
+      "of": "Should I log 404 errors?",
+      "aliases": [
+        "log 404 error",
+        "log 404",
+        "keep track",
+        "record 404",
+        "necessary record 404",
+        "keep track 404"
+      ]
+    },
+    {
+      "of": "How do I redirect a 404 page?",
+      "aliases": [
+        "redirect 404 page",
+        "redirect 404",
+        "set redirect 404",
+        "s process redirect",
+        "what' process set",
+        "forward user miss"
+      ]
+    },
+    {
+      "of": "What's the difference between 404 and 500 errors?",
+      "aliases": [
+        "what' difference 404",
+        "difference 404 500",
+        "404 500 error",
+        "difference 404",
+        "404 500",
+        "500 error"
+      ]
+    },
+    {
+      "of": "Can I make a funny 404 page?",
+      "aliases": [
+        "funny 404 page",
+        "funny 404",
+        "funny 404 error",
+        "create humorou",
+        "okay create humorou",
+        "design funny 404"
+      ]
+    },
+    {
+      "of": "How do I enable dark mode in CSS?",
+      "aliases": [
+        "enable dark mode",
+        "dark mode css",
+        "enable dark",
+        "mode css",
+        "activate dark",
+        "activate dark mode"
+      ]
+    },
+    {
+      "of": "Does prefers-color-scheme work on mobile?",
+      "aliases": [
+        "doe prefer color",
+        "color scheme work",
+        "scheme work mobile",
+        "doe prefer",
+        "scheme work",
+        "color scheme feature"
+      ]
+    },
+    {
+      "of": "How do I test dark mode locally?",
+      "aliases": [
+        "test dark mode",
+        "dark mode locally",
+        "test dark",
+        "mode locally",
+        "check dark",
+        "s check dark"
+      ]
+    },
+    {
+      "of": "Can I force dark mode on my site?",
+      "aliases": [
+        "force dark mode",
+        "dark mode site",
+        "force dark",
+        "mode site",
+        "enforce dark",
+        "enforce dark mode"
+      ]
+    },
+    {
+      "of": "What CSS variables work well for dark mode?",
+      "aliases": [
+        "css variable work",
+        "variable work wel",
+        "work wel dark",
+        "wel dark mode",
+        "variable work",
+        "wel dark"
+      ]
+    },
+    {
+      "of": "Is prefers-color-scheme supported in all browsers?",
+      "aliases": [
+        "color scheme support",
+        "scheme support browser",
+        "scheme support",
+        "support browser",
+        "browser support prefer",
+        "browser recognize dark"
+      ]
+    },
+    {
+      "of": "How do I add a dark mode toggle?",
+      "aliases": [
+        "add dark mode",
+        "dark mode toggle",
+        "add dark",
+        "mode toggle",
+        "mode switch",
+        "implement dark mode"
+      ]
+    },
+    {
+      "of": "Should images change in dark mode?",
+      "aliases": [
+        "image change dark",
+        "change dark mode",
+        "image change",
+        "change dark",
+        "image adapt dark",
+        "picture adjust dark"
+      ]
+    },
+    {
+      "of": "How does dark mode affect battery life?",
+      "aliases": [
+        "doe dark mode",
+        "dark mode affect",
+        "mode affect battery",
+        "affect battery life",
+        "doe dark",
+        "mode affect"
+      ]
+    },
+    {
+      "of": "How do I disable CSS animations for reduced motion?",
+      "aliases": [
+        "disable css animation",
+        "css animation reduc",
+        "disable css",
+        "turn css animation",
+        "s method disable",
+        "turn animation motion"
+      ]
+    },
+    {
+      "of": "Why should I support reduced motion in CSS?",
+      "aliases": [
+        "support reduc motion",
+        "reduc motion css",
+        "support reduc",
+        "motion css",
+        "important enable reduc",
+        "what' benefit support"
+      ]
+    },
+    {
+      "of": "What CSS property triggers hardware acceleration?",
+      "aliases": [
+        "css property trigger",
+        "property trigger hardware",
+        "trigger hardware acceleration",
+        "property trigger",
+        "trigger hardware",
+        "hardware acceleration"
+      ]
+    },
+    {
+      "of": "How do I test reduced motion in Chrome?",
+      "aliases": [
+        "test reduc motion",
+        "reduc motion chrome",
+        "test reduc",
+        "motion chrome",
+        "check reduc motion",
+        "motion set chrome"
+      ]
+    },
+    {
+      "of": "Can I animate opacity with reduced motion?",
+      "aliases": [
+        "animate opacity reduc",
+        "opacity reduc motion",
+        "animate opacity",
+        "opacity reduc",
+        "opacity animation",
+        "doe opacity animation"
+      ]
+    },
+    {
+      "of": "What's a good alternative to parallax effects?",
+      "aliases": [
+        "what' alternative parallax",
+        "alternative parallax effect",
+        "what' alternative",
+        "alternative parallax",
+        "parallax effect",
+        "instead parallax"
+      ]
+    },
+    {
+      "of": "How does Safari handle reduced motion?",
+      "aliases": [
+        "doe safari handle",
+        "safari handle reduc",
+        "handle reduc motion",
+        "doe safari",
+        "safari handle",
+        "handle reduc"
+      ]
+    },
+    {
+      "of": "Should I remove all animations for reduced motion?",
+      "aliases": [
+        "remove animation reduc",
+        "remove animation",
+        "eliminate animation reduc",
+        "eliminate animation",
+        "motion effect disabl",
+        "animation disabl reduc"
+      ]
+    },
+    {
+      "of": "How do I make a smooth reduced motion toggle?",
+      "aliases": [
+        "smooth reduc motion",
+        "reduc motion toggle",
+        "smooth reduc",
+        "motion toggle",
+        "create seamless",
+        "create seamless motion"
+      ]
+    },
+    {
+      "of": "What's the performance impact of CSS animations?",
+      "aliases": [
+        "what' performance impact",
+        "performance impact css",
+        "impact css animation",
+        "what' performance",
+        "impact css",
+        "css animation affect"
+      ]
+    },
+    {
+      "of": "What is a favicon used for?",
+      "aliases": [
+        "favicon used",
+        "doe favicon",
+        "purpose doe favicon",
+        "doe favicon serve",
+        "favicon serve",
+        "browser display favicon"
+      ]
+    },
+    {
+      "of": "How do I add a favicon to my site?",
+      "aliases": [
+        "add favicon site",
+        "add favicon",
+        "favicon website",
+        "process ad favicon",
+        "ad favicon",
+        "what' process ad"
+      ]
+    },
+    {
+      "of": "What size should Open Graph images be?",
+      "aliases": [
+        "size open graph",
+        "size open",
+        "dimension ideal open",
+        "ideal open graph",
+        "dimension ideal",
+        "ideal open"
+      ]
+    },
+    {
+      "of": "Why isn't my social preview image showing up?",
+      "aliases": [
+        "isn't social preview",
+        "isn't social",
+        "caus social",
+        "can't see social",
+        "caus social shar",
+        "s caus social"
+      ]
+    },
+    {
+      "of": "Can I use the same image for favicon and Open Graph?",
+      "aliases": [
+        "image favicon open",
+        "favicon open graph",
+        "image favicon",
+        "favicon open",
+        "both favicon open",
+        "both favicon"
+      ]
+    },
+    {
+      "of": "How do I test my Open Graph tags?",
+      "aliases": [
+        "test open graph",
+        "open graph tag",
+        "test open",
+        "graph tag",
+        "verify open graph",
+        "verify open"
+      ]
+    },
+    {
+      "of": "What file format works best for favicons?",
+      "aliases": [
+        "file format work",
+        "format work favicon",
+        "file format",
+        "format work",
+        "work favicon",
+        "file format favicon"
+      ]
+    },
+    {
+      "of": "Do all social networks use Open Graph?",
+      "aliases": [
+        "social network open",
+        "network open graph",
+        "social network",
+        "network open",
+        "implement open graph",
+        "implement open"
+      ]
+    },
+    {
+      "of": "How often do social platforms refresh cached previews?",
+      "aliases": [
+        "often social platform",
+        "social platform refresh",
+        "platform refresh cach",
+        "refresh cach preview",
+        "often social",
+        "social platform"
+      ]
+    },
+    {
+      "of": "Should I include alt text for social previews?",
+      "aliases": [
+        "include alt text",
+        "alt text social",
+        "text social preview",
+        "include alt",
+        "alt text",
+        "text social"
+      ]
+    },
+    {
+      "of": "Why is there extra space below my image?",
+      "aliases": [
+        "extra space below",
+        "space below image",
+        "space below",
+        "below image",
+        "doe picture unwant",
+        "caus gap below"
+      ]
+    },
+    {
+      "of": "How do I fix overlapping floated elements?",
+      "aliases": [
+        "fix overlap float",
+        "overlap float element",
+        "fix overlap",
+        "overlap float",
+        "float element",
+        "float box"
+      ]
+    },
+    {
+      "of": "Why does my flexbox container have extra width?",
+      "aliases": [
+        "doe flexbox container",
+        "flexbox container extra",
+        "container extra width",
+        "doe flexbox",
+        "container extra",
+        "extra width"
+      ]
+    },
+    {
+      "of": "How do I stop margin collapse between elements?",
+      "aliases": [
+        "stop margin collapse",
+        "margin collapse element",
+        "stop margin",
+        "margin collapse",
+        "collapse element",
+        "prevent vertical spac"
+      ]
+    },
+    {
+      "of": "Why isn't my fixed element staying in place?",
+      "aliases": [
+        "isn't fix element",
+        "fix element stay",
+        "element stay place",
+        "isn't fix",
+        "fix element",
+        "element stay"
+      ]
+    },
+    {
+      "of": "How do I center an element both ways?",
+      "aliases": [
+        "center element both",
+        "element both",
+        "perfectly center",
+        "what' method perfectly",
+        "align item both",
+        "perfectly center item"
+      ]
+    },
+    {
+      "of": "Why does my text overflow its container?",
+      "aliases": [
+        "doe text overflow",
+        "text overflow container",
+        "doe text",
+        "text overflow",
+        "overflow container",
+        "content spil outside"
+      ]
+    },
+    {
+      "of": "Why is my background image not showing?",
+      "aliases": [
+        "background image",
+        "prevent background image",
+        "prevent background",
+        "can't see backdrop",
+        "can't see background",
+        "come css background"
+      ]
+    },
+    {
+      "of": "How do I make columns equal height?",
+      "aliases": [
+        "column equal height",
+        "column equal",
+        "equal height",
+        "ensure column",
+        "equaliz height",
+        "ensure column share"
+      ]
+    },
+    {
+      "of": "Why isn't my z-index working properly?",
+      "aliases": [
+        "isn't z index",
+        "z index work",
+        "index work proper",
+        "isn't z",
+        "z index",
+        "index work"
+      ]
+    },
+    {
+      "of": "What are design tokens in CSS?",
+      "aliases": [
+        "css design token",
+        "define css design",
+        "design token defin",
+        "what' purpose design",
+        "design token exactly",
+        "token defin css"
+      ]
+    },
+    {
+      "of": "How do CSS custom properties work?",
+      "aliases": [
+        "custom property work",
+        "property work",
+        "css variable operate",
+        "variable operate",
+        "what' functionality css",
+        "css variable function"
+      ]
+    },
+    {
+      "of": "Why use design tokens with CSS custom properties?",
+      "aliases": [
+        "token css custom",
+        "combine design token",
+        "token css variable",
+        "token custom property",
+        "combine design",
+        "token custom"
+      ]
+    },
+    {
+      "of": "Can CSS custom properties be nested?",
+      "aliases": [
+        "custom property nest",
+        "property nest",
+        "possible nest css",
+        "nest css variable",
+        "possible nest",
+        "nest css"
+      ]
+    },
+    {
+      "of": "How do I define a design token?",
+      "aliases": [
+        "define design token",
+        "define design",
+        "create design token",
+        "create design",
+        "what' proper create",
+        "design token proper"
+      ]
+    },
+    {
+      "of": "What is a practical use case for CSS custom properties?",
+      "aliases": [
+        "practical case css",
+        "case css custom",
+        "practical case",
+        "case css",
+        "real world application",
+        "world application css"
+      ]
+    },
+    {
+      "of": "How do design tokens help maintain code consistency?",
+      "aliases": [
+        "design token maintain",
+        "token maintain code",
+        "maintain code consistency",
+        "token maintain",
+        "maintain code",
+        "code consistency"
+      ]
+    },
+    {
+      "of": "Can CSS custom properties be used in media queries?",
+      "aliases": [
+        "property used media",
+        "used media query",
+        "used media",
+        "css variable functional",
+        "media query utilize",
+        "css variable utiliz"
+      ]
+    },
+    {
+      "of": "What tools manage design tokens effectively?",
+      "aliases": [
+        "tool manage design",
+        "manage design token",
+        "design token effectively",
+        "tool manage",
+        "manage design",
+        "token effectively"
+      ]
+    },
+    {
+      "of": "How do CSS custom properties improve readability?",
+      "aliases": [
+        "custom property improve",
+        "property improve readability",
+        "property improve",
+        "variable css code",
+        "css variable enhance",
+        "css variable code"
+      ]
+    },
+    {
+      "of": "What's the best folder for CSS files?",
+      "aliases": [
+        "what' folder css",
+        "folder css file",
+        "what' folder",
+        "folder css",
+        "css file",
+        "store css file"
+      ]
+    },
+    {
+      "of": "Where should I place my JavaScript files?",
+      "aliases": [
+        "place javascript file",
+        "place javascript",
+        "javascript file",
+        "what' proper directory",
+        "javascript stor project",
+        "s correct location"
+      ]
+    },
+    {
+      "of": "How do I organize images for a website?",
+      "aliases": [
+        "organize image website",
+        "organize image",
+        "what' method structur",
+        "picture arrang web",
+        "arrange image website",
+        "s organize website"
+      ]
+    },
+    {
+      "of": "Should HTML files go in a separate folder?",
+      "aliases": [
+        "html file go",
+        "file go separate",
+        "go separate folder",
+        "html file",
+        "file go",
+        "go separate"
+      ]
+    },
+    {
+      "of": "Where do I put PDF downloads for users?",
+      "aliases": [
+        "put pdf download",
+        "pdf download user",
+        "put pdf",
+        "pdf download",
+        "download user",
+        "downloadable pdf"
+      ]
+    },
+    {
+      "of": "How should I name my homepage file?",
+      "aliases": [
+        "name homepage file",
+        "name homepage",
+        "homepage file",
+        "filename main page",
+        "primary website page",
+        "homepage file nam"
+      ]
+    },
+    {
+      "of": "Where do third-party libraries belong?",
+      "aliases": [
+        "third party library",
+        "party library belong",
+        "party library",
+        "library belong",
+        "external library",
+        "directory hold external"
+      ]
+    },
+    {
+      "of": "Should I use uppercase or lowercase filenames?",
+      "aliases": [
+        "uppercase lowercase filename",
+        "uppercase lowercase",
+        "lowercase filename",
+        "filename uppercase lowercase",
+        "uppercase lowercase letter",
+        "filename uppercase"
+      ]
+    },
+    {
+      "of": "How deep should folder nesting go?",
+      "aliases": [
+        "deep folder nest",
+        "folder nest go",
+        "deep folder",
+        "folder nest",
+        "nest go",
+        "nest folder"
+      ]
+    },
+    {
+      "of": "Where do I store site icons?",
+      "aliases": [
+        "store site icon",
+        "store site",
+        "proper location website",
+        "location website favicon",
+        "location website",
+        "website favicon"
+      ]
+    },
+    {
+      "of": "How often should I retrain my small language model?",
+      "aliases": [
+        "often retrain smal",
+        "retrain smal language",
+        "often retrain",
+        "retrain smal"
+      ]
+    },
+    {
+      "of": "What is the best way to handle vague user requests?",
+      "aliases": [
+        "handle vague user",
+        "vague user request",
+        "handle vague",
+        "vague user",
+        "user request"
+      ]
+    },
+    {
+      "of": "How do I reduce latency in a small language model?",
+      "aliases": [
+        "reduce latency smal",
+        "latency smal language",
+        "reduce latency",
+        "latency smal"
+      ]
+    },
+    {
+      "of": "Should I update my corpus before testing for bias?",
+      "aliases": [
+        "update corpu test",
+        "corpu test bia",
+        "update corpu",
+        "corpu test",
+        "test bia"
+      ]
+    },
+    {
+      "of": "Our release checklist is thin. How should we test a model before shipping it to customers?",
+      "aliases": [
+        "release checklist thin",
+        "checklist thin test",
+        "thin test model",
+        "test model ship",
+        "model ship customer",
+        "release checklist"
+      ]
+    },
+    {
+      "of": "Users caught our support bot inventing refund rules. How do I stop the model from making things up?",
+      "aliases": [
+        "user caught support",
+        "caught support bot",
+        "support bot invent",
+        "bot invent refund",
+        "invent refund rule",
+        "refund rule stop"
+      ]
+    },
+    {
+      "of": "A support answer changed after our last corpus update. How do I add new pairs without breaking existing answers?",
+      "aliases": [
+        "support answer chang",
+        "answer chang last",
+        "chang last corpu",
+        "last corpu update",
+        "corpu update add",
+        "update add new"
+      ]
+    },
+    {
+      "of": "Should I add more examples or write better instructions?",
+      "aliases": [
+        "add example instruction",
+        "add example",
+        "example instruction",
+        "include additional example",
+        "sample instruction clearer",
+        "focu quantity example"
+      ]
+    },
+    {
+      "of": "Can two people train separate models inside one app?",
+      "aliases": [
+        "two people train",
+        "people train separate",
+        "train separate model",
+        "separate model inside",
+        "model inside one",
+        "inside one app"
+      ]
+    },
+    {
+      "of": "How do I check whether the corpus repeats the same examples?",
+      "aliases": [
+        "check whether corpu",
+        "whether corpu repeat",
+        "corpu repeat example",
+        "check whether",
+        "whether corpu",
+        "corpu repeat"
+      ]
+    },
+    {
+      "of": "Two servers gave different replies to the same question. How do I keep answers stable between deploys?",
+      "aliases": [
+        "two server gave",
+        "server gave different",
+        "gave different reply",
+        "different reply question",
+        "reply question keep",
+        "question keep answer"
+      ]
+    },
+    {
+      "of": "What temperature should I use for factual answers?",
+      "aliases": [
+        "temperature factual answer",
+        "temperature factual",
+        "factual answer"
+      ]
+    },
+    {
+      "of": "How do I handle a prompt in an unsupported language?",
+      "aliases": [
+        "handle prompt unsupport",
+        "prompt unsupport language",
+        "prompt unsupport",
+        "unsupport language"
+      ]
+    },
+    {
+      "of": "One city supplies most of our reviews, so how can I tell whether the training examples are biased?",
+      "aliases": [
+        "one city supply",
+        "city supply review",
+        "supply review tel",
+        "review tel whether",
+        "tel whether train",
+        "whether train example"
+      ]
+    },
+    {
+      "of": "How do I keep the model fast while the corpus keeps growing?",
+      "aliases": [
+        "keep model fast",
+        "model fast corpu",
+        "fast corpu keep",
+        "corpu keep grow",
+        "keep model",
+        "model fast"
+      ]
+    },
+    {
+      "of": "Our support team is about to label training data. What belongs in each example besides the question and answer?",
+      "aliases": [
+        "support team label",
+        "team label train",
+        "train data belong",
+        "data belong example",
+        "belong example beside",
+        "example beside question"
+      ]
+    },
+    {
+      "of": "Users say our assistant sounds broken when it refuses. What should it say when it does not know?",
+      "aliases": [
+        "user say assistant",
+        "say assistant sound",
+        "assistant sound broken",
+        "sound broken refus",
+        "broken refus say",
+        "refus say doe"
+      ]
+    },
+    {
+      "of": "Support tickets are full of real questions. Can I use them to collect good training examples?",
+      "aliases": [
+        "support ticket ful",
+        "ticket ful real",
+        "ful real question",
+        "real question collect",
+        "question collect train",
+        "ticket ful"
+      ]
+    },
+    {
+      "of": "We retrain every month. What should I measure, and which metrics should I use for regression, so quality before and after the swap is comparable?",
+      "aliases": [
+        "retrain month measure",
+        "month measure metric",
+        "measure metric regression",
+        "metric regression quality",
+        "regression quality swap",
+        "quality swap comparable"
+      ]
+    },
+    {
+      "of": "Two questions in our training file overlap. How do I spot prompts that are close—one memory answering another—and clean noisy training data?",
+      "aliases": [
+        "two question train",
+        "question train file",
+        "train file overlap",
+        "file overlap spot",
+        "overlap spot prompt",
+        "spot prompt close"
+      ]
+    },
+    {
+      "of": "Our bigger corpus keeps collecting noise. How do I clean noisy training data so size stops being the goal?",
+      "aliases": [
+        "bigger corpu keep",
+        "corpu keep collect",
+        "keep collect noise",
+        "collect noise clean",
+        "noise clean noisy",
+        "train data size"
+      ]
+    },
+    {
+      "of": "An answer is correct but far too long. Should I shorten this paragraph, or cut it and keep only the decision?",
+      "aliases": [
+        "answer correct far",
+        "correct far long",
+        "far long shorten",
+        "long shorten thi",
+        "thi paragraph cut",
+        "paragraph cut keep"
+      ]
+    },
+    {
+      "of": "One user dominates the feedback queue. How do I stop the training set from reflecting only their taste, so the training data is not biased?",
+      "aliases": [
+        "one user dominate",
+        "user dominate feedback",
+        "dominate feedback queue",
+        "feedback queue stop",
+        "queue stop train",
+        "stop train set"
+      ]
+    },
+    {
+      "of": "Our team is choosing between a browser tab, a server and a laptop. Can we run the AI feature locally on a CPU only?",
+      "aliases": [
+        "team choos browser",
+        "choos browser tab",
+        "browser tab server",
+        "tab server laptop",
+        "server laptop run",
+        "laptop run ai"
+      ]
+    },
+    {
+      "of": "Users keep fixing old replies. How do I collect user feedback so recent corrections outweigh older answers in the model?",
+      "aliases": [
+        "user keep fix",
+        "keep fix old",
+        "fix old reply",
+        "old reply collect",
+        "reply collect user",
+        "user feedback recent"
+      ]
+    },
+    {
+      "of": "We cannot review every reply by hand. What is a cheap way to validate model outputs before users see a bad answer?",
+      "aliases": [
+        "cannot review reply",
+        "review reply hand",
+        "reply hand cheap",
+        "hand cheap validate",
+        "cheap validate model",
+        "model output user"
+      ]
+    },
+    {
+      "of": "Weekly price changes are hard to keep up with. How should the assistant handle questions without quoting outdated information?",
+      "aliases": [
+        "weekly price change",
+        "price change hard",
+        "change hard keep",
+        "hard keep assistant",
+        "keep assistant handle",
+        "assistant handle question"
+      ]
+    },
+    {
+      "of": "We never write a separate test set. Is writing a test file the only way to evaluate whether my model is good?",
+      "aliases": [
+        "never separate test",
+        "separate test set",
+        "test set writ",
+        "set writ test",
+        "writ test file",
+        "test file evaluate"
+      ]
+    },
+    {
+      "of": "Users worry the assistant will leak text from their messages. Which data privacy steps keep sensitive or private data out of the training corpus?",
+      "aliases": [
+        "user worry assistant",
+        "worry assistant wil",
+        "assistant wil leak",
+        "wil leak text",
+        "leak text message",
+        "text message data"
+      ]
+    },
+    {
+      "of": "How do I roll back a bad model release?",
+      "aliases": [
+        "rol back bad",
+        "back bad model",
+        "bad model release",
+        "back bad",
+        "bad model"
+      ]
+    },
+    {
+      "of": "What's a staged rollout for ML models?",
+      "aliases": [
+        "what' stag rollout",
+        "stag rollout ml",
+        "rollout ml model",
+        "what' stag",
+        "stag rollout",
+        "rollout ml"
+      ]
+    },
+    {
+      "of": "Can I test a model on 10% of users?",
+      "aliases": [
+        "test model 10",
+        "model 10 user",
+        "model 10",
+        "10 user"
+      ]
+    },
+    {
+      "of": "How to undo a model rollout if metrics drop?",
+      "aliases": [
+        "undo model rollout",
+        "model rollout metric",
+        "rollout metric drop",
+        "undo model",
+        "rollout metric"
+      ]
+    },
+    {
+      "of": "What is redaction in user training data?",
+      "aliases": [
+        "redaction user train",
+        "redaction user"
+      ]
+    },
+    {
+      "of": "How do you anonymize user data for training?",
+      "aliases": [
+        "anonymize user data",
+        "user data train",
+        "anonymize user"
+      ]
+    },
+    {
+      "of": "Why is privacy important in training data?",
+      "aliases": [
+        "privacy important train",
+        "important train data",
+        "privacy important",
+        "important train"
+      ]
+    },
+    {
+      "of": "How do I update pricing in real-time?",
+      "aliases": [
+        "update pric real",
+        "pric real time",
+        "update pric",
+        "pric real"
+      ]
+    },
+    {
+      "of": "How can I prevent outdated pricing errors?",
+      "aliases": [
+        "prevent outdat pric",
+        "outdat pric error",
+        "prevent outdat",
+        "outdat pric",
+        "pric error"
+      ]
+    },
+    {
+      "of": "How can support tickets improve chatbot responses?",
+      "aliases": [
+        "support ticket improve",
+        "ticket improve chatbot",
+        "improve chatbot respons",
+        "ticket improve",
+        "improve chatbot",
+        "chatbot respons"
+      ]
+    },
+    {
+      "of": "What makes support tickets good training material?",
+      "aliases": [
+        "ticket train material"
+      ]
+    },
+    {
+      "of": "Can support tickets train a language model effectively?",
+      "aliases": [
+        "ticket train language",
+        "train language model",
+        "language model effectively",
+        "train language",
+        "model effectively"
+      ]
+    },
+    {
+      "of": "How do I clean support tickets for training?",
+      "aliases": [
+        "clean support ticket",
+        "clean support"
+      ]
+    },
+    {
+      "of": "How do I verify links work on the website?",
+      "aliases": [
+        "verify link work",
+        "link work website",
+        "verify link",
+        "link work",
+        "work website"
+      ]
+    },
+    {
+      "of": "What should I check for mobile responsiveness?",
+      "aliases": [
+        "check mobile responsiveness",
+        "mobile responsiveness"
+      ]
+    },
+    {
+      "of": "How do I ensure the website is accessible?",
+      "aliases": [
+        "ensure website accessible",
+        "website accessible"
+      ]
+    },
+    {
+      "of": "What’s the best way to test website speed?",
+      "aliases": [
+        "s test website",
+        "test website spe",
+        "test website"
+      ]
+    },
+    {
+      "of": "How do I confirm the website is secure?",
+      "aliases": [
+        "confirm website secure",
+        "confirm website",
+        "website secure"
+      ]
+    },
+    {
+      "of": "What steps ensure website links function properly?",
+      "aliases": [
+        "step ensure website",
+        "ensure website link",
+        "website link function",
+        "link function proper",
+        "website link",
+        "link function"
+      ]
+    },
+    {
+      "of": "How can I test if the site links are operational?",
+      "aliases": [
+        "test site link",
+        "site link operational",
+        "test site",
+        "site link",
+        "link operational"
+      ]
+    },
+    {
+      "of": "What aspects validate mobile-friendly website design?",
+      "aliases": [
+        "aspect validate mobile",
+        "validate mobile friendly",
+        "mobile friendly website",
+        "friendly website design",
+        "aspect validate",
+        "mobile friendly"
+      ]
+    },
+    {
+      "of": "How do I assess the site’s responsiveness on mobile devices?",
+      "aliases": [
+        "assess site s",
+        "site s responsiveness",
+        "s responsiveness mobile",
+        "responsiveness mobile device",
+        "assess site",
+        "s responsiveness"
+      ]
+    },
+    {
+      "of": "How can I guarantee website usability for all users?",
+      "aliases": [
+        "guarantee website usability",
+        "website usability user",
+        "guarantee website",
+        "website usability",
+        "usability user"
+      ]
+    },
+    {
+      "of": "What methods confirm the site’s accessibility compliance?",
+      "aliases": [
+        "method confirm site",
+        "confirm site s",
+        "site s accessibility",
+        "s accessibility compliance",
+        "method confirm",
+        "confirm site"
+      ]
+    },
+    {
+      "of": "Is it possible to automate website content verification?",
+      "aliases": [
+        "possible automate website",
+        "website content verification",
+        "content verification"
+      ]
+    },
+    {
+      "of": "Can website content checks be performed automatically?",
+      "aliases": [
+        "content check perform",
+        "check perform automatically",
+        "check perform",
+        "perform automatically"
+      ]
+    },
+    {
+      "of": "What techniques evaluate website loading speed effectively?",
+      "aliases": [
+        "technique evaluate website",
+        "evaluate website load",
+        "website load spe",
+        "load spe effectively",
+        "technique evaluate",
+        "evaluate website"
+      ]
+    },
+    {
+      "of": "How do I measure the site’s performance in terms of speed?",
+      "aliases": [
+        "measure site s",
+        "s performance term",
+        "performance term spe",
+        "measure site",
+        "performance term",
+        "term spe"
+      ]
+    },
+    {
+      "of": "What measures ensure the website’s security is intact?",
+      "aliases": [
+        "measure ensure website",
+        "ensure website s",
+        "website s security",
+        "s security intact",
+        "website s",
+        "s security"
+      ]
+    },
+    {
+      "of": "How can I verify the site’s protection against threats?",
+      "aliases": [
+        "verify site s",
+        "site s protection",
+        "s protection against",
+        "protection against threat",
+        "verify site",
+        "s protection"
+      ]
+    },
+    {
+      "of": "What should I check on a page before giving it to a client?",
+      "aliases": [
+        "check page giv",
+        "page giv client",
+        "check page",
+        "page giv",
+        "giv client",
+        "aspect page review"
+      ]
+    },
+    {
+      "of": "How do I interpret the client brief before designing?",
+      "aliases": [
+        "interpret client brief",
+        "client brief design",
+        "interpret client",
+        "client brief",
+        "brief design"
+      ]
+    },
+    {
+      "of": "What steps should I take to outline page structure?",
+      "aliases": [
+        "take outline page",
+        "outline page structure",
+        "outline page"
+      ]
+    },
+    {
+      "of": "Which key elements must I confirm with stakeholders early?",
+      "aliases": [
+        "key element confirm",
+        "element confirm stakeholder",
+        "confirm stakeholder early",
+        "element confirm",
+        "confirm stakeholder",
+        "stakeholder early"
+      ]
+    },
+    {
+      "of": "How can I prioritize content hierarchy from the brief?",
+      "aliases": [
+        "content hierarchy brief",
+        "hierarchy brief"
+      ]
+    },
+    {
+      "of": "How do I write clear copy for my landing page?",
+      "aliases": [
+        "clear copy land",
+        "copy land page",
+        "clear copy",
+        "copy land"
+      ]
+    },
+    {
+      "of": "What makes a headline specific for a small business?",
+      "aliases": [
+        "headline specific smal",
+        "specific smal business",
+        "headline specific",
+        "specific smal",
+        "smal business"
+      ]
+    },
+    {
+      "of": "Should I use bullet points to explain services?",
+      "aliases": [
+        "bullet point service",
+        "bullet point",
+        "point service"
+      ]
+    },
+    {
+      "of": "How can I test copy clarity with real visitors?",
+      "aliases": [
+        "test copy clarity",
+        "copy clarity real",
+        "clarity real visitor",
+        "test copy",
+        "copy clarity",
+        "clarity real"
+      ]
+    },
+    {
+      "of": "How do I break a coding task into steps?",
+      "aliases": [
+        "break cod task",
+        "cod task step",
+        "break cod",
+        "cod task",
+        "task step"
+      ]
+    },
+    {
+      "of": "What is the best way to order implementation steps?",
+      "aliases": [
+        "order implementation step",
+        "order implementation",
+        "implementation step"
+      ]
+    },
+    {
+      "of": "Can you show an example of step planning?",
+      "aliases": [
+        "example step plan",
+        "example step"
+      ]
+    },
+    {
+      "of": "Why should I outline steps before writing code?",
+      "aliases": [
+        "outline step writ",
+        "step writ code",
+        "outline step",
+        "step writ"
+      ]
+    },
+    {
+      "of": "Can you show me a method to split requests?",
+      "aliases": [
+        "method split request",
+        "method split",
+        "split request"
+      ]
+    },
+    {
+      "of": "Which steps should I plan before writing any code?",
+      "aliases": [
+        "step plan writ",
+        "plan writ code",
+        "plan writ"
+      ]
+    },
+    {
+      "of": "How do I identify the main goals of a website brief?",
+      "aliases": [
+        "identify main goal",
+        "main goal website",
+        "goal website brief",
+        "identify main",
+        "main goal",
+        "goal website"
+      ]
+    },
+    {
+      "of": "What steps should I take to outline site sections?",
+      "aliases": [
+        "take outline site",
+        "outline site section",
+        "outline site",
+        "site section"
+      ]
+    },
+    {
+      "of": "Which user personas matter most when planning navigation?",
+      "aliases": [
+        "user persona matter",
+        "persona matter plan",
+        "matter plan navigation",
+        "user persona",
+        "persona matter",
+        "matter plan"
+      ]
+    },
+    {
+      "of": "How can I prioritize content hierarchy for a new site?",
+      "aliases": [
+        "content hierarchy new",
+        "hierarchy new site",
+        "hierarchy new",
+        "new site"
+      ]
+    }
+  ]
+}

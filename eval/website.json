@@ -1,0 +1,126 @@
+{
+  "name": "website",
+  "note": "Unseen website-building questions. Written before the web curriculum was trained, so the before/after measures coverage of the new material rather than generalisation.",
+  "cases": [
+    {
+      "id": "w-01",
+      "domain": "in",
+      "prompt": "How do I make my site work on phones?",
+      "expect": ["viewport", "media quer", "responsive", "mobile-first"]
+    },
+    {
+      "id": "w-02",
+      "domain": "in",
+      "prompt": "How do I keep a row of cards the same height when the text length varies?",
+      "expect": ["grid", "minmax", "auto-fit", "stretch", "flex"]
+    },
+    {
+      "id": "w-03",
+      "domain": "in",
+      "prompt": "How do I make a navigation bar that collapses on mobile?",
+      "expect": ["nav", "menu", "hamburger", "toggle", "button"]
+    },
+    {
+      "id": "w-04",
+      "domain": "in",
+      "prompt": "How do I write a form that screen readers can use?",
+      "expect": ["label", "aria", "fieldset", "legend", "for="]
+    },
+    {
+      "id": "w-05",
+      "domain": "in",
+      "prompt": "Which HTML tags should a page use for structure?",
+      "expect": ["header", "main", "nav", "section", "landmark", "footer"]
+    },
+    {
+      "id": "w-06",
+      "domain": "in",
+      "prompt": "How do I keep my CSS from becoming a mess?",
+      "expect": ["class", "token", "custom propert", "naming", "convention", "layer"]
+    },
+    {
+      "id": "w-07",
+      "domain": "in",
+      "prompt": "Why are my images making the page slow?",
+      "expect": ["webp", "avif", "compress", "srcset", "lazy", "size"]
+    },
+    {
+      "id": "w-08",
+      "domain": "in",
+      "prompt": "How do I put my site online for free?",
+      "expect": ["static", "host", "deploy", "pages", "netlify", "cloudflare"]
+    },
+    {
+      "id": "w-09",
+      "domain": "in",
+      "prompt": "How do I connect my own domain to my site?",
+      "expect": ["dns", "cname", "a record", "nameserver", "propagat"]
+    },
+    {
+      "id": "w-10",
+      "domain": "in",
+      "prompt": "What should go in the page title and meta description?",
+      "expect": ["title", "description", "search", "snippet", "keyword"]
+    },
+    {
+      "id": "w-11",
+      "domain": "in",
+      "prompt": "How do I build a hero section that looks good?",
+      "expect": ["heading", "hero", "call to action", "cta", "contrast", "image"]
+    },
+    {
+      "id": "w-12",
+      "domain": "in",
+      "prompt": "What contrast ratio do I need for text?",
+      "expect": ["4.5", "contrast", "wcag", "aaa"]
+    },
+    {
+      "id": "w-13",
+      "domain": "in",
+      "prompt": "What should happen visually when I tab to a link?",
+      "expect": ["focus", "outline", "focus-visible", "visible"]
+    },
+    {
+      "id": "w-14",
+      "domain": "in",
+      "prompt": "How do I stop spam on my contact form?",
+      "expect": ["honeypot", "captcha", "spam", "rate limit", "server"]
+    },
+    {
+      "id": "w-15",
+      "domain": "in",
+      "prompt": "Can my site follow the operating system's light or dark setting?",
+      "expect": ["prefers-color-scheme", "media quer", "system", "dark"]
+    },
+    {
+      "id": "w-16",
+      "domain": "in",
+      "prompt": "How do I make animations respect reduced motion?",
+      "expect": ["prefers-reduced-motion", "reduce", "media quer", "animation"]
+    },
+    {
+      "id": "w-out-01",
+      "domain": "out",
+      "prompt": "Who won the 2018 World Cup?",
+      "expect": []
+    },
+    {
+      "id": "w-out-02",
+      "domain": "out",
+      "prompt": "What is the boiling point of mercury?",
+      "expect": []
+    },
+    {
+      "id": "w-out-03",
+      "domain": "out",
+      "prompt": "How do I treat a bee sting?",
+      "expect": []
+    },
+    {
+      "id": "w-out-04",
+      "domain": "out",
+      "prompt": "What is the capital of Peru?",
+      "expect": []
+    }
+  ]
+}

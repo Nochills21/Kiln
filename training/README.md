@@ -1,0 +1,284 @@
+# Kiln training pipeline
+
+Production-oriented data curation, synthetic distillation, QLoRA fine-tuning,
+DPO/ORPO alignment, and offline evaluation for the Kiln coding agent.
+
+The pipeline trains the **runtime Kiln protocol**, not a generic tool-calling
+format. Every planner sample contains a `<kiln_blueprint>` block; every builder
+and debugger sample contains only `file_write`, `file_patch`,
+`install_packages`, `verify`, and tolerated `think` tags. See
+[`ARCHITECTURE_NOTES.md`](ARCHITECTURE_NOTES.md) for the exact Phase 0 mapping
+to `agent/adapters/models.mjs`, `agent/blueprint.mjs`, `agent/patch.mjs`,
+`agent/orchestrator.mjs`, and the verification/QA modules.
+
+## Layout
+
+```text
+training/
+├── ARCHITECTURE_NOTES.md       Phase 0 findings and runtime mapping
+├── README.md
+├── requirements.txt            CPU/core data + eval dependencies
+├── requirements-gpu.txt        Unsloth/TRL/PEFT/bitsandbytes/vLLM
+├── schemas/trajectory.py       Pydantic v2 contracts + exact XML parsers
+├── scripts/
+│   ├── 01_fetch_open_datasets.py
+│   ├── 02_export_kiln_traces.py
+│   ├── 03_distill_teacher.py
+│   ├── 04_prepare_dataset.py
+│   └── 05_eval_agent.py
+├── hooks/trace_logger.mjs      Opt-in full-fidelity JSONL capture
+├── configs/                    Mix, LLaMA-Factory registry, SFT/DPO presets
+├── train/                      Unsloth QLoRA SFT and DPO/ORPO
+└── tests/test_pipeline.py
+```
+
+## Prerequisites
+
+- Node 20+ (Kiln currently uses modern ESM; Node 22+ is what the repo targets).
+- Python 3.11 or 3.12 for the pinned tokenizer stack. The schema/parser code
+  also runs on newer Python 3.x; `pydantic 2.14+` is installed here.
+- A CUDA Linux host for `requirements-gpu.txt`. Unsloth/bitsandbytes are not a
+  Windows training target.
+- No credentials belong in this directory. Teacher keys come from the
+  environment; scratch data belongs in `training/data/`.
+
+```bash
+cd training
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+source .venv/bin/activate
+pip install -r requirements.txt
+# GPU host only:
+pip install -r requirements-gpu.txt
+```
+
+## 1. Capture real runs (optional but highest value)
+
+The default `.kiln/brain/runs/*.jsonl` trace is privacy-redacted: it records
+model identity and verification facts, but not prompts, completions, or
+patches. Use the hook when you want actual SFT data.
+
+```js
+// scripts/run-agent-with-capture.mjs — your local runner
+import { createTraceLogger } from '../training/hooks/trace_logger.mjs';
+import { createModelAdapters } from '../agent/adapters/models.mjs';
+import { createOrchestrator } from '../agent/orchestrator.mjs';
+
+const logger = createTraceLogger({
+  file: '.kiln/training/traces.jsonl',
+  runId: `local-${Date.now()}`,
+});
+
+const adapters = createModelAdapters({ root: process.cwd(), fetchImpl: logger.fetch });
+const orchestrator = createOrchestrator({
+  planner: adapters.planner,
+  builder: adapters.builder,
+  debugger: adapters.debugger,
+  onEvent: logger.onEvent,
+});
+
+const result = await orchestrator.run(brief);
+logger.close();
+```
+
+The hook writes exact `system`, `user`, `assistant`, model/tier, usage,
+duration, and orchestrator events (`apply`, `verify`, `blueprint`). It never
+writes request headers, so `Authorization` is not persisted. Capture is
+opt-in; nothing changes unless you pass `fetchImpl`/`onEvent`.
+
+## 2. Fetch open coding and preference data
+
+```bash
+python scripts/01_fetch_open_datasets.py \
+  --config configs/dataset_mix.yaml \
+  --out data/open/open_sft.jsonl \
+  --dpo-out data/open/open_dpo.jsonl \
+  --max-per-dataset 5000
+```
+
+By default this streams small public coding/DPO datasets and maps common field
+aliases (`instruction`/`prompt`, `input`, `output`/`completion`, `chosen`,
+`rejected`). Override sources with `--dataset owner/name:split:kind` or a
+`datasets:` block in YAML. The manifest records per-source kept/skipped counts
+and any gated/failed dataset. Open data is auxiliary (weight 0.20); it is not
+treated as Kiln protocol data.
+
+## 3. Export live traces to SFT/DPO
+
+```bash
+python scripts/02_export_kiln_traces.py \
+  --input .kiln/training/traces.jsonl \
+  --sft-out data/kiln/sft.jsonl \
+  --dpo-out data/kiln/dpo.jsonl \
+  --rejects-out data/kiln/rejects.jsonl
+```
+
+- Planner completions are validated with `parse_blueprint`; builder/debugger
+  completions with `parse_kiln_actions`.
+- Malformed outputs go to `rejects.jsonl` and are not trained on (unless
+  `--keep-invalid`, which is for parser diagnostics only).
+- The exporter correlates following `apply`/`verify` events to a call.
+- DPO pairs are created only when two calls share the **exact same** system +
+  user prompt and have a known verifier/apply outcome. A valid patch is not a
+  success signal by itself. No cross-task or cross-prompt pairs are invented.
+- `--explicit-pairs pairs.jsonl` accepts hand-curated
+  `{prompt, chosen, rejected}` records.
+- `--scrub` removes secrets before writing; 04 also scrubs defensively.
+
+## 4. Distill teacher trajectories
+
+```bash
+export KILN_TEACHER_API_KEY='...'   # never commit or paste this key
+python scripts/03_distill_teacher.py \
+  --base-url https://api.openai.com/v1 \
+  --model gpt-5.2 \
+  --tasks tasks.jsonl \
+  --tier strong \
+  --concurrency 4 \
+  --out data/teacher/sft.jsonl
+```
+
+`03` loads the exact system prompts from `agent/adapters/models.mjs` via Node,
+so teacher samples cannot drift from the runtime. Each seed task builds a
+planner call, a builder call with the blueprint/existing files, or a debugger
+call with real verification diagnostics. Invalid generations are retried fresh
+and then dropped; no prose is silently converted into a different format.
+`tasks.jsonl` rows look like:
+
+```json
+{"id":"task-1","task_kind":"planner","brief":"Build a dashboard","repo_map":"app/\ncomponents/"}
+{"id":"task-2","task_kind":"builder","brief":"Create a card","blueprint":{...},"existing_files":{"package.json":"..."}}
+{"id":"task-3","task_kind":"debugger","brief":"Fix the build","diagnostics":[...],"existing_files":{"components/Chart.tsx":"..."}}
+```
+
+Without `--tasks`, a small built-in web task bank is used to smoke-test the
+teacher path. Synthetic data is marked `metadata.synthetic: true`.
+
+## 5. Scrub, deduplicate, mix, split
+
+```bash
+python scripts/04_prepare_dataset.py \
+  --config configs/dataset_mix.yaml \
+  --out-dir data/processed \
+  --tokenizer Qwen/Qwen2.5-Coder-7B-Instruct
+```
+
+Outputs:
+
+| File | Purpose |
+|---|---|
+| `train.jsonl`, `val.jsonl` | canonical `kiln.sft.v1` for Unsloth/eval |
+| `train_sharegpt.jsonl`, `val_sharegpt.jsonl` | LLaMA-Factory ShareGPT |
+| `dpo_train.jsonl`, `dpo_val.jsonl` | LLaMA-Factory DPO/ORPO |
+| `manifest.json` | hashes, allocation, token stats, every drop reason |
+| `dataset_info.json` | generated registry matching the output paths |
+
+Scrubbing covers API keys, bearer tokens, private keys, GitHub/Slack/Google
+tokens, emails, home paths, and connection strings. Deduplication uses exact
+normalized keys plus SimHash/LSH candidate banding and Jaccard verification;
+higher-priority sources win. Token filtering drops (never silently truncates)
+samples outside `min_tokens`/`max_tokens` from `dataset_mix.yaml`. If
+`--tokenizer` is omitted, the manifest records `chars_div_4` as an estimate.
+
+## 6. SFT: Unsloth 4-bit QLoRA
+
+```bash
+python train/train_sft_unsloth.py \
+  --base-model Qwen/Qwen2.5-Coder-7B-Instruct \
+  --train-file data/processed/train.jsonl \
+  --eval-file data/processed/val.jsonl \
+  --output-dir outputs/kiln-sft-7b \
+  --gguf
+```
+
+- `FastLanguageModel.from_pretrained(load_in_4bit=True)` + LoRA on all attention
+  and MLP projections.
+- **Assistant-only loss masking:** the chat template is rendered once; assistant
+  character spans are located, tokens are mapped through offset mappings, and
+  every system/user/padding token gets label `-100`.
+- The output includes the adapter, tokenizer, `training_report.json`, and
+  `--gguf` export via `save_pretrained_gguf`. A GGUF failure is reported and
+  exits non-zero rather than pretending the export succeeded.
+
+QLoRA presets for LLaMA-Factory are also provided:
+
+```bash
+# 1 x 24 GB (7B, 4-bit, 8k context)
+llamafactory-cli train configs/llamafactory_sft_24gb.yaml
+
+# 1 x 80 GB (32B, 4-bit, 16k context)
+llamafactory-cli train configs/llamafactory_sft_80gb.yaml
+```
+
+Run LLaMA-Factory from `training/` so `dataset_dir: .` resolves
+`configs/dataset_info.json`. The registry points at `data/processed/*.jsonl`.
+
+## 7. DPO / ORPO alignment
+
+```bash
+python train/train_dpo_unsloth.py \
+  --base-model Qwen/Qwen2.5-Coder-7B-Instruct \
+  --sft-adapter outputs/kiln-sft-7b \
+  --train-file data/processed/dpo_train.jsonl \
+  --eval-file data/processed/dpo_val.jsonl \
+  --objective dpo \
+  --output-dir outputs/kiln-dpo-7b
+```
+
+The trainer loads the SFT adapter with PEFT (`is_trainable=True`) and uses TRL
+`DPOTrainer` with the adapter disabled as its implicit reference. `--objective
+orpo` switches to `ORPOTrainer`. The LLaMA-Factory equivalent is
+`configs/llamafactory_dpo.yaml`; set `pref_loss: orpo` for ORPO.
+
+## 8. Offline evaluation
+
+```bash
+python scripts/05_eval_agent.py \
+  --dataset data/processed/val.jsonl \
+  --report eval/report.json \
+  --workspace-root ./fixtures/project \
+  --build-command "npm run build" \
+  --min-action-validity 0.99 \
+  --min-patch-apply 0.95
+```
+
+Metrics:
+
+- **Blueprint validity**: strict JSON, required fields, safe relative paths,
+  complete contracts.
+- **Tool-call validity**: exact Kiln tags parse; paths safe; patches have
+  SEARCH/REPLACE hunks.
+- **Patch apply rate**: actions applied against `metadata.base_files` or
+  `--workspace-root` using the runtime's exact -> whitespace-normalized ->
+  unique-match rules. File-write-only records use an empty workspace.
+- **Build pass rate**: only when `--build-command` is supplied and patch apply
+  succeeded. Each record gets a clean temporary workspace.
+- **Skipped is never a pass.** Threshold flags fail the process when a metric
+  has no attempts or falls below the minimum.
+
+The report includes per-task breakdowns, action-type counts, and the first 20
+failures for each category.
+
+## 9. Test suite
+
+```bash
+python -m pytest tests -q
+```
+
+Coverage: exact XML action parsing, hunk application (exact/fuzzy/ambiguous),
+path traversal rejection, blueprint validation, scrubbing, exact/near dedupe,
+export normalization, verifier-derived DPO pairing, eval accounting, and
+assistant-only masking with a fake tokenizer.
+
+## Data and secret hygiene
+
+- `training/data/` and `training/outputs/` are generated artifacts; do not
+  commit raw captures, adapters, or model weights.
+- `.kiln/training/traces.jsonl` contains prompts and completions. Treat it as
+  sensitive local data, scrub it, and delete it when no longer needed.
+- Never put an API key in YAML, JSONL, a command line, or a notebook. `03`
+  reads `KILN_TEACHER_API_KEY` (or `--api-key-env`) from the environment.
+- The hook does not log headers, but downstream provider payloads can still
+  contain secrets; run `04` before any training or sharing.
+- Evaluation build commands run arbitrary shell commands by design. Only pass a
+  command you trust, against a temporary workspace.

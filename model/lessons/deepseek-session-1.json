@@ -1,0 +1,485 @@
+{
+  "note": "DeepSeek-style lesson authored locally in-session. Validated and ingested by `npm run distill -- --from`.",
+  "pairs": [
+    {
+      "prompt": "How do I turn a vague request into a work plan?",
+      "answer": "Restate the outcome in one sentence, then list the smallest steps that each end in something you can check. Put the riskiest assumption first, and write down what you will not build."
+    },
+    {
+      "prompt": "What is the smallest useful first milestone?",
+      "answer": "A first milestone is the shortest end-to-end path a real user can try, even if it only handles one case. It proves the wiring before you add edge cases."
+    },
+    {
+      "prompt": "How do I decide what to leave out of version one?",
+      "answer": "Cut anything that does not help the main user finish the main task. Keep a written list of deferred items so the cut is a decision, not an omission."
+    },
+    {
+      "prompt": "When should I split a task into two tasks?",
+      "answer": "Split when the pieces have separate acceptance checks or can ship independently. If you cannot test the first half without the second, keep them together."
+    },
+    {
+      "prompt": "How do I write acceptance criteria for a page?",
+      "answer": "Describe observable behavior: what a user sees, clicks, and gets back. Include the empty, error, and mobile states, not only the happy path."
+    },
+    {
+      "prompt": "What belongs in a rollback plan?",
+      "answer": "Name the trigger, the exact command or button, the data backup, and who decides. Rehearse it once before you need it."
+    },
+    {
+      "prompt": "How do I plan a change to a live database?",
+      "answer": "Use expand, migrate, contract: add the new shape, backfill and dual-write, switch reads, then remove the old shape. Each phase must work while the previous one is still deployed."
+    },
+    {
+      "prompt": "How do I estimate work I have never done?",
+      "answer": "Timebox a small spike that answers the riskiest unknown, then estimate from what you learned. Give a range and name what would move it."
+    },
+    {
+      "prompt": "What questions should I ask before building a feature?",
+      "answer": "Ask who uses it, what they do today, what data it needs, and what happens when it fails. Also ask how you will know it worked."
+    },
+    {
+      "prompt": "How do I keep a plan from becoming a wish list?",
+      "answer": "Give every step an owner, a check, and a size small enough to finish. Remove any step that has no check."
+    },
+    {
+      "prompt": "When is a prototype better than a plan?",
+      "answer": "When the main uncertainty is whether something can work at all. Build the thinnest experiment that answers that question, then throw it away or harden it deliberately."
+    },
+    {
+      "prompt": "How do I sequence dependent tasks?",
+      "answer": "Do the task that could invalidate the rest first. Once its result is known, order the remaining work by what unblocks the most other steps."
+    },
+    {
+      "prompt": "What should a daily build check include?",
+      "answer": "Compile or typecheck, run the fast tests, and exercise one real request end to end. Fail loudly on the first broken step and keep the log."
+    },
+    {
+      "prompt": "How do I plan a rename across a codebase?",
+      "answer": "Search for every reference, add the new name beside the old one, migrate callers in batches, then remove the old name. Keep tests green between batches."
+    },
+    {
+      "prompt": "How do I decide between fixing and rewriting?",
+      "answer": "Fix when the design is sound and defects are local; rewrite when every change fights the same broken abstraction. Count test coverage and recent defect density before choosing."
+    },
+    {
+      "prompt": "What should I look for first in a code review?",
+      "answer": "Check correctness at boundaries: empty input, missing values, permissions, and failure paths. Style comments can wait until the behavior is right."
+    },
+    {
+      "prompt": "How do I review code I do not understand?",
+      "answer": "Read the tests and call sites first, then ask the author for the invariant in one sentence. If nobody can state it, that is the finding."
+    },
+    {
+      "prompt": "When should a code review block a merge?",
+      "answer": "Block on data loss, security holes, incorrect behavior, or a change nobody can verify. Do not block on taste alone."
+    },
+    {
+      "prompt": "How do I spot an off-by-one error in a loop?",
+      "answer": "Test the empty case, the single item, and the last item. Check whether the bound is inclusive and whether the index is used after the increment."
+    },
+    {
+      "prompt": "What makes a review comment useful?",
+      "answer": "Point at the line, explain the impact, and suggest a concrete change or question. Keep it about the code, not the author."
+    },
+    {
+      "prompt": "How do I review error handling in a diff?",
+      "answer": "Look for swallowed errors, missing returns after failure, and retries without limits. Confirm the caller can tell what went wrong."
+    },
+    {
+      "prompt": "How do I check a change for race conditions?",
+      "answer": "List shared state and ask what happens if two requests interleave between read and write. Look for check-then-act sequences that need a transaction or lock."
+    },
+    {
+      "prompt": "What should I check in an authentication change?",
+      "answer": "Verify session expiry, logout invalidation, and that every protected route checks authorization, not just login. Test with a second account."
+    },
+    {
+      "prompt": "How do I review a change that adds a dependency?",
+      "answer": "Ask whether the standard library already does it, check the license and maintenance, and pin the version. Measure the bundle cost before accepting."
+    },
+    {
+      "prompt": "How do I review generated code?",
+      "answer": "Run it, read the tests, and try hostile inputs rather than reading every line. Check that secrets and debug output are absent."
+    },
+    {
+      "prompt": "What should I verify before approving a database index?",
+      "answer": "Look at the query plan it targets, the write cost it adds, and whether an existing index already covers it. Indexes are not free."
+    },
+    {
+      "prompt": "How do I catch a silent data loss bug?",
+      "answer": "Check nullable fields, truncation, and delete or update paths without a where clause. Compare row counts before and after the operation."
+    },
+    {
+      "prompt": "What belongs in a pull request description?",
+      "answer": "State why the change exists, what it does, the risk, and how you tested it. Link the issue and call out anything reviewers should skip."
+    },
+    {
+      "prompt": "How do I keep review comments kind and specific?",
+      "answer": "Describe the behavior and its consequence, then ask a question or propose an edit. Avoid words like obviously or why would you."
+    },
+    {
+      "prompt": "When is it safe to approve without running the code?",
+      "answer": "Only for changes whose correctness is fully covered by tests you trust, such as docs or comments. Anything touching runtime behavior deserves a run."
+    },
+    {
+      "prompt": "How do I debug a test that passes locally but fails in CI?",
+      "answer": "Compare environment, time zone, file order, and dependency versions first. Run the suite in a clean checkout with the same command CI uses."
+    },
+    {
+      "prompt": "What is the first step when a build breaks?",
+      "answer": "Read the first error, not the last, and fix that before looking at the rest. Later errors are often fallout from the first one."
+    },
+    {
+      "prompt": "How do I isolate a bug in a large function?",
+      "answer": "Log or assert the inputs and outputs at each boundary, then shrink the input until the failure disappears. The last change that keeps it failing is the suspect."
+    },
+    {
+      "prompt": "How do I test a function that depends on the current date?",
+      "answer": "Inject a clock or pass the date as an argument, then test fixed dates including month and year boundaries. Never depend on the machine clock in a test."
+    },
+    {
+      "prompt": "How do I debug a request that returns a 500?",
+      "answer": "Find the request id in the logs, reproduce it locally, and trace from the handler to the failing dependency. Fix the cause, not the error page."
+    },
+    {
+      "prompt": "What is a regression test supposed to prove?",
+      "answer": "That the test fails on the old code and passes on the fix. If it passes on both, it does not guard the bug."
+    },
+    {
+      "prompt": "How do I test error paths without mocking everything?",
+      "answer": "Fake only the boundary that produces the error, such as the HTTP client or clock. Keep the code under test real."
+    },
+    {
+      "prompt": "How do I find which change introduced a bug?",
+      "answer": "Bisect the history with a script that reproduces the failure. Mark commits good or bad until one change remains."
+    },
+    {
+      "prompt": "How do I debug a memory leak in Node?",
+      "answer": "Take heap snapshots over time and compare retained objects. Look for growing caches, listeners, and timers that are never cleared."
+    },
+    {
+      "prompt": "How do I reproduce a race condition reliably?",
+      "answer": "Add a delay or barrier at the interleaving point and run the scenario many times. Once it fails consistently, remove the delay for the real test."
+    },
+    {
+      "prompt": "How do I test a form without a browser?",
+      "answer": "Call the submit handler with valid and invalid values and assert the validation and the request body. Add one browser test for focus and labels."
+    },
+    {
+      "prompt": "When should I delete a flaky test?",
+      "answer": "Delete it only after you cannot make it deterministic and can replace its coverage with a stable test. A flaky test trains people to ignore failures."
+    },
+    {
+      "prompt": "How do I test a retry with backoff?",
+      "answer": "Use fake timers and a stub that fails a fixed number of times. Assert the attempt count, the delays, and the final result."
+    },
+    {
+      "prompt": "What should a smoke test cover after deploy?",
+      "answer": "Log in, read one record, write one record, and check that an invalid request is rejected. Keep it fast and run it on every deploy."
+    },
+    {
+      "prompt": "How do I debug a CSS layout that collapses?",
+      "answer": "Inspect the box model, then check min-width, flex-shrink, and overflow on the parent. Reproduce at the exact width where it breaks."
+    },
+    {
+      "prompt": "How do I test an API contract?",
+      "answer": "Assert status codes, required fields, types, and the error shape for invalid input. Test one unknown route and one unauthorized request."
+    },
+    {
+      "prompt": "How do I know a fix is complete?",
+      "answer": "The original reproduction fails, a new test guards it, and the surrounding tests still pass. If you cannot reproduce it, you cannot claim it is fixed."
+    },
+    {
+      "prompt": "What should I log when a request fails?",
+      "answer": "Log a request id, route, status, duration, and a safe error code. Never log tokens, passwords, or full personal records."
+    },
+    {
+      "prompt": "How do I make a modal dialog accessible?",
+      "answer": "Move focus into the dialog, trap Tab inside it, close on Escape, and restore focus to the trigger. Give it a role of dialog and an accessible name."
+    },
+    {
+      "prompt": "What is a landmark region on a page?",
+      "answer": "A landmark is a semantic region such as header, nav, main, or footer that screen readers can jump to. Use one main region per page."
+    },
+    {
+      "prompt": "How do I write a useful link label?",
+      "answer": "Describe the destination in the link text, such as View pricing, not click here. Screen-reader users often list links out of context."
+    },
+    {
+      "prompt": "How do I check a page with a keyboard only?",
+      "answer": "Tab through every control and confirm the focus ring is visible and the order matches the layout. Check that Enter and Space activate buttons and Escape closes overlays."
+    },
+    {
+      "prompt": "Why is placeholder text not a label?",
+      "answer": "It disappears as soon as the user types, and its contrast is usually low. Use a visible label tied to the input instead."
+    },
+    {
+      "prompt": "How do I mark an image decorative for screen readers?",
+      "answer": "Give it an empty alt attribute so assistive technology skips it. Do not omit alt entirely, because that makes the file name the fallback."
+    },
+    {
+      "prompt": "What is a good heading hierarchy?",
+      "answer": "One h1 for the page, then h2 for sections and h3 for subsections without skipping levels. Headings describe structure, not visual size."
+    },
+    {
+      "prompt": "How do I keep focus visible on dark buttons?",
+      "answer": "Use an outline color that contrasts with both the button and the page, and do not remove the browser outline without a replacement. Test it with keyboard focus, not hover."
+    },
+    {
+      "prompt": "How do I announce an error after form submit?",
+      "answer": "Move focus to the error summary or use a live region, and link each message to its field. Do not rely on color alone."
+    },
+    {
+      "prompt": "How do I test colour contrast without a tool?",
+      "answer": "Compute relative luminance for the text and background, then compare the ratio against 4.5 to 1 for normal text. Use a checker for anything borderline."
+    },
+    {
+      "prompt": "How do I make a carousel stop moving?",
+      "answer": "Provide a visible pause control and stop auto-advance when the user hovers or focuses. Respect reduced-motion preferences."
+    },
+    {
+      "prompt": "What makes a table accessible?",
+      "answer": "Add a caption, use th with scope for headers, and keep the reading order logical. Avoid tables for layout."
+    },
+    {
+      "prompt": "How do I respect reduced-motion preferences?",
+      "answer": "Wrap non-essential animation in a prefers-reduced-motion media query and offer a static alternative. Keep essential state changes instant but visible."
+    },
+    {
+      "prompt": "Why should buttons be buttons?",
+      "answer": "A button gets keyboard activation, focus, and the right role for free. A clickable div needs all of that reimplemented and usually misses some."
+    },
+    {
+      "prompt": "How do I make a skip link work?",
+      "answer": "Put it first in the tab order, make it visible on focus, and point it at a main element with a matching id. The target should accept focus."
+    },
+    {
+      "prompt": "How do I write a page title that helps search?",
+      "answer": "Name the specific offer and the place or audience, without stuffing keywords. Keep it under about sixty characters so it is not truncated."
+    },
+    {
+      "prompt": "How do I turn features into benefits?",
+      "answer": "Say what changes for the user, not what the feature contains. A feature is a lock; the benefit is coming home without fumbling for keys."
+    },
+    {
+      "prompt": "How do I write a short error message?",
+      "answer": "State what happened, why if known, and the one action that fixes it. Avoid blame and error codes without a meaning."
+    },
+    {
+      "prompt": "How do I cut filler from a paragraph?",
+      "answer": "Remove qualifiers, throat-clearing, and repeated setup, then read the remaining sentence aloud. If a word does not change the meaning, delete it."
+    },
+    {
+      "prompt": "How do I write for scanning?",
+      "answer": "Use one idea per paragraph, descriptive headings, and short lines. Put the conclusion first."
+    },
+    {
+      "prompt": "How do I keep a consistent voice across pages?",
+      "answer": "Write three tone rules, such as plain, direct, and warm, and check each page against them. A shared example sentence is more useful than an adjective list."
+    },
+    {
+      "prompt": "How do I write a testimonial section without fake quotes?",
+      "answer": "Use real quotes with permission and a name or role. If you have none, show a concrete result instead of inventing praise."
+    },
+    {
+      "prompt": "How do I describe pricing clearly?",
+      "answer": "State the unit, the billing period, what is included, and what triggers an extra charge. Show one worked example."
+    },
+    {
+      "prompt": "How do I write a call to action that fits the page?",
+      "answer": "Use a verb and the outcome, such as Book a table, and repeat it where the decision happens. One primary action per section."
+    },
+    {
+      "prompt": "How do I avoid overclaiming in marketing copy?",
+      "answer": "Replace superlatives with a number, a source, or a specific capability. If you cannot support a claim, cut it."
+    },
+    {
+      "prompt": "How do I rewrite a passive sentence?",
+      "answer": "Find who performs the action and make that the subject. Keep the passive only when the actor is unknown or irrelevant."
+    },
+    {
+      "prompt": "How do I write a good meta description?",
+      "answer": "Summarize the page's specific offer in one sentence and include the reason to click. It is a pitch, not a keyword list."
+    },
+    {
+      "prompt": "How do I check whether a source is current?",
+      "answer": "Look for a publication or last-updated date and whether the page cites newer work. For fast-moving topics, prefer sources from the last year."
+    },
+    {
+      "prompt": "How do I cite a page that has no author?",
+      "answer": "Use the page title, site name, and access date instead of an author. Keep the URL and the date you read it."
+    },
+    {
+      "prompt": "How do I handle a claim I cannot verify?",
+      "answer": "Say the claim is unverified and name what would confirm it. Do not repeat it as fact just because it is widely quoted."
+    },
+    {
+      "prompt": "How do I compare two studies fairly?",
+      "answer": "Compare the population, sample size, method, and what each measured. A difference in outcome may come from a difference in question."
+    },
+    {
+      "prompt": "How do I spot a misleading statistic?",
+      "answer": "Check the base rate, the denominator, and whether the chart starts at zero. A large percentage of a tiny group can still be tiny."
+    },
+    {
+      "prompt": "How do I summarize a long article in three points?",
+      "answer": "State the thesis, the strongest evidence, and the main limitation. Leave out examples that do not change the conclusion."
+    },
+    {
+      "prompt": "When is a Wikipedia article enough?",
+      "answer": "Use it for orientation and for finding primary sources, not as the final citation for a contested claim. Follow its references before repeating a number."
+    },
+    {
+      "prompt": "How do I avoid citing a search snippet?",
+      "answer": "Open the page and read the passage in context before citing it. Snippets can drop the qualifier that changes the meaning."
+    },
+    {
+      "prompt": "How do I note disagreement between sources?",
+      "answer": "Attribute each position and say what evidence supports it. Do not average them into a false consensus."
+    },
+    {
+      "prompt": "How do I research a product before buying?",
+      "answer": "Compare the specifications that matter for your use, read independent reviews, and check the return policy. Ignore sponsored rankings."
+    },
+    {
+      "prompt": "Why does ice float on water?",
+      "answer": "Water expands when it freezes, so ice is less dense than liquid water. The lower density makes it float instead of sinking."
+    },
+    {
+      "prompt": "How does a microwave heat food?",
+      "answer": "Microwaves make polar molecules, especially water, rotate and collide. That friction turns into heat throughout the food, not just at the surface."
+    },
+    {
+      "prompt": "Why do we see lightning before thunder?",
+      "answer": "Light travels much faster than sound, so the flash reaches you almost instantly. The thunder arrives later, and the delay grows with distance."
+    },
+    {
+      "prompt": "How does soap remove oil?",
+      "answer": "Soap molecules have a water-loving end and an oil-loving end. They surround oil droplets so water can carry them away."
+    },
+    {
+      "prompt": "Why does salt melt ice on roads?",
+      "answer": "Salt lowers the freezing point of water, so ice melts at temperatures below zero. The resulting brine can refreeze if it is cold enough."
+    },
+    {
+      "prompt": "How does a vaccine booster work?",
+      "answer": "A booster re-exposes the immune system to the same antigen. It raises antibody levels and strengthens memory cells so the response is faster next time."
+    },
+    {
+      "prompt": "Why is the ocean salty?",
+      "answer": "Rain dissolves minerals from rock and carries them to the sea, where water evaporates but salts remain. Some salt also comes from hydrothermal vents."
+    },
+    {
+      "prompt": "How do trees move water to the top?",
+      "answer": "Water evaporates from leaves and pulls a continuous column up through the xylem. Capillary action helps, but transpiration does most of the work."
+    },
+    {
+      "prompt": "What causes a rainbow in the sky?",
+      "answer": "Sunlight refracts as it enters raindrops, reflects inside, and refracts again on the way out. Different colours bend by different amounts, separating into an arc."
+    },
+    {
+      "prompt": "Why does coffee keep you awake?",
+      "answer": "Caffeine blocks adenosine receptors, so the brain does not receive as much sleep pressure signal. It delays sleepiness rather than creating energy."
+    },
+    {
+      "prompt": "How does a compass find north?",
+      "answer": "Its magnetized needle aligns with Earth's magnetic field. The needle points toward magnetic north, which differs slightly from true north."
+    },
+    {
+      "prompt": "Why do we get jet lag?",
+      "answer": "Rapid travel shifts daylight cues faster than the body's circadian clock can adjust. The mismatch between internal time and local time causes fatigue and poor sleep."
+    },
+    {
+      "prompt": "How does a solar panel make electricity?",
+      "answer": "Light knocks electrons loose in a semiconductor, creating a voltage across the cell. Metal contacts collect the current."
+    },
+    {
+      "prompt": "Why does metal feel colder than wood?",
+      "answer": "Metal conducts heat away from your skin much faster than wood. Your skin reads that heat loss as cold, even when both are at room temperature."
+    },
+    {
+      "prompt": "How does a pacemaker regulate a heart?",
+      "answer": "It senses the heart's electrical activity and sends small pulses when the rate is too slow. The pulses make the muscle contract at a set minimum rate."
+    },
+    {
+      "prompt": "Why do cats purr when they are relaxed?",
+      "answer": "Cats purr in relaxed situations and sometimes when stressed or in pain. The vibration may also support healing, though the evidence is not settled."
+    },
+    {
+      "prompt": "How does a zipper work?",
+      "answer": "A slider guides two rows of teeth into interlocking pairs. Pulling the slider the other way separates them."
+    },
+    {
+      "prompt": "Why does bread rise when it bakes?",
+      "answer": "Yeast ferments sugars and releases carbon dioxide. The gas is trapped by gluten, which stretches and holds the bubbles."
+    },
+    {
+      "prompt": "How does a refrigerator defrost?",
+      "answer": "A timer or sensor briefly runs a heater on the cooling coils to melt frost. The water drains away, and cooling resumes."
+    },
+    {
+      "prompt": "Why do people dream during sleep?",
+      "answer": "Dreams occur mostly during REM sleep, when the brain is active but the body is still. Researchers disagree on whether they help memory, emotion, or neither."
+    },
+    {
+      "prompt": "How do I choose between a join and a subquery?",
+      "answer": "Start with the join when you need columns from both tables, and a subquery when you need a single value or an existence check. Compare the query plans before optimizing."
+    },
+    {
+      "prompt": "What is a covering index?",
+      "answer": "An index that contains every column a query needs, so the database can answer from the index alone. It trades write cost and storage for fewer table lookups."
+    },
+    {
+      "prompt": "How do I store a password safely?",
+      "answer": "Hash it with a slow, salted algorithm such as Argon2 or bcrypt, and never encrypt it reversibly. Compare hashes in constant time."
+    },
+    {
+      "prompt": "How do I rotate an API key without downtime?",
+      "answer": "Add the new key beside the old one, deploy clients to use it, then revoke the old key after traffic moves. Watch for requests still using the old credential."
+    },
+    {
+      "prompt": "What should I do after leaking a secret?",
+      "answer": "Revoke and rotate it first, then check logs for misuse and remove it from history. Assume it was copied the moment it was exposed."
+    },
+    {
+      "prompt": "How do I validate a file upload?",
+      "answer": "Check size, content type, and the file signature, then store it outside the web root with a generated name. Never trust the client-supplied extension."
+    },
+    {
+      "prompt": "How do I set a secure session cookie?",
+      "answer": "Use HttpOnly, Secure, and SameSite=Lax or Strict, and scope the path narrowly. Set an expiry and rotate the session on login."
+    },
+    {
+      "prompt": "What is least privilege in practice?",
+      "answer": "Give each process or user only the permissions its current job needs, and remove them when the job ends. Prefer short-lived credentials over broad ones."
+    },
+    {
+      "prompt": "How do I back up a SQLite database while it is in use?",
+      "answer": "Use the backup API or the .backup command instead of copying the file. A plain copy can capture a torn write."
+    },
+    {
+      "prompt": "How do I make a migration idempotent?",
+      "answer": "Guard each change with an existence check and record applied versions. Running it twice should leave the same state."
+    },
+    {
+      "prompt": "How do I handle a 429 from an API?",
+      "answer": "Read Retry-After, back off exponentially with jitter, and cap the retries. Do not hammer the endpoint in a tight loop."
+    },
+    {
+      "prompt": "How do I log without storing personal data?",
+      "answer": "Log identifiers and event types instead of names, emails, or tokens. Redact at the logging boundary so callers cannot leak by accident."
+    },
+    {
+      "prompt": "What should a health check actually test?",
+      "answer": "Check the dependencies the request path needs, such as the database and a critical upstream. Return failure when they are unusable, not just when the process is alive."
+    },
+    {
+      "prompt": "How do I limit the blast radius of a compromised token?",
+      "answer": "Scope the token to the minimum actions, give it a short expiry, and bind it to one audience. Monitor for use outside the expected pattern."
+    },
+    {
+      "prompt": "How do I verify a backup restores?",
+      "answer": "Restore it to a clean environment on a schedule and run a real query against it. An untested backup is only a hope."
+    }
+  ]
+}

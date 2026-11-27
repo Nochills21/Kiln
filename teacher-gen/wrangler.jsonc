@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "kiln-teacher-gen",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "vars": {
+    "MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  },
+  // Workers AI always runs on Cloudflare, so the binding stays remote while
+  // wrangler serves the worker itself on localhost.
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  }
+}

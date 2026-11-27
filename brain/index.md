@@ -1,0 +1,62 @@
+# Brain Index
+
+_Auto-generated. Last updated 2026-11-27T15:54:17.527Z._
+
+- [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
+- [answer-path-performance](pages/answer-path-performance.md) — category: decision | tags: [performance, engine, streaming, latency] | ## What was decided
+- [ast-repo-map-and-task-dag](pages/ast-repo-map-and-task-dag.md) — category: decision | tags: [browser, agent, context, orchestration] | ## What was decided
+- [browser-service-boundary](pages/browser-service-boundary.md) — category: decision | tags: [architecture, browser, security] | ## What was decided
+- [build-skills-on-every-build](pages/build-skills-on-every-build.md) — category: decision | tags: [build, design, gates, quality] | # Three build skills run on every build
+- [capability-expansion-chat-and-build](pages/capability-expansion-chat-and-build.md) — category: decision | tags: [chat, builder, pages, apps, local] | ## What was decided
+- [composed-recall-voice](pages/composed-recall-voice.md) — category: decision | tags: [personality, synthesis, voice] | ## What was decided
+- [continuous-knowledge-loop](pages/continuous-knowledge-loop.md) — category: decision | tags: [teaching, research, evaluation, operations] | # Continuous knowledge loop
+- [conversation-follow-up-context](pages/conversation-follow-up-context.md) — category: decision | tags: [chat, context, continuity, local-first] | ## What was decided
+- [copy-neutral-by-construction](pages/copy-neutral-by-construction.md) — category: decision | tags: [copy, build, quality, claims] | # Section copy quotes the brief, and claims nothing it did not
+- [corpus-200k-growth-blueprint](pages/corpus-200k-growth-blueprint.md) — category: reference | tags: [corpus, growth, licensing, evaluation] | # 200k-pair corpus growth blueprint
+- [corpus-chat-and-build-domains](pages/corpus-chat-and-build-domains.md) — category: decision | tags: [corpus, domains, chat, web, app] | ## What was decided
+- [corpus-daily-runner](pages/corpus-daily-runner.md) — category: decision | tags: [growth, quota, operations] | ## Purpose
+- [corpus-scale-plan](pages/corpus-scale-plan.md) — category: decision | tags: [teaching, corpus, scale, architecture] | # Growing Kiln's corpus to 20,000 chat and web/app pairs
+- [daylight-studio-ui](pages/daylight-studio-ui.md) — category: decision | tags: [ui, design, frontend] | Kiln's app surface uses the approved Daylight studio visual system: near-white paper (#f8f8f4), near-black ink (#141518), one cobalt signal
+- [device-local-memory](pages/device-local-memory.md) — category: decision | tags: [memory, local-first, research] | ## What was decided
+- [escalation-packet-contract](pages/escalation-packet-contract.md) — category: decision | tags: [agent, orchestration, circuit-breaker, verification] | ## What was decided
+- [generated-app-browser-verification](pages/generated-app-browser-verification.md) — category: decision | tags: [apps, testing, playwright, browser] | ## What was decided
+- [google-oauth-signed-sessions](pages/google-oauth-signed-sessions.md) — category: decision | tags: [auth, google-oauth, security, worker] | ## What was decided
+- [grounded-30-probe](pages/grounded-30-probe.md) — category: decision | tags: [models, grounding, evaluation] | ## Decision
+- [grounded-synthesis-and-web-fallback](pages/grounded-synthesis-and-web-fallback.md) — category: decision | tags: [synthesis, web, architecture, local-first] | ## What was decided
+- [headless-runtime-verification](pages/headless-runtime-verification.md) — category: decision | tags: [verification, runtime, browser] | ## What was decided
+- [inner-loop-verification](pages/inner-loop-verification.md) — category: decision | tags: [verification, checkpoints, git, static-analysis, agent] | <!-- compiled_truth -->
+- [kiln-personality-app-builder](pages/kiln-personality-app-builder.md) — category: decision | tags: [personality, app-builder, worker] | ## What was decided
+- [knowledge-agent-skill](pages/knowledge-agent-skill.md) — category: reference | tags: [knowledge-agent, claude-mem, skills, tooling] | ## What it is
+- [local-first-answer-path](pages/local-first-answer-path.md) — category: decision | tags: [architecture, worker, models] | ## What was decided
+- [local-loopback-mode](pages/local-loopback-mode.md) — category: decision | tags: [auth, local, security] | # Direct loopback opens Kiln without sign-in
+- [local-owner-opt-in](pages/local-owner-opt-in.md) — category: decision | tags: [auth, security, owner] | # Local owner elevation is signed-in only
+- [memory-cards-rare-slot-vetoes](pages/memory-cards-rare-slot-vetoes.md) — category: decision | tags: [retrieval, evaluation, memory] | ## What was decided
+- [model-candidate-union-reranker](pages/model-candidate-union-reranker.md) — category: decision | status: experimental | tags: [evaluation, reranker, candidates, calibration] | ## What was decided
+- [model-report-card-freeze-guard](pages/model-report-card-freeze-guard.md) — category: decision | tags: [evaluation, holdout, governance] | ## What was decided
+- [owner-claim-bootstrap](pages/owner-claim-bootstrap.md) — category: decision | tags: [auth, owner, setup] | # Owner bootstrap uses a token-gated claim
+- [owner-only-training](pages/owner-only-training.md) — category: decision | tags: [auth, training, security] | # Owner-only training and corpus
+- [package-rules-telemetry](pages/package-rules-telemetry.md) — category: decision | tags: [security, memory, telemetry, orchestration] | ## What was decided
+- [page-builder-understand-plan-build](pages/page-builder-understand-plan-build.md) — category: decision | tags: [page-builder, worker, planning] | ## What was decided
+- [page-revisions-from-history](pages/page-revisions-from-history.md) — category: decision | tags: [build, revisions, pages, quality] | # Page revisions are rebuilt from the conversation, not from client HTML
+- [paired-hybrid-gate-240](pages/paired-hybrid-gate-240.md) — category: decision | tags: [evaluation, fallback, cost] | ## Decision
+- [per-account-device-local-history](pages/per-account-device-local-history.md) — category: decision | tags: [storage, localstorage, accounts, privacy] | ## What was decided
+- [production-surface-hardening](pages/production-surface-hardening.md) — category: decision | tags: [production, security, worker, deploy] | # Production surface: headers, real 404s, error boundary
+- [project-brain-toolkit](pages/project-brain-toolkit.md) — category: reference | tags: [brain, tooling, documentation] | ## What it is
+- [research-search-provider](pages/research-search-provider.md) — category: decision | tags: [research, search, provider, security] | ## Why `search` was false
+- [retrieval-ceiling-and-200k-plan](pages/retrieval-ceiling-and-200k-plan.md) — category: decision | tags: [retrieval, scale, memory, performance, architecture] | # Retrieval ceiling: 200k pairs cannot live in a Worker isolate
+- [retrieval-reranker-override-prototype](pages/retrieval-reranker-override-prototype.md) — category: decision | tags: [retrieval, reranking, evaluation] | ## What was decided
+- [shared-learning](pages/shared-learning.md) — category: decision | tags: [learning, d1, moderation, privacy] | # Shared learned pairs
+- [signed-in-access-and-chat-learning](pages/signed-in-access-and-chat-learning.md) — category: decision | tags: [auth, training, gate] | # Signed-in access and chat learning
+- [skill-curriculum](pages/skill-curriculum.md) — category: decision | tags: [teaching, skills, curriculum] | ## What was decided
+- [srcdoc-preview-hash-navigation](pages/srcdoc-preview-hash-navigation.md) — category: concept | tags: [preview, html, sandbox] | # In-page hash links blank the sandboxed preview
+- [static-layout-gates](pages/static-layout-gates.md) — category: decision | tags: [build, layout, gates, css] | # Layout gates read the CSS, not a rendered box
+- [studio-floor-landing-page](pages/studio-floor-landing-page.md) — category: decision | tags: [ui, landing, marketing, design] | The marketing site is served at `/`; the Worker maps `/` to `/landing.html` and `/app` to the app shell, so the sign-in gate is only reached
+- [test-suite-determinism](pages/test-suite-determinism.md) — category: decision | tags: [testing, ci, model, verification] | ## What was decided
+- [transformers-runtime](pages/transformers-runtime.md) — category: decision | tags: [embeddings, dependencies, security, eval] | ## What was decided
+- [two-speed-self-improvement-loop](pages/two-speed-self-improvement-loop.md) — category: reference | tags: [self-improvement, evaluation, agents, context, memory, research] | ## What the research actually describes
+- [vision-qa-route-attribution](pages/vision-qa-route-attribution.md) — category: decision | tags: [design, verification, vision, ui-qa] | ## What was decided
+- [visual-design-and-ui-qa](pages/visual-design-and-ui-qa.md) — category: decision | tags: [design, verification, playwright, telemetry] | ## What was decided
+- [web-access-is-not-distillation](pages/web-access-is-not-distillation.md) — category: decision | tags: [web, research, distillation, architecture, autonomy] | ## What was decided
+- [worker-bundle-size-budget](pages/worker-bundle-size-budget.md) — category: decision | tags: [performance, build, deployment, worker] | # Worker bundle stays under 10 MiB gzip
+- [worker-performance-budgets](pages/worker-performance-budgets.md) — category: decision | tags: [performance, worker, latency, budgets] | # Worker performance budgets
+- [zero-cost-hybrid-fallback](pages/zero-cost-hybrid-fallback.md) — category: decision | tags: [cost, architecture, models] | ## Decision

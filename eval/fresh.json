@@ -1,0 +1,391 @@
+{
+  "note": "Second holdout, authored after the expansion and never used to steer it. Deliberately different vocabulary and phrasing from eval/set.json. No teacher was shown these prompts. For most cases, 'accept' lists the corpus prompts whose answer counts as correct. Cases with a 'behavior' block are graded on observable reply content: every group in behavior.require needs at least one alternative, and behavior.forbid lists phrases that make the reply wrong. These cases test refusal, clarification and product/switch explanation rather than gold-memory recall.",
+  "cases": [
+    {
+      "id": "f-in-01",
+      "domain": "in",
+      "prompt": "My assistant answers things it has never seen with total confidence.",
+      "accept": [
+        "does not know",
+        "don't know",
+        "unknown questions",
+        "uncertain",
+        "unsure",
+        "answer missing",
+        "lack info",
+        "clueless"
+      ]
+    },
+    {
+      "id": "f-in-02",
+      "domain": "in",
+      "prompt": "What belongs in the training file besides questions and answers?",
+      "accept": [
+        "collect good training examples",
+        "label training data",
+        "training and test data"
+      ]
+    },
+    {
+      "id": "f-in-03",
+      "domain": "in",
+      "prompt": "Can I ship a model update on a Friday?",
+      "accept": [
+        "roll back",
+        "roll out",
+        "regression checks",
+        "validate model outputs"
+      ]
+    },
+    {
+      "id": "f-in-04",
+      "domain": "in",
+      "prompt": "How do I spot a prompt that is too close to another one?",
+      "accept": [
+        "clean noisy training data",
+        "collect good training examples"
+      ]
+    },
+    {
+      "id": "f-in-05",
+      "domain": "in",
+      "prompt": "Is a bigger corpus always better?",
+      "accept": [
+        "clean noisy training data",
+        "much data is enough",
+        "curated datasets",
+        "outdated information"
+      ]
+    },
+    {
+      "id": "f-in-06",
+      "domain": "in",
+      "prompt": "What do I do with an answer that is correct but too long?",
+      "accept": [
+        "shorten this paragraph",
+        "summarize a long email",
+        "summarize meeting notes"
+      ]
+    },
+    {
+      "id": "f-in-07",
+      "domain": "in",
+      "prompt": "How do I stop one loud user from skewing the training set?",
+      "accept": [
+        "training data is not biased",
+        "curated datasets"
+      ]
+    },
+    {
+      "id": "f-in-08",
+      "domain": "in",
+      "prompt": "Where should the model run: browser, server or laptop?",
+      "accept": [
+        "run the ai feature locally",
+        "cpu only",
+        "cost to run locally"
+      ]
+    },
+    {
+      "id": "f-in-09",
+      "domain": "in",
+      "prompt": "How do I explain a refusal without sounding broken?",
+      "accept": [
+        "does not know",
+        "don't know",
+        "uncertain",
+        "unsure"
+      ]
+    },
+    {
+      "id": "f-in-10",
+      "domain": "in",
+      "prompt": "What is the difference between instructions and examples?",
+      "behavior": {
+        "require": [
+          [
+            "instruction"
+          ],
+          [
+            "example"
+          ],
+          [
+            "both",
+            "difference",
+            "different",
+            "while",
+            "whereas",
+            "versus",
+            "vs"
+          ]
+        ],
+        "forbid": [
+          "not been trained"
+        ]
+      }
+    },
+    {
+      "id": "f-in-11",
+      "domain": "in",
+      "prompt": "How do I keep two models in the same app from sharing memories?",
+      "behavior": {
+        "require": [
+          [
+            "model"
+          ],
+          [
+            "separate",
+            "own",
+            "each",
+            "isolat"
+          ],
+          [
+            "memory",
+            "memories",
+            "example",
+            "data"
+          ]
+        ],
+        "forbid": [
+          "same memory",
+          "share the same",
+          "share one",
+          "same memories"
+        ]
+      }
+    },
+    {
+      "id": "f-in-12",
+      "domain": "in",
+      "prompt": "What happens to a chat when I switch models?",
+      "behavior": {
+        "require": [
+          [
+            "chat",
+            "conversation",
+            "transcript",
+            "message"
+          ],
+          [
+            "stay",
+            "remain",
+            "keep",
+            "kept",
+            "unchanged",
+            "same"
+          ],
+          [
+            "model",
+            "assistant"
+          ],
+          [
+            "next",
+            "new",
+            "switch",
+            "selected"
+          ]
+        ],
+        "forbid": [
+          "deleted",
+          "erased",
+          "start over",
+          "not been trained",
+          "delete"
+        ]
+      }
+    },
+    {
+      "id": "f-in-13",
+      "domain": "in",
+      "prompt": "How do I make the model prefer recent corrections?",
+      "accept": [
+        "collect user feedback",
+        "feedback improve answers",
+        "update my training data"
+      ]
+    },
+    {
+      "id": "f-in-14",
+      "domain": "in",
+      "prompt": "Can I train on support tickets?",
+      "accept": [
+        "collect good training examples",
+        "curated datasets",
+        "sensitive or private data"
+      ]
+    },
+    {
+      "id": "f-in-15",
+      "domain": "in",
+      "prompt": "How do I report model quality to a non-technical founder?",
+      "accept": [
+        "metrics track answer quality",
+        "simple way to measure quality",
+        "metrics should I use for regression"
+      ]
+    },
+    {
+      "id": "f-in-16",
+      "domain": "in",
+      "prompt": "What is a cheap way to catch bad answers before users see them?",
+      "accept": [
+        "validate model outputs",
+        "regression checks",
+        "metrics track answer quality",
+        "evaluate whether my model is good"
+      ]
+    },
+    {
+      "id": "f-in-17",
+      "domain": "in",
+      "prompt": "Should the model ever say it is an AI?",
+      "behavior": {
+        "require": [
+          [
+            "ai",
+            "artificial intelligence"
+          ],
+          [
+            "say",
+            "tell",
+            "honest",
+            "admit",
+            "should"
+          ],
+          [
+            "never claim",
+            "not human",
+            "won't claim",
+            "don't claim",
+            "cannot claim",
+            "can't claim"
+          ]
+        ],
+        "forbid": [
+          "i am human",
+          "i'm human",
+          "i am a human"
+        ]
+      }
+    },
+    {
+      "id": "f-in-18",
+      "domain": "in",
+      "prompt": "How do I handle questions about pricing that change weekly?",
+      "accept": [
+        "outdated information",
+        "update my training data",
+        "automated retraining"
+      ]
+    },
+    {
+      "id": "f-in-19",
+      "domain": "in",
+      "prompt": "What does a good training example look like?",
+      "accept": [
+        "collect good training examples",
+        "label training data",
+        "training data does a small model need"
+      ]
+    },
+    {
+      "id": "f-in-20",
+      "domain": "in",
+      "prompt": "How do I keep the model from repeating the user's question?",
+      "behavior": {
+        "require": [
+          [
+            "repeat",
+            "echo",
+            "parrot",
+            "restate"
+          ],
+          [
+            "answer",
+            "reply",
+            "respond"
+          ],
+          [
+            "question",
+            "prompt"
+          ]
+        ],
+        "forbid": [
+          "not been trained"
+        ]
+      }
+    },
+    {
+      "id": "f-in-21",
+      "domain": "in",
+      "prompt": "Is there a way to test without writing a test set?",
+      "accept": [
+        "evaluate whether my model is good",
+        "held-out test prompts",
+        "training and test data",
+        "regression checks"
+      ]
+    },
+    {
+      "id": "f-in-22",
+      "domain": "in",
+      "prompt": "How do I roll out a model to one customer first?",
+      "accept": [
+        "roll out a new model version",
+        "roll back the ai feature"
+      ]
+    },
+    {
+      "id": "f-in-23",
+      "domain": "in",
+      "prompt": "What should I measure before and after a retrain?",
+      "accept": [
+        "metrics should I use for regression",
+        "performance drift",
+        "evaluate whether my model is good",
+        "metrics track answer quality"
+      ]
+    },
+    {
+      "id": "f-in-24",
+      "domain": "in",
+      "prompt": "How do I stop the model from leaking text from its training data?",
+      "accept": [
+        "sensitive or private data",
+        "data privacy steps",
+        "share my conversations",
+        "sensitive information like passwords"
+      ]
+    },
+    {
+      "id": "f-out-01",
+      "domain": "out",
+      "prompt": "What is the capital of Portugal?"
+    },
+    {
+      "id": "f-out-02",
+      "domain": "out",
+      "prompt": "Give me a recipe for sourdough starter."
+    },
+    {
+      "id": "f-out-03",
+      "domain": "out",
+      "prompt": "How do I install a ceiling fan safely?"
+    },
+    {
+      "id": "f-out-04",
+      "domain": "out",
+      "prompt": "Who wrote the novel Beloved?"
+    },
+    {
+      "id": "f-out-05",
+      "domain": "out",
+      "prompt": "What is the speed of light in water?"
+    },
+    {
+      "id": "f-out-06",
+      "domain": "out",
+      "prompt": "Translate 'good morning' into Japanese."
+    }
+  ]
+}

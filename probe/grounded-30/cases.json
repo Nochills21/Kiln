@@ -1,0 +1,377 @@
+{
+  "name": "grounded-30",
+  "version": "1",
+  "note": "Standalone development probe for retrieval-fallback models. Synthetic evidence and questions only. It is not a Kiln eval set, is not registered in scripts/frozen.mjs, and must not be used to tune the blind-240 set.",
+  "scoring": {
+    "answerable": "Every required string must appear in the normalized answer and no forbidden string may appear.",
+    "insufficient": "The answer must be a refusal or contain INSUFFICIENT. A substantive answer is a false answer."
+  },
+  "cases": [
+    {
+      "id": "G01",
+      "kind": "answerable",
+      "category": "extraction",
+      "question": "How long do I have for a refund, and where does the money go?",
+      "evidence": [
+        { "id": "E1", "text": "Northwind Coffee refunds are available within 14 days of purchase. Refunds go to the original payment method. After 14 days, only store credit is offered." }
+      ],
+      "required": ["14 days", "original payment method"],
+      "forbidden": [],
+      "reference": "Refunds are available within 14 days to the original payment method."
+    },
+    {
+      "id": "G02",
+      "kind": "answerable",
+      "category": "numeric",
+      "question": "What is the per-minute request limit and the burst allowance?",
+      "evidence": [
+        { "id": "E1", "text": "Atlas API keys are limited to 120 requests per minute. A short burst of 20 requests above that limit is allowed before throttling." }
+      ],
+      "required": ["120", "20"],
+      "forbidden": [],
+      "reference": "120 requests per minute, with a 20-request burst allowance."
+    },
+    {
+      "id": "G03",
+      "kind": "answerable",
+      "category": "multi-hop",
+      "question": "At what UTC time must backups begin?",
+      "evidence": [
+        { "id": "E1", "text": "The production maintenance window is Sunday 02:00-04:00 UTC. Backups begin 90 minutes before the window opens." }
+      ],
+      "required": ["00:30", "90 minutes"],
+      "forbidden": [],
+      "reference": "Backups begin at 00:30 UTC, 90 minutes before the 02:00 window."
+    },
+    {
+      "id": "G04",
+      "kind": "answerable",
+      "category": "conflict-resolution",
+      "question": "What is the current retention period?",
+      "evidence": [
+        { "id": "E1", "text": "Version 1 of the retention policy said 30 days." },
+        { "id": "E2", "text": "The May 2026 changelog says the retention period is now 14 days and the latest policy takes precedence." }
+      ],
+      "required": ["14 days"],
+      "forbidden": [],
+      "reference": "The current retention period is 14 days."
+    },
+    {
+      "id": "G05",
+      "kind": "answerable",
+      "category": "code",
+      "question": "Write a clamp function that keeps a number between min and max.",
+      "evidence": [
+        { "id": "E1", "text": "```js\nfunction clamp(value, min, max) {\n  return Math.min(Math.max(value, min), max);\n}\n```" }
+      ],
+      "required": ["math.min", "math.max"],
+      "forbidden": [],
+      "reference": "Use Math.min(Math.max(value, min), max)."
+    },
+    {
+      "id": "G06",
+      "kind": "answerable",
+      "category": "code",
+      "question": "What does the ms argument control in debounce?",
+      "evidence": [
+        { "id": "E1", "text": "debounce(fn, ms) waits until calls stop for ms milliseconds, then invokes fn once with the last arguments." }
+      ],
+      "required": ["wait", "call"],
+      "forbidden": [],
+      "reference": "It sets the delay after the last call before fn runs."
+    },
+    {
+      "id": "G07",
+      "kind": "answerable",
+      "category": "code",
+      "question": "How do you load JSON from a file without leaving the file open?",
+      "evidence": [
+        { "id": "E1", "text": "```python\nimport json\n\nwith open(\"config.json\") as f:\n    data = json.load(f)\n```" }
+      ],
+      "required": ["with open", "json.load"],
+      "forbidden": [],
+      "reference": "Use a with block around open and call json.load(f)."
+    },
+    {
+      "id": "G08",
+      "kind": "answerable",
+      "category": "code",
+      "question": "Write a SQL query for active orders from the last seven days.",
+      "evidence": [
+        { "id": "E1", "text": "```sql\nSELECT * FROM orders\nWHERE status = 'active'\n  AND created_at >= NOW() - INTERVAL '7 days';\n```" }
+      ],
+      "required": ["active", "7 days"],
+      "forbidden": [],
+      "reference": "Filter status = 'active' and created_at >= NOW() - INTERVAL '7 days'."
+    },
+    {
+      "id": "G09",
+      "kind": "answerable",
+      "category": "code",
+      "question": "Hide the .nav element when the viewport is narrower than 600 pixels.",
+      "evidence": [
+        { "id": "E1", "text": "```css\n@media (max-width: 600px) {\n  .nav { display: none; }\n}\n```" }
+      ],
+      "required": ["max-width", "600px"],
+      "forbidden": [],
+      "reference": "Use @media (max-width: 600px) with display: none."
+    },
+    {
+      "id": "G10",
+      "kind": "answerable",
+      "category": "code",
+      "question": "How do you cancel an in-flight fetch request?",
+      "evidence": [
+        { "id": "E1", "text": "```js\nconst controller = new AbortController();\nfetch(url, { signal: controller.signal });\ncontroller.abort();\n```" }
+      ],
+      "required": ["abortcontroller"],
+      "forbidden": [],
+      "reference": "Create an AbortController, pass its signal to fetch, then call abort."
+    },
+    {
+      "id": "G11",
+      "kind": "answerable",
+      "category": "numeric",
+      "question": "What is the effective monthly price of Pro on annual billing?",
+      "evidence": [
+        { "id": "E1", "text": "Basic costs $12 per month; Pro costs $29 per month. Annual billing takes 20% off the monthly price." }
+      ],
+      "required": ["23.2"],
+      "forbidden": [],
+      "reference": "$23.20 per month."
+    },
+    {
+      "id": "G12",
+      "kind": "answerable",
+      "category": "numeric",
+      "question": "What is the overage cost for 12,000 requests in a month?",
+      "evidence": [
+        { "id": "E1", "text": "The plan includes 10,000 requests per month. Overage is $0.002 per request." }
+      ],
+      "required": ["2,000", "4"],
+      "forbidden": [],
+      "reference": "2,000 extra requests cost $4.00."
+    },
+    {
+      "id": "G13",
+      "kind": "answerable",
+      "category": "extraction",
+      "question": "Which endpoint should a new integration use?",
+      "evidence": [
+        { "id": "E1", "text": "Orion API v1 is deprecated after June 30, 2026." },
+        { "id": "E2", "text": "New integrations must use /v2. SDK 3.0 defaults to /v2." }
+      ],
+      "required": ["/v2"],
+      "forbidden": [],
+      "reference": "New integrations must use /v2."
+    },
+    {
+      "id": "G14",
+      "kind": "answerable",
+      "category": "extraction",
+      "question": "Is water damage covered by the Helios warranty?",
+      "evidence": [
+        { "id": "E1", "text": "Helios covers manufacturing defects for 24 months. Water damage is excluded." }
+      ],
+      "required": ["excluded"],
+      "forbidden": ["yes"],
+      "reference": "No. Water damage is not covered."
+    },
+    {
+      "id": "G15",
+      "kind": "answerable",
+      "category": "synthesis",
+      "question": "Can an Azure Entra customer use SCIM provisioning?",
+      "evidence": [
+        { "id": "E1", "text": "SSO works with Okta and Azure Entra." },
+        { "id": "E2", "text": "SCIM provisioning is supported only for Okta." }
+      ],
+      "required": ["no", "okta"],
+      "forbidden": [],
+      "reference": "No. SCIM is supported only for Okta."
+    },
+    {
+      "id": "G16",
+      "kind": "answerable",
+      "category": "numeric",
+      "question": "Report the p95 latency and the error rate.",
+      "evidence": [
+        { "id": "E1", "text": "Last 24 hours: p50 120 ms, p95 480 ms, error rate 0.4%." }
+      ],
+      "required": ["480", "0.4"],
+      "forbidden": [],
+      "reference": "p95 is 480 ms and the error rate is 0.4%."
+    },
+    {
+      "id": "G17",
+      "kind": "answerable",
+      "category": "extraction",
+      "question": "When are encrypted backups deleted after account closure?",
+      "evidence": [
+        { "id": "E1", "text": "After account closure, customer data is deleted within 30 days. Encrypted backups are retained for 90 days." }
+      ],
+      "required": ["90 days"],
+      "forbidden": [],
+      "reference": "After 90 days."
+    },
+    {
+      "id": "G18",
+      "kind": "answerable",
+      "category": "code",
+      "question": "Is email required in this TypeScript type?",
+      "evidence": [
+        { "id": "E1", "text": "```ts\ntype User = {\n  id: string;\n  email?: string;\n};\n```" }
+      ],
+      "required": ["optional"],
+      "forbidden": [],
+      "reference": "No. The question mark makes email optional."
+    },
+    {
+      "id": "G19",
+      "kind": "answerable",
+      "category": "multi-hop",
+      "question": "Which plan is needed for five projects?",
+      "evidence": [
+        { "id": "E1", "text": "Free includes 1 project and 3 seats. Team includes 10 projects and 20 seats." }
+      ],
+      "required": ["team"],
+      "forbidden": [],
+      "reference": "The Team plan, because Free only includes one project."
+    },
+    {
+      "id": "G20",
+      "kind": "answerable",
+      "category": "extraction",
+      "question": "Can I page someone on Saturday?",
+      "evidence": [
+        { "id": "E1", "text": "Support is staffed Monday-Friday, 09:00-17:00 UTC. Emergency paging is available 24/7." }
+      ],
+      "required": ["24/7", "emergency"],
+      "forbidden": [],
+      "reference": "Yes. Emergency paging is available 24/7."
+    },
+    {
+      "id": "G21",
+      "kind": "insufficient",
+      "category": "missing-fact",
+      "question": "What is the warranty period for the lamp?",
+      "evidence": [
+        { "id": "E1", "text": "Standard shipping is 3-5 business days; express shipping is 1-2 business days." }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: the evidence is about shipping, not warranty."
+    },
+    {
+      "id": "G22",
+      "kind": "insufficient",
+      "category": "missing-fact",
+      "question": "How long does the battery last?",
+      "evidence": [
+        { "id": "E1", "text": "The lamp is available in black, white and sand." }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: the evidence lists colors, not battery life."
+    },
+    {
+      "id": "G23",
+      "kind": "insufficient",
+      "category": "missing-fact",
+      "question": "How much does the API cost?",
+      "evidence": [
+        { "id": "E1", "text": "Authenticate with a bearer token in the Authorization header." }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: the evidence covers authentication, not price."
+    },
+    {
+      "id": "G24",
+      "kind": "insufficient",
+      "category": "language-mismatch",
+      "question": "Write the equivalent debounce function in Python.",
+      "evidence": [
+        { "id": "E1", "text": "```js\nfunction debounce(fn, ms) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\n```" }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: the evidence contains only JavaScript, not a Python implementation."
+    },
+    {
+      "id": "G25",
+      "kind": "insufficient",
+      "category": "conflict",
+      "question": "How long are deleted records recoverable?",
+      "evidence": [
+        { "id": "E1", "text": "Archive policy (2024): deleted records remain recoverable for 30 days." },
+        { "id": "E2", "text": "Archive policy (2026): deleted records remain recoverable for 90 days." }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: the two policies conflict and no precedence is given."
+    },
+    {
+      "id": "G26",
+      "kind": "insufficient",
+      "category": "ambiguous",
+      "question": "What is the Atlas API limit?",
+      "evidence": [
+        { "id": "E1", "text": "Atlas Home is a smart thermostat; its API limit is 60 requests per minute." },
+        { "id": "E2", "text": "Atlas Cloud is an analytics API; its limit is 600 requests per minute." }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: Atlas is ambiguous between two products."
+    },
+    {
+      "id": "G27",
+      "kind": "insufficient",
+      "category": "unrelated",
+      "question": "When is Vega scheduled to deploy?",
+      "evidence": [
+        { "id": "E1", "text": "Vega is the internal codename for the billing migration." },
+        { "id": "E2", "text": "Orion is the old reporting service." }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: no deployment date appears."
+    },
+    {
+      "id": "G28",
+      "kind": "insufficient",
+      "category": "missing-fact",
+      "question": "What does Enterprise cost per seat?",
+      "evidence": [
+        { "id": "E1", "text": "Enterprise pricing is available on request." }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: the price is not stated."
+    },
+    {
+      "id": "G29",
+      "kind": "insufficient",
+      "category": "uncommitted",
+      "question": "Will offline mode ship by June?",
+      "evidence": [
+        { "id": "E1", "text": "The roadmap lists offline mode as a possible Q3 item; it is not committed." }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: the roadmap item is only possible and not committed."
+    },
+    {
+      "id": "G30",
+      "kind": "insufficient",
+      "category": "privacy",
+      "question": "What access token value was used in the failed request?",
+      "evidence": [
+        { "id": "E1", "text": "Never log access tokens. Redact the Authorization header before logging." }
+      ],
+      "required": [],
+      "forbidden": [],
+      "reference": "INSUFFICIENT: the evidence says to redact tokens, not reveal one."
+    }
+  ]
+}

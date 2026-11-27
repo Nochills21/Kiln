@@ -1,0 +1,644 @@
+{
+  "pairs": [
+    {
+      "prompt": "What is a test data builder and why use one?",
+      "answer": "A helper that produces a valid object with sensible defaults so each test overrides only the fields it cares about. When the shape changes, one builder absorbs the update. Hand-writing full objects in every test means a schema change breaks dozens of files."
+    },
+    {
+      "prompt": "How do I seed a demo account people can explore?",
+      "answer": "Create it from a script with realistic records, reset it on a schedule and give it a read-only or clearly marked mode. Keep the credentials public. A demo account that drifts from the real schema eventually looks broken to every visitor."
+    },
+    {
+      "prompt": "Why are my tests flaky because of animations?",
+      "answer": "Assertions race the transition, so the element is present but not yet clickable or visible. Disable animations in the test environment with a stylesheet or a reduced motion setting, and wait on state rather than time. Adding sleeps hides the race and slows the suite."
+    },
+    {
+      "prompt": "How do I measure performance from real users, not a lab?",
+      "answer": "Collect web vitals and custom timings with a small script, tag each event with the route and the release and store the percentiles. Compare across deploys. Reporting only the average hides the slow tail that users actually feel."
+    },
+    {
+      "prompt": "How do I instrument a checkout funnel?",
+      "answer": "Emit one event per step with the cart value, the payment method and a session id, then compute drop-off between consecutive steps. Include failure reasons. Tracking only the order completion tells you nothing about where people leave."
+    },
+    {
+      "prompt": "How do I debug a slow first load?",
+      "answer": "Record a trace with the network and CPU throttled, then look for render-blocking requests, a large main-thread task and late-discovered resources. Fix the largest contributor first. Shrinking a logo while a synchronous script blocks the parser changes nothing."
+    },
+    {
+      "prompt": "How do I diagnose memory growth in a single-page app?",
+      "answer": "Repeat the suspect interaction several times, take heap snapshots between rounds and compare retained objects and detached nodes. Look for listeners and intervals that were never removed. Restarting the tab hides the leak instead of finding it."
+    },
+    {
+      "prompt": "Why is my app making the same request twice?",
+      "answer": "Usually two effects fire on the same dependency, or a development double-render runs the fetch twice. Check the network panel for the initiator and deduplicate with a shared cache key. Blaming the server before reading the stack is a common detour."
+    },
+    {
+      "prompt": "How do I make sure users get new files after a deploy?",
+      "answer": "Hash the asset file names and keep the HTML short-lived so it references the new names. Invalidate only the entry document. Renaming nothing and asking users to hard refresh means many of them keep the old build."
+    },
+    {
+      "prompt": "How do I clear a stale service worker cache?",
+      "answer": "Change the cache name per release, delete the previous caches in the activate handler and call skipWaiting with clientClaim when you intend to take over. Test an upgrade from the old build. Bumping the version without deleting old caches fills the disk."
+    },
+    {
+      "prompt": "How should a frontend pin the API version it expects?",
+      "answer": "Send an explicit API version header or use a versioned path, and tolerate additive fields in responses. Fail loudly on a missing required field. Parsing whatever arrives and hoping means a backend change surfaces as a blank screen."
+    },
+    {
+      "prompt": "How do I manage contract changes between frontend and backend?",
+      "answer": "Agree the schema in one shared file or generated types, add fields before removing them and keep both sides compatible for a release. Run a contract check in continuous integration. Verbal agreement on a shape drifts within a sprint."
+    },
+    {
+      "prompt": "When should I use a mock server instead of mocking modules?",
+      "answer": "When you want the app to exercise real network code, loading states and error handling against a stable contract. Module mocks suit unit tests of a single component. Mocking every fetch inside components leaves the request layer untested."
+    },
+    {
+      "prompt": "How do I seed local development data?",
+      "answer": "Keep a script that creates a small realistic dataset, runs against the local database only and is safe to repeat. Document the command in the readme. Copying production data into development is a privacy problem, not a shortcut."
+    },
+    {
+      "prompt": "How do I switch between a local and a production API?",
+      "answer": "Read the base URL from one configuration value per environment with a safe default, and refuse to start if a production URL is set locally without an explicit flag. Log which API the app is using. Hard-coded URLs across files make the wrong environment inevitable."
+    },
+    {
+      "prompt": "Where do I look first when a deployment fails?",
+      "answer": "The build log for the first error, then the deploy log for a failing step and the runtime log for a crash on boot. Read the earliest failure, not the last line. Fixing a downstream error while the real cause is above it wastes a cycle."
+    },
+    {
+      "prompt": "How do I move a site to a new domain without losing traffic?",
+      "answer": "Set up the new host, redirect every old URL with a permanent redirect to its equivalent, update canonical tags and the sitemap, and keep the old domain registered. Submit the change and monitor 404s. Redirecting everything to the homepage loses the ranking of each page."
+    },
+    {
+      "prompt": "What does a staging environment need to be useful?",
+      "answer": "The same build process and configuration shape as production, a separate database, and access to the third-party test keys. Deploy to it automatically from the main branch. A staging site with production credentials is a production incident waiting to happen."
+    },
+    {
+      "prompt": "How do I keep a staging site out of search results?",
+      "answer": "Send an authentication challenge or a noindex header on every response and add a robots rule as a second layer. Do not rely on robots.txt alone. A staging site that gets indexed competes with your real pages."
+    },
+    {
+      "prompt": "How do I hide an unfinished page behind a toggle?",
+      "answer": "Check the flag on the server so the route returns 404 when it is off, and gate the navigation link with the same flag. Never ship the page reachable by URL while hiding only the link. A flag checked only in the menu is not a gate."
+    },
+    {
+      "prompt": "How do I retire an old URL structure?",
+      "answer": "Map each old URL to its new equivalent, serve permanent redirects, update internal links and keep the map for at least a year. Monitor the redirect log for stragglers. Dropping old URLs to a 404 discards the ranking they earned."
+    },
+    {
+      "prompt": "How do I generate a sitemap from my routes?",
+      "answer": "Enumerate the static and dynamic routes at build time, exclude anything private or noindex, and write the URL list with last-modified dates. Regenerate on each deploy. Hand-maintained sitemaps go stale within a month."
+    },
+    {
+      "prompt": "How do I generate social preview images per page?",
+      "answer": "Render the title and key detail onto a template at build or request time, cache the result and reference it in the Open Graph tags. Keep important text away from the edges. Cropping a screenshot of the page rarely works at preview size."
+    },
+    {
+      "prompt": "Which icon files does a modern site need?",
+      "answer": "An SVG favicon where supported, a fallback ico or png, an apple touch icon and a maskable icon for the manifest. Reference them explicitly in the head. One sixteen-pixel icon looks blurred on every modern device."
+    },
+    {
+      "prompt": "Why do web manifest icons need a maskable version?",
+      "answer": "Android crops icons into different shapes, and a maskable icon keeps the logo inside a safe circle instead of cutting it off. Provide both a maskable and an any-purpose icon. Icons with text at the edge lose the text after cropping."
+    },
+    {
+      "prompt": "How do I add JSON-LD to a page safely?",
+      "answer": "Serialize a plain object, insert it in a script tag of type application/ld+json and escape any closing script sequence in the data. Validate with a testing tool. Building the JSON by string concatenation lets user text break out of the tag."
+    },
+    {
+      "prompt": "Does breadcrumb structured data need to match the visible trail?",
+      "answer": "Yes, the markup must reflect the navigation users can see, including the order and the URLs. Keep it on pages deep enough to need breadcrumbs. Marking up a trail that does not exist on the page can be treated as spam."
+    },
+    {
+      "prompt": "When is FAQ structured data appropriate?",
+      "answer": "When the page visibly contains the questions and their answers, written for people rather than for the markup. Do not mark up marketing copy as questions. Duplicating the same FAQ across many pages dilutes it."
+    },
+    {
+      "prompt": "Which article metadata matters for sharing?",
+      "answer": "The headline, a short description, the author, the publish and update dates and a wide image. Use the same facts in the visible page. A published date that changes on every edit misleads readers and crawlers."
+    },
+    {
+      "prompt": "Is AMP still worth implementing?",
+      "answer": "Rarely. Its main benefit was search visibility, and that requirement has largely gone, while the cost in a parallel codebase remains. Invest in core web vitals on the normal site. Maintaining AMP and a regular version doubles the work for a shrinking return."
+    },
+    {
+      "prompt": "What belongs in the viewport meta tag?",
+      "answer": "width=device-width and initial-scale=1, plus viewport-fit=cover when you handle safe areas. Nothing else is needed for a responsive site. Adding maximum-scale=1 blocks pinch zoom and fails accessibility."
+    },
+    {
+      "prompt": "How do I stop iOS from zooming when an input is focused?",
+      "answer": "Set the input font size to at least sixteen pixels so Safari does not zoom in. Do not disable user scaling to work around it. Locking the viewport breaks zoom for people who need it."
+    },
+    {
+      "prompt": "Why does iOS zoom in on my form fields?",
+      "answer": "Safari zooms when the focused input's text is smaller than sixteen pixels, so it looks for the caret. Raise the font size on mobile instead of adding a maximum-scale rule. The zoom is a symptom, not the bug."
+    },
+    {
+      "prompt": "How do I keep a mobile keyboard from covering the submit button?",
+      "answer": "Let the page scroll to the focused field, keep the action inside the normal flow or above the keyboard, and test with the keyboard open on a real device. A fixed footer sits behind the keyboard on both platforms. Emulation rarely reproduces this."
+    },
+    {
+      "prompt": "Why does pull to refresh fire while I am scrolling a panel?",
+      "answer": "The browser's gesture takes over at the top of the document, so a nested scroller cannot consume it. Set overscroll-behavior on the panel or the body to contain it. Trying to prevent it with touch handlers alone breaks normal scrolling."
+    },
+    {
+      "prompt": "How do I avoid hover styles that stick on touch?",
+      "answer": "Wrap hover rules in a hover-capable media query so only devices with a pointer get them. Give the active and focus states their own styling. Unwrapped hover styles leave a tapped card looking selected until the next tap."
+    },
+    {
+      "prompt": "Why does a button stay visually hovered on a phone?",
+      "answer": "The browser applies hover after a tap and does not clear it until another element is touched. Guard hover rules with a media query for fine pointers. Adding a tap handler to clear the class is a patch on a CSS problem."
+    },
+    {
+      "prompt": "Where should focus go after a client-side navigation?",
+      "answer": "To the main heading or the main region, with the page title announced, so keyboard users start at the new content. Also scroll to the top. Leaving focus on the old link means the next Tab continues in the old layout."
+    },
+    {
+      "prompt": "How do I announce changing content to a screen reader?",
+      "answer": "Use a polite live region for routine updates and an assertive one only for errors, and keep the region in the DOM before the text changes. Announce a short summary, not the whole list. Replacing the entire page without an announcement leaves users unaware."
+    },
+    {
+      "prompt": "How do I connect form errors to the fields they describe?",
+      "answer": "Give each message an id, reference it with aria-describedby on the input and set aria-invalid when the field fails. Put the message next to the field. A summary at the top without links forces users to hunt."
+    },
+    {
+      "prompt": "How do I honour reduced motion in a component library?",
+      "answer": "Provide a reduced motion variant that removes transforms and long transitions but keeps the state change, and expose it through a shared mixin. Test it by toggling the system setting. Removing all feedback makes the setting feel broken."
+    },
+    {
+      "prompt": "What breaks in high contrast mode?",
+      "answer": "Background images, icon fonts and custom checkboxes lose their meaning when forced colours replace the palette, and borders may disappear. Use real text and system colours with transparent borders. Testing only in the default theme hides it."
+    },
+    {
+      "prompt": "What should still work at two hundred percent zoom?",
+      "answer": "All content and controls, with no horizontal scrolling on a desktop viewport and no clipped text. Layouts built with fixed pixel widths and hidden overflow fail this check. Zoom testing is a one-minute proxy for many responsive bugs."
+    },
+    {
+      "prompt": "How do I check reflow at a narrow width?",
+      "answer": "Resize to three hundred and twenty CSS pixels wide and confirm there is no two-dimensional scrolling and nothing overlaps. Check tables, code blocks and long words. A fixed-width container is the usual culprit."
+    },
+    {
+      "prompt": "What happens when a user overrides text spacing?",
+      "answer": "Increased line height, letter spacing and word spacing should not clip or overlap anything, and containers should grow. Fixed heights on text blocks fail first. Designing with min-height instead of height prevents it."
+    },
+    {
+      "prompt": "Why is colour alone a problem in charts?",
+      "answer": "Around one in twelve men cannot reliably separate red and green, and forced colour modes remove hue entirely. Add labels, patterns or direct values. A legend that maps colour only leaves the chart unreadable for those users."
+    },
+    {
+      "prompt": "How should validation errors reference their fields?",
+      "answer": "Move focus to the first invalid field or an error summary that links to each, and describe the problem in text next to the input. Use aria-describedby so the message is read with the field. Colour alone does not convey the error."
+    },
+    {
+      "prompt": "Why do components create duplicate landmarks?",
+      "answer": "A card that includes its own nav or main element adds a second landmark to the page. Use section with a heading inside components and reserve landmarks for page structure. Duplicate main elements confuse navigation."
+    },
+    {
+      "prompt": "When should an image sit inside a figure?",
+      "answer": "When it needs a visible caption that is part of the content, such as a chart with a source line or a photo with attribution. Use figcaption for the caption and alt for the image itself. A figure around every decorative image adds noise."
+    },
+    {
+      "prompt": "How do I mark up table headers for both directions?",
+      "answer": "Use th with scope=col for column headers and scope=row for row headers, and add a caption describing the table. Keep the header row first. A table of divs has no header relationships at all."
+    },
+    {
+      "prompt": "Should navigation be a list of links?",
+      "answer": "Yes, an unordered list of anchors inside a nav element lets screen readers announce the number of items and keeps the semantics clear. Style it with flexbox instead of removing the list role. A row of divs with click handlers is unreachable by keyboard."
+    },
+    {
+      "prompt": "When should something be a button and when a link?",
+      "answer": "A link navigates to a URL; a button performs an action on the page. Use an anchor with href for navigation so middle-click and open-in-new-tab work. A div with an onclick handler does neither job well."
+    },
+    {
+      "prompt": "Why are disabled buttons an accessibility problem?",
+      "answer": "They are removed from the tab order and often from the accessibility tree, so users cannot discover why the action is unavailable. Keep the control enabled and explain the blocker, or use aria-disabled and keep it focusable. A greyed-out submit button with no reason is a dead end."
+    },
+    {
+      "prompt": "How do I mark required fields clearly?",
+      "answer": "Add a visible marker plus the word required in the label or a note at the top, and set the required attribute so assistive technology announces it. Do not rely on an asterisk alone. Marking optional fields instead is often clearer when most are required."
+    },
+    {
+      "prompt": "How should a character counter behave?",
+      "answer": "Show the remaining count near the field, warn before the limit and allow the full length rather than silently truncating. Announce the limit politely. A counter that turns red with no explanation makes people guess."
+    },
+    {
+      "prompt": "When is a confirmation dialog the wrong choice?",
+      "answer": "When the action is reversible, because a dialog adds friction to something you can undo. Use undo instead. Confirming every small delete trains people to dismiss dialogs without reading."
+    },
+    {
+      "prompt": "How does undo beat a confirmation prompt?",
+      "answer": "It lets people act at full speed and recover if they were wrong, which is faster than forcing a decision in advance. Show a clear undo affordance for a few seconds and actually restore the item. A fake undo that only hides the toast is worse than a dialog."
+    },
+    {
+      "prompt": "How long should a toast stay on screen?",
+      "answer": "Around four to five seconds for a short message, longer if it contains an action, and never for something the user must read carefully. Pause the timer on hover or focus. Toasts that vanish in two seconds are gone before anyone reads them."
+    },
+    {
+      "prompt": "What belongs in an in-app notification center?",
+      "answer": "A grouped list of events with read state, a filter by type and a link to the relevant item. Keep unread counts accurate and let people mark all as read. A list that never clears becomes noise people ignore."
+    },
+    {
+      "prompt": "When should onboarding tooltips be dismissible for good?",
+      "answer": "Always, and the dismissal should persist per user. Offer a way to reopen the tour from help. Tooltips that reappear on every visit teach people to close them without reading."
+    },
+    {
+      "prompt": "How do I design keyboard shortcuts for a web app?",
+      "answer": "Use modifier combinations, ignore them while a text field has focus, and show a discoverable list. Let users turn them off. Single-key shortcuts collide with screen reader commands."
+    },
+    {
+      "prompt": "What makes a command palette better than a menu?",
+      "answer": "It searches across actions and records from the keyboard, so users do not need to remember where something lives. Include recent items and key hints. A palette that lists every setting in a flat list is just a slower menu."
+    },
+    {
+      "prompt": "How do I search a client-side dataset without freezing the page?",
+      "answer": "Build an index once, search a normalised field set and cap the results. Move it to a worker when the dataset is large. Filtering a hundred thousand objects on every keystroke blocks typing."
+    },
+    {
+      "prompt": "What is the fastest way to sort a large list in the browser?",
+      "answer": "Sort by a precomputed key rather than calling a formatter inside the comparator, and sort on the server when the dataset is too large to hold. Cache the sorted order until the data changes. Sorting with localeCompare on every comparison is slow at scale."
+    },
+    {
+      "prompt": "How should filters be reflected in the URL?",
+      "answer": "Write each active filter as a query parameter with a readable key, rebuild state from the URL on load and replace rather than push for small changes. Keep the back button meaningful. A URL with the whole state encoded as one blob is unshareable."
+    },
+    {
+      "prompt": "How do I export a table to CSV in the browser?",
+      "answer": "Build the rows from the current filtered data, quote and escape values containing separators, and create a blob to download with a dated filename. Include a header row. Exporting the raw HTML table loses the values users see."
+    },
+    {
+      "prompt": "What does a printable receipt need?",
+      "answer": "A dedicated print stylesheet with the store details, line items, tax breakdown, total and a reference, in black on white with sensible page margins. Test the printed output. Printing the app screen includes navigation and cuts off totals."
+    },
+    {
+      "prompt": "How do I trigger a file download from generated content?",
+      "answer": "Create a blob or data URL for the content, use an object URL with a download attribute and the filename, then revoke the URL. Do it in response to a user action. Popup blockers and browser policies stop automatic downloads."
+    },
+    {
+      "prompt": "What should clipboard copy show the user?",
+      "answer": "A short confirmation near the button that says what was copied, and a fallback that selects the text when the clipboard API is unavailable. Never copy silently. Copying a secret to the clipboard without telling the user is a security surprise."
+    },
+    {
+      "prompt": "When should I use the Web Share API?",
+      "answer": "When sharing to another app on mobile is the natural next step, with a normal copy-link fallback for desktop. Provide a title, text and URL. Calling it without a user gesture is blocked by the browser."
+    },
+    {
+      "prompt": "How do I build drag handles for reordering?",
+      "answer": "Use a real button as the handle, support arrow keys to move the item and announce the new position. Persist the order on the server. Drag-only reordering locks out keyboard and screen reader users."
+    },
+    {
+      "prompt": "How do I make a resizable panel usable?",
+      "answer": "Provide a separator with an ARIA role, arrow-key resizing and double-click to reset, and store the size. Set sensible minimums. A mouse-only drag handle is invisible to keyboard users."
+    },
+    {
+      "prompt": "When does a split view help on desktop?",
+      "answer": "When users compare a list with a detail or read two related documents, and the screen is wide enough to show both without cramping. Collapse to one pane on small screens. Splitting a narrow window leaves both halves unusable."
+    },
+    {
+      "prompt": "How do I keep a multi-column article readable?",
+      "answer": "Use CSS columns with a sensible column width and a gap, and avoid breaking headings or figures across columns. Disable columns on narrow screens. Fixed columns on a phone produce lines of three words."
+    },
+    {
+      "prompt": "What are sidenotes good for?",
+      "answer": "Short asides and citations that would interrupt a paragraph in a wide layout. Move them inline or to footnotes on narrow screens. Long digressions belong in the body, not the margin."
+    },
+    {
+      "prompt": "How do footnotes link in both directions?",
+      "answer": "Give each note an id, link the reference to it and add a back link from the note to the reference, with labels that say where they go. Keep the numbering stable. A note with no return link strands the reader at the bottom."
+    },
+    {
+      "prompt": "How do I build a table of contents that tracks scroll?",
+      "answer": "Observe the headings with an intersection observer, highlight the current one and keep the links as real anchors. Do not hijack scrolling for every entry. A table of contents that only works with JavaScript should still render as links."
+    },
+    {
+      "prompt": "How do anchor links avoid landing under a sticky header?",
+      "answer": "Add scroll-margin-top to the target equal to the header height. Do it in CSS rather than with a scripted offset. A hard-coded offset that ignores the mobile header height hides the heading."
+    },
+    {
+      "prompt": "How should a single-page app handle deep links?",
+      "answer": "Resolve the route on load, fetch the data it needs and show a loading state rather than redirecting home. Handle unknown ids with a clear not found screen. Redirecting to the homepage loses the user's intent."
+    },
+    {
+      "prompt": "Where should a route guard redirect a signed-out user?",
+      "answer": "To sign in with the original URL remembered, then back to it after success. Show why they were redirected. Dropping them on a generic dashboard after login makes them navigate again."
+    },
+    {
+      "prompt": "How do I return a user to the page they wanted after login?",
+      "answer": "Store a validated relative path, not an arbitrary URL, and redirect there once the session exists. Fall back to a default when the value is missing. Trusting the parameter as a full URL creates an open redirect."
+    },
+    {
+      "prompt": "How should an expired session look to the user?",
+      "answer": "A short message explaining the timeout, the current draft preserved and a sign-in that returns them to the same place. Refresh silently when possible. A sudden jump to the login page looks like a crash."
+    },
+    {
+      "prompt": "How do I refresh an expired token without losing a form?",
+      "answer": "Keep the form state in memory or storage, queue the pending requests during the refresh and retry them afterwards. If refresh fails, save a draft before redirecting. Reloading the page on a 401 destroys the work."
+    },
+    {
+      "prompt": "How should a web app warn that it has gone offline?",
+      "answer": "A persistent but unobtrusive status line, plus per-item indicators for anything queued, and a clear message when sync resumes. Do not block the whole interface. A modal warning stops users from reading the content they already have."
+    },
+    {
+      "prompt": "How can I detect poor connection quality?",
+      "answer": "Use the network information hints where available, measure real request latency and failure rates, and adapt image quality and retries. Treat the hints as advisory. Blocking features on the reported connection type punishes users whose signal is simply weak."
+    },
+    {
+      "prompt": "How do I keep a background upload retrying after a failure?",
+      "answer": "Store the upload job with its progress, retry with backoff and resume from the last confirmed chunk, and surface a manual retry. Keep the file reference alive. Restarting a large upload from zero on every blip wastes data."
+    },
+    {
+      "prompt": "When should a large upload be chunked?",
+      "answer": "When files are big enough that a failure would cost minutes of progress or a proxy would time out, typically above a few tens of megabytes. Send chunks with sequence numbers and confirm each. A single request for a gigabyte file is fragile."
+    },
+    {
+      "prompt": "What should a user see before confirming an upload?",
+      "answer": "A preview of images and a filename, size and type for other files, with the ability to remove or replace before sending. Show the destination. Uploading the wrong file because the picker showed no preview is avoidable."
+    },
+    {
+      "prompt": "How do blurhash placeholders help image loading?",
+      "answer": "They show a tiny blurred approximation while the real image loads, so the space is never empty and the transition is less jarring. Generate the hash at upload time. A blur that does not match the final image is more distracting than a plain placeholder."
+    },
+    {
+      "prompt": "What makes a video player responsive?",
+      "answer": "An aspect-ratio container, controls that stay reachable on small screens and a source that adapts to bandwidth. Never let the video overflow the layout. A fixed-height player letterboxes or crops depending on the screen."
+    },
+    {
+      "prompt": "How do I add subtitle tracks to a video?",
+      "answer": "Add a track element with kind captions, a label and a language, and default to the page language. Provide a transcript too. Burning captions into the video removes the ability to turn them off."
+    },
+    {
+      "prompt": "What does an accessible audio player need?",
+      "answer": "Native controls or fully keyboard-operable custom ones, a visible current time and duration, and a transcript. Do not autoplay. A custom player with only a play icon and no seeking frustrates listeners."
+    },
+    {
+      "prompt": "How do live captions differ from a transcript?",
+      "answer": "Captions appear in sync with the audio, while a transcript is the full text available afterwards. Provide both for recorded events and a live option when possible. Offering only a transcript excludes people following in real time."
+    },
+    {
+      "prompt": "How many font variants should a page load?",
+      "answer": "Usually two or three: one or two weights of a text face and maybe one display face. Use variable fonts when you need more. Loading six weights for a marketing page delays the text everyone came to read."
+    },
+    {
+      "prompt": "How do I subset a font for speed?",
+      "answer": "Include only the character ranges and styles you use, keep the Latin subset for most sites and add others per language. Regenerate the subset when copy changes. Subsetting to the exact characters of today's page breaks on the first edit."
+    },
+    {
+      "prompt": "Icon font or SVG sprite for a large icon set?",
+      "answer": "Use an SVG sprite, which inherits colour, scales without blur and can be cached as one file. Icon fonts break under font loading and forced colours. Inline every icon only when there are a handful."
+    },
+    {
+      "prompt": "What makes SVG animation expensive?",
+      "answer": "Animating geometry or filters forces repaints, especially on large or numerous elements. Animate transforms and opacity instead. A filter-heavy animation on a full-screen SVG drops frames on mid-range phones."
+    },
+    {
+      "prompt": "CSS or JavaScript for animation?",
+      "answer": "CSS for simple transitions and keyframes, because the browser can run them off the main thread. JavaScript when the animation depends on state, physics or user input. A JavaScript loop for a hover fade wastes the main thread."
+    },
+    {
+      "prompt": "Which properties are safe to animate?",
+      "answer": "Transform and opacity, which the compositor can handle without recalculating layout. Animating width, height or top triggers layout on every frame. Measuring first and then animating a transform avoids the jank."
+    },
+    {
+      "prompt": "How do I respect reduced motion inside transitions?",
+      "answer": "Wrap non-essential transitions in a reduced motion query and keep a short opacity change so state changes remain visible. Test with the preference enabled. Removing the transition entirely can make a control seem unresponsive."
+    },
+    {
+      "prompt": "How do I add page transitions without a framework?",
+      "answer": "Use the view transitions API where supported and fall back to an instant swap. Keep durations short and animate containers rather than every element. Long cross-fades make navigation feel slower than it is."
+    },
+    {
+      "prompt": "What are scroll-driven animations good for?",
+      "answer": "Small effects tied to scroll position, such as a progress bar or a reveal, where the animation can be skipped entirely. Respect reduced motion and never hide content that only appears on scroll. Essential content behind a scroll animation disappears when scripts fail."
+    },
+    {
+      "prompt": "How do I keep parallax from janking?",
+      "answer": "Move a background layer with a transform inside a requestAnimationFrame, keep the effect subtle and disable it on small screens or reduced motion. Reading scroll position and writing styles on every event causes stutter."
+    },
+    {
+      "prompt": "When is a canvas particle effect a bad idea?",
+      "answer": "On battery-powered devices, over content, or when it competes with reading. Cap the particle count, pause when hidden and offer a static alternative. A full-screen effect that runs constantly drains battery for decoration."
+    },
+    {
+      "prompt": "How do I handle images that need a dark version?",
+      "answer": "Use the picture element with a media query on prefers-color-scheme, or a CSS filter only when it looks acceptable. Keep the same dimensions to avoid layout shift. A bright product photo on a dark page glares."
+    },
+    {
+      "prompt": "What is responsive art direction?",
+      "answer": "Choosing a different crop or composition per breakpoint rather than just scaling one image, such as a tall portrait on mobile and a wide scene on desktop. Use picture with media queries. Scaling a wide hero down to a phone leaves an unreadable subject."
+    },
+    {
+      "prompt": "When do I need the picture element instead of srcset?",
+      "answer": "When the images differ in content or format, not just size, such as a crop change or an AVIF alternative. srcset handles the same image at different widths. Using picture for simple scale variations adds markup for nothing."
+    },
+    {
+      "prompt": "How do I stop other sites from embedding my images?",
+      "answer": "Check the referrer header and return a placeholder for foreign origins, or use signed URLs with a short life. Do not rely on disabling right-click. Hotlinked images cost you bandwidth and can misrepresent your brand."
+    },
+    {
+      "prompt": "What can an image CDN do beyond resizing?",
+      "answer": "Convert to modern formats, crop to a focal point, set quality per device and cache variants at the edge. Use it to serve exact dimensions so the browser downloads no more than it displays. Uploading one huge original and resizing on every request wastes CPU."
+    },
+    {
+      "prompt": "Why do images need explicit dimensions even when lazy loaded?",
+      "answer": "The browser reserves space from the known ratio, so the page does not shift when the file arrives. Width and height attributes give that information before CSS loads. Lazy loading alone prevents the download, not the shift."
+    },
+    {
+      "prompt": "Should everything below the fold be lazy loaded?",
+      "answer": "Images and iframes, yes, but not the hero or anything needed for the first interaction. Lazy loading a script that powers the main navigation delays it. The line is whether the resource affects what the user sees or does first."
+    },
+    {
+      "prompt": "How do priority hints help a hero image?",
+      "answer": "They tell the browser to fetch a resource earlier than its position in the document suggests, which improves the largest paint. Apply them to one or two resources only. Marking everything high priority removes the signal."
+    },
+    {
+      "prompt": "What is the tradeoff of font-display swap?",
+      "answer": "Text is visible immediately in a fallback, but the swap can shift lines when the real font arrives. Match the fallback metrics or accept a slight reflow. Blocking text until the font loads is worse for the reader."
+    },
+    {
+      "prompt": "Which origins are worth preconnecting?",
+      "answer": "Those the page contacts immediately for critical resources, such as a font or API host, and only a few. A preconnect opens sockets and DNS early. Preconnecting to ten hosts competes with the ones that matter."
+    },
+    {
+      "prompt": "Is dns-prefetch still useful on a small website?",
+      "answer": "It is a cheap hint for origins used later or on older browsers that ignore preconnect, so it can sit alongside. It saves only the lookup time. Using it instead of preconnect for a critical host leaves most of the saving on the table."
+    },
+    {
+      "prompt": "How should third-party scripts be loaded?",
+      "answer": "Defer or load after interaction where possible, self-host what you can, and use async only for scripts with no order dependency. Set a size and time budget per vendor. A synchronous analytics tag in the head blocks the whole page."
+    },
+    {
+      "prompt": "What does tag manager governance involve?",
+      "answer": "One owner, a review for every new tag, a naming convention and a quarterly audit against the privacy policy. Tags added by anyone with access turn the page into an unmeasured pile of scripts. Consent settings must be enforced in the container, not just the banner."
+    },
+    {
+      "prompt": "How do I measure a conversion event reliably?",
+      "answer": "Fire it from the server on the confirmed action, or from the client only after the success response, with a unique id. Reconcile against your own database. Firing on the button click counts failures as conversions."
+    },
+    {
+      "prompt": "How do I keep attribution across pages?",
+      "answer": "Store the first-touch source in a cookie or local storage with a defined lifetime and attach it to the conversion event. Be explicit in the privacy notice. Losing the parameter on an internal redirect erases the source."
+    },
+    {
+      "prompt": "What makes analytics consent-aware on a website?",
+      "answer": "Nothing non-essential loads before consent, the choice is stored with a version and users can withdraw it as easily as they gave it. Your own logs must respect the same rules. A banner that only hides cookies while scripts still fire is not consent."
+    },
+    {
+      "prompt": "When should an event be sent from the server?",
+      "answer": "For anything that must be accurate, such as payments, signups and refunds, because the client can be blocked or closed. Send a client hint only for interaction context. Trusting the browser for revenue numbers produces reports nobody believes."
+    },
+    {
+      "prompt": "What belongs on a web performance dashboard?",
+      "answer": "Field percentiles per route for the core vitals, error rate and the slowest endpoints, each with a trend and a release marker. Keep one page. A dashboard of fifty charts is opened once."
+    },
+    {
+      "prompt": "How do I alert on an error spike without noise?",
+      "answer": "Alert on a rate change over a window with a minimum volume, group by fingerprint and route the alert to the owning team. Include a link to the grouped issue. Alerting on every individual error guarantees the channel is muted."
+    },
+    {
+      "prompt": "What should session replay never capture?",
+      "answer": "Passwords, payment fields, private messages and anything in a sensitive form, which should be masked by default. Get consent and set a retention limit. Recording everything to debug an issue is a data protection incident."
+    },
+    {
+      "prompt": "How do I add a feedback widget that gets used?",
+      "answer": "Ask one question in context, such as was this page helpful, and follow up with an optional comment. Show that feedback was read. A widget on every screen with five questions is ignored."
+    },
+    {
+      "prompt": "What context should a bug report from users include?",
+      "answer": "The page, the release, the browser and viewport, whether they were signed in and what they expected. Attach the last few actions if consent allows. Asking users to describe their browser version loses most reports."
+    },
+    {
+      "prompt": "How do I reproduce a user's viewport exactly?",
+      "answer": "Ask for a screenshot with the window size or read the reported viewport dimensions, then set the same size in device emulation. Check zoom level and font size overrides too. Testing at a default laptop size misses narrow windows."
+    },
+    {
+      "prompt": "What does device emulation fail to reproduce?",
+      "answer": "Real touch behaviour, actual GPU performance, memory limits and network variability. It is a layout tool, not a performance test. Bugs that only appear on hardware need a physical device."
+    },
+    {
+      "prompt": "Which devices are worth testing on?",
+      "answer": "One older mid-range Android phone, one current iPhone and one desktop browser at a narrow width, chosen from your analytics. Test the main flows, not every page. Testing only on the newest flagship hides the experience most users have."
+    },
+    {
+      "prompt": "How do I write a browser support policy?",
+      "answer": "List the browsers and versions you support with a review date, and define what degrades gracefully elsewhere. Base it on analytics, not preference. Promising support for everything means testing nothing properly."
+    },
+    {
+      "prompt": "When do I actually need a polyfill?",
+      "answer": "When a feature you rely on is missing in a browser you have promised to support and a fallback is not practical. Load it conditionally. Bundling polyfills for browsers nobody uses slows everyone else."
+    },
+    {
+      "prompt": "Why is feature detection better than user agent sniffing?",
+      "answer": "It tests the capability you need instead of guessing from a string that browsers spoof and change. Fall back gracefully when the check fails. User agent parsing breaks on every new release."
+    },
+    {
+      "prompt": "What is left to do before dropping an old browser?",
+      "answer": "Check analytics for its share, tell affected users in advance, and confirm the core flows fail gracefully rather than catastrophically. Keep a plain HTML fallback for forms. Dropping support without a fallback turns away the remaining users abruptly."
+    },
+    {
+      "prompt": "How do I choose a transpilation target?",
+      "answer": "Target the oldest browser in your support policy and let the bundler include only the transforms that policy needs. Review the target each year. Targeting an ancient browser blankets modern code in helpers it does not need."
+    },
+    {
+      "prompt": "When is a module and nomodule build worth it?",
+      "answer": "Almost never now that modern browsers all support modules; a single module build with a sensible target is simpler. Use a legacy build only if analytics shows real traffic from very old browsers. Two builds means two sets of bugs."
+    },
+    {
+      "prompt": "How do I review a frontend dependency for security?",
+      "answer": "Check the maintainers and release cadence, the open issues about vulnerabilities, the install scripts and what it can access at runtime. Run an audit after adding it. A package with no recent releases and full document access is a risk."
+    },
+    {
+      "prompt": "Why lock dependency versions in a frontend project?",
+      "answer": "A lockfile makes installs reproducible, so a build that worked yesterday still works today. Update deliberately and test. Floating ranges mean an upstream patch can break production without a commit in your repo."
+    },
+    {
+      "prompt": "How do I audit npm packages in a frontend repo?",
+      "answer": "Run the package manager's audit, read the advisories rather than trusting the count and patch the ones that affect code you ship. Check transitive dependencies too. Auto-fixing everything can pull in breaking major versions."
+    },
+    {
+      "prompt": "What licence checks matter for frontend libraries?",
+      "answer": "Confirm the licence allows your use, keep the attribution notices and avoid copyleft licences in proprietary bundles unless you accept the obligations. Check transitive packages. A permissive-looking wrapper can depend on a copyleft library."
+    },
+    {
+      "prompt": "How do I remove an unused dependency safely?",
+      "answer": "Search for imports including dynamic ones, remove the import and the package, then build and run the main flows. Check CSS and asset imports too. Deleting from the manifest while code still imports it fails only at build time."
+    },
+    {
+      "prompt": "How do I plan a major framework upgrade?",
+      "answer": "Read the migration guide, upgrade one major at a time, run the codemods and fix deprecations before removing them. Keep the tests green at each step. Jumping several majors at once makes every failure ambiguous."
+    },
+    {
+      "prompt": "How do I migrate from one CSS framework to another?",
+      "answer": "Move tokens and base styles first, then convert components page by page behind a visual check, and keep both frameworks only as long as needed. Start with the most reused components. Converting everything in one branch produces an unreviewable diff."
+    },
+    {
+      "prompt": "How do I move inline styles into a stylesheet?",
+      "answer": "Group repeated values into tokens, replace style attributes with classes, and keep inline styles only for genuinely dynamic values. Verify with a visual diff per component. Moving a computed style into CSS freezes it at one value."
+    },
+    {
+      "prompt": "How do I turn an existing page into a reusable component?",
+      "answer": "Identify the parts that vary, extract them as props with sensible defaults, and keep the markup and styles together. Build it from a real page rather than an imagined one. Designing the API before seeing two usages produces the wrong abstraction."
+    },
+    {
+      "prompt": "How do I share a layout across routes?",
+      "answer": "Put the persistent chrome in a layout that wraps the route content and keep route-specific data inside the page. Avoid fetching per-route data in the shared layout. A layout that refetches on every navigation loses its benefit."
+    },
+    {
+      "prompt": "How do routes share state without a global store?",
+      "answer": "Lift the state to the nearest common parent or keep it in the URL when it should survive a reload. Use a store only when many distant routes need it. Copying the same state into each page drifts immediately."
+    },
+    {
+      "prompt": "What should the client cache from the server?",
+      "answer": "Read data that changes slowly and is reused across screens, keyed by the query and the user, with a timestamp for freshness. Do not cache personalized or sensitive responses in shared storage. Caching everything means showing stale data everywhere."
+    },
+    {
+      "prompt": "How do I invalidate a client cache after a mutation?",
+      "answer": "Update the changed record from the response and mark every list that contains it stale, or refetch those keys. Include related counts. Invalidating only the detail view leaves lists showing old values."
+    },
+    {
+      "prompt": "How should pagination interact with a cache?",
+      "answer": "Cache each page by its cursor and keep the pages in order, appending on scroll and refetching from the start after a mutation. Merging pages by id avoids duplicates. Replacing the list with the newest page loses the user's position."
+    },
+    {
+      "prompt": "When is prefetching the next page worth it?",
+      "answer": "When the user is likely to continue, such as scrolling near the end of a list or hovering a next link. Prefetch one page, not ten. Prefetching on every hover competes with the request the user actually made."
+    },
+    {
+      "prompt": "How do I preload a route on hover?",
+      "answer": "Load only the code chunk on hover or focus, and let the data fetch happen after navigation. Debounce the trigger. Preloading the data too can send requests for links the user never clicks."
+    },
+    {
+      "prompt": "How do suspense boundaries change loading UX?",
+      "answer": "Each boundary shows its own fallback, so a slow panel does not block the rest of the page. Place boundaries around sections rather than the whole app. One boundary at the root turns every slow fetch into a full-page spinner."
+    },
+    {
+      "prompt": "What happens when a lazy chunk fails to load?",
+      "answer": "The import rejects, so catch it, show a retry and reload the page if the chunk is stale after a deploy. Log the failure with the chunk name. An unhandled rejection leaves a blank screen with no recovery."
+    },
+    {
+      "prompt": "How do I retry a failed lazy import?",
+      "answer": "Retry once or twice with a short delay and then offer a page reload, because the usual cause is a deploy that removed the old chunk. Keep the retry bounded. Infinite retries lock the tab."
+    },
+    {
+      "prompt": "What happens to a tab left open across a deploy?",
+      "answer": "Its code refers to chunk names that no longer exist, so lazy navigation fails. Detect the version mismatch and prompt a reload instead of showing an error. Ignoring it produces random failures reported as bugs."
+    },
+    {
+      "prompt": "How does an app detect that a new version is available?",
+      "answer": "Compare a build id from a small endpoint against the one loaded, on focus or on a timer, and show a refresh prompt. Do not reload while a form has unsaved input. Polling every second wastes requests."
+    },
+    {
+      "prompt": "When should the app prompt a reload after an update?",
+      "answer": "As soon as the update is safe, but not while the user is typing, in a payment flow or mid-upload. Offer the prompt and let them choose when. Forced reloads lose work and get blamed on the app."
+    },
+    {
+      "prompt": "What belongs in a pre-launch accessibility audit?",
+      "answer": "Keyboard-only navigation of the main flows, a screen reader pass on the key screens, contrast checks on text and states, zoom and reflow at two hundred percent and form error handling. Fix issues before launch. Auditing after release means shipping the same barriers to the first users."
+    },
+    {
+      "prompt": "What belongs on a web app launch checklist?",
+      "answer": "Environment variables, error monitoring, analytics consent, redirects, a 404 page, metadata and previews, accessibility pass, backup and rollback plan. Assign an owner per item. Launching without a rollback plan turns a small bug into an outage."
+    },
+    {
+      "prompt": "What should be monitored after a website launches?",
+      "answer": "Error rate, core vitals from real users, 404s and redirect loops, form and checkout conversion, and uptime of the API. Review daily for the first week. Watching only uptime misses the pages that load but do not work."
+    }
+  ]
+}

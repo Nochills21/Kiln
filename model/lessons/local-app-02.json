@@ -1,0 +1,340 @@
+{
+  "pairs": [
+    {
+      "prompt": "How should an app verify who a signed-in user is?",
+      "answer": "Resolve the session on the server for every request and read the user id from that record, never from the request body. Store the session in an HttpOnly, Secure cookie so page scripts cannot read it. Trusting a user id sent by the client is how one account reads another account's rows."
+    },
+    {
+      "prompt": "How do I implement email and password sign-up safely?",
+      "answer": "Hash the password with Argon2id or bcrypt and store only the hash and its parameters. Rate limit attempts per address and per IP. Verify the email before granting sensitive actions, and return the same message whether or not the address already exists."
+    },
+    {
+      "prompt": "How does magic link sign-in actually work?",
+      "answer": "Generate a random single-use token, store only its hash with an expiry of about fifteen minutes, and email the token in a link. Clicking it exchanges the token for a normal session and marks the token used. Reusing the link must fail."
+    },
+    {
+      "prompt": "What must I check when adding OAuth sign-in?",
+      "answer": "Send a random state value and verify it on the callback, use PKCE, and exchange the code on the server with the exact registered redirect URI. Do not link an OAuth identity to an existing account just because the email matches. That is an account takeover path."
+    },
+    {
+      "prompt": "How do I add two-factor authentication without lockouts?",
+      "answer": "Enrol a TOTP secret per user, confirm it with a valid code before enabling, and show ten single-use recovery codes. Require a fresh password check to change or disable it. Keep a support path for lost devices that does not bypass identity checks."
+    },
+    {
+      "prompt": "Where should role checks live in an app?",
+      "answer": "On the server, at the point where the resource is read or written, keyed to the authenticated user's membership in that workspace. Deny by default and check the specific action, not just the role name. Hiding a button in the UI is not a permission check."
+    },
+    {
+      "prompt": "How do I sign a user out of every tab at once?",
+      "answer": "Keep a session generation number on the user or session record and compare it on each request. Signing out increments it, so every other tab's cookie stops validating. Broadcast a message so open tabs navigate to the sign-in screen immediately."
+    },
+    {
+      "prompt": "How do I show a user their active sessions?",
+      "answer": "Store one record per sign-in with created time, last-seen time, a coarse device and location label, and a session id. List them newest first and let the user revoke one. Revoking deletes that record so its next request fails."
+    },
+    {
+      "prompt": "What makes a password reset flow secure?",
+      "answer": "Send a random single-use token with a short expiry and store only its hash. Treat the link as a credential: no email enumeration, no token in logs, and one use only. After a successful reset, invalidate every existing session for that account."
+    },
+    {
+      "prompt": "How do I let a user revoke one device only?",
+      "answer": "Identify each session by its own id and delete just that record. The user's other sessions keep working because they carry different ids. Revoking by user id instead would sign the account out everywhere."
+    },
+    {
+      "prompt": "How do I make a mutation idempotent when a retry arrives?",
+      "answer": "Accept a client-generated idempotency key with the request, store it with the response under a unique constraint, and return the stored response for a repeat. This makes network retries safe without merging two real orders."
+    },
+    {
+      "prompt": "How should an app handle payment provider webhooks?",
+      "answer": "Verify the signature against the raw request body, record the event id, and return success quickly before doing slow work. Process the event in a job and skip ids already handled. Fetching the object from the provider is safer than trusting the payload alone."
+    },
+    {
+      "prompt": "What do I do when webhooks arrive out of order?",
+      "answer": "Store the provider's event timestamp or object version and ignore anything older than what is recorded. For payments and subscriptions, re-fetch the current object and write that state. That makes late deliveries harmless."
+    },
+    {
+      "prompt": "When should retries use exponential backoff?",
+      "answer": "For transient failures such as timeouts, 429 and 5xx, with growing delays, jitter and a hard attempt cap. A 400 or a validation error will fail identically on retry, so surface it instead. Always make the retried operation idempotent first."
+    },
+    {
+      "prompt": "How does a circuit breaker help a flaky dependency?",
+      "answer": "After a threshold of consecutive failures it stops calling the dependency for a cooldown, so requests fail fast instead of queueing. It then lets a single probe through and closes again on success. Pair it with a degraded response, not an empty page."
+    },
+    {
+      "prompt": "When does an app need a background job queue?",
+      "answer": "When work can outlast an HTTP request: email, thumbnails, imports, webhooks and anything retried later. Enqueue the job, acknowledge the request, and let a worker report failure. Sub-second reads should not go through a queue."
+    },
+    {
+      "prompt": "How do I schedule a recurring job safely?",
+      "answer": "Run one scheduler instance or take a lock so only one runner fires, and store the last successful run time. Make the handler idempotent keyed by period so an overlap cannot double-charge. Alert if a run is missed."
+    },
+    {
+      "prompt": "How should I monitor failed background jobs?",
+      "answer": "Move jobs that exhaust their retries to a dead-letter queue instead of dropping them. Alert on queue depth and the age of the oldest job, and record the attempt count and last error. Give support a replay action."
+    },
+    {
+      "prompt": "What belongs in a transactional email?",
+      "answer": "One purpose, one clear action link, and a plain-text alternative. Include the details the user needs to act without signing in if possible. Keep marketing out of receipts and password resets."
+    },
+    {
+      "prompt": "How do push notifications work in a web app?",
+      "answer": "A service worker receives push messages through the Push API, and the browser subscription endpoint is stored per device. Generate VAPID keys, send with the private key, and delete subscriptions that return 404 or 410. HTTPS is required."
+    },
+    {
+      "prompt": "How do I let users choose notification channels?",
+      "answer": "Keep preferences per event type rather than one global switch, with email, push and in-app as separate channels. Default to the channels the event needs and apply the choice immediately. Honour quiet hours for anything non-urgent."
+    },
+    {
+      "prompt": "When is the right moment to request notification permission?",
+      "answer": "After the user does something that implies they want updates, such as saving a search or joining a shared board. Explain what they will receive in one sentence first. Asking on first load gets denied and the browser will not prompt again."
+    },
+    {
+      "prompt": "How do I validate an uploaded file before storing it?",
+      "answer": "Check the byte size first, then read the magic bytes to confirm the real type, and allow only an explicit list. Never trust the filename extension or the browser's content type. Do the same checks on the server, not only in the form."
+    },
+    {
+      "prompt": "How should uploaded files be scanned before serving?",
+      "answer": "Write uploads to a quarantine location, scan them, and only then move them to the served location. Serve from a separate origin or with a download disposition. Serving an unscanned upload directly is how malware gets a stable URL."
+    },
+    {
+      "prompt": "How do I generate thumbnails for uploaded images?",
+      "answer": "Do it in a background job after the upload succeeds, strip EXIF metadata, and cap the longest edge. Store the derivative under a key derived from the original's hash so re-uploads reuse it. Keep the original for re-processing."
+    },
+    {
+      "prompt": "When should files live in object storage?",
+      "answer": "For user uploads, images, exports and any binary you would otherwise stream through the app server. Store the metadata and object key in the database and serve through a CDN. Database blobs make backups and page loads slower."
+    },
+    {
+      "prompt": "How do I serve private files without leaking them?",
+      "answer": "Authorise the request against the owning account on every download, then redirect to a short-lived signed URL. Never expose a guessable public path or a permanent bucket URL. Log who downloaded what when the file is sensitive."
+    },
+    {
+      "prompt": "What is a soft delete and when is it right?",
+      "answer": "A deleted_at timestamp that hides the row from normal reads while keeping the data recoverable. Filter it out in one shared query layer so no screen forgets. It is wrong for data that must actually be erased on request."
+    },
+    {
+      "prompt": "How do I let a user restore a deleted record?",
+      "answer": "Show deleted records in a trash view with the deletion date, and restore by clearing the timestamp after a permission check. Run a purge job after the retention window. Restoring must re-check limits, because the account may have shrunk."
+    },
+    {
+      "prompt": "What does deleting an account actually require?",
+      "answer": "Revoke sessions and API keys, cancel or end subscriptions, and delete or anonymise personal data across every related table and file store. Keep only what law or accounting requires, such as issued invoices, and confirm the outcome by email."
+    },
+    {
+      "prompt": "How do I export a user's data?",
+      "answer": "Run it as a job that queries only rows owned by that user and writes a single archive with a manifest. Email an expiring download link instead of attaching the file. Include related files and a note on what was included."
+    },
+    {
+      "prompt": "What should an audit log record for each action?",
+      "answer": "The actor, the action, the target object, the time, and the before and after values or a diff. Make it append-only and keep secrets out of it. The log is only useful when it answers who changed what and when."
+    },
+    {
+      "prompt": "How do I handle a plan upgrade in the middle of a cycle?",
+      "answer": "Apply the new limits immediately, prorate the charge for the remaining days, and record the effective date on the subscription. Invoice the difference through the provider rather than editing past invoices. Show the prorated amount before confirming."
+    },
+    {
+      "prompt": "How should a downgrade treat data over the new limit?",
+      "answer": "Keep the data and make it read-only instead of deleting it, so the user can choose what to keep. Block new writes that would exceed the limit and warn before the change takes effect. Deleting on downgrade is a support incident waiting to happen."
+    },
+    {
+      "prompt": "How do I handle a refund without breaking entitlements?",
+      "answer": "Issue the refund through the provider, record the reason and amount, and decide explicitly whether access ends now or at the period end. Never revoke data, only access. Reconcile the refund against the original payment, not as a new charge."
+    },
+    {
+      "prompt": "What should happen when a subscription payment fails?",
+      "answer": "Let the provider retry on its schedule, email the customer a clear link to update the card, and allow a short grace period. Restrict paid features rather than locking the account out of its data. End the subscription only after the retries are exhausted."
+    },
+    {
+      "prompt": "How do I run a free trial without card details?",
+      "answer": "Grant a time-boxed entitlement with a visible end date and let a daily job expire it. Block new paid actions after expiry but keep the data readable. Asking for a card first is a conversion choice, not a technical requirement."
+    },
+    {
+      "prompt": "How do I meter usage for billing?",
+      "answer": "Append usage events with a timestamp, quantity and idempotency key, then aggregate them per billing period. Reconcile the totals against the provider's invoice before charging. Counting in memory loses usage on a restart and undercharges."
+    },
+    {
+      "prompt": "How do I enforce a usage quota consistently?",
+      "answer": "Check and increment atomically on the server in one operation, and reject with 429 and the reset time once exceeded. Never trust a counter the client sends. Show remaining usage in the UI so the limit is not a surprise."
+    },
+    {
+      "prompt": "When should an app use sessions instead of tokens?",
+      "answer": "Use a server-side session in an HttpOnly cookie for a browser app that renders on the server. Use short-lived tokens for third-party API clients and mobile apps that cannot rely on cookies. Both still need server-side verification."
+    },
+    {
+      "prompt": "What should an app do when the session expires?",
+      "answer": "Detect the 401, stop retrying, keep the user's unsaved input, and send them to sign-in with a return path. Resume the original action after sign-in. A silent redirect that discards a half-written form loses trust quickly."
+    },
+    {
+      "prompt": "How do I make a share link revocable?",
+      "answer": "Store a record per link with the owner, the resource, the granted scope and an expiry, and check it on every request. Revoking deletes or expires the record. A link that is just an encoded id cannot be withdrawn."
+    },
+    {
+      "prompt": "What should a public share link expose?",
+      "answer": "Only the shared resource and the minimum metadata needed to read it. No owner email, no account id and no listing of sibling records. Treat the link as public and keep private fields out of the response entirely."
+    },
+    {
+      "prompt": "How should workspace switching work in an app?",
+      "answer": "Store the active workspace per session, verify membership on the server for every request, and scope every query to it. Switching updates the session and invalidates cached data for the previous workspace. Never let the client name the workspace without a membership check."
+    },
+    {
+      "prompt": "How do I keep tenant data isolated in one database?",
+      "answer": "Put the tenant id on every row and apply it in one repository layer that all queries go through. Enforce it with row-level security or a composite key where the database supports it. Add a test that a member of one tenant cannot read another's row."
+    },
+    {
+      "prompt": "How do I resolve conflicting offline edits?",
+      "answer": "Track a version or updated-at per record and reject a write based on an old version. For structured rows, merge per field when the fields differ and ask the user when they overlap. Last-write-wins is fine for flags, not for prose."
+    },
+    {
+      "prompt": "What does offline support require beyond a service worker?",
+      "answer": "A cached app shell, a local data store for the screens that matter, a queue for writes and a sync status the user can see. Decide the conflict policy before shipping. Caching the shell alone gives a page that opens and then fails."
+    },
+    {
+      "prompt": "When should a long list be virtualized?",
+      "answer": "When hundreds of rich rows make scrolling or memory the bottleneck, so only the visible window is rendered. Keep row heights predictable and preserve focus and scroll position. For a few dozen rows, plain rendering is simpler and faster to build."
+    },
+    {
+      "prompt": "How should filters on a list view be built?",
+      "answer": "Filter on the server with stable parameters, show active filters as removable chips, and offer one clear-all. Persist the state in the URL so reloads and sharing work. Filtering the loaded page client-side breaks as soon as data is paginated."
+    },
+    {
+      "prompt": "Why should filter state live in the URL?",
+      "answer": "Because then a filtered view can be bookmarked, shared and restored by the back button. Encode only the meaningful keys and keep the order stable. Storing filters in component state loses them on every reload."
+    },
+    {
+      "prompt": "How do I design search for a small app?",
+      "answer": "Start with indexed prefix or substring matching on the two fields people actually search, then debounce input and abort stale requests. Show what was searched and how to clear it. Reach for full-text search only when relevance is the problem."
+    },
+    {
+      "prompt": "What makes a good error state in an app?",
+      "answer": "Say what failed in plain language, what the user can do next, and keep the input they already typed. Include a short correlation id for support. A generic something went wrong with no recovery path is a dead end."
+    },
+    {
+      "prompt": "When should a screen show a skeleton instead of a spinner?",
+      "answer": "When the final layout is known, because a skeleton that matches it stops the page jumping when data arrives. Use a spinner for short waits where no layout exists yet. A skeleton at the wrong size is worse than none."
+    },
+    {
+      "prompt": "What should a 404 screen do inside an app?",
+      "answer": "Confirm what could not be found, offer search and a link to the nearest list, and keep the normal navigation visible. Return a real 404 status for crawlers. Never dead-end the user on a bare error page."
+    },
+    {
+      "prompt": "How do I design an empty state for a new account?",
+      "answer": "Explain what this screen will hold, give one primary action to create the first item, and show an example of the result. Hide controls that only work on existing data. A blank table with no explanation reads as a bug."
+    },
+    {
+      "prompt": "What makes a modal dialog accessible?",
+      "answer": "Use a real dialog with a labelled title, move focus into it on open and return it to the trigger on close, trap Tab inside, and close on Escape. Prevent the page behind from scrolling or receiving focus. A div overlay with no roles is not a dialog."
+    },
+    {
+      "prompt": "How do I make a data table accessible?",
+      "answer": "Use a real table with a caption, scope on header cells, and aria-sort on the sorted column. Put row actions in buttons with names that include the row. Make horizontal scrolling reachable by keyboard."
+    },
+    {
+      "prompt": "How should a dashboard behave on a phone?",
+      "answer": "Stack the cards, keep the two most important metrics above the fold, and let charts shrink to the column width. Drop secondary columns rather than scrolling sideways. Test with real data, because long labels break layouts that look fine with samples."
+    },
+    {
+      "prompt": "How do I add a dark theme without hurting contrast?",
+      "answer": "Define semantic colour tokens and swap their values for the theme instead of hardcoding colours per component. Keep text at 4.5 to 1 contrast and test every state, including disabled and focus. Pure black backgrounds cause halation for many readers."
+    },
+    {
+      "prompt": "How do I announce dynamic changes to a screen reader?",
+      "answer": "Use a polite live region for status updates and an assertive one only for errors, and keep each message short. Reuse one region per kind rather than creating new ones. Announcing every keystroke or toast makes the app unusable."
+    },
+    {
+      "prompt": "Which keyboard shortcuts are worth adding to an app?",
+      "answer": "Search, save, close and undo, because they match what people already expect. Show them next to the actions in menus, and never override browser or assistive-technology keys. Every shortcut also needs a visible control."
+    },
+    {
+      "prompt": "How do I build an activity feed people trust?",
+      "answer": "Write a server-side event for each meaningful change with actor, object and time, then render newest first and group repeats. Never infer activity on the client from cached data. Each entry should link to the thing that changed."
+    },
+    {
+      "prompt": "What belongs in an admin panel?",
+      "answer": "Read-mostly views of accounts and records, a small set of support actions, and a mandatory audit entry for each one. Gate it by an explicit staff role and log impersonation separately. Bulk write tools without an audit trail are the risk."
+    },
+    {
+      "prompt": "What should an invoice history screen show?",
+      "answer": "The date, amount, status and a download for each invoice, with failures visually distinct from paid. Link to the payment method and the next charge date. Hiding failed invoices makes billing disputes harder to resolve."
+    },
+    {
+      "prompt": "How should an app organise its settings page?",
+      "answer": "Group by the object being changed: personal profile, workspace, members, billing and developer settings. Save per section with a visible saved state, and keep destructive actions at the end. One giant form makes every save a whole-page update."
+    },
+    {
+      "prompt": "What should an API key screen never reveal?",
+      "answer": "The full secret after it is created, because anyone with read access to the screen then has the key. Show the value once, store only a hash, and display a short prefix afterwards. A reveal button is a permanent leak."
+    },
+    {
+      "prompt": "When does an API need an explicit version?",
+      "answer": "Once outside clients depend on the shapes you return, because they cannot redeploy with you. Additive fields do not need a new version, breaking changes do. Keep the old version working through a documented deprecation window."
+    },
+    {
+      "prompt": "What makes integration documentation usable?",
+      "answer": "Authentication steps, one complete request and response example per endpoint, the error codes with causes, rate limits and a changelog. State what is idempotent and what retries safely. Prose without a runnable example gets abandoned."
+    },
+    {
+      "prompt": "How do I stop one slow API call from hanging a page?",
+      "answer": "Set an explicit timeout on every request and abort it with an AbortController, then render a recoverable error for that section only. Log the endpoint and duration so the slow dependency is visible. Browser defaults can leave a request pending for minutes."
+    },
+    {
+      "prompt": "How do I measure activation in an app?",
+      "answer": "Pick one action that predicts retention, such as creating and sharing a first record, and measure the share of new accounts that reach it. Track time to that action by cohort. It is a single event, not a dashboard of everything."
+    },
+    {
+      "prompt": "How do I measure onboarding completion?",
+      "answer": "Emit an event per onboarding step with the account id, then chart the funnel from signup and the time between steps. The largest drop tells you which step to fix. Exclude internal accounts and users who skip by design."
+    },
+    {
+      "prompt": "What makes a funnel chart trustworthy?",
+      "answer": "Every step must count the same population over the same window, with one definition of entry. Deduplicate users and exclude test accounts. A funnel that lets people enter midway will always look better than reality."
+    },
+    {
+      "prompt": "How do I run an A/B test inside an app safely?",
+      "answer": "Assign the variant on the server with a stable hash of the account id, change one thing, and choose the metric before starting. Check sample size and guardrail metrics before believing the lift. A client-side coin flip makes results inconsistent across sessions."
+    },
+    {
+      "prompt": "What should a feature flag system support?",
+      "answer": "Targeting by account or cohort, percentage rollout, an instant kill switch and an audit of who changed what. Record when a flag is evaluated so behaviour is explainable. Flags need an owner and an expiry or they become permanent branches."
+    },
+    {
+      "prompt": "What should an open tab do when the app is updated?",
+      "answer": "Detect that the loaded build differs from the current one, then offer a reload instead of forcing it. Preserve unsaved input and warn if a reload would discard it. Silent reloads lose work and look like a crash."
+    },
+    {
+      "prompt": "What should a paginated API response contain?",
+      "answer": "The items plus a cursor and a has-more flag, ordered by a stable key. Keep the cursor independent of filters so the next page stays correct. Offset pagination skips or repeats rows when data changes underneath."
+    },
+    {
+      "prompt": "How do I import a CSV without corrupting data?",
+      "answer": "Upload, read the header, let the user map columns, then run a dry-run validation that reports per-row errors before writing anything. Import inside a transaction and report which rows were skipped and why. Half-imported files are the usual failure."
+    },
+    {
+      "prompt": "How do I validate imported rows before saving?",
+      "answer": "Check each row against the same schema the API enforces, collect errors with row numbers, and decide up front whether partial import is allowed. Normalise dates and numbers explicitly. Trusting spreadsheet formats silently produces wrong values."
+    },
+    {
+      "prompt": "How do I stop duplicate records from an import?",
+      "answer": "Choose a natural key, put a unique constraint on it, and upsert by that key instead of inserting blindly. Report how many rows updated versus created. Re-running the same file should change nothing."
+    },
+    {
+      "prompt": "How should an app show connection status?",
+      "answer": "Show a quiet banner when the connection drops, list pending changes, and retry automatically with backoff. Clear it as soon as a request succeeds. A permanent online indicator is noise and is often wrong."
+    },
+    {
+      "prompt": "When are in-app notifications better than email?",
+      "answer": "For events that matter only while the person is working in the app, such as a teammate editing the same record. Use email for anything they need after they leave. Sending both doubles the noise for one event."
+    },
+    {
+      "prompt": "When should a confirmation dialog be used?",
+      "answer": "Only for actions that are irreversible or expensive to undo, such as deleting a workspace. State the consequence and name the object in the confirm button. Confirming routine actions trains people to click through."
+    },
+    {
+      "prompt": "How does undo beat a confirmation dialog?",
+      "answer": "Perform the action immediately and show a short-lived undo control, because it protects the common case without adding friction. The deletion must be reversible on the server for the window. Undo also recovers the case where someone confirms by mistake."
+    },
+    {
+      "prompt": "Which chart fits a dashboard with a few metrics?",
+      "answer": "A single large number for the headline, a line chart for change over time, and bars for comparison across categories. Avoid pie charts beyond two slices. Chart type should follow the question, not the available widget."
+    }
+  ]
+}

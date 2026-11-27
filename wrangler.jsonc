@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kiln",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "vars": {
+    "BROWSER_SERVICE_URL": "http://127.0.0.1:8790",
+    // Off by default. Enable in .dev.vars (or the deployment's variables) only
+    // after the private sidecar is running and healthy.
+    "FALLBACK_ENABLED": "false"
+  },
+  // Shared learning lives in D1. Locally, `wrangler dev` creates this database
+  // under .wrangler/state; the placeholder id only has to be replaced with the
+  // real one before a deployment.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kiln-shared-learning",
+      "database_id": "00000000-0000-4000-8000-000000000000"
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // Unknown paths must not fall back to the app shell: that served the
+    // landing page with a 200 for every typo and for every missing asset. The
+    // Worker answers misses with a real 404 document instead.
+    "not_found_handling": "none",
+    // Serve documents at the path they are stored at. The default rewrites
+    // /404.html to /404 with a 307, which turned a direct request for the
+    // error page into a redirect instead of the document.
+    "html_handling": "none",
+    // The Worker decides the front door: / is the site and /app is the app.
+    // Without this, static assets are served before the Worker and index.html
+    // answers / directly, bypassing that routing.
+    "run_worker_first": true
+  },
+  "observability": {
+    "enabled": true
+  }
+}

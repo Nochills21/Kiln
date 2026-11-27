@@ -1,0 +1,568 @@
+{
+  "pairs": [
+    {
+      "prompt": "How do I keep state management from spreading everywhere?",
+      "answer": "Decide what each piece of state is for and keep it at the lowest level that needs it: URL for navigation, query cache for server data, component for UI toggles. Give the shared store one narrow purpose. A store that holds everything becomes a second database nobody can reset."
+    },
+    {
+      "prompt": "Should a form draft live in global state?",
+      "answer": "No. Keep the draft with the form, and lift it only when two distant screens must edit the same record. Persist it to local storage if it must survive navigation. Put every draft in a global store and stale drafts reappear days later."
+    },
+    {
+      "prompt": "How do I add a field to an API without breaking clients?",
+      "answer": "Add it as optional and never change the meaning of an existing field, so old clients ignore it. Keep new fields behind a version only when the shape must change. Removing or renaming a field is the breaking change."
+    },
+    {
+      "prompt": "How do I deprecate an API version safely?",
+      "answer": "Announce a date, add a deprecation header and log which clients still call the old version, then keep it running until that traffic reaches zero. Notify the owners of the remaining keys directly. Switching it off on the announced day strands whoever never read the notice."
+    },
+    {
+      "prompt": "What belongs in an API changelog entry?",
+      "answer": "The date, the version, whether the change is breaking, and the exact fields affected with a before and after example. Say what a client must do. Entries that only say improvements made leave integrators guessing."
+    },
+    {
+      "prompt": "How do I stop credential stuffing on the login form?",
+      "answer": "Rate limit by account and by IP, add a delay after repeated failures, and check submitted passwords against a breached-password list. Require a second factor after unusual attempts. A generic error message prevents account enumeration but does not slow the attacker."
+    },
+    {
+      "prompt": "What should an app do after a password breach notice?",
+      "answer": "Force a reset for the affected accounts, invalidate existing sessions, and explain in the email what happened without guessing at blame. Keep other accounts working. Rotating your own secrets is a separate, parallel task."
+    },
+    {
+      "prompt": "How do I handle a login from a new device?",
+      "answer": "Record the device and location, notify the account owner, and require a fresh code only when the risk warrants it. Let them revoke that session from the notice. Blocking every new device punishes people who change phones."
+    },
+    {
+      "prompt": "How do I warn users that a trial is ending?",
+      "answer": "Email a few days before the end, show the exact end date inside the app, and state what stops working and what is kept. Send the last notice while the user can still act. A single email on the final day reads as a trap."
+    },
+    {
+      "prompt": "Should a trial limit time or usage?",
+      "answer": "Use time when the value shows up quickly and usage when the product is metered, and never both without saying so. Whichever you pick, show the remaining allowance. A hidden limit discovered at the worst moment loses the account."
+    },
+    {
+      "prompt": "How do I apply an upgrade immediately after payment?",
+      "answer": "Listen for the provider's confirmed payment event and unlock the new limits then, not when the user clicks pay. Show a short pending state until the event arrives. Unlocking on the click gives free access to anyone who abandons checkout."
+    },
+    {
+      "prompt": "What should the UI show during a pending upgrade?",
+      "answer": "The current plan, the requested plan, and that activation is waiting on payment confirmation, with a retry path if it stalls. Keep the old limits visible until the change lands. Implying the upgrade already applied causes support tickets when limits do not match."
+    },
+    {
+      "prompt": "How do I schedule a downgrade for the period end?",
+      "answer": "Store the pending plan and its effective date, keep current entitlements until then, and apply the change with a job on that date. Show the scheduled change on the billing screen with a cancel option. Downgrading immediately takes away what the customer already paid for."
+    },
+    {
+      "prompt": "How do I let a user choose what to keep after a downgrade?",
+      "answer": "Before the change takes effect, show which records or seats exceed the new limit and let the user pick what stays active. Make the rest read-only rather than deleting it. Choosing for them removes data they may still need."
+    },
+    {
+      "prompt": "How do I retry a failed payment without double charging?",
+      "answer": "Let the provider retry on its own schedule and key each attempt by the invoice id so a manual retry cannot create a second charge. Reconcile against the provider before marking the account paid. Firing two retries at once is how customers get charged twice."
+    },
+    {
+      "prompt": "When should a failed payment pause an account?",
+      "answer": "Only after the retries are exhausted and the grace period has passed, and pause paid features rather than the whole account. Keep data and billing pages reachable so the customer can fix the card. Immediate lockout turns a card expiry into churn."
+    },
+    {
+      "prompt": "How do I record a partial refund against an invoice?",
+      "answer": "Store the refund as its own ledger row linked to the invoice with an amount and reason, rather than editing the original amount. Show the invoice total, refunded amount and net. Overwriting the invoice destroys the audit trail."
+    },
+    {
+      "prompt": "How do I show a refund on the invoice history?",
+      "answer": "List the refund as a separate line with its date and status so the customer can match it to their statement. Keep the original charge visible. A silently adjusted total looks like a billing error."
+    },
+    {
+      "prompt": "How do I warn users before they hit a quota?",
+      "answer": "Show usage against the limit on the screen where it is consumed, and send one notice at a sensible threshold such as 80 percent. Offer the upgrade path in that notice. Warning at 100 percent is a failure notice, not a warning."
+    },
+    {
+      "prompt": "What happens to queued work when a quota is hit?",
+      "answer": "Reject new work at the boundary and keep already accepted jobs running, then tell the user which items were refused. Do not fail jobs silently mid-queue. Mixed behaviour makes the limit look random."
+    },
+    {
+      "prompt": "How do I report import errors without losing context?",
+      "answer": "Return the row number, the offending field and the value that failed, plus a downloadable file of the rejected rows. Keep accepted and rejected counts. A bare count of errors forces the user to re-check the whole file."
+    },
+    {
+      "prompt": "How do I handle a CSV with mixed date formats?",
+      "answer": "Detect a small set of expected formats, parse strictly, and reject ambiguous values such as 03/04 rather than guessing. Report the row and the value for anything rejected. Guessing invents dates that pass validation and corrupt reports."
+    },
+    {
+      "prompt": "How do I search across several record types at once?",
+      "answer": "Run one query per type with the same term, group the results by type, and cap each group with a link to the full set. Rank exact title matches first. Merging unrelated types into one flat list hides what was found."
+    },
+    {
+      "prompt": "How do I handle typos in app search?",
+      "answer": "Add trigram or fuzzy matching with a strict similarity threshold, and only fall back to it when exact matching returns nothing. Show that results are approximate. Always-on fuzzy search returns confident nonsense for short queries."
+    },
+    {
+      "prompt": "How do I choose a conflict policy per field?",
+      "answer": "Decide by what the field means: counters merge by adding, status takes the newest write with a version check, and free text needs a person to choose. Document the policy next to the field. One global policy is wrong for at least one field."
+    },
+    {
+      "prompt": "How do I show a sync conflict to the user?",
+      "answer": "Show both versions side by side with who changed what and when, and let the user pick per field or keep both. Do not silently pick a winner. A conflict resolved invisibly is a data loss report later."
+    },
+    {
+      "prompt": "How do I decide which events deserve a notification?",
+      "answer": "Notify when someone must act or asked to follow something, and skip anything the user can see by opening the app. Name the object and the actor in the message. Events that only say something changed are noise."
+    },
+    {
+      "prompt": "How do I batch notifications without losing urgency?",
+      "answer": "Group low-priority events into a digest on a schedule, and send security or payment failures immediately. Include the count and a link in the digest. Batching an urgent event teaches people to distrust the delay."
+    },
+    {
+      "prompt": "How do I tell a user their email address is bouncing?",
+      "answer": "Show an in-app banner on the account screen and email an alternate channel if one exists, asking them to update the address. Keep the account usable meanwhile. Silent bounces mean the user never learns why nothing arrives."
+    },
+    {
+      "prompt": "How do I keep a suppression list out of the user record?",
+      "answer": "Store suppressions as their own rows keyed by address, with a reason and a date, and check them at send time. Do not overwrite the user's email to mark it bad. A separate list survives re-imports and keeps the original address for support."
+    },
+    {
+      "prompt": "How do I store in-app notifications per user?",
+      "answer": "Write one row per recipient with the event, a read flag and a created time, and cap how many are kept. Query by recipient and unread state. A single shared feed cannot express per-user read state."
+    },
+    {
+      "prompt": "How do I expire old in-app notifications?",
+      "answer": "Delete or archive rows past a retention window in a scheduled job, and keep anything unread a little longer. Tell the user nothing is lost that matters. Unbounded notification tables slow every inbox query."
+    },
+    {
+      "prompt": "How do I recover when a user blocked notifications?",
+      "answer": "Detect the denied permission, stop prompting, and show a short instruction for re-enabling it in browser settings plus an email alternative. Keep everything else working. Re-prompting a blocked permission does nothing."
+    },
+    {
+      "prompt": "How do I test notification permission states?",
+      "answer": "Cover granted, denied and default in tests by stubbing the permission API, and check the UI for each. In a real browser, reset the site permission between runs. Testing only the granted path hides the fallbacks."
+    },
+    {
+      "prompt": "How do I enforce upload limits on the server?",
+      "answer": "Reject by byte length before reading the whole body, enforce a per-account storage total, and apply the same allowlist the client uses. Never trust the client's claim about size. A client-side check is a courtesy, not a limit."
+    },
+    {
+      "prompt": "Why is checking a file extension not enough?",
+      "answer": "Because the extension is user-controlled text and a script can be renamed to .png. Read the magic bytes to identify the real type and reject mismatches. Serve uploads with a safe content type and download disposition as well."
+    },
+    {
+      "prompt": "What timeout should an app request use?",
+      "answer": "Set a timeout per request based on what the screen can tolerate, typically under ten seconds for reads and longer for uploads, and abort on navigation. Show a retry when it fires. The platform default can leave a request pending for minutes."
+    },
+    {
+      "prompt": "How do I show a timeout differently from an error?",
+      "answer": "Say the request took too long and offer retry, rather than implying the server rejected it. Keep the user's input either way. Users respond differently to slow and to failed, so the wording should differ."
+    },
+    {
+      "prompt": "How do I rotate a webhook signing secret?",
+      "answer": "Support two active secrets, publish the new one, accept both signatures during a transition window, then retire the old one once deliveries stop matching it. Show the last delivery time per secret. Rotating in one step drops every in-flight webhook."
+    },
+    {
+      "prompt": "Why does a webhook signature fail after a proxy?",
+      "answer": "Because the proxy re-serialised the JSON body or changed the encoding, so the bytes you hash differ from what was signed. Verify against the raw body before parsing, and check the proxy is not rewriting it. Hash the canonical bytes, not an object."
+    },
+    {
+      "prompt": "How do I stop an A/B test cleanly?",
+      "answer": "Pick the winner, ship it to everyone, and retire the flag so both branches stop being maintained. Keep the analysis frozen for reference. Tests left running slowly turn into permanent divergent code."
+    },
+    {
+      "prompt": "How do I avoid testing two changes at once?",
+      "answer": "Ship one change per experiment and hold everything else steady for its duration. If a second change must ship, record when it landed so the result can be read with that in mind. Overlapping changes make the lift unattributable."
+    },
+    {
+      "prompt": "How do I choose the activation event for a new app?",
+      "answer": "Pick the earliest action that only retained users do, such as creating and sharing a first record, and verify it separates the two groups on existing data. One event, measurable in the first session. A composite score nobody can compute is not usable."
+    },
+    {
+      "prompt": "Why does activation drop when onboarding changes?",
+      "answer": "Usually because a new required step sits before the first useful action, or the flow now needs information the user does not have yet. Compare step completion before and after. Assuming the copy is the problem misses the added friction."
+    },
+    {
+      "prompt": "How do I measure weekly retention by signup week?",
+      "answer": "Group users by the week they signed up and count the share active in each later week, aligning by week number rather than calendar date. Show the curve, not one number. Comparing week one of one cohort with week eight of another is meaningless."
+    },
+    {
+      "prompt": "How do I know whether a retention number is good?",
+      "answer": "Compare against your own earlier cohorts and against the action's natural frequency, since a weekly-use tool and a daily tool differ. Watch the curve flatten rather than chasing a benchmark. A single external number rarely fits your product."
+    },
+    {
+      "prompt": "How do I find where a funnel leaks?",
+      "answer": "Measure each step with the same entry population and look for the largest drop relative to its importance. Read the step's error and abandonment states before redesigning it. The biggest percentage drop is not always the most valuable one."
+    },
+    {
+      "prompt": "How do I define funnel steps that stay comparable?",
+      "answer": "Fix the entry event, the step order and the time window, and version the definition when it changes. Keep the old definition available for past periods. Redefining a step mid-quarter makes every earlier comparison wrong."
+    },
+    {
+      "prompt": "How do I keep translation keys maintainable?",
+      "answer": "Name keys by screen and purpose rather than by English text, nest them by feature, and delete unused keys in the same change that removes the UI. Never reuse one key for two meanings. Keys that mirror English sentences break the moment the copy changes."
+    },
+    {
+      "prompt": "How do I test a translated layout?",
+      "answer": "Run the longest real translation through the screens with pseudolocalisation, check for truncation and overlap at 320 pixels, and read the text aloud for grammar. Automated length checks help but do not catch meaning. Testing only English hides every overflow."
+    },
+    {
+      "prompt": "How do I prioritise metrics on a small dashboard?",
+      "answer": "Lead with one number that states whether the product is healthy, then two or three that explain it, and put the rest behind a detail view. Give the top metric the most space. Twelve equal cards mean no one knows where to look."
+    },
+    {
+      "prompt": "How do I keep dashboard filters usable on mobile?",
+      "answer": "Collapse filters into a sheet with a count of active ones, apply on confirm rather than on each tap, and keep the date range visible. Show a clear-all. A row of six dropdowns at the top of a phone screen pushes the data away."
+    },
+    {
+      "prompt": "How do I write an error message users can act on?",
+      "answer": "Name what failed, say what to do next, and keep the input that caused it. Avoid codes alone and avoid blaming the user. Include a support reference only when someone can look it up."
+    },
+    {
+      "prompt": "How do I distinguish empty from failed in the UI?",
+      "answer": "Track loading, empty and error as separate states and render a different message for each. Empty means there is nothing yet; failed means you do not know. Showing no data for a failed request misleads the user into thinking the record is gone."
+    },
+    {
+      "prompt": "How do I write an integration quickstart?",
+      "answer": "Start from a working request with a real key placeholder, show the exact response, then the one next call that proves it worked. Keep prerequisites above the code. A page that begins with architecture loses the reader before the first request."
+    },
+    {
+      "prompt": "How do I document an API error a client will hit?",
+      "answer": "List the status, the machine-readable code, the cause and the retry behaviour for each error the endpoint can return. Include one real response body. Documenting only the success shape leaves clients guessing at every failure."
+    },
+    {
+      "prompt": "When should an update not be optimistic?",
+      "answer": "When the server can reject it on business rules, when money or permissions are involved, or when a wrong intermediate state would mislead. Show pending instead. Optimism is for changes that almost always succeed."
+    },
+    {
+      "prompt": "How do I reconcile an optimistic id with the server id?",
+      "answer": "Mark the temporary record so links and later edits resolve once the response arrives, then swap the id in the cache and in any list references. Keep the temporary id in a map for the session. Dropping the swap leaves two copies of the same row."
+    },
+    {
+      "prompt": "Which caches should a mutation invalidate?",
+      "answer": "Invalidate the record, its list, and any aggregate that includes it, such as counts or totals. Leave unrelated caches alone. Clearing everything works but makes every save feel slow."
+    },
+    {
+      "prompt": "How do I avoid a refetch storm after saving?",
+      "answer": "Update the affected cache entries from the mutation response and invalidate only what cannot be derived. Batch invalidations in one pass. Invalidating ten queries on each keystroke-save saturates the connection."
+    },
+    {
+      "prompt": "How do I cap retries so a queue does not stall?",
+      "answer": "Set a maximum attempt count per job, move exhausted jobs to a dead-letter queue, and alert on its depth. Do not retry forever behind other work. A poison message with unlimited retries blocks the queue for everyone."
+    },
+    {
+      "prompt": "Why add jitter to retry delays?",
+      "answer": "Because synchronized clients retry in lockstep and re-create the spike that caused the failure. Randomise each delay within a range. Pure exponential backoff still clusters when the outage is shared."
+    },
+    {
+      "prompt": "How do I rate limit per user and per IP together?",
+      "answer": "Apply both buckets and reject when either is exhausted, with a higher IP allowance to survive shared networks. Key the user bucket by the authenticated account. Per-IP only lets one account flood from many addresses."
+    },
+    {
+      "prompt": "How do I tell a client when its limit resets?",
+      "answer": "Return a Retry-After header and the remaining budget, and document both. Make the window explicit in the error body. A bare 429 leaves the client guessing how long to wait."
+    },
+    {
+      "prompt": "How do I remove a feature flag safely?",
+      "answer": "Pick the winning branch, delete the other path and the flag together, and verify no caller still reads it. Ship that as its own change. Flags that outlive their decision double the code paths forever."
+    },
+    {
+      "prompt": "How do I test both sides of a feature flag?",
+      "answer": "Run the key tests with the flag on and off, and keep the off path covered until the flag is removed. Test the targeting rules themselves. Testing only the enabled path means the ramp discovers the bug."
+    },
+    {
+      "prompt": "How do I choose the first percentage for a rollout?",
+      "answer": "Start at one percent or an internal cohort, watch errors and the primary metric for a full cycle, then widen in steps. Pick a size that would surface a rare failure. Jumping to fifty percent makes a rollback a mass incident."
+    },
+    {
+      "prompt": "When should a rollout stop automatically?",
+      "answer": "When error rate or a key metric crosses a threshold you set before starting, measured against the control group. Stop first, investigate second. Manual review only works if someone is watching."
+    },
+    {
+      "prompt": "How do I pass data to a background job?",
+      "answer": "Put the job id and the small parameters in the payload and read the rest from the database inside the worker. Keep payloads under the queue's size limit. Serialising a whole record freezes stale data into the job."
+    },
+    {
+      "prompt": "How do I make a background job observable?",
+      "answer": "Record queued, started, finished and failed with timestamps and attempt counts, and expose them by job id. Log the same id in the worker. Without that trail a stuck job is indistinguishable from a job that never ran."
+    },
+    {
+      "prompt": "How do I handle a missed scheduled run?",
+      "answer": "Record the last successful run, and on the next start decide whether to run once for the missed period or skip with a log entry. Never run every missed window in a burst. Catching up by replaying a month can double-charge."
+    },
+    {
+      "prompt": "How do I schedule jobs in the user's time zone?",
+      "answer": "Store the user's zone with the schedule and compute the next run in that zone, re-evaluating after daylight-saving changes. Store runs as UTC. Fixed UTC offsets drift by an hour twice a year."
+    },
+    {
+      "prompt": "What should a job failure alert include?",
+      "answer": "The job type, the error, the attempt count, the record id and a link to the queue. Group repeated failures of the same type. An alert that only says a job failed cannot be acted on."
+    },
+    {
+      "prompt": "How do I requeue a dead-letter job safely?",
+      "answer": "Check whether its side effect already happened using the idempotency key, reset the attempt count, and requeue one job at a time while watching the result. Requeueing the whole queue at once repeats whatever caused the failure."
+    },
+    {
+      "prompt": "How do I handle a destructive command in a palette?",
+      "answer": "Require an explicit confirmation for anything irreversible and keep destructive commands out of the default result order. Show the target's name in the confirmation. A palette that deletes on Enter removes the reflection a click provides."
+    },
+    {
+      "prompt": "How do I let users see every shortcut?",
+      "answer": "List them in one screen reachable from the help menu and the palette, grouped by area, with the platform's modifier keys. Keep that list generated from the definitions. Undocumented shortcuts are secrets."
+    },
+    {
+      "prompt": "How do I keep a sidebar usable on a tablet?",
+      "answer": "Collapse it to icons between the phone and desktop breakpoints, expand on demand, and remember the last state per device. Never overlay content without a dismiss control. A full sidebar on a tablet leaves too little for the work."
+    },
+    {
+      "prompt": "How do I detect that the app is running installed?",
+      "answer": "Check the display mode media query for standalone and treat browser tabs as the normal case. Use the detection to hide install prompts, not to unlock features. User agent sniffing guesses wrong on several platforms."
+    },
+    {
+      "prompt": "How do I warn about an update during a long edit?",
+      "answer": "Detect the version change, then defer the prompt while a form is dirty and show it when the user saves or leaves. Never reload under them. A modal in the middle of typing loses the edit it was trying to protect."
+    },
+    {
+      "prompt": "How do I cache fonts and icons without stale versions?",
+      "answer": "Hash the font and sprite filenames and cache them long, then reference the hash from the stylesheet or markup. Keep one version per release. A stable filename with a long cache pins old glyphs for months."
+    },
+    {
+      "prompt": "How do I avoid a skeleton that flashes?",
+      "answer": "Delay the skeleton by a couple of hundred milliseconds and skip it if the data arrives first, so fast responses render directly. Match its layout to the real content. A skeleton that appears for 40 ms reads as a glitch."
+    },
+    {
+      "prompt": "How do I keep a chart readable with missing data?",
+      "answer": "Show gaps as gaps rather than zeros, label the missing periods, and state the range that is incomplete. Never interpolate silently across a hole. A line drawn through absent days invents a trend."
+    },
+    {
+      "prompt": "How do I describe a chart trend in one sentence?",
+      "answer": "State the direction, the period and the size of the change, such as revenue rising 12 percent over six weeks. Put that sentence next to the chart. A summary that restates the axis labels adds nothing."
+    },
+    {
+      "prompt": "How do I export a filtered list to CSV?",
+      "answer": "Export the current filter and sort from the server, not the loaded page, and name the file with the filter and date. Tell the user how many rows were included. Exporting only visible rows silently truncates their data."
+    },
+    {
+      "prompt": "How do I stop a CSV export from mangling accents?",
+      "answer": "Write UTF-8 and include a byte-order mark when spreadsheets need it, and quote fields containing separators or newlines. Test with names that use accents and non-Latin scripts. Excel guesses the encoding and turns them into symbols."
+    },
+    {
+      "prompt": "How do I log 404s so broken links get fixed?",
+      "answer": "Record the requested path, the referrer and a count per day, and review the top paths weekly. Redirect the ones that have a clear destination. A 404 page with no logging keeps the same broken link forever."
+    },
+    {
+      "prompt": "How do I let admins preview a maintenance screen?",
+      "answer": "Add a preview route that renders the maintenance page without enabling the flag, and gate it by the staff role. Test the real flag separately in staging. Turning the flag on to look at the page takes the app down for users."
+    },
+    {
+      "prompt": "How do I detect an expired session before work is lost?",
+      "answer": "Refresh ahead of expiry and treat a 401 on a background call as the signal to refresh or prompt. Keep the draft in memory meanwhile. Waiting for the user's save to fail is the worst moment to discover it."
+    },
+    {
+      "prompt": "How do I warn a user before signing out other devices?",
+      "answer": "Name how many sessions will end and that unsaved work in those tabs is not recoverable, then act only after confirmation. Keep the current session. A silent global sign-out looks like an outage to everyone else."
+    },
+    {
+      "prompt": "How do I label a session without precise location?",
+      "answer": "Store a coarse region derived from the IP at sign-in and the browser family, and keep the raw address out of the record. Label with those plus the time. Storing exact coordinates for every login is a privacy liability with no support value."
+    },
+    {
+      "prompt": "How do I scope an API key to one permission set?",
+      "answer": "Attach an explicit list of scopes to the key and check them at each endpoint, defaulting to deny. Show the scopes on the key screen after creation. A key that inherits the creator's full rights is one leak away from a breach."
+    },
+    {
+      "prompt": "How do I tell a customer their key was rotated?",
+      "answer": "Email the key's owner with the prefix, the creation date and the revocation date, and show the change in the developer settings log. Never include the secret. A rotation nobody is told about becomes an outage report."
+    },
+    {
+      "prompt": "How do I show webhook delivery failures to a developer?",
+      "answer": "Keep a delivery log per endpoint with status, response code, attempt count and the payload id, and let them resend one delivery. Show the most recent failure first. A single success rate number hides which event type is failing."
+    },
+    {
+      "prompt": "How do I stop an admin panel from becoming a back door?",
+      "answer": "Require a staff role, log every action with the actor and target, and forbid direct data edits in favour of the same operations the app uses. Review access quarterly. An unrestricted SQL box behind a login is the usual incident."
+    },
+    {
+      "prompt": "How do I add a role without breaking existing checks?",
+      "answer": "Express permissions as capabilities and map the new role onto them, rather than checking role names in code. Migrate one check at a time with tests for each capability. String comparisons on role names break the moment a role is added."
+    },
+    {
+      "prompt": "How do I audit who changed a permission?",
+      "answer": "Log the actor, the member, the capability and the before and after values in the same transaction as the change, and show it on the members screen. Keep it append-only. Without that, a permission dispute is unwinnable."
+    },
+    {
+      "prompt": "How do I test tenant isolation before launch?",
+      "answer": "Create two tenants with users in each and assert that every read and write across the boundary fails, including by guessing ids. Automate it as a suite. Manual spot checks miss the endpoint added last week."
+    },
+    {
+      "prompt": "How do I stop an invite link being forwarded?",
+      "answer": "Bind the invitation to the invited email and require the recipient to be signed in as that address, with a short expiry and single use. Show who accepted it. A bare join link is a public door to the workspace."
+    },
+    {
+      "prompt": "How do I keep drafts when switching workspace?",
+      "answer": "Key each draft by workspace and record so it follows the record rather than the session, and warn before leaving with unsaved changes. Discard on successful save. A single draft slot overwrites work from the other workspace."
+    },
+    {
+      "prompt": "How do I name tables and columns consistently?",
+      "answer": "Pick plural table names, singular column names and one casing convention, and keep timestamps as created_at and updated_at. Write the rule in the readme. A schema with three naming styles costs every future query."
+    },
+    {
+      "prompt": "How do I store a value that changes units?",
+      "answer": "Store the number with its unit or convert to one canonical unit at write time, and label it in the column name. Convert only for display. A bare number whose unit lives in a comment gets mixed up within a month."
+    },
+    {
+      "prompt": "How do I backfill data without locking the table?",
+      "answer": "Update in small batches by primary key with a short pause between them, and log progress so it can resume. Do the same work in a migration only when the table is small. One statement over a million rows holds locks long enough to time out."
+    },
+    {
+      "prompt": "How do I support offline reads in a mobile API?",
+      "answer": "Return an updated-since token with each collection so the client can fetch only changes, and keep responses cacheable with a validator. Design ids so a cached record can be reconciled. Full reloads on every sync waste the connection."
+    },
+    {
+      "prompt": "How do I revoke a token a client already holds?",
+      "answer": "Keep a token version or a revocation record checked on each request, and bump it on sign-out or password change. Short lifetimes limit the window. Deleting the token client-side revokes nothing on the server."
+    },
+    {
+      "prompt": "How do I handle an email address change safely?",
+      "answer": "Send a confirmation link to the new address and a notice to the old one, and apply the change only when the new link is used. Keep the old address active until then. Changing it on request alone lets a hijacked session move the account."
+    },
+    {
+      "prompt": "How do I stop a magic link being used twice?",
+      "answer": "Mark the token consumed in the same transaction that creates the session, and reject any later use. Keep a short expiry. A check followed by a separate update lets two concurrent clicks both succeed."
+    },
+    {
+      "prompt": "How do I unlink an OAuth identity safely?",
+      "answer": "Require at least one other sign-in method or a password on the account before removing the provider, and confirm with a fresh authentication. Notify the account owner. Unlinking the only method locks the user out permanently."
+    },
+    {
+      "prompt": "How do I recover an account when 2FA is lost?",
+      "answer": "Use a recovery code, or verify identity through a support process with a delay and a notification to the account's email. Never disable the second factor on an email request alone. Instant bypass by email makes the factor decorative."
+    },
+    {
+      "prompt": "How do I rate limit password reset requests?",
+      "answer": "Limit per address and per IP, and keep the response identical whether or not the address exists. Invalidate older tokens when a new one is issued, or keep a small number valid. Unlimited resets are a free way to spam a victim."
+    },
+    {
+      "prompt": "How do I clear local caches on sign-out?",
+      "answer": "Clear the query cache, drafts, notification state and any persisted store, and purge service worker caches that hold private responses. Then navigate to a neutral page. Leaving cached records lets the next person on the device read them."
+    },
+    {
+      "prompt": "How do I filter an activity feed without losing items?",
+      "answer": "Filter on the server with cursor pagination and stable ordering, and keep the filter in the URL. Show the active filter as a removable chip. Filtering the loaded page hides events the user never saw."
+    },
+    {
+      "prompt": "How do I search an audit log by actor?",
+      "answer": "Index the actor id and the target id, and let the query filter by either plus a date range, paginating by time. Return the action and a short diff. A log you can only scroll is unusable during an incident."
+    },
+    {
+      "prompt": "How do I restore an old version from the change history?",
+      "answer": "Show the version's fields, then apply it as a new revision so the restore itself is recorded and can be undone. Never rewrite history. Overwriting past revisions makes the log untrustworthy."
+    },
+    {
+      "prompt": "How do I exclude soft-deleted rows from counts?",
+      "answer": "Apply the deleted filter in one shared query helper and in every aggregate, and add a test that a deleted row does not change a count. Do not rely on each screen remembering. Deleted rows inflating totals is the classic soft-delete bug."
+    },
+    {
+      "prompt": "How do I handle a restore that collides with an existing record?",
+      "answer": "Detect the conflict on the unique key, show both records, and let the user merge, rename or cancel. Restore into a temporary name if needed. Blindly restoring creates duplicate keys or fails with a database error."
+    },
+    {
+      "prompt": "How do I name the confirm button so it is unambiguous?",
+      "answer": "Use the verb and the object, such as Delete workspace, rather than OK or Yes. Make the cancel option equally visible. A dialog with OK and Cancel requires the user to re-read the question."
+    },
+    {
+      "prompt": "How long should an undo window last?",
+      "answer": "Long enough to notice, usually five to ten seconds, and longer when the action was easy to trigger by mistake. Keep the server-side reversal valid for the whole window. An undo that expires before the toast does is a lie."
+    },
+    {
+      "prompt": "How do I version deep link routes?",
+      "answer": "Treat the path as a public contract, keep old paths redirecting to their new equivalents, and resolve unknown ids with a clear not-found state. Add new routes rather than repurposing old ones. Renaming a path breaks every shared link."
+    },
+    {
+      "prompt": "How do I handle a sticky bottom action bar?",
+      "answer": "Reserve padding so the last row scrolls clear of the bar, include the safe-area inset, and keep the primary action reachable by thumb. Hide it when the keyboard opens. Otherwise the bar covers the content the user is editing."
+    },
+    {
+      "prompt": "How do I show progress for a request that may take a minute?",
+      "answer": "Move the work to a job with a status endpoint and show stages rather than a fake percentage, plus a way to leave and come back. Assume the tab will close. A spinner tied to one request loses everything when it times out."
+    },
+    {
+      "prompt": "How do I grandfather existing customers on an old plan?",
+      "answer": "Keep the old plan record active with its original limits, mark it as closed to new sign-ups, and show it as legacy in the billing screen. Decide how long it lasts. Renaming the plan under existing customers changes what they bought."
+    },
+    {
+      "prompt": "How do I handle a usage report that arrives late?",
+      "answer": "Accept late events within a defined window, key them by id so repeats are ignored, and recompute the period total instead of adding blindly. Reconcile before invoicing. Incrementing on arrival double-counts retries."
+    },
+    {
+      "prompt": "How do I schedule account deletion with a grace period?",
+      "answer": "Mark the account pending deletion, sign the user out, stop billing, and purge after a stated window unless they return. Tell them the exact date. Instant irreversible deletion on a misclick is a support emergency."
+    },
+    {
+      "prompt": "How do I export data in a machine-readable format?",
+      "answer": "Provide JSON or CSV with stable field names, ids and timestamps in ISO 8601, and a manifest listing what is included. Document the schema version. A PDF export cannot be re-imported or analysed."
+    },
+    {
+      "prompt": "How do I handle a CSV with duplicate rows?",
+      "answer": "Detect duplicates on the natural key within the file and against existing rows, then report them and let the user choose skip, update or fail. Never silently pick one. The choice must be explicit because both answers are sometimes right."
+    },
+    {
+      "prompt": "How do I make bulk actions work across pages?",
+      "answer": "Offer select-all-matching-filter as an explicit option separate from select-all-on-page, and send the filter rather than thousands of ids. Show what will be affected before confirming. Conflating the two deletes far more than expected."
+    },
+    {
+      "prompt": "How do I keep URL filters readable?",
+      "answer": "Use short stable keys with plain values, omit defaults, and keep the order consistent so the URL is diffable. Document unusual encodings in a comment. Base64 blobs make a shared link unreadable and uneditable."
+    },
+    {
+      "prompt": "How do I rank search results by recency?",
+      "answer": "Blend text relevance with recency rather than replacing it, so an exact old match still beats a weak new one. Decay the recency weight over days. Pure newest-first buries the record people search for most."
+    },
+    {
+      "prompt": "How do I reset a saved view to defaults?",
+      "answer": "Keep the default definition separate from the user's saved copy and offer a revert action that restores it. Show what changed. Without a baseline, a heavily edited view can never be recovered."
+    },
+    {
+      "prompt": "How do I show upload progress for many files?",
+      "answer": "Track each file separately with its own byte progress and state, show an overall count, and allow retrying one failure without restarting the rest. Keep completed files. One aggregate bar hides which file is stuck."
+    },
+    {
+      "prompt": "How do I delete orphaned files after a failed upload?",
+      "answer": "Write to a temporary key, promote it only when the record saves, and run a sweep that removes temporary objects older than a day. Record the key on the record. Files uploaded before the save fails have no owner otherwise."
+    },
+    {
+      "prompt": "How do I prevent hotlinking of private downloads?",
+      "answer": "Authorise each request and redirect to a short-lived signed URL, and avoid permanent public URLs in the markup. Log the requesting account. An unguessable path is only obscurity once the link is shared."
+    },
+    {
+      "prompt": "How do I handle a file that fails the scan?",
+      "answer": "Keep it quarantined, tell the uploader it was rejected with a neutral reason, and never expose a download. Record the result on the file row. A failed scan that still serves the file defeats the scan."
+    },
+    {
+      "prompt": "How do I regenerate thumbnails after a style change?",
+      "answer": "Version the derivative key so new thumbnails are written beside the old ones, then run a background pass and switch reads after it finishes. Keep the originals. Overwriting in place leaves a mix of old and new sizes."
+    },
+    {
+      "prompt": "How do I expire a public link automatically?",
+      "answer": "Store an expiry with the link and reject requests after it, and show the date to whoever created it. Default to a short window. Links without expiry live forever in inboxes and chat history."
+    },
+    {
+      "prompt": "How do I show new comments without reloading?",
+      "answer": "Poll or subscribe for comments after the latest timestamp, append them, and keep the user's scroll position unless they were at the bottom. Offer a new-comments indicator. Reloading the thread loses their place."
+    },
+    {
+      "prompt": "How do I handle a mention of a departed member?",
+      "answer": "Keep the mention as recorded with the display name captured at the time, mark the account as inactive, and skip notification. Do not rewrite history to remove them. A dangling id with no name renders as a broken chip."
+    },
+    {
+      "prompt": "How do I resume onboarding where the user stopped?",
+      "answer": "Store completed steps on the account, send the user back to the first incomplete one, and let them skip ahead if the remaining step is optional. Show progress. Restarting from step one loses the work they already did."
+    },
+    {
+      "prompt": "How do I find the step where onboarding loses people?",
+      "answer": "Measure completion per step against the same entry cohort and look at both drop-off and time spent. Read the step's error states before rewriting copy. A step with a long dwell and no errors usually has unclear wording, not a bug."
+    },
+    {
+      "prompt": "How do I make an empty state teach the first action?",
+      "answer": "Explain what this list will hold, show the single button that creates the first item, and mention what happens next. Skip illustration for its own sake. An empty state that only says nothing here leaves the user to guess."
+    },
+    {
+      "prompt": "How do I warn about unsaved settings changes?",
+      "answer": "Mark the section as unsaved, warn on navigation away, and save per section so one failure does not discard the rest. Offer discard explicitly. Auto-saving silently makes people distrust the values they see."
+    }
+  ]
+}

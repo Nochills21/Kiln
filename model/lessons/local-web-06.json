@@ -1,0 +1,368 @@
+{
+  "pairs": [
+    {
+      "prompt": "How do I choose a framework for a marketing site?",
+      "answer": "Pick by how the pages are produced, not by what the app team uses: a static generator or plain HTML with a build step beats a client-rendered app for content pages. You want fast first paint, real URLs and simple editing. Shipping a SPA shell for a brochure costs performance and SEO for nothing."
+    },
+    {
+      "prompt": "When is a marketing site better off without a framework?",
+      "answer": "When the pages are a handful of documents that change monthly and the interactivity is a form and a menu. Plain HTML with a little CSS loads fastest and needs no dependency upgrades. A build system earns its place when pages are generated or shared components repeat."
+    },
+    {
+      "prompt": "How do I keep a marketing site's scaffold separate from the app?",
+      "answer": "Keep its own build, styles and content pipeline, and link to the app on a subdomain or path. Share design tokens rather than components. Coupling the brochure to the app's bundle means a marketing typo waits for an app release."
+    },
+    {
+      "prompt": "How do I turn a design file into a component?",
+      "answer": "Read the layer structure for intent, list the states the design does not show, and build the component with props for those states. Use the design's spacing and type values from tokens rather than eyeballed pixels. Copying the mockup as absolute positions produces markup nobody can reuse."
+    },
+    {
+      "prompt": "What should I ask a designer before building a component?",
+      "answer": "The states (default, hover, focus, active, disabled, loading, error, empty), the responsive behaviour, and which parts are content versus decoration. Ask what happens with long text and no image. Those answers decide the markup, and guessing them causes a rewrite."
+    },
+    {
+      "prompt": "How do I check a built component against its design?",
+      "answer": "Compare side by side at the design's viewport with real content, then check focus, hover and disabled states plus 320 pixel width. Measure spacing against tokens instead of nudging until it looks close. Pixel differences in states the design never showed are the usual gap."
+    },
+    {
+      "prompt": "How do I generate a sitemap from my routes?",
+      "answer": "Enumerate the static routes at build time and add dynamic URLs from the data source, writing absolute URLs with the production origin. Exclude account and admin paths. A hand-maintained sitemap drifts the first time a route is added."
+    },
+    {
+      "prompt": "What should a sitemap leave out?",
+      "answer": "Signed-in pages, search results, filtered duplicates, and anything marked noindex. Include only canonical, indexable URLs. Listing private or duplicate paths wastes crawl budget and can expose routes you did not mean to publish."
+    },
+    {
+      "prompt": "How large can a sitemap be?",
+      "answer": "Fifty thousand URLs or 50 MB uncompressed per file, with a sitemap index pointing at the parts. Split by section so one bad file does not hide the rest. Beyond that limit search engines ignore the file."
+    },
+    {
+      "prompt": "How do I find out why my bundle is large?",
+      "answer": "Build with a bundle analyser and read the treemap by module, looking for duplicates, whole-library imports and polyfills you no longer need. Check what ships on the first route. Optimising a lazy chunk nobody loads first changes nothing."
+    },
+    {
+      "prompt": "How do I keep a bundle from growing every sprint?",
+      "answer": "Set a size budget in CI that fails the build when the main bundle grows past it, and review each dependency addition. Measure compressed size, since that is what users download. A budget nobody enforces becomes a comment in a doc."
+    },
+    {
+      "prompt": "Should I split a large library into per-feature imports?",
+      "answer": "Yes, when the bundler can tree-shake named exports; import the specific functions rather than the package root. For libraries without ESM builds, a per-feature entry point is the only option. Importing the root of a CommonJS library pulls all of it in."
+    },
+    {
+      "prompt": "Why does a canvas animation drain phone batteries?",
+      "answer": "Because a continuous repaint loop keeps the GPU and CPU awake, and requests every frame even when nothing changed. Pause when the tab is hidden or the element is offscreen, and cap the frame rate. A decorative effect running at 60 fps for hours is a real battery cost."
+    },
+    {
+      "prompt": "How do I pause a canvas animation when it is not visible?",
+      "answer": "Use IntersectionObserver to stop the loop when the element leaves the viewport and the visibilitychange event to stop when the tab is hidden, then resume on return. Cancel the animation frame in both cases. Checking visibility inside the loop still schedules frames."
+    },
+    {
+      "prompt": "When should a chart be drawn on canvas?",
+      "answer": "When there are thousands of points or many updating series, where DOM nodes per point become the bottleneck. Canvas loses per-element accessibility, so provide a text summary and a table. A few dozen points are better as SVG, which is inspectable and styleable."
+    },
+    {
+      "prompt": "How do I keep a canvas chart crisp on high-density screens?",
+      "answer": "Size the backing store by the device pixel ratio and scale the context, then redraw on resize. Otherwise the chart renders at half resolution and looks blurry. Recompute on ratio changes too, such as moving between monitors."
+    },
+    {
+      "prompt": "How do chart tooltips work on a touch screen?",
+      "answer": "Treat a tap as the hover: show the tooltip on tap, move it on drag, and dismiss on a tap outside. Keep the target area larger than the point. Hover-only tooltips never appear on a phone, so the values are unreachable."
+    },
+    {
+      "prompt": "How do I keep chart tooltips from covering the data?",
+      "answer": "Position the tooltip away from the pointer and the series it describes, and clamp it inside the chart bounds. Reduce its size on small screens. A tooltip anchored above the cursor hides the very point being inspected."
+    },
+    {
+      "prompt": "How do I validate a form without blocking typing?",
+      "answer": "Validate on blur for format and on submit for everything, and never reject a keystroke mid-word. Show messages next to the field and keep the submit available. Validating on every keystroke marks an email invalid while it is still being typed."
+    },
+    {
+      "prompt": "How do I use native form validation without ugly bubbles?",
+      "answer": "Keep the constraint attributes for the browser and accessibility, then cancel the invalid event and render your own message in the page. Do not disable native validation entirely without replacing it. Native bubbles cannot be styled or linked to a summary."
+    },
+    {
+      "prompt": "When should validation run on the server only?",
+      "answer": "For anything that depends on other records, such as a unique name or available stock, because the client cannot know the current state. Always re-check on the server even when the client checks first. Client-only uniqueness checks race."
+    },
+    {
+      "prompt": "When is a confirmation dialog the wrong choice?",
+      "answer": "When the action is reversible, because the dialog gets clicked through and stops protecting anything. Use undo instead. Keep confirmation for irreversible or expensive actions and name the object in the button."
+    },
+    {
+      "prompt": "How do I write a confirmation dialog that people read?",
+      "answer": "State the consequence in one sentence, name the object, and make the destructive button say what it does. Keep the safe action focused by default. Long warnings with OK and Cancel train people to dismiss without reading."
+    },
+    {
+      "prompt": "How can a web page tell the connection is poor?",
+      "answer": "Read the Network Information API where it exists, and otherwise infer from request timings and timeouts. Treat it as a hint and adapt, such as skipping prefetches. You cannot reliably measure bandwidth from the browser alone."
+    },
+    {
+      "prompt": "What should a page do on a slow connection?",
+      "answer": "Skip speculative prefetching, serve smaller images, and show progress for anything that takes more than a moment. Respect the save-data hint. Detecting slowness and loading everything anyway gains nothing."
+    },
+    {
+      "prompt": "How do I test the slow-connection path?",
+      "answer": "Throttle in devtools and also add latency in a proxy so requests behave like a real network, then check the loading states and timeouts. Test an offline drop mid-request. Fast local mocks never exercise those paths."
+    },
+    {
+      "prompt": "How do I make a consent banner that is not a dark pattern?",
+      "answer": "Give reject and accept equal prominence, explain categories in plain language, and load non-essential scripts only after a choice. Make it easy to change later. A tiny reject link beside a bright accept button is a regulatory risk and a trust loss."
+    },
+    {
+      "prompt": "How do I stop a consent banner from breaking layout?",
+      "answer": "Reserve space or push content rather than covering the bottom of the page, and make it dismissible by keyboard. Avoid a fixed overlay that hides the primary action underneath. A banner that obscures the page is the most common accessibility complaint about them."
+    },
+    {
+      "prompt": "How do I audit tracking scripts before launch?",
+      "answer": "List every script, its owner, what it sets and what consent it needs, then load each one with consent denied to see if it still fires. Remove anything nobody can justify. A tag manager makes silent additions easy, which is why the audit needs repeating."
+    },
+    {
+      "prompt": "How do I manage a frontend and backend contract change?",
+      "answer": "Make the server accept both the old and new shapes during the transition, deploy the server first, then the client. Keep a contract test against the deployed API. Deploying the client first breaks every user still on the old server."
+    },
+    {
+      "prompt": "How do I keep field names consistent across the boundary?",
+      "answer": "Pick one convention for the wire format, usually snake_case, and map at the client edge so the UI can use its own style. Generate types from the schema where possible. Mixed naming makes every payload a small translation exercise."
+    },
+    {
+      "prompt": "How do I know a backend change broke the frontend?",
+      "answer": "Run a small contract suite against a real environment on every deploy, asserting the fields the UI reads and their types. Alert when it fails. Without it the break surfaces as a blank screen for users."
+    },
+    {
+      "prompt": "How do I convert an existing page into a component?",
+      "answer": "Identify the repeated block and its data, extract it with props for the differences, and keep the rendered markup identical until tests pass. Move one instance at a time. Extracting everything at once makes a regression impossible to localise."
+    },
+    {
+      "prompt": "How do I decide what a page component should own?",
+      "answer": "Let it own layout and composition, and pass data and callbacks in from the route. Fetching inside every section makes reuse and caching hard. A page that reads global state directly cannot be tested in isolation."
+    },
+    {
+      "prompt": "How do I avoid one giant page component?",
+      "answer": "Split by region with a clear responsibility, such as header, filters, list and detail, and keep shared state at the page level. Extract when a block grows its own state and effects. Splitting every div into a file adds indirection without reducing complexity."
+    },
+    {
+      "prompt": "How do I handle images in a dark theme?",
+      "answer": "Use images that work on both backgrounds, or provide a dark variant through picture with a prefers-color-scheme media query. Avoid baking white backgrounds into product shots. A pure white illustration glares on a dark page."
+    },
+    {
+      "prompt": "What breaks in dark mode product photography?",
+      "answer": "Transparent PNGs with dark subjects disappear, and screenshots with white canvases look like holes. Add a subtle surface behind them or supply a dark version. Test the actual assets, not just the layout colours."
+    },
+    {
+      "prompt": "How do I show an error from a failed deployment?",
+      "answer": "Serve a static error page from the edge that does not depend on the app bundle, with a status link and a retry. Keep it cached separately so it renders even when the origin is down. An error page built by the broken app cannot render."
+    },
+    {
+      "prompt": "How do I tell a deploy failure from a user error?",
+      "answer": "Track the release id with client errors and compare failure rates between releases, and check the deploy log for failed health checks. A spike confined to one release points at the deploy, not the user's input. Blaming the data delays the rollback."
+    },
+    {
+      "prompt": "How do I lazy load content below the fold?",
+      "answer": "Load it when it approaches the viewport with IntersectionObserver, and keep a placeholder with the right height. Load the first screen eagerly. Lazy loading the hero delays the largest paint for no saving."
+    },
+    {
+      "prompt": "When is below-the-fold lazy loading a mistake?",
+      "answer": "When the content is small, when it is what people came for, or when it is needed for find-in-page and printing. The saving must exceed the extra request. Lazy loading a short article body makes search fail with no benefit."
+    },
+    {
+      "prompt": "How do I lazy load a whole section without breaking anchors?",
+      "answer": "Render the section with its heading and a reserved height, load the body when it enters view, and scroll to the anchor after content arrives. Otherwise a deep link lands above the target. Anchors into unloaded content land nowhere."
+    },
+    {
+      "prompt": "How do I lazy load images without moving the layout?",
+      "answer": "Set width and height attributes or an aspect-ratio wrapper before the image loads, and let the browser reserve the box. Use loading=lazy below the fold only. Missing dimensions are the usual cause of shift when images arrive."
+    },
+    {
+      "prompt": "Should the first image on a page be lazy loaded?",
+      "answer": "No. Mark it eager or with a high priority hint so it starts immediately, and lazy load the rest. Lazy loading above-the-fold images delays the largest paint. Check which image the browser actually treats as the largest."
+    },
+    {
+      "prompt": "How do I handle images that fail to load?",
+      "answer": "Show a fallback block with the same dimensions and meaningful alt text, and log the URL so the asset can be fixed. Avoid an infinite retry. A broken image icon in a grid breaks the whole row's alignment."
+    },
+    {
+      "prompt": "Is AMP still worth using?",
+      "answer": "Rarely. Core Web Vitals now do the job AMP was created for, and its restrictions cost design freedom and a separate build. Keep fast HTML and good vitals instead. Legacy AMP URLs need redirects if you leave it."
+    },
+    {
+      "prompt": "How do I retire AMP pages without losing traffic?",
+      "answer": "Redirect each AMP URL to its canonical page with a 301, keep the canonical tags pointing at the new version, and update internal links. Watch the traffic for weeks. Dropping the AMP URLs without redirects loses the inbound links."
+    },
+    {
+      "prompt": "How do I run an A/B test without a flicker of the wrong version?",
+      "answer": "Decide the variant on the server or in an edge function and render that HTML, or hide the region until the variant is known. Do not swap content after paint. Client-side swapping shows everyone the control first, which biases the test and looks broken."
+    },
+    {
+      "prompt": "How do I keep an A/B test from hurting layout stability?",
+      "answer": "Give both variants the same reserved space, or test changes that do not alter dimensions. Measure CLS per variant. A variant that shifts content makes the test measure annoyance as well as the idea."
+    },
+    {
+      "prompt": "When should I stop an A/B test early?",
+      "answer": "Only for a guardrail breach such as a crash or error spike, and record why you stopped. Stopping because one variant is ahead peeks at the data and inflates false positives. Let the planned sample finish."
+    },
+    {
+      "prompt": "Which analytics events are worth collecting?",
+      "answer": "Events tied to a question you will act on, such as signup started, first item created and checkout completed, with a small set of properties. Name them by object and action. Collecting every click produces data nobody queries."
+    },
+    {
+      "prompt": "How should I name analytics events?",
+      "answer": "Use one consistent pattern such as object_action in snake case, and keep the property names stable across events. Document the schema in the repo. Renaming an event silently breaks every saved report."
+    },
+    {
+      "prompt": "How do I check that analytics events fire correctly?",
+      "answer": "Assert the event and its properties in an automated test around the user flow, and watch the live stream once after each release. Include the failure path. Events that only fire on success hide the drop-off you are trying to measure."
+    },
+    {
+      "prompt": "How do I avoid using any in app code?",
+      "answer": "Type the boundaries where unknown data enters, validate it there, and keep the rest of the code on real types. Use generics and discriminated unions for the shapes you actually handle. An any at a boundary spreads silently through every caller."
+    },
+    {
+      "prompt": "What do I do when a library returns any?",
+      "answer": "Wrap it in a small adapter that validates the result and returns a typed value, then use only the adapter. Keep the cast inside that one file. Asserting the type at each call site repeats the same unchecked assumption everywhere."
+    },
+    {
+      "prompt": "How do I type an API response I do not control?",
+      "answer": "Parse it with a schema validator at the edge and derive the type from the schema, so a shape change fails loudly at the boundary. Do not assert a hand-written interface. Third-party APIs change without telling your compiler."
+    },
+    {
+      "prompt": "How do I cache API responses in the browser?",
+      "answer": "Let the server set Cache-Control with a validator such as ETag, and let the client revalidate with If-None-Match. Keep per-user data out of shared caches. A hand-rolled local cache with no invalidation shows stale records after every save."
+    },
+    {
+      "prompt": "When should the browser not cache an API response?",
+      "answer": "When it depends on the signed-in user, when it changes on every write, or when a stale value would mislead an action. Send no-store and fetch fresh, or revalidate every time. Caching permissions is how a revoked user keeps access."
+    },
+    {
+      "prompt": "How do I cache server data on the client without staleness?",
+      "answer": "Key the cache by resource plus parameters, set a short stale time, and invalidate on mutation instead of relying on expiry. Show that data is refreshing. A cache with only a TTL serves stale records for the whole window after a save."
+    },
+    {
+      "prompt": "What belongs in a client-side data cache?",
+      "answer": "Read-mostly lists and records the user is likely to reopen, with the parameters as the key. Leave money, permissions and one-time tokens uncached. Caching everything makes invalidation impossible to reason about."
+    },
+    {
+      "prompt": "How do I govern a tag manager?",
+      "answer": "Restrict publish rights to a few people, require a review for new tags, and keep versioned containers with a rollback path. Log who added what. Open publish rights mean anyone can load a script into production."
+    },
+    {
+      "prompt": "How do I find tags that nobody owns?",
+      "answer": "List every tag with its owner and purpose, compare against the analytics and marketing tools actually in use, and remove the rest. Repeat quarterly. A tag manager accumulates orphan tags that slow every page."
+    },
+    {
+      "prompt": "How do I remove unused CSS from a production build?",
+      "answer": "Scan the templates and scripts for class names, purge what never appears, and whitelist classes built at runtime before shipping. Review the diff for removed states. Purging without a safelist deletes the CSS for dynamic states."
+    },
+    {
+      "prompt": "How do I find CSS that is still used dynamically?",
+      "answer": "Grep for string concatenation around class names, then load every state in the browser and watch for missing styles. Keep an explicit safelist for the generated patterns. Coverage reports in devtools show what actually applied."
+    },
+    {
+      "prompt": "How do I test a site on a real phone?",
+      "answer": "Load it on a mid-range Android and an iPhone over the real network, and try the primary flow with the keyboard open and one hand. Check scrolling, tap targets and form focus. Emulators miss touch quirks and real CPU speed."
+    },
+    {
+      "prompt": "What should I check first on a real device?",
+      "answer": "The primary task end to end, then scrolling inside nested containers, then the on-screen keyboard over each input. Those three cover most mobile-only failures. Visual polish can wait until the flow works."
+    },
+    {
+      "prompt": "What belongs in an accessibility audit before launch?",
+      "answer": "Keyboard-only navigation of every flow, a screen-reader pass on the main screens, automated checks for contrast and labels, and 200 percent zoom. Fix blockers before launch and log the rest. An audit that only runs the automated tool misses focus order."
+    },
+    {
+      "prompt": "How do I prioritise accessibility fixes?",
+      "answer": "Fix anything that blocks a task first: unlabelled controls, focus traps, missing names on buttons and keyboard-inaccessible menus. Then contrast, then polish. A long list of minor issues is no excuse for shipping a blocked checkout."
+    },
+    {
+      "prompt": "How do web fonts cause layout shift?",
+      "answer": "The fallback font has different metrics, so text reflows when the real one loads. Use font-display swap with a metric-matched fallback, or size-adjust the fallback. Preloading the font alone does not remove the shift."
+    },
+    {
+      "prompt": "How do I pick a fallback font that matches?",
+      "answer": "Choose a system font close in width and x-height, then tune size-adjust and ascent overrides so lines occupy the same space. Measure with the real font blocked. Any fallback is better than an invisible-text period."
+    },
+    {
+      "prompt": "How do I stop invisible text while a font loads?",
+      "answer": "Use font-display swap or optional so the fallback renders immediately, and preload the file the first screen needs. Avoid block, which hides text for up to three seconds. Invisible text is both a shift and an accessibility problem."
+    },
+    {
+      "prompt": "Which conversion events should I measure?",
+      "answer": "The steps a user must complete, such as viewing a plan, starting checkout and paying, each with the same entry population. Measure them server-side where money is involved. A client event that fires before confirmation overstates revenue."
+    },
+    {
+      "prompt": "How do I reconcile conversion numbers with the payment provider?",
+      "answer": "Count completed payments from the provider's webhook as the source of truth, and compare with client events to find the gap. Investigate a consistent difference. Client-side conversion counts miss blocked scripts and abandoned redirects."
+    },
+    {
+      "prompt": "How do I design an onboarding checklist?",
+      "answer": "List three to five real actions that produce value, mark them complete from actual events rather than clicks, and let the user dismiss it. Show progress. A checklist of tours rather than tasks teaches nothing and gets closed."
+    },
+    {
+      "prompt": "When should an onboarding checklist disappear?",
+      "answer": "When it is finished, when the user dismisses it, or after a set period, and never return it automatically. Keep it reachable from help. A checklist that reappears every session becomes an obstacle."
+    },
+    {
+      "prompt": "How do I add breadcrumbs to a deep page?",
+      "answer": "Derive them from the route hierarchy, link every level except the current page, and mark the current one with aria-current. Keep labels short. Hardcoded breadcrumbs drift as soon as the hierarchy changes."
+    },
+    {
+      "prompt": "When are breadcrumbs not worth adding?",
+      "answer": "On a flat site or a single-level app where the back link already explains the position. They add noise to a page with one parent. Use them when there are three or more levels to traverse."
+    },
+    {
+      "prompt": "How do I decide where the main call to action goes?",
+      "answer": "Put it where the user has just been convinced: after the value statement and the proof, and repeat it in the header for people who already decided. One primary action per screen. Competing buttons of equal weight make the choice harder."
+    },
+    {
+      "prompt": "How do I make a call to action button clear?",
+      "answer": "Use a verb that states the outcome, such as Start free trial, and keep it visually dominant with generous size. Say what happens next underneath when there is risk. Click here and Submit tell the user nothing."
+    },
+    {
+      "prompt": "What should a site footer contain?",
+      "answer": "Contact details, legal and privacy links, the company identity and the few navigation paths people look for there. Keep it consistent across pages. A footer full of unrelated links is where people go to get lost."
+    },
+    {
+      "prompt": "How do I keep a footer from becoming a link dump?",
+      "answer": "Group by purpose in a few columns, and move anything nobody clicks into the sitemap instead. Check the analytics for footer clicks before adding more. Every added link reduces the visibility of the ones that matter."
+    },
+    {
+      "prompt": "How do I bust the cache after deploying?",
+      "answer": "Change the filename hash whenever the content changes and reference the new hash from the HTML, which itself revalidates. Do not rely on query strings for CDNs that ignore them. A stable filename with a long cache keeps serving old code."
+    },
+    {
+      "prompt": "Why do some users still get old JavaScript after a deploy?",
+      "answer": "Because HTML or the service worker was cached, so it still points at the previous hashes. Revalidate HTML, version the worker cache, and show a reload prompt when the build differs. A hard refresh working confirms the diagnosis."
+    },
+    {
+      "prompt": "How do preview deployments per branch help a team?",
+      "answer": "Each pull request gets a URL reviewers can open on a phone without merging, and design and QA can approve the real build. Point them at a staging backend, never production data. A preview that writes to production is worse than none."
+    },
+    {
+      "prompt": "What should protect a preview deployment?",
+      "answer": "Authentication or an unguessable URL, plus noindex headers so it never enters search results. Use test keys for every integration. Public previews leak unreleased features and can be indexed."
+    },
+    {
+      "prompt": "How do I design the two-factor setup screen?",
+      "answer": "Show the secret and a QR code, ask for a code to confirm before enabling, then present recovery codes that must be saved. Explain what happens if the device is lost. Enabling without a confirming code locks people out on a typo."
+    },
+    {
+      "prompt": "Where should recovery codes be shown?",
+      "answer": "Once, on the setup screen, with a download and copy option and a warning that they will not be shown again. Let the user regenerate them after re-authenticating. Emailing them to the same inbox defeats the second factor."
+    },
+    {
+      "prompt": "How do I make a date picker usable by keyboard?",
+      "answer": "Keep a text input with a parseable format, open the calendar on demand, and support arrow keys, Enter and Escape inside it. Announce the focused date. A calendar grid that traps focus or ignores typing is unusable without a mouse."
+    },
+    {
+      "prompt": "Should a date picker allow typed input?",
+      "answer": "Yes. Typing is faster for known dates and is the only workable path for some assistive technology. Parse a few clear formats and show the interpreted date. A picker-only field forces dozens of clicks for a birthday."
+    },
+    {
+      "prompt": "How do I make an audio player keyboard accessible?",
+      "answer": "Use the native audio element with controls where possible, and otherwise expose play, pause, seek and volume as real buttons with labels. Keep the time display updated in text. A custom waveform that only responds to clicks excludes keyboard users."
+    },
+    {
+      "prompt": "What should an audio player announce?",
+      "answer": "The track title and state when it changes, without reading the elapsed time every second. Provide a transcript for spoken content. Constant announcements of playback position make the rest of the page unusable."
+    }
+  ]
+}

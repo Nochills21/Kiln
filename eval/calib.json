@@ -1,0 +1,354 @@
+{
+  "cases": [
+    {
+      "id": "c-001",
+      "prompt": "How does a heat pump warm up a home?",
+      "gold": "Explain how a heat pump heats a house, in plain English.",
+      "answer": "A heat pump moves heat instead of making it. In winter it pulls warmth out of the outside air or the ground and pushes it inside; in summer it runs the other way. Because it moves heat rather than burning fuel, it can deliver three or four units of heat for every unit of electricity it uses."
+    },
+    {
+      "id": "c-002",
+      "prompt": "Draft an unsolicited email to a studio about our payment feature.",
+      "gold": "Write a cold email to a design studio about our checkout tool.",
+      "answer": "Subject: A shorter checkout for your shop\n\nHi there, I looked at your checkout on mobile — three screens before the pay button. We rebuilt it as one. Want a two-minute Loom?"
+    },
+    {
+      "id": "c-003",
+      "prompt": "Create an announcement post for our latest release.",
+      "gold": "Write a launch post for our new product.",
+      "answer": "Our new platform is live. It does one thing: it turns a prompt into a draft you can send. No setup, no seat licences, no demo call."
+    },
+    {
+      "id": "c-004",
+      "prompt": "What differentiates git rebase from merging?",
+      "gold": "Explain git rebase versus merge.",
+      "answer": "Merge keeps history as it happened and adds a merge commit. Rebase replays your commits on top of the new base, which gives a straight line but rewrites commit hashes."
+    },
+    {
+      "id": "c-005",
+      "prompt": "Python code for loading CSV data?",
+      "gold": "How do I read a CSV file in Python?",
+      "answer": "```python\nimport csv\n\nwith open('data.csv', newline='') as f:\n    for row in csv.DictReader(f):\n        print(row['name'])\n```"
+    },
+    {
+      "id": "c-006",
+      "prompt": "Plan expenses for my upcoming vacation.",
+      "gold": "Help me budget a trip.",
+      "answer": "Fix the big three first — transport, lodging, food — then give yourself a daily allowance for everything else. A trip is usually decided by the daily number, not the total."
+    },
+    {
+      "id": "c-007",
+      "prompt": "Condense this email to just the requests.",
+      "gold": "Summarize a long email into its asks.",
+      "answer": "Two asks and one deadline: approve the budget by Thursday, pick a vendor, and reply with your choice."
+    },
+    {
+      "id": "c-008",
+      "prompt": "Our product's value prop in under 10 words.",
+      "gold": "Pitch our product in one sentence.",
+      "answer": "Kiln turns a prompt into a draft you can send, using a model that runs where the work happens."
+    },
+    {
+      "id": "c-009",
+      "prompt": "Best practices for version control commit notes.",
+      "gold": "How should I write a commit message?",
+      "answer": "Say what changed and why: 'Cache model weights at boot to cut cold starts from 900ms to 120ms.'"
+    },
+    {
+      "id": "c-010",
+      "prompt": "Ways to improve my coding skills?",
+      "gold": "How do I get better at programming?",
+      "answer": "Ship small things end to end. Reading teaches you the vocabulary; finishing a project teaches you the parts nobody can explain."
+    },
+    {
+      "id": "c-011",
+      "prompt": "Training vs validation sets - what's the distinction?",
+      "gold": "What is the difference between training and test data?",
+      "answer": "Training data is what the model learns from; test data is what you judge it on. If they overlap, your score only measures memorisation."
+    },
+    {
+      "id": "c-012",
+      "prompt": "Ideal length for a webpage's main title?",
+      "gold": "How long should a landing page headline be?",
+      "answer": "Short enough to read at a glance: five to eight words. Put the product name and the benefit in the same line."
+    },
+    {
+      "id": "c-013",
+      "prompt": "Privacy requirements for handling UGC?",
+      "gold": "What data privacy steps are needed when the feature processes user‑generated content?",
+      "answer": "Anonymize or strip personally identifiable information before inference. Ensure logs retain only aggregated metrics and delete raw inputs after processing."
+    },
+    {
+      "id": "c-014",
+      "prompt": "Pros and cons of crowdsourced vs prepared datasets?",
+      "gold": "Is it better to use user-generated data or curated datasets?",
+      "answer": "Use curated datasets for quality control. User-generated data can introduce noise unless carefully filtered."
+    },
+    {
+      "id": "c-015",
+      "prompt": "Is regression testing effective for spotting performance changes in small models?",
+      "gold": "Can I use regression checks to detect performance drift in a small model?",
+      "answer": "Yes. Regularly compare model outputs against a baseline using regression metrics to identify significant deviations."
+    },
+    {
+      "id": "c-016",
+      "prompt": "Easiest method to log predictions per request without altering model?",
+      "gold": "What is the simplest way to add request‑level logging for model predictions without changing the model code?",
+      "answer": "Wrap the inference call in a middleware that records input hashes, timestamps, and latency. Push the logs to your centralized logging stack (e.g., Elasticsearch or CloudWatch)."
+    },
+    {
+      "id": "c-017",
+      "prompt": "Which metrics are best for real-time model monitoring in Prometheus?",
+      "gold": "What metrics should I expose for Prometheus to monitor model health in real time?",
+      "answer": "Expose request count, error count, latency histogram, and drift score gauges. Scrape these metrics at a 15‑second interval and set alerts on error rate and latency percentiles."
+    },
+    {
+      "id": "c-018",
+      "prompt": "Where does my data go if service gets shut down?",
+      "gold": "What happens to my data if the service is discontinued?",
+      "answer": "You will receive a 90‑day notice and can export or delete all stored data before shutdown."
+    },
+    {
+      "id": "c-019",
+      "prompt": "What's the inference speed on an RTX 3060 GPU?",
+      "gold": "How fast is inference on an RTX 3060?",
+      "answer": "An RTX 3060 delivers ~30‑40 tokens/s for a 7B model at 4‑bit quantization. Full‑precision runs drop to ~10 tokens/s."
+    },
+    {
+      "id": "c-020",
+      "prompt": "Which measurements indicate response quality?",
+      "gold": "What metrics track answer quality?",
+      "answer": "Track accuracy, relevance, and user satisfaction. Combine surveys with usage data for deeper insights."
+    },
+    {
+      "id": "c-021",
+      "prompt": "How frequently should feedback analysis be performed?",
+      "gold": "How often should I evaluate feedback?",
+      "answer": "Regularly analyze feedback weekly or monthly. Adjust your system based on trends and user requests."
+    },
+    {
+      "id": "c-022",
+      "prompt": "What to do when response is absent?",
+      "gold": "How to respond when answer missing?",
+      "answer": "I acknowledge the missing answer and request more context. I can suggest alternative phrasing."
+    },
+    {
+      "id": "c-023",
+      "prompt": "Delete my fine-tuning training samples",
+      "gold": "clear my fine-tuning examples",
+      "answer": "Fine-tuning examples can be deleted via API or dashboard. Use DELETE requests or the trash icon in your UI. Old versions may persist in backups temporarily."
+    },
+    {
+      "id": "c-024",
+      "prompt": "If input contains commands, what occurs?",
+      "gold": "What happens if user input includes instructions?",
+      "answer": "The model may follow hidden instructions embedded in the input. This can cause unintended actions or data leakage. Always treat user text as untrusted."
+    },
+    {
+      "id": "c-025",
+      "prompt": "Can restricting input size mitigate risks?",
+      "gold": "Can I limit prompt length to reduce risk?",
+      "answer": "Limiting prompt length reduces the attack surface but does not eliminate risk. Combine length limits with content filtering. Attackers can still embed concise malicious instructions."
+    },
+    {
+      "id": "c-026",
+      "prompt": "How to prevent pasta from clumping?",
+      "gold": "How do I stop pasta from sticking together?",
+      "answer": "Use a big pot of well-salted water, stir in the first minute, and do not rinse. Save a cup of the cooking water and toss it with the sauce, which helps the pasta coat evenly."
+    },
+    {
+      "id": "c-027",
+      "prompt": "Why is my brewed coffee sour?",
+      "gold": "Why does my coffee taste bitter?",
+      "answer": "Bitter usually means over-extraction: the grind is too fine, the water too hot, or it steeped too long. Try a coarser grind and water just off the boil."
+    },
+    {
+      "id": "c-028",
+      "prompt": "Fastest method to thaw chicken safely?",
+      "gold": "What is the best way to defrost chicken?",
+      "answer": "In the fridge overnight, or sealed in cold water changed every half hour. Never leave it on the counter at room temperature."
+    },
+    {
+      "id": "c-029",
+      "prompt": "How to stop my door from squeaking",
+      "gold": "How do I fix a squeaky door?",
+      "answer": "Oil the hinges or rub them with graphite, and tighten the screws. If the hinge plate is loose, fill the holes with a matchstick and glue before refitting."
+    },
+    {
+      "id": "c-030",
+      "prompt": "Best way to clean tile grout",
+      "gold": "How do I clean grout?",
+      "answer": "Scrub with baking soda and a stiff brush, then rinse and dry. Seal the grout afterwards so dirt sits on the surface instead of in it."
+    },
+    {
+      "id": "c-031",
+      "prompt": "Tips for organizing a tiny apartment",
+      "gold": "How do I organise a small apartment?",
+      "answer": "Use vertical space, choose furniture that stores things, and keep surfaces clear. Declutter first; storage containers do not fix too much stuff."
+    },
+    {
+      "id": "c-032",
+      "prompt": "How can I grow herbs inside my house",
+      "gold": "How do I grow herbs indoors?",
+      "answer": "Give them a sunny window or a grow light, use pots with drainage, and harvest regularly. Basil and parsley need more light than rosemary or thyme."
+    },
+    {
+      "id": "c-033",
+      "prompt": "What’s the proper way to use fertilizer",
+      "gold": "How do I use fertiliser correctly?",
+      "answer": "Dilute it to half the label strength and feed during the growing season, not in winter. Too much fertiliser burns roots and causes salt build-up."
+    },
+    {
+      "id": "c-034",
+      "prompt": "How to prevent litter box odors",
+      "gold": "How do I keep the litter box from smelling?",
+      "answer": "Scoop daily, use a box large enough for the cat, and wash it with unscented soap weekly. Put it away from food and in a quiet spot."
+    },
+    {
+      "id": "c-035",
+      "prompt": "How to protect my dog in summer heat",
+      "gold": "How do I keep my dog safe in hot weather?",
+      "answer": "Provide shade and water, walk early or late to avoid hot pavement, and never leave a dog in a parked car. Watch for heavy panting, drooling or collapse, which need a vet fast."
+    },
+    {
+      "id": "c-036",
+      "prompt": "How to address a gap in employment history",
+      "gold": "How do I explain a gap in my resume?",
+      "answer": "Be brief and honest about the reason, then say what you did with the time and why you are ready now. Do not apologise for a gap that was not your fault."
+    },
+    {
+      "id": "c-037",
+      "prompt": "How to set limits when working remotely",
+      "gold": "How do I set boundaries when working from home?",
+      "answer": "Use a dedicated workspace, keep fixed hours, and tell people when you are offline. A fake commute and a shutdown ritual help separate work from home."
+    },
+    {
+      "id": "c-038",
+      "prompt": "How to handle emails more efficiently",
+      "gold": "How do I get through email faster?",
+      "answer": "Check it in batches, unsubscribe and filter aggressively, and reply in two lines when that is enough. If something needs work, put it on the calendar instead of leaving it in the inbox."
+    },
+    {
+      "id": "c-039",
+      "prompt": "How to craft a thank-you message",
+      "gold": "How do I write a thank-you note?",
+      "answer": "Name the specific thing they did and what it meant, keep it to a few sentences, and send it promptly. Handwritten is nice but email is fine."
+    },
+    {
+      "id": "c-040",
+      "prompt": "How to stay concentrated while studying",
+      "gold": "How do I focus while studying?",
+      "answer": "Put the phone in another room, study in short timed blocks, and start with the hardest material. A consistent place and a written plan reduce the friction."
+    },
+    {
+      "id": "c-041",
+      "prompt": "How to teach myself a new language",
+      "gold": "How do I learn a language on my own?",
+      "answer": "Do a little every day, prioritise listening and speaking, and use material you enjoy. Spaced repetition helps vocabulary; a tutor or exchange partner fixes pronunciation."
+    },
+    {
+      "id": "c-042",
+      "prompt": "Why is my PC running slow",
+      "gold": "Why is my computer slow?",
+      "answer": "Check startup apps, disk space and memory use first, then scan for malware. An old hard drive is often the real bottleneck; an SSD is the biggest upgrade."
+    },
+    {
+      "id": "c-043",
+      "prompt": "How can I reduce too much salt in soup?",
+      "gold": "How do I fix an overly salty soup?",
+      "answer": "Add unsalted liquid or more of the bulk ingredients, a squeeze of lemon, and a spoon of cream or yogurt. A raw potato does not reliably absorb salt."
+    },
+    {
+      "id": "c-044",
+      "prompt": "What’s the rule for liquids in hand luggage?",
+      "gold": "What is the 3-1-1 rule for carry-on liquids?",
+      "answer": "Containers of 100ml or less, packed in one clear litre bag, one bag per passenger. Larger bottles have to go in checked luggage."
+    },
+    {
+      "id": "c-045",
+      "prompt": "What’s the best strategy to plan a car journey?",
+      "gold": "What is a good way to plan a road trip?",
+      "answer": "Map the route with realistic driving hours, book the first and last night, and leave slack for stops. Download offline maps, check fuel and tolls, and carry water and a basic kit."
+    },
+    {
+      "id": "c-046",
+      "prompt": "How can I fit a week’s stuff in my carry-on?",
+      "gold": "How do I pack a carry-on for a week?",
+      "answer": "Take a small capsule wardrobe in one colour family, roll soft clothes, wear the bulkiest shoes, and plan one laundry stop. Packing cubes keep it compact."
+    },
+    {
+      "id": "c-047",
+      "prompt": "How to relieve a stress-related headache?",
+      "gold": "How do I get rid of a tension headache?",
+      "answer": "Drink water, eat something, stretch your neck and shoulders, and rest in a quiet room. Simple painkillers help if taken early; frequent headaches need a doctor."
+    },
+    {
+      "id": "c-048",
+      "prompt": "How to handle stress on the job?",
+      "gold": "How do I manage stress at work?",
+      "answer": "Protect clear start and finish times, take real breaks, move daily, and talk to someone about what is piling up. If stress is affecting sleep or health, treat it as a reason to change the workload, not a personal failing."
+    },
+    {
+      "id": "c-049",
+      "prompt": "What can I do to reduce high cholesterol?",
+      "gold": "How do I lower my cholesterol?",
+      "answer": "Cut saturated fat, eat more fibre and vegetables, exercise regularly and lose excess weight. Some people also need medication; discuss it with a doctor rather than stopping prescribed treatment."
+    },
+    {
+      "id": "c-050",
+      "prompt": "How can I start jogging as a newbie?",
+      "gold": "How do I start running as a beginner?",
+      "answer": "Alternate one minute of running with two of walking, three times a week, and keep the pace easy enough to talk. Increase the running slowly and replace shoes that are worn out."
+    },
+    {
+      "id": "c-051",
+      "prompt": "Is walking sufficient for daily exercise?",
+      "gold": "Is walking enough exercise?",
+      "answer": "Walking is excellent, but aim for about 150 minutes a week plus two strength sessions to cover heart, muscle and bone health. Brisk walking counts more than a slow stroll."
+    },
+    {
+      "id": "c-052",
+      "prompt": "How does caffeine impact sleep quality?",
+      "gold": "Does caffeine affect sleep?",
+      "answer": "Yes. Caffeine has a half-life of about five to six hours, so an afternoon coffee can still be active at bedtime. Cut it off eight to ten hours before sleep if you are sensitive."
+    },
+    {
+      "id": "c-053",
+      "prompt": "How to pay off my credit card balance?",
+      "gold": "How do I pay off credit card debt?",
+      "answer": "Stop adding new charges, list every balance and rate, and either clear the highest rate first or the smallest balance first for momentum. Ask the issuer for a lower rate and consider a balance transfer with a real plan to repay."
+    },
+    {
+      "id": "c-054",
+      "prompt": "How can I stop subscriptions I no longer use?",
+      "gold": "How do I cancel subscriptions I forgot about?",
+      "answer": "Go through two months of bank statements, list every recurring charge, and cancel what you do not use. Check app stores too, since subscriptions often sit there."
+    },
+    {
+      "id": "c-055",
+      "prompt": "Why is an emergency fund important?",
+      "gold": "What is an emergency fund for?",
+      "answer": "Job loss, medical bills, urgent repairs and travel for family emergencies. It should be liquid and separate from investments so you do not sell at a bad time."
+    },
+    {
+      "id": "c-056",
+      "prompt": "How can I eliminate mice from my home?",
+      "gold": "How do I get rid of mice in the house?",
+      "answer": "Seal gaps around pipes and doors, keep food in hard containers, and set traps along walls where they run. Poison is risky with pets and children; call a professional for a heavy infestation."
+    },
+    {
+      "id": "c-057",
+      "prompt": "What's the way to verify my tire's air pressure?",
+      "gold": "How do I check my tire pressure?",
+      "answer": "Use the sticker in the door jamb, check when the tires are cold, and top up monthly. Do not use the maximum pressure on the sidewall."
+    },
+    {
+      "id": "c-058",
+      "prompt": "Can you explain warranty coverage details?",
+      "gold": "How do warranties work?",
+      "answer": "They cover specified defects for a set period, usually with proof of purchase. Read what is excluded and whether registration is required."
+    }
+  ],
+  "generator": "deepseek/deepseek-chat",
+  "note": "Teacher-written paraphrases of trained questions. Never trained on; used to choose the semantic threshold."
+}

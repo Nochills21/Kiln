@@ -1,0 +1,72 @@
+{
+  "measuredAt": "2026-11-24T10:57:47.257Z",
+  "snapshot": {
+    "pairs": 20120,
+    "weights": "model/weights.js",
+    "vectors": "model/memory-vectors.js",
+    "vectorsCount": 20120
+  },
+  "coldStart": {
+    "runs": [
+      53.9,
+      46.8,
+      53.6,
+      52.9,
+      43.3
+    ],
+    "medianMs": 52.9,
+    "p95Ms": 53.9,
+    "toFirstAnswerMs": 938,
+    "firstQuery": {
+      "computeMs": 806,
+      "totalMs": 885.1
+    }
+  },
+  "moduleEvaluationMs": 52.9,
+  "modelLoadContributors": [
+    {
+      "name": "lexical engine build",
+      "ms": 331.4,
+      "sharePct": 55
+    },
+    {
+      "name": "weights.js parse",
+      "ms": 258.7,
+      "sharePct": 42.9
+    },
+    {
+      "name": "templates import + build",
+      "ms": 12.9,
+      "sharePct": 2.1
+    }
+  ],
+  "deferredSemanticMs": 2891.1,
+  "latency": {
+    "samples": 240,
+    "compute": {
+      "p50Ms": 373.5,
+      "p95Ms": 844.9,
+      "maxMs": 975
+    },
+    "firstByte": {
+      "p50Ms": 373.5,
+      "p95Ms": 845,
+      "maxMs": 975.1
+    },
+    "total": {
+      "p50Ms": 882.1,
+      "p95Ms": 1718.6,
+      "maxMs": 2041.6
+    }
+  },
+  "budgets": {
+    "coldStartToFirstAnswerMs": 1000,
+    "queryP95TotalMs": 1500,
+    "queryP95ComputeMs": 400
+  },
+  "failures": [
+    "query p95 1718.6ms > 1500ms",
+    "compute p95 844.9ms > 400ms"
+  ],
+  "ok": false
+}

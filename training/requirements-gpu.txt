@@ -1,0 +1,11 @@
+# CUDA 12.x, PyTorch already installed for the target GPU.
+# Install on a Linux training host (Unsloth/bitsandbytes are not supported on
+# Windows for this workflow). Keep requirements.txt installed alongside this.
+unsloth==2025.7.8
+trl==0.19.1
+peft==0.16.0
+bitsandbytes==0.46.0
+accelerate==1.8.1
+vllm==0.9.2
+datasets==3.6.0
+transformers==4.53.3

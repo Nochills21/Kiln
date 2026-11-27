@@ -1,0 +1,308 @@
+{
+  "note": "Hard-negative memory cards. rareSlots identify the memory neighborhood; a card is vetoed when none of its rare slots are present in the question. hardNegatives are phrases that must not be answered by the card. Cards are retrieval metadata only and never enter the answer text.",
+  "cards": [
+    {
+      "of": "How do I handle a prompt in an unsupported language?",
+      "rareSlots": [
+        "unsupported",
+        "language support",
+        "language not trained"
+      ],
+      "hardNegatives": [
+        "support ticket"
+      ]
+    },
+    {
+      "of": "Support tickets are full of real questions. Can I use them to collect good training examples?",
+      "rareSlots": [
+        "support ticket"
+      ],
+      "hardNegatives": [
+        "unsupported language"
+      ]
+    },
+    {
+      "of": "How can support tickets improve chatbot responses?",
+      "rareSlots": [
+        "support ticket"
+      ],
+      "hardNegatives": [
+        "unsupported language"
+      ]
+    },
+    {
+      "of": "What makes support tickets good training material?",
+      "rareSlots": [
+        "support ticket"
+      ],
+      "hardNegatives": [
+        "unsupported language"
+      ]
+    },
+    {
+      "of": "Can support tickets train a language model effectively?",
+      "rareSlots": [
+        "support ticket"
+      ],
+      "hardNegatives": [
+        "unsupported language"
+      ]
+    },
+    {
+      "of": "How do I clean support tickets for training?",
+      "rareSlots": [
+        "support ticket"
+      ],
+      "hardNegatives": [
+        "unsupported language"
+      ]
+    },
+    {
+      "of": "Can I deploy a static site with AWS S3?",
+      "rareSlots": [
+        "s3 website",
+        "s3 site",
+        "s3 static",
+        "s3 deploy"
+      ],
+      "hardNegatives": [
+        "website content",
+        "site content"
+      ]
+    },
+    {
+      "of": "How do I verify links work on the website?",
+      "rareSlots": [
+        "website link",
+        "site link"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "What steps ensure website links function properly?",
+      "rareSlots": [
+        "website link",
+        "site link"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "How can I test if the site links are operational?",
+      "rareSlots": [
+        "website link",
+        "site link"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "Can I automate website content checks?",
+      "rareSlots": [
+        "website content verify",
+        "website content verification",
+        "website content check",
+        "site content verify",
+        "site content verification",
+        "site content check",
+        "content verification",
+        "content check"
+      ],
+      "hardNegatives": [
+        "s3 website",
+        "s3 site"
+      ]
+    },
+    {
+      "of": "Is it possible to automate website content verification?",
+      "rareSlots": [
+        "website content verify",
+        "website content verification",
+        "website content check",
+        "site content verify",
+        "site content verification",
+        "site content check",
+        "content verification",
+        "content check"
+      ],
+      "hardNegatives": [
+        "s3 website",
+        "s3 site"
+      ]
+    },
+    {
+      "of": "Can website content checks be performed automatically?",
+      "rareSlots": [
+        "website content verify",
+        "website content verification",
+        "website content check",
+        "site content verify",
+        "site content verification",
+        "site content check",
+        "content verification",
+        "content check"
+      ],
+      "hardNegatives": [
+        "s3 website",
+        "s3 site"
+      ]
+    },
+    {
+      "of": "What should I check for mobile responsiveness?",
+      "rareSlots": [
+        "mobile responsive",
+        "mobile responsiveness",
+        "mobile website",
+        "mobile site",
+        "mobile design"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "What aspects validate mobile-friendly website design?",
+      "rareSlots": [
+        "mobile responsive",
+        "mobile responsiveness",
+        "mobile website",
+        "mobile site",
+        "mobile design"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "How do I assess the site’s responsiveness on mobile devices?",
+      "rareSlots": [
+        "mobile responsive",
+        "mobile responsiveness",
+        "mobile website",
+        "mobile site",
+        "mobile design"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "How do I ensure the website is accessible?",
+      "rareSlots": [
+        "website access",
+        "site access",
+        "website accessible",
+        "site accessible",
+        "website accessibility",
+        "site accessibility",
+        "website usability",
+        "site usability",
+        "website usable",
+        "site usable"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "How can I guarantee website usability for all users?",
+      "rareSlots": [
+        "website access",
+        "site access",
+        "website accessible",
+        "site accessible",
+        "website accessibility",
+        "site accessibility",
+        "website usability",
+        "site usability",
+        "website usable",
+        "site usable"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "What methods confirm the site’s accessibility compliance?",
+      "rareSlots": [
+        "website access",
+        "site access",
+        "website accessible",
+        "site accessible",
+        "website accessibility",
+        "site accessibility",
+        "website usability",
+        "site usability",
+        "website usable",
+        "site usable"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "What’s the best way to test website speed?",
+      "rareSlots": [
+        "website speed",
+        "site speed",
+        "website performance",
+        "site performance"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "What techniques evaluate website loading speed effectively?",
+      "rareSlots": [
+        "website speed",
+        "site speed",
+        "website performance",
+        "site performance"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "How do I measure the site’s performance in terms of speed?",
+      "rareSlots": [
+        "website speed",
+        "site speed",
+        "website performance",
+        "site performance"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "How do I confirm the website is secure?",
+      "rareSlots": [
+        "website secure",
+        "site secure",
+        "website security",
+        "site security",
+        "website protection",
+        "site protection",
+        "website threat",
+        "site threat",
+        "website ssl",
+        "site ssl"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "What measures ensure the website’s security is intact?",
+      "rareSlots": [
+        "website secure",
+        "site secure",
+        "website security",
+        "site security",
+        "website protection",
+        "site protection",
+        "website threat",
+        "site threat",
+        "website ssl",
+        "site ssl"
+      ],
+      "hardNegatives": []
+    },
+    {
+      "of": "How can I verify the site’s protection against threats?",
+      "rareSlots": [
+        "website secure",
+        "site secure",
+        "website security",
+        "site security",
+        "website protection",
+        "site protection",
+        "website threat",
+        "site threat",
+        "website ssl",
+        "site ssl"
+      ],
+      "hardNegatives": []
+    }
+  ]
+}

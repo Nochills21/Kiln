@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings — Kiln</title>
+    <meta name="description" content="Appearance, research preferences and device-local data for your Kiln studio." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f2eee5" />
+    <link rel="stylesheet" href="/site.css" />
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        const mode = localStorage.getItem("kiln.site.theme") || "paper";
+        const dark =
+          mode === "ink" ||
+          (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "ink";
+      } catch {}
+    </script>
+  </head>
+  <body class="app" data-page="settings">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <div class="shell">
+      <aside class="side" id="side">
+        <div class="side-head">
+          <a class="wordmark" href="/" aria-label="Kiln home">
+            <span class="mark" aria-hidden="true"></span>
+            kiln<sup>®</sup>
+          </a>
+          <button class="side-close" type="button" data-menu-close>Close</button>
+        </div>
+
+        <nav class="side-nav" aria-label="Studio">
+          <a class="side-link" href="/home"><span>01</span>Overview</a>
+          <a class="side-link" href="/app"><span>02</span>Chat studio</a>
+          <a class="side-link" href="/home#models"><span>03</span>Models</a>
+          <a class="side-link" href="/memories"><span>04</span>Memories</a>
+          <a class="side-link is-active" href="/settings" aria-current="page"><span>05</span>Settings</a>
+        </nav>
+
+        <div class="side-foot">
+          <div class="runtime-pill"><i aria-hidden="true"></i> Local runtime</div>
+          <a class="side-account" href="/settings">
+            <span class="avatar" data-avatar>K</span>
+            <span>
+              <b data-user-name>Maker</b>
+              <small data-user-email>On this device</small>
+            </span>
+          </a>
+        </div>
+      </aside>
+
+      <button class="scrim" type="button" data-menu-close aria-label="Close menu"></button>
+
+      <div class="app-body">
+        <header class="app-top">
+          <button class="menu-btn" type="button" data-menu aria-controls="side" aria-expanded="false">Menu</button>
+          <div class="crumb"><span>Kiln</span> / <b>Settings</b></div>
+          <div class="top-actions">
+            <a class="quiet" href="/">Site</a>
+            <a class="quiet" href="/home">Overview</a>
+            <a class="btn btn-sm" href="/app">Open studio</a>
+          </div>
+        </header>
+
+        <main class="app-main" id="main">
+          <section class="settings-head">
+            <p class="eyebrow">Settings · this device</p>
+            <h1>Make it yours.</h1>
+            <p>
+              Appearance, research and local data. Changes save in this browser and apply the next
+              time the studio opens.
+            </p>
+          </section>
+
+          <div class="settings-layout">
+            <nav class="settings-nav" aria-label="Settings sections">
+              <a href="#account">Account</a>
+              <a href="#appearance">Appearance</a>
+              <a href="#research">Research</a>
+              <a href="#data">Your data</a>
+              <a href="#runtime">Runtime</a>
+              <a href="#about">About</a>
+            </nav>
+
+            <div class="settings-panels">
+              <section class="settings-section" id="account" aria-labelledby="account-title">
+                <h2 id="account-title">Account</h2>
+                <p>
+                  A deployed Kiln requires Google sign-in. On loopback, Kiln opens in local mode without
+                  an account; the local bucket stays in this browser.
+                </p>
+                <div class="settings-body">
+                  <div class="account-card">
+                    <span class="account-avatar" data-avatar>K</span>
+                    <div>
+                      <div class="account-name">
+                        <span data-user-name>Sign in</span>
+                        <span class="badge" data-user-badge>Sign in</span>
+                      </div>
+                      <p class="account-email" data-user-email>Sign-in required</p>
+                    </div>
+                  </div>
+                  <p class="account-note" data-account-note>
+                    Chats and models stay in this browser. Signing in does not move them to a server.
+                  </p>
+                </div>
+              </section>
+
+              <section class="settings-section" id="appearance" aria-labelledby="appearance-title">
+                <h2 id="appearance-title">Appearance</h2>
+                <p>Paper is the warm default. Ink is the low-light version. System follows this computer.</p>
+                <div class="settings-body">
+                  <div class="theme-grid" role="radiogroup" aria-label="Theme">
+                    <label class="theme-choice">
+                      <input type="radio" name="theme" value="paper" />
+                      <span class="theme-card">
+                        <span class="theme-swatch" aria-hidden="true"></span>
+                        <b>Paper</b>
+                        <small>Bone and ink</small>
+                      </span>
+                    </label>
+                    <label class="theme-choice">
+                      <input type="radio" name="theme" value="ink" />
+                      <span class="theme-card">
+                        <span class="theme-swatch ink" aria-hidden="true"></span>
+                        <b>Ink</b>
+                        <small>Fired dark</small>
+                      </span>
+                    </label>
+                    <label class="theme-choice">
+                      <input type="radio" name="theme" value="system" />
+                      <span class="theme-card">
+                        <span class="theme-swatch system" aria-hidden="true"></span>
+                        <b>System</b>
+                        <small>Follow this device</small>
+                      </span>
+                    </label>
+                  </div>
+                  <p class="account-note">Applied across the site, dashboard, settings and chat studio.</p>
+                </div>
+              </section>
+
+              <section class="settings-section" id="research" aria-labelledby="research-title">
+                <h2 id="research-title">Research</h2>
+                <p>Web research is opt-in. When it is on, Kiln fetches pages and cites what it read instead of guessing.</p>
+                <div class="settings-body">
+                  <div class="field-row">
+                    <div class="field-copy">
+                      <b>Open chats with research on</b>
+                      <small>The studio reads this preference on load. You can still toggle research per chat.</small>
+                    </div>
+                    <button
+                      class="toggle"
+                      type="button"
+                      role="switch"
+                      aria-pressed="false"
+                      aria-label="Open chats with web research on"
+                      data-research-toggle
+                    ></button>
+                  </div>
+                  <div class="field-row">
+                    <div class="field-copy">
+                      <b>Read the page, not the snippet</b>
+                      <small>Research strips navigation, bylines and promo copy before ranking sentences.</small>
+                    </div>
+                    <span class="badge">On</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="settings-section" id="data" aria-labelledby="data-title">
+                <h2 id="data-title">Your data</h2>
+                <p>Models, chats and training pairs live in this browser. Export a copy or clear the current account’s bucket.</p>
+                <div class="settings-body">
+                  <div class="field-row">
+                    <div class="field-copy">
+                      <b>Export local data</b>
+                      <small>Downloads a JSON file with the models, conversations, history and device memory for the active account.</small>
+                    </div>
+                    <button class="btn btn-quiet btn-sm" type="button" data-export>Export</button>
+                  </div>
+                  <div class="field-row">
+                    <div class="field-copy">
+                      <b>Device memory</b>
+                      <small>Durable facts and research findings. Inspect, add or clear each memory on its own page.</small>
+                    </div>
+                    <a class="btn btn-quiet btn-sm" href="/memories">Inspect</a>
+                  </div>
+                  <div class="field-row">
+                    <div class="field-copy">
+                      <b>Clear local history</b>
+                      <small>Removes models, chats and training pairs for the active account on this device. Device memory is cleared separately. This cannot be undone.</small>
+                    </div>
+                    <button class="btn danger-btn btn-sm" type="button" data-clear>Clear</button>
+                  </div>
+                  <p class="account-note" data-data-note>
+                    The legacy guest backup is left untouched. Other accounts on this device are never modified.
+                  </p>
+                </div>
+              </section>
+
+              <section class="settings-section" id="runtime" aria-labelledby="runtime-title">
+                <h2 id="runtime-title">Runtime</h2>
+                <p>Read live from the local model service. No hosted inference is involved.</p>
+                <div class="settings-body">
+                  <div class="runtime-table">
+                    <div class="runtime-row"><span>Model</span><b data-runtime="model">Kiln-1</b></div>
+                    <div class="runtime-row"><span>Version</span><b data-runtime="version">1</b></div>
+                    <div class="runtime-row"><span>Training pairs</span><b data-runtime="pairs">3,919</b></div>
+                    <div class="runtime-row"><span>Vocabulary</span><b data-runtime="vocab">2,631</b></div>
+                    <div class="runtime-row"><span>Meaning index</span><b data-runtime="semantic">ready</b></div>
+                    <div class="runtime-row"><span>Web research</span><b data-runtime="research">ready</b></div>
+                    <div class="runtime-row"><span>Templates / apps</span><b><span data-runtime="templates">10</span> / <span data-runtime="apps">15</span></b></div>
+                  </div>
+                  <p class="account-note">If the service is offline, the studio reports it directly instead of pretending to answer.</p>
+                </div>
+              </section>
+
+              <section class="settings-section" id="about" aria-labelledby="about-title">
+                <h2 id="about-title">About Kiln</h2>
+                <p>A small local model with a maker’s temperament. It chats, builds, learns from corrections and reads the web when asked.</p>
+                <div class="settings-body">
+                  <div class="field-row">
+                    <div class="field-copy">
+                      <b>Kiln-1</b>
+                      <small>Local weights, local vocabulary, no request-time teacher.</small>
+                    </div>
+                    <a class="btn btn-quiet btn-sm" href="/">Read the site</a>
+                  </div>
+                  <p class="settings-foot">
+                    <a href="/">Home</a> · <a href="/home">Dashboard</a> · <a href="/app">Chat studio</a>
+                  </p>
+                </div>
+              </section>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" data-toast role="status" aria-live="polite"></div>
+    <script type="module" src="/site.js"></script>
+  </body>
+</html>

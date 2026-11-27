@@ -1,0 +1,20 @@
+node_modules/
+.wrangler/
+public/model/
+.dev.vars
+.env
+.env.*
+!.env.example
+.kiln/ui-artifacts/
+.kiln/brain/project-knowledge.json
+.kiln/shadow-git/
+.kiln/static/
+
+# Local runtime state, caches and artifacts
+.kiln/
+.pytest_cache/
+.freebuff/
+.cloud-attachments/
+dist/
+studio/dist/
+*.log

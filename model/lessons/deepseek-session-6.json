@@ -1,0 +1,400 @@
+{
+  "pairs": [
+    {
+      "prompt": "How do I stop a page from re-rendering the whole list on one change?",
+      "answer": "Give each row a stable key and wrap the row in a memoised component that takes only the fields it renders. A new object or callback created in the parent on every render defeats the comparison. Measure with a render counter before splitting the component."
+    },
+    {
+      "prompt": "What should a 304 Not Modified response include?",
+      "answer": "It carries no body, but it should repeat the ETag or Last-Modified and any cache headers so the client can refresh its freshness lifetime. Include Cache-Control with the same max-age the 200 would have had. A 304 without validators makes the next request a full fetch."
+    },
+    {
+      "prompt": "How do I keep a sticky element from appearing over a dialog?",
+      "answer": "A modal belongs in the top layer, so use the native dialog element or a very high stacking context on the dialog's own root. A sticky header inside a transformed ancestor creates a stacking context that can still outrank a sibling overlay. Test with the page scrolled to the point where the header sticks."
+    },
+    {
+      "prompt": "Why does my CSS reset break list semantics for screen readers?",
+      "answer": "Setting list-style none on a ul can remove its list role in Safari, so navigation lists stop being announced as lists. Add role list back, or style the marker instead of removing it. This matters most for menus and breadcrumbs."
+    },
+    {
+      "prompt": "How do I make a progress indicator honest for a long upload?",
+      "answer": "Report bytes transferred rather than elapsed time, because the latter produces a bar that stalls and then jumps. If the server processes after the upload, show a second indeterminate phase instead of pretending the first is complete. Never show 100 percent before the response confirms success."
+    },
+    {
+      "prompt": "What breaks when I put a form inside another form?",
+      "answer": "HTML forbids nested forms, and the browser silently drops the inner one, so its fields submit with the outer form or not at all. Split the sections into separate forms or use a single form with explicit submit buttons. A button inside will also trigger the wrong handler."
+    },
+    {
+      "prompt": "How do I avoid a fetch waterfall inside a single component?",
+      "answer": "Start independent requests together with Promise.all and only chain the ones that genuinely need the previous response. A component that fetches in a series of effects creates a staircase. If the dependency is unavoidable, return the combined data from one endpoint."
+    },
+    {
+      "prompt": "When should I debounce a resize handler?",
+      "answer": "Debounce when the handler does expensive work such as re-layout or a network call, and use requestAnimationFrame when it only reads dimensions for a visual update. Resize fires many times per drag. A heavy handler without either makes window resizing visibly lag."
+    },
+    {
+      "prompt": "How do I keep a modal open while a route changes underneath?",
+      "answer": "Store the modal's open state in the URL or in a parent that survives the route change, and render it from that parent instead of the page component. Otherwise the page unmounts and the dialog disappears mid-task. Closing the dialog should also clean the URL parameter."
+    },
+    {
+      "prompt": "Why does my table header not stick in Safari?",
+      "answer": "Safari has historically required position sticky on th and a border-collapse separate with border-spacing zero for the header to hold. A transform or overflow on an ancestor also breaks it. Check the computed position before assuming the browser ignores it."
+    },
+    {
+      "prompt": "How do I make a link look like a button without breaking it?",
+      "answer": "Keep the anchor and give it button styling, because it navigates and must support open in new tab and copy link. Add a visible focus ring and enough padding for a touch target. A div styled as a button loses keyboard activation and the browser's status preview."
+    },
+    {
+      "prompt": "What should happen when a user navigates away from an unsaved form?",
+      "answer": "Register a beforeunload handler only while the form is dirty, and use the router's own blocker for in-app navigation. Ask a clear question that names the unsaved work. Registering it always trains users to dismiss the warning without reading it."
+    },
+    {
+      "prompt": "How do I reduce the cost of a page with many small SVGs?",
+      "answer": "Combine the icons into one sprite and reference them with use, or inline only the icons visible above the fold. Hundreds of separate requests or inline paths add up in parsing and layout. Reuse a symbol rather than duplicating path data."
+    },
+    {
+      "prompt": "When is a CSS transition better than a keyframe animation?",
+      "answer": "Use a transition when moving between two states driven by a class or hover, because it reverses naturally and needs no explicit end state. Use keyframes for multi-step or looping motion. A keyframe animation that only toggles between two states is harder to interrupt."
+    },
+    {
+      "prompt": "How do I keep a dark theme from flashing white on first load?",
+      "answer": "Inline the theme decision in the head before the stylesheet applies, reading the stored choice and prefers-color-scheme. Deferring it to the app bundle runs after the first paint. Also set the browser theme-color so the address bar matches."
+    },
+    {
+      "prompt": "Why does a fetch with keepalive still drop on page close?",
+      "answer": "Keepalive limits the request to a small body size, so a larger payload is rejected rather than queued. Use sendBeacon for analytics-sized data or persist the work and replay it on the next visit. The browser will not wait for a normal fetch to finish."
+    },
+    {
+      "prompt": "How do I make a filterable list keep its scroll position?",
+      "answer": "Store the scroll offset before the filter applies and restore it after render only when the list still has enough items. Starting at the top on every keystroke throws away the user's place. If the result set changes completely, top is the right answer."
+    },
+    {
+      "prompt": "What is the correct way to mark a required field visually and semantically?",
+      "answer": "Use the required attribute and say required in the visible label or a hint, not only with an asterisk. Screen readers announce the attribute, but sighted users need the word explained once at the top. Colour alone is not a label."
+    },
+    {
+      "prompt": "How do I stop a carousel from counting as a layout shift?",
+      "answer": "Give the carousel a fixed aspect ratio so its box never changes height as slides swap. Lazy slides must load into that same box. Otherwise every slide transition moves the content below it."
+    },
+    {
+      "prompt": "Why is my SVG icon blurry at some sizes?",
+      "answer": "An SVG without a matching viewBox scales its coordinate system badly, and a fixed width or height can rasterise an inline background. Set viewBox and let CSS size the element. Check that the path is not wrapped in an image tag."
+    },
+    {
+      "prompt": "How do I handle a user pasting formatted text into a plain field?",
+      "answer": "Read the clipboard's plain text flavour and strip line breaks and control characters before storing. Pasting from a document often brings non-breaking spaces that break search and validation. Show the cleaned value so the user can see what happened."
+    },
+    {
+      "prompt": "When should a search box search as you type?",
+      "answer": "Search as you type when results come from a local index or a fast endpoint that tolerates the extra requests, and submit on Enter for expensive or quota-limited searches. Debounce around two hundred milliseconds and cancel the previous request. Showing a spinner for every keystroke is worse than waiting for Enter."
+    },
+    {
+      "prompt": "What makes a date input hard to use across browsers?",
+      "answer": "Native date inputs differ in format, keyboard behaviour, and whether they support min and max consistently. Let the native control handle the calendar but accept typed input in the user's format and validate it. Storing a local date as UTC midnight shifts it by a day in some zones."
+    },
+    {
+      "prompt": "How do I keep a long-running websocket alive through a proxy?",
+      "answer": "Send a small application-level ping well under the proxy's idle timeout and treat a missing pong as a dead connection. Reconnect with exponential backoff and resume from a sequence number. Relying on the browser's built-in ping is not enough because a proxy can still close an idle socket."
+    },
+    {
+      "prompt": "Why does my app show the wrong time after a daylight saving change?",
+      "answer": "A fixed offset stored at write time does not follow the zone's rules, so it is wrong for half the year. Store the instant in UTC and the IANA zone name, then format with Intl at display time. Recurring events need the zone rule, not the offset."
+    },
+    {
+      "prompt": "How do I make a component work when rendered twice on one page?",
+      "answer": "Give every instance its own ids and state instead of hard-coded element ids, and scope global listeners to the instance's root. Duplicate ids break label association and query selectors silently pick the first. A shared module-level counter is the usual cause."
+    },
+    {
+      "prompt": "What should a retry button do after a failed save?",
+      "answer": "Resend exactly what the user submitted, without asking them to retype or reselect files, and keep the draft until the server confirms. Show what was being saved so the action is unambiguous. A retry that loses the payload is worse than no retry."
+    },
+    {
+      "prompt": "How do I limit a text area without cutting off pasted text mid-word?",
+      "answer": "Validate on submit and show the overage, or trim only trailing whitespace, rather than silently truncating. Visible character counters should count the stored characters, not the raw input. Truncation is acceptable only for non-destructive fields such as a title."
+    },
+    {
+      "prompt": "Why does a button inside a label submit the form twice?",
+      "answer": "A click on the label activates its associated control, and the button's own handler also fires, so the action runs twice. Move the button outside the label or stop it from being the labeled control. This is common in custom file pickers and checkboxes."
+    },
+    {
+      "prompt": "How do I make a multi-select usable on a phone?",
+      "answer": "Use a list of checkboxes in a sheet or page rather than a native multi-select, which requires awkward modifier gestures on touch. Show selected items as removable chips and keep the count visible. Search inside the list when there are more than about twenty options."
+    },
+    {
+      "prompt": "What is the right fallback when a web font fails to load?",
+      "answer": "Define a fallback stack with similar proportions and set a reasonable size-adjust so the swap does not reflow badly. Keep the text readable rather than hiding it until the font arrives. A failed font request should never make the page blank."
+    },
+    {
+      "prompt": "Why does a click work with a mouse but not a keyboard?",
+      "answer": "The element is probably a div with a click handler, which receives no keyboard event. Replace it with a button or add role, tabindex, and key handlers, but a real button is almost always correct. Check the focus outline too, because it may be present but invisible."
+    },
+    {
+      "prompt": "When is a client-side redirect the wrong fix for a stale route?",
+      "answer": "A client redirect cannot help a visitor who lands directly on a removed URL, because the app shell may not load for a 404 at the CDN. Serve a server-side redirect or a real 404 with recovery links. Keep the redirect map for old paths as long as they receive traffic."
+    },
+    {
+      "prompt": "How do I keep analytics from blocking the first interaction?",
+      "answer": "Load the analytics bundle after the page is interactive, or gate it behind an idle callback, and keep it out of the critical path. Also check that its init does not synchronously walk the DOM. A tag in the head can delay input even when the network is fast."
+    },
+    {
+      "prompt": "What makes a chart tooltip unreadable on a phone?",
+      "answer": "Hover-only tooltips never appear on touch, and ones pinned to the cursor sit under the finger. Show values on tap with a persistent marker, and place the tooltip above the touch point. Provide a table view for the same data."
+    },
+    {
+      "prompt": "How do I validate a file upload before sending it?",
+      "answer": "Check the type and size on the client for fast feedback, then repeat both checks on the server because the client can be bypassed. Read the file signature rather than trusting the extension. Reject before reading the whole file into memory."
+    },
+    {
+      "prompt": "Why does my modal close when I click inside it?",
+      "answer": "The click handler sits on the backdrop and the dialog is a child, so the event bubbles up from inside. Check the event target against the dialog element before closing, or stop propagation on the dialog itself. Both approaches need to keep keyboard dismissal working."
+    },
+    {
+      "prompt": "How do I keep a paginated list stable when filters change?",
+      "answer": "Reset to the first page whenever the filter changes, and put both the filter and page in the URL so the view is reproducible. Keeping the old page number after a filter can land on an empty page. Show the result count so the reset is understandable."
+    },
+    {
+      "prompt": "What should a skeleton avoid doing?",
+      "answer": "It should not have a different shape or count from the real content, because the swap then causes a visible jump. Do not animate it so aggressively that it draws attention away from the page. Remove it the moment real content renders rather than after a fixed delay."
+    },
+    {
+      "prompt": "How do I prevent an iframe from capturing scroll on mobile?",
+      "answer": "Give the iframe pointer-events none until the user taps it, or load a static preview and swap in the frame on interaction. Embedded maps and videos otherwise swallow the page scroll. Restore normal interaction after the tap."
+    },
+    {
+      "prompt": "When is a table the wrong way to present data?",
+      "answer": "When the user needs to compare trends or one value per item rather than exact figures across many attributes. A chart or cards answer that question faster. Tables win when the values must be read precisely or sorted and filtered."
+    },
+    {
+      "prompt": "How do I make a skip link work with a single-page app router?",
+      "answer": "Point it at the main content id and move focus there after navigation, not just the scroll position. A router that replaces the DOM without focusing leaves assistive technology at the top. Update the document title on each route as well."
+    },
+    {
+      "prompt": "Why does my image look soft after uploading from a phone?",
+      "answer": "The browser may downscale to a CSS size before encoding, or the canvas may be created at the display size instead of the source size. Set the canvas dimensions from the decoded image, then scale once. Request the camera's full resolution by asking for the maximum constraints."
+    },
+    {
+      "prompt": "How do I keep a list of notifications from growing without bound?",
+      "answer": "Cap the stored list and drop the oldest entries when it exceeds the cap, while keeping a separate unread count. Rendering every notification from the last year slows the panel and hides the recent ones. Let the user clear the list explicitly."
+    },
+    {
+      "prompt": "What is the safest way to show a countdown timer?",
+      "answer": "Store the target timestamp on the server and compute the remainder from the clock each tick, rather than decrementing a counter. Background tabs throttle timers, so a decremented value drifts. Recompute on visibility change as well."
+    },
+    {
+      "prompt": "How do I stop a page zooming when an input is focused on iOS?",
+      "answer": "Use a font size of at least sixteen pixels on the input, which is the usual trigger for the automatic zoom. Do not disable zoom in the viewport tag, because that hurts users who need magnification. The font size fix also improves readability."
+    },
+    {
+      "prompt": "When should a web app use optimistic UI?",
+      "answer": "Use it for actions that almost always succeed and are cheap to undo, such as toggling a favourite or sending a message. Skip it for payments or destructive actions where a rollback would confuse the user. Always handle the failure by restoring the previous state visibly."
+    },
+    {
+      "prompt": "How do I make an error boundary actually recover?",
+      "answer": "Give it a retry action that resets its error state and remounts the child, and keep the failed area's surrounding navigation usable. An error boundary that only shows a message leaves the user stuck. Log the error with the component stack so the cause is findable."
+    },
+    {
+      "prompt": "What makes a search result snippet misleading?",
+      "answer": "Cutting at a fixed character count can drop the negation or the qualifier that changes the meaning, so cut at a word boundary around the matched terms. Highlight the match and show enough surrounding context. Avoid showing a snippet from a different section than the match."
+    },
+    {
+      "prompt": "How do I keep two forms on one page from sharing validation state?",
+      "answer": "Give each form its own state object and error map, and scope selectors to the form element rather than the document. A shared errors object makes one form's failure highlight the other. Submit handlers should receive the form's own values."
+    },
+    {
+      "prompt": "Why does my CSS grid leave a gap at the end of a row?",
+      "answer": "Explicit columns plus fewer items than columns leaves the remaining tracks empty by design. Use auto-fit with minmax to collapse them, or make the last item span the remaining columns. Do not fix it by changing the item widths."
+    },
+    {
+      "prompt": "How do I cache a response only for signed-in users?",
+      "answer": "Mark it private and no-store if it contains account data, and keep personalisation out of any shared cache. If the response has public and private parts, split them into separate requests. A shared cache keyed only by URL will serve one user's data to another."
+    },
+    {
+      "prompt": "What should a web app do when localStorage is full?",
+      "answer": "Catch the quota error on write, drop the least valuable cached entries, and retry once. Move large blobs to IndexedDB, which has a much higher limit. Failing silently leaves the app believing the write succeeded."
+    },
+    {
+      "prompt": "How do I make a colour picker accessible?",
+      "answer": "Pair the swatch grid with a text field for the hex value and a readable name for each option. Announce the selected colour and do not rely on the swatch alone to convey it. Support arrow-key movement between swatches."
+    },
+    {
+      "prompt": "When is it safe to remove a redirect rule?",
+      "answer": "When the old path has received no traffic for a full period that includes your slowest seasonal cycle, and no external links or sitemaps still point at it. Removing too early turns a small redirect into a 404 for whoever still arrives. Keep a log of hits per path to decide."
+    },
+    {
+      "prompt": "How do I keep a header from jumping when a scrollbar appears?",
+      "answer": "Set scrollbar-gutter stable on the root so the space is reserved whether or not the page scrolls. Padding compensation works but must match the actual scrollbar width. Test by navigating between a short and a long page."
+    },
+    {
+      "prompt": "What makes a password reset form insecure?",
+      "answer": "Returning a token in the URL with no expiry, or revealing whether an address exists, both leak information. Use a single-use token with a short lifetime, sent by email, and answer the same way for known and unknown addresses. Invalidate existing sessions after the reset."
+    },
+    {
+      "prompt": "How do I handle a browser that blocks the clipboard API?",
+      "answer": "Fall back to selecting the text and telling the user to copy with the keyboard, or show the value in a readonly field they can select. Clipboard write requires a user gesture and can still be denied. Do not fail silently when the copy does not happen."
+    },
+    {
+      "prompt": "Why does my drag and drop break when the cursor leaves the element?",
+      "answer": "The drag events stop firing on the source once the pointer leaves it, so state that only listens there never clears. Track dragenter and dragleave with a counter, or clear the state on drop and dragend globally. Native drag also needs preventDefault on dragover to allow a drop."
+    },
+    {
+      "prompt": "How do I test a layout that depends on font metrics?",
+      "answer": "Load the real fonts in the test environment and wait for them before measuring, because the fallback has different widths. Snapshotting before the font loads captures the wrong layout. Expose a readiness signal rather than sleeping for a fixed time."
+    },
+    {
+      "prompt": "What should a retry policy do for a non-idempotent request?",
+      "answer": "Send an idempotency key the server records, so a repeated attempt returns the first result instead of creating a duplicate. Without that, retrying a create or a payment is unsafe. Let the user decide when the outcome is unknown."
+    },
+    {
+      "prompt": "How do I keep a page usable when a third-party widget fails?",
+      "answer": "Wrap the widget in an error boundary and give its container a fallback with a direct link. Load it asynchronously so its failure cannot block the rest of the page. Never let a chat or review widget take the checkout with it."
+    },
+    {
+      "prompt": "When should I use a web component with shadow DOM?",
+      "answer": "Use shadow DOM when the widget must be isolated from the host page's styles, such as an embeddable calculator. Avoid it when the component must inherit the app's theme tokens. Styles do not cross the boundary unless you expose custom properties."
+    },
+    {
+      "prompt": "How do I keep dates in a chart axis readable?",
+      "answer": "Choose the tick interval from the visible range and format with Intl so the month and weekday order match the locale. Too many labels overlap and become unreadable. Rotate only as a last resort, because rotated labels are slower to read."
+    },
+    {
+      "prompt": "What makes a filter chip confusing?",
+      "answer": "A chip that looks removable but is really a link, or one that shows no label for the value it sets. Give it a visible remove button, name the field and value, and keep the result count visible. Removing a chip should update the URL and the list in one action."
+    },
+    {
+      "prompt": "How do I handle a page that must work at two hundred percent zoom?",
+      "answer": "Let text reflow instead of clipping, avoid fixed heights on text containers, and test at two hundred percent on a narrow viewport. A layout that only holds at one zoom level fails the users who need it most. Side-by-side columns should stack."
+    },
+    {
+      "prompt": "Why does a lazy-loaded route sometimes render blank?",
+      "answer": "A failed chunk download after a deploy rejects the import, and the router has nothing to show. Catch the failure and offer a reload, or retry the import once with a cache-busting request. Keeping the previous HTML build available prevents most cases."
+    },
+    {
+      "prompt": "How do I keep a form's submit button from being confused with a reset?",
+      "answer": "Label it with the outcome, such as save changes, and never place a reset next to it with equal weight. A reset is destructive and should be rare or absent. Keep the primary action visually dominant and reachable with the keyboard."
+    },
+    {
+      "prompt": "What should an API do with an unknown query parameter?",
+      "answer": "Ignore it if it is harmless, but document the supported set and log unexpected keys during development so a typo does not silently return unfiltered data. Rejecting everything unknown makes clients brittle. The dangerous case is silently ignoring a filter that changes results."
+    },
+    {
+      "prompt": "How do I keep focus order sensible after inserting a row at the top?",
+      "answer": "Insert the row in the DOM at its visual position and move focus to the new row's first action only when the insertion came from the user. Focusing automatically on background updates steals the keyboard. Otherwise leave focus alone so the user is not moved."
+    },
+    {
+      "prompt": "Why is my hover animation janky on a laptop?",
+      "answer": "Animating width, height, top, or box-shadow forces layout and paint on every frame. Animate transform and opacity instead, and move the shadow to a pseudo element if it must animate. Check the rendering panel for the layout cost."
+    },
+    {
+      "prompt": "How do I make a count badge readable for a screen reader?",
+      "answer": "Give it a text alternative with the unit, such as three unread messages, rather than announcing the bare number. Update it in a polite live region only when the count changes. Do not rely on colour alone to signal new items."
+    },
+    {
+      "prompt": "What is the right way to preload a route's data?",
+      "answer": "Start the request on intent, such as hover or focus, and reuse the same cache entry when the route mounts. Preloading every route on load competes with the current page. Cancel the request if the user does not follow through."
+    },
+    {
+      "prompt": "How do I keep a dropdown from being clipped by its container?",
+      "answer": "Render it in a portal at the body or use the native popover API so it escapes overflow hidden. Position it from the trigger's bounding box and flip it when there is not enough room below. A plain absolute child is clipped by any scrolling ancestor."
+    },
+    {
+      "prompt": "When is a client-side cache the wrong layer for a search index?",
+      "answer": "When the dataset changes on the server and stale results lead to failed actions, or when it is too large to hold in memory. Use a server index and cache only the queries you know repeat. Caching every query string grows without bound."
+    },
+    {
+      "prompt": "How do I make sure a print layout hides interactive controls?",
+      "answer": "Use a print media query to hide navigation, buttons, and anything that cannot be used on paper, and expand links that matter. Avoid page breaks inside cards and tables rows. Test with the actual print preview, because screen styles hide the issues."
+    },
+    {
+      "prompt": "Why does my input lose the last character when I debounce a save?",
+      "answer": "The save captured the value from the render before the last keystroke, so the newest character is missing. Snapshot the value at the moment the debounce fires, and ignore a response whose snapshot is no longer current. Never write the server copy back into the field while typing."
+    },
+    {
+      "prompt": "How do I keep a multi-tab app consistent after an update in one tab?",
+      "answer": "Broadcast the change with the storage event or a BroadcastChannel and have other tabs refetch or merge by a version field. Without it two tabs overwrite each other's data silently. Show a stale indicator when a tab cannot catch up."
+    },
+    {
+      "prompt": "What should a web app do with a failed background sync?",
+      "answer": "Keep the queued item, count the attempt, and retry with backoff, then surface it to the user after a few failures with a manual retry. Dropping it silently loses work the user believes was saved. Store the queue durably so a reload does not erase it."
+    },
+    {
+      "prompt": "How do I choose between a spinner and a progress bar?",
+      "answer": "Use a spinner when the duration is unknown and short, and a progress bar when you can measure completion. For anything over a few seconds, say what is happening instead of only spinning. A fake progress bar that fills and stalls is worse than a spinner."
+    },
+    {
+      "prompt": "Why does an image with width and height attributes still shift?",
+      "answer": "CSS overrides the attributes with auto height or a fluid width rule, so the intrinsic ratio is lost before load. Keep the aspect ratio in CSS, or set height auto alongside a max width that preserves proportions. The attributes only help while the CSS agrees with them."
+    },
+    {
+      "prompt": "How do I make a navigation menu work with a screen reader's rotor?",
+      "answer": "Use a nav landmark with a distinctive aria-label, real links, and a visible current-page indicator with aria-current. Groups of links should have headings. A div-based menu does not appear in the landmark list."
+    },
+    {
+      "prompt": "What is the risk of using a random id as the only route guard?",
+      "answer": "A long random URL is not authorisation, because links leak through history, logs, referrers, and screenshots. Check permission on the server for every request that returns the data. Treat the id as a locator only."
+    },
+    {
+      "prompt": "How do I keep an autosaving editor from creating duplicate documents?",
+      "answer": "Create the document once and store its id, then update it on later saves rather than posting a new one. Guard the first save with a flag or an idempotency key. An editor that posts on every pause creates a new record per keystroke burst."
+    },
+    {
+      "prompt": "When should I use aria-describedby instead of a title attribute?",
+      "answer": "Use aria-describedby when the hint should be announced with the control and can be styled and translated like other content. The title attribute is unreliable on touch and often invisible. Neither should carry the only copy of essential instructions."
+    },
+    {
+      "prompt": "How do I make a comparison table readable on a narrow screen?",
+      "answer": "Let the table scroll in a labelled region or switch to one card per row with the attribute names repeated. Sticky the first column so the row label stays visible while scrolling. Do not shrink the font below readable size."
+    },
+    {
+      "prompt": "Why does my CSS variable not apply to a pseudo element?",
+      "answer": "Pseudo elements inherit custom properties from their originating element, so a variable defined on a sibling or a later rule is not available. Define it on the element or a common ancestor. Also check the pseudo element's own rule is actually matching."
+    },
+    {
+      "prompt": "What should I check before turning on a service worker in production?",
+      "answer": "Verify the cache version changes per deploy, HTML is network-first or revalidated, and old caches are deleted on activate. Test an update with a tab left open. A cache-first worker pinned at the root can serve a stale app for days."
+    },
+    {
+      "prompt": "How do I keep a large form's error summary useful?",
+      "answer": "List each error as a link that moves focus to the field, in the same order as the form, and say what is wrong rather than only that it is invalid. Announce the summary when it appears. A summary without links makes the user hunt for the field."
+    },
+    {
+      "prompt": "When is a modal better than a separate page?",
+      "answer": "Use a modal for a short, self-contained confirmation or a quick edit that must not lose the page's context. Use a page for anything with several steps, its own URL, or content the user may need to reference behind it. Deep tasks in modals break the back button and sharing."
+    },
+    {
+      "prompt": "How do I avoid shipping source maps that expose private code?",
+      "answer": "Upload maps to the error service during the build and serve them only to authenticated tooling, or omit them from the public asset directory. A map in the CDN exposes the original source and comments. Check the built output, not the build config, to be sure."
+    },
+    {
+      "prompt": "What makes a responsive breakpoint feel arbitrary?",
+      "answer": "Adding breakpoints at device widths rather than where the content breaks produces layouts that are wrong between them. Resize the window and note the width where the layout actually fails, then fix that. Fewer, content-driven breakpoints are easier to maintain."
+    },
+    {
+      "prompt": "How do I keep a notification from covering the primary action on mobile?",
+      "answer": "Anchor it above the bottom bar and the safe area, and let it dismiss on swipe. A toast at the very bottom collides with sticky action bars and the keyboard. Reserve space rather than overlaying the control the user is reaching for."
+    },
+    {
+      "prompt": "Why does my deployed page 404 on a nested route?",
+      "answer": "The host is looking for a file at that path instead of returning the app shell, so the router never runs. Add a fallback rewrite of unknown paths to index.html while keeping real assets and API routes excluded. Test a refresh on a deep link, not just client navigation."
+    },
+    {
+      "prompt": "How do I make a readonly field look different from a disabled one?",
+      "answer": "Keep read-only fields focusable and copyable with normal contrast, and style disabled fields as unavailable with the reason nearby. Making readonly look disabled stops users from copying values they need. Both should still be distinguishable from editable fields."
+    },
+    {
+      "prompt": "What should a web app do when the user goes offline mid-checkout?",
+      "answer": "Stop the flow at the payment step, keep the cart and address locally, and tell the user the payment was not attempted. Do not queue a payment for later, because the price or stock may have changed. Resume from the same step when the connection returns."
+    },
+    {
+      "prompt": "How do I keep a colour scheme readable in forced colours mode?",
+      "answer": "Do not rely on background images or gradients to carry meaning, and let borders and outlines come from system colours. Test with forced colours enabled. Icons drawn only with CSS backgrounds can disappear entirely."
+    },
+    {
+      "prompt": "When should a component accept a render prop instead of a prop object?",
+      "answer": "Use a render prop when the parent must control markup or state inside the child, such as a list row. A plain data prop is simpler when the child owns the presentation. Mixing both patterns in one component makes the API hard to learn."
+    },
+    {
+      "prompt": "How do I keep a sticky footer CTA from hiding the cookie banner?",
+      "answer": "Stack fixed layers with an explicit order and let the banner sit above the CTA until dismissed. Both anchored to the bottom will overlap by default. Reserve the banner's height in page padding so it never covers content permanently."
+    }
+  ]
+}

@@ -1,0 +1,2373 @@
+{
+  "note": "Broad blind set generated before any score was run. Paraphrase, unseen and code cases are unseen rewrites of corpus memories; acceptExact names the one source prompt that counts. Out-of-domain cases are unrelated general-knowledge questions. Do not tune on this file.",
+  "frozenAt": "2026-11-21T14:02:06.146Z",
+  "generator": "deepseek/deepseek-chat",
+  "verifier": "deepseek/deepseek-chat",
+  "seed": 20261121,
+  "composition": {
+    "inDomain": 180,
+    "outOfDomain": 60,
+    "categories": {
+      "paraphrase": 60,
+      "unseen": 60,
+      "code": 60,
+      "out": 60
+    },
+    "sourceTeachers": {
+      "Workers AI": 71,
+      "DeepSeek (local)": 43,
+      "Nemotron 3 Ultra": 53,
+      "DeepSeek": 11,
+      "Kiln editor": 2
+    }
+  },
+  "validation": {
+    "nearDuplicateThreshold": 0.7,
+    "outOfDomainThreshold": 0.45,
+    "maxInDomainSimilarity": 0.62,
+    "maxOutOfDomainSimilarity": 0.43,
+    "duplicates": 0
+  },
+  "cases": [
+    {
+      "id": "b240-p-001",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How does linting differ from code formatting in development?",
+      "accept": [
+        "What is the difference between linting and formatting?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-002",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the method to hide buttons in a printable document layout?",
+      "accept": [
+        "How do I make sure a print layout hides interactive controls?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-003",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What are the required inputs and outputs for a decomposed component?",
+      "accept": [
+        "What does a good decomposition piece need for input and output?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-004",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What potential issues might disrupt the intended document outline?",
+      "accept": [
+        "Which risk factors could derail the planned section structure?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-005",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the best way to show file upload status in a browser?",
+      "accept": [
+        "How to display upload progress in a web page?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-006",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the proper way to save timezone data for users in SQL?",
+      "accept": [
+        "How do I store user time zone in database?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-007",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can data visualization tooltips remain clear on small screens?",
+      "accept": [
+        "What strategy keeps metric tooltips readable on mobile viewports?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-008",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How does layering security measures improve protection?",
+      "accept": [
+        "What does defense in depth mean?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-009",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What details are required to outline every stage clearly?",
+      "accept": [
+        "What information do I need to define each step?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-010",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What error often prevents fonts from loading offline?",
+      "accept": [
+        "What common mistake blocks offline font swap?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-011",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How do I test each phase before executing it?",
+      "accept": [
+        "How can I verify each step before implementation?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-012",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's a smooth way to show tooltips while staying interactive?",
+      "accept": [
+        "How can I animate tooltip appearance without blocking interaction?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-013",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How does predictable site navigation enhance user experience?",
+      "accept": [
+        "Why does consistent navigation matter?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-014",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What allows soap to eliminate grease from surfaces?",
+      "accept": [
+        "How does soap remove oil?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-015",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the CSS method for shortening text with dots?",
+      "accept": [
+        "How do I truncate text with an ellipsis?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-016",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How do screen readers handle duplicate ARIA landmark roles?",
+      "accept": [
+        "What happens if multiple elements share the same landmark role?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-017",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How should I block search crawlers from indexing a test environment?",
+      "accept": [
+        "What is the best way to hide a staging site from search engines?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-018",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Where is the secure location for auth tokens in a management UI?",
+      "accept": [
+        "Where to store session tokens in admin dashboard frontend?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-019",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How to create descriptive text for navigation links?",
+      "accept": [
+        "How do I write a useful link label?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-020",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Where should a skip-to-content link be positioned?",
+      "accept": [
+        "What is best practice for skip link placement?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-021",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Can you explain what a notable section of a webpage is called?",
+      "accept": [
+        "What is a landmark region on a page?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-022",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Why does using default fonts enhance website loading speed?",
+      "accept": [
+        "How do system font stacks improve page performance?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-023",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the ideal frequency for updating my compact AI model?",
+      "accept": [
+        "How often should I retrain my small language model?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-p-024",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Could you describe the mechanism behind a fastener with interlocking teeth?",
+      "accept": [
+        "How does a zipper work?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-025",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Which API architecture offers superior efficiency for lightweight applications?",
+      "accept": [
+        "What is better for small app performance GraphQL or REST?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-026",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I ensure dynamic adjustment of containers on handheld devices?",
+      "accept": [
+        "How to make panels resize automatically on mobile?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-027",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Is scroll position locking compatible with legacy web browsers?",
+      "accept": [
+        "Can scroll snapping be used with older browsers?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-028",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the process for delineating major areas of a website?",
+      "accept": [
+        "What steps should I take to outline site sections?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-029",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the process for accessibility testing with screen reading software?",
+      "accept": [
+        "How do I test a page with a screen reader?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-030",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Which routing approach keeps query parameters separate for each tenant?",
+      "accept": [
+        "Which routing strategy isolates query params per tenant?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-031",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What are the recommended cache headers for assets in staging environments?",
+      "accept": [
+        "What caching headers should I set for staging assets?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-032",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Can you explain the learning technique that spaces out review sessions?",
+      "accept": [
+        "How does spaced repetition work?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln editor"
+    },
+    {
+      "id": "b240-p-033",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "In what situations is the aria-current attribute appropriate to use?",
+      "accept": [
+        "When should I use aria-current?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-034",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How do CSS media queries adapt to various display dimensions?",
+      "accept": [
+        "How do media queries handle different screen sizes?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-p-035",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I turn off performance throttling once testing is complete?",
+      "accept": [
+        "How to disable throttling after a test run?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-036",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What steps confirm the plan meets every requirement?",
+      "accept": [
+        "What checks ensure the plan covers all requirements?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-037",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What signs show that my body lacks sufficient water?",
+      "accept": [
+        "How do I know if I am dehydrated?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Kiln editor"
+    },
+    {
+      "id": "b240-p-038",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What method is recommended for saving user layout settings online?",
+      "accept": [
+        "What is the best practice for persisting user layout preferences in a web application?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-039",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I verify the reduced motion feature in Chrome?",
+      "accept": [
+        "How do I test reduced motion in Chrome?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-p-040",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What data points signal early issues with keyboard accessibility?",
+      "accept": [
+        "Which metrics indicate keyboard accessibility regressions early?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-041",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What’s the easiest method to conceal an outdated path?",
+      "accept": [
+        "What is the simplest way to hide a legacy route?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-042",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can I check a webpage’s display at twice its normal size?",
+      "accept": [
+        "How do I test a page at 200 percent zoom?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-043",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How should I arrange content importance when designing a fresh website?",
+      "accept": [
+        "How can I prioritize content hierarchy for a new site?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-044",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What security flaw happens when authorization is only verified during the display phase?",
+      "accept": [
+        "What mistake occurs when permissions are checked only in render?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-045",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How can skip navigation links function properly in a client-side routing application?",
+      "accept": [
+        "How do I make a skip link work with a single-page app router?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-046",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the initial task when designing a user onboarding flow checklist?",
+      "accept": [
+        "What is the first step in onboarding checklist UX design?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-047",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What methods work well for tables that adapt to different screen sizes?",
+      "accept": [
+        "What are best practices for responsive data tables?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-048",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What immediate action is required after accidentally exposing sensitive credentials?",
+      "accept": [
+        "What should I do after leaking a secret?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-049",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the importance of keeping unit test execution times short?",
+      "accept": [
+        "Why should unit tests run fast?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-050",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Is it preferable to name files with all capital letters or small letters?",
+      "accept": [
+        "Should I use uppercase or lowercase filenames?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-p-051",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Does the autocomplete feature interact correctly with additional HTML properties?",
+      "accept": [
+        "Can I use autocomplete with other attributes?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-052",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Why does my test work on my machine but not in the pipeline?",
+      "accept": [
+        "How do I debug a test that passes locally but fails in CI?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-053",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the significance of receiving a 401 status code?",
+      "accept": [
+        "What does a 401 response mean?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-054",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the best way to implement navigation trails for nested pages?",
+      "accept": [
+        "How to create breadcrumbs for deep pages?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-055",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "How to avoid outdated interface when state updates are delayed?",
+      "accept": [
+        "What pattern prevents stale UI when shared state updates lag?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-056",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Why does my layout shift when custom fonts finish loading?",
+      "accept": [
+        "Why does my page reflow when a web font loads?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-057",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's a good method to animate CSS grid transitions?",
+      "accept": [
+        "How can I animate grid layout changes smoothly?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-p-058",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What are best practices for mobile touch interactions in image carousels?",
+      "accept": [
+        "How should a product image gallery behave on touch?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-p-059",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "Is WebPageTest suitable for benchmarking Next.js app speed?",
+      "accept": [
+        "Can I use WebPageTest to measure Next.js performance?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-p-060",
+      "domain": "in",
+      "category": "paraphrase",
+      "prompt": "What's the best way to exclude specific files from lint checks?",
+      "accept": [
+        "How to ignore certain files from linting?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-061",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Does prioritizing mobile design slow down desktop site performance?",
+      "accept": [
+        "Does mobile-first affect performance?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-u-062",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What strategies ensure smooth image uploads for users with unstable mobile connections?",
+      "accept": [
+        "How to optimize image upload for offline mobile users?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-063",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What’s the best way to handle keyboard navigation in a single-page application?",
+      "accept": [
+        "How to make navigation accessible on one-page site?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-064",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I prevent a single-use signup link from being shared multiple times?",
+      "accept": [
+        "How do I stop an invitation link from being reused?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-065",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What’s an effective way to simulate multi-tenant routing during local development?",
+      "accept": [
+        "How do I test routing logic for multiple tenants locally?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-066",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I speed up loading document previews on low-end mobile devices?",
+      "accept": [
+        "How to improve file preview performance on mobile screens?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-067",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What pitfalls should I avoid when making tables adapt to small screens?",
+      "accept": [
+        "What are common mistakes in responsive table design?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-068",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How do I set up Parcel to auto-refresh when editing TypeScript code?",
+      "accept": [
+        "How to configure parcel to reload page when TypeScript files change?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-069",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Why does my website layout break when users have poor internet speeds?",
+      "accept": [
+        "What affects website spacing on slow networks?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-070",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the safest way to check if cached user data is stale when my web app starts?",
+      "accept": [
+        "How can I detect outdated localStorage data on load?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-071",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Should I specify separate canonical links for desktop and mobile views of my e-commerce site?",
+      "accept": [
+        "Do I need to set canonical URLs for mobile versions?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-072",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Can I verify form submission logic using Node.js instead of opening Chrome?",
+      "accept": [
+        "How do I test a form without a browser?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-073",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the proper way to type-check registration fields in a React component with TS interfaces?",
+      "accept": [
+        "How to validate form data in React with TypeScript?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-074",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I verify that navigation between pages works correctly in a TypeScript React app?",
+      "accept": [
+        "How to test client-side routing with TypeScript?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-075",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "After removing a machine learning model, will the storage on my device be reclaimed automatically?",
+      "accept": [
+        "does deleting a model free space"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-u-076",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Is it possible to display thumbnail images in a mobile browser when JavaScript is disabled?",
+      "accept": [
+        "Can file previews be generated on mobile devices without JavaScript?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-077",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the most reliable method to check if a PWA caches data properly on iPhones when offline?",
+      "accept": [
+        "What is the best way to test offline caching on phones?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-078",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Do accessibility tools announce clickable elements differently if they're marked as links instead of buttons?",
+      "accept": [
+        "How do screen readers handle button versus link semantics?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-079",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "When using a 'skip to content' link, why doesn't the focus shift away from it after clicking?",
+      "accept": [
+        "Why does focus remain on skip link after activation?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-080",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the proper HTML5 tag to use for a website's footer that appears on every page?",
+      "accept": [
+        "How to define a page footer with semantic HTML?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-081",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I make a data table display appropriately on both mobile and desktop screens?",
+      "accept": [
+        "How to implement responsive art direction on tables?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-082",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the best way to verify secure cookie flags in a local development setup?",
+      "accept": [
+        "How do small teams test HttpOnly cookie settings?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-083",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Does right-to-left text direction work properly when using React's context for language preferences?",
+      "accept": [
+        "Can I use rtl support with React context api?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-084",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What key elements should a user see after completing an online purchase to feel confident?",
+      "accept": [
+        "What should an order confirmation page include?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-085",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Is it acceptable to add humorous elements to error pages without frustrating them?",
+      "accept": [
+        "Can I make a funny 404 page?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-u-086",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the proper way to assert notification duration in a Jest test for alerts?",
+      "accept": [
+        "How do I test toast timing behavior in unit tests?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-087",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Where should I place CSP headers when building a React app with client-side navigation?",
+      "accept": [
+        "How to implement csp in a single page application?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-088",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What elements should I verify before marking a product detail page as complete?",
+      "accept": [
+        "What should a developer check before calling a page done?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-089",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I implement secure routing for user profile edits in a TypeScript React app?",
+      "accept": [
+        "How to handle account settings page routing with TypeScript?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-090",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the best way to stop other sites from directly linking to my product images?",
+      "accept": [
+        "How to prevent image hotlinking in existing website?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-091",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Why would I use a builder pattern when creating test orders for my online store?",
+      "accept": [
+        "What is test data builder purpose for e-commerce components?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-092",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Is it necessary to refresh my training data before evaluating model fairness metrics?",
+      "accept": [
+        "Should I update my corpus before testing for bias?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-u-093",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Which systems should remain completely isolated during unit testing of payment processing?",
+      "accept": [
+        "What should a test never touch?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-094",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I verify that large image uploads show progress percentage correctly in my web app?",
+      "accept": [
+        "How to test file uploads with progress?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-095",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the best method to make cookie consent dialogs accessible for screen reader users?",
+      "accept": [
+        "How do I stop a cookie banner from blocking the page for assistive technology?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-096",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I avoid duplicate analytics events when users navigate between routes in a React app?",
+      "accept": [
+        "How do I stop a single-page app from double-counting page views?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-097",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the proper way to check if search engines are picking up my preferred URLs?",
+      "accept": [
+        "How to test if canonical URLs are working correctly?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-098",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Will adding section tags to my CMS dashboard affect how search engines index it?",
+      "accept": [
+        "Does using section change SEO for admin pages?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-099",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How should I validate that prices display correctly in different locales with currency symbols?",
+      "accept": [
+        "How to test currency formatting with Intl?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-100",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What unexpected scenarios should I test in my checkout flow before launching to production?",
+      "accept": [
+        "Which edge cases should I test before calling it done?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-101",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the best way to load blog posts from an API in a Next.js app using server-side rendering?",
+      "accept": [
+        "How to fetch data in Next.js server components?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-102",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I ensure my app's tabbed content meets WCAG standards for screen reader users?",
+      "accept": [
+        "How to test tab interfaces for accessibility?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-103",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Does adding legacy browser support with polyfills significantly slow down my e-commerce site's first paint?",
+      "accept": [
+        "What is the impact of polyfills on page load time?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-104",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What loading techniques should I use when displaying hundreds of product cards without freezing the UI?",
+      "accept": [
+        "How do I keep a page usable while a large list loads?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-105",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Can I automatically deploy staging environments for each feature branch using GitHub's CI/CD pipeline?",
+      "accept": [
+        "How can I configure GitHub Actions to deploy branch previews?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-106",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the ideal character length for meta titles on an ecommerce product payment page?",
+      "accept": [
+        "How long should SEO title be for checkout page?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-107",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What tools can automatically indent and organize messy HTML markup in my agency's WordPress templates?",
+      "accept": [
+        "How to format HTML code in a website?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-108",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How do I verify all dropdown options can be selected using only keyboard navigation?",
+      "accept": [
+        "How to test keyboard support in dropdown menus?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-109",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What are the best practices for optimizing the title tag on a checkout page to improve click-through rates?",
+      "accept": [
+        "What keywords to include in SEO title for checkout?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-110",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "Why does my 'Skip to content' link sometimes scroll the page to the top instead of the main section?",
+      "accept": [
+        "What mistake causes skip link to scroll to top instead?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-111",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How do temporary 302 redirects affect my website's search engine rankings over time?",
+      "accept": [
+        "What is SEO impact of temporary redirects?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-112",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the best way to implement dynamic breadcrumbs in a React single-page application?",
+      "accept": [
+        "How to handle breadcrumbs in a single-page application?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-113",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I prevent PWA installation errors when users have unstable internet connections?",
+      "accept": [
+        "How to handle PWA install prompt errors on slow connections?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-u-114",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I ensure my responsive layout renders correctly when testing across different font families?",
+      "accept": [
+        "How do I test a layout that depends on font metrics?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-115",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "My automated test is failing unexpectedly, how do I narrow down the root cause?",
+      "accept": [
+        "How do I start diagnosing a failing test?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-116",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the proper way to retrieve analytics metrics without freezing my mobile app?",
+      "accept": [
+        "Which method fetches metric data without blocking the UI thread?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-117",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What elements should we include in our support page to reduce repetitive customer inquiries?",
+      "accept": [
+        "What makes a FAQ page useful?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-118",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What's the best practice for preserving user input if they accidentally refresh during checkout?",
+      "accept": [
+        "How do I keep a long multi-step form from losing data on reload?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-u-119",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "How can I verify our modal dialogs display consistently on Safari, Chrome, and Firefox?",
+      "accept": [
+        "How to test snap behavior across browsers efficiently?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-u-120",
+      "domain": "in",
+      "category": "unseen",
+      "prompt": "What error details should our frontend capture when API calls fail for debugging purposes?",
+      "accept": [
+        "What should I log on the client when a request fails?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-121",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which CSS setting causes headers to repeat on each printed page?",
+      "accept": [
+        "What mistake leads to duplicated headers on every printed page?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-122",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Why does an element with explicit dimensions still cause layout shifts?",
+      "accept": [
+        "Why does an image with width and height attributes still shift?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-123",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can you verify critical CSS is reducing render-blocking resources?",
+      "accept": [
+        "How to test the effectiveness of critical CSS?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-124",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What method prevents selector conflicts in a team-maintained CSS file?",
+      "accept": [
+        "What strategy avoids specificity wars in a shared stylesheet?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-125",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What does passing a regression test confirm about changes?",
+      "accept": [
+        "What is a regression test supposed to prove?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-126",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How do hash links work in single-page application scrolling?",
+      "accept": [
+        "What is anchor link in one-page website navigation?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-127",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which pipeline stage validates WCAG compliance on staging builds?",
+      "accept": [
+        "Which CI step runs accessibility checks on preview URLs?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-128",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What strategies exist for gradually updating legacy jQuery applications?",
+      "accept": [
+        "How do I modernise a jQuery page without rewriting it?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-129",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Is there a way to simulate dark theme testing in browser tools?",
+      "accept": [
+        "How do I test dark mode in Chrome DevTools?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-130",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Can focus styles be applied programmatically for better accessibility?",
+      "accept": [
+        "Can I use JavaScript to add focus-visible styling?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-131",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which CSS features help improve animation rendering performance?",
+      "accept": [
+        "What CSS property triggers hardware acceleration?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-c-132",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What's the proper way to implement auth redirects in Next.js?",
+      "accept": [
+        "How to handle OAuth callbacks in Next.js?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-133",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can I inspect server errors from frontend API calls?",
+      "accept": [
+        "How do I debug a request that returns a 500?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-134",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Why integrate state management in a TypeScript project?",
+      "accept": [
+        "What is the benefit of using a state management library with TypeScript?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-135",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What's the best way to clear multiple filters at once?",
+      "accept": [
+        "How do I reset all filters with one button?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-136",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Do all modern browsers support CSS variables for themes?",
+      "accept": [
+        "Are CSS custom properties supported in all browsers for theming?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-137",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How should expired sessions be handled mid-request?",
+      "accept": [
+        "What happens when a user's session expires during a request?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-138",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can I make a TypeScript-controlled input in React?",
+      "accept": [
+        "How to create a text input in React with TypeScript?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-139",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What's needed to paginate and sort data server-side?",
+      "accept": [
+        "How do I add server‑side pagination with sorting?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-140",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Is it possible to protect routes in React using TypeScript?",
+      "accept": [
+        "Can route guards be used with React and TypeScript?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-141",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What's the approach for theming across a component library?",
+      "accept": [
+        "How to implement theme support in a component library?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-142",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can I make a navigation bar adjust to different screen sizes?",
+      "accept": [
+        "How to create a responsive navigation menu for one-page site?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-143",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How does the History API help with page state management during navigation?",
+      "accept": [
+        "What is the role of the History API in transitions?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-144",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Is there built-in support for refresh gestures in React applications?",
+      "accept": [
+        "Does React support pull to refresh?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-145",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Is it possible to fix a header to the top of the viewport?",
+      "accept": [
+        "Can I use CSS to make a sticky header?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-146",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Why do checkout tests sometimes fail unpredictably?",
+      "accept": [
+        "What causes test flakiness in checkout flow?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-147",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Does HTML5 provide a way to track file upload advancement?",
+      "accept": [
+        "Can I use HTML5 for file upload with progress?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-148",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What's the best approach to verify reusable UI components work as intended?",
+      "accept": [
+        "How to test components in a component library?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-149",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can I safely render user input containing non-ASCII characters?",
+      "accept": [
+        "Which function escapes HTML entities for Unicode characters?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-150",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What React optimizations reduce layout shifts for right-to-left languages?",
+      "accept": [
+        "How do I optimize rtl support for performance in React?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-151",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How are validation rules distributed across workflow stages?",
+      "accept": [
+        "What validation criteria belong in each planned step?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-152",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What pattern prevents duplicate notification messages from appearing?",
+      "accept": [
+        "How do I prevent multiple toasts from stacking unintentionally?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-153",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What request failure details help debugging most effectively?",
+      "accept": [
+        "What should I log when a request fails?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-154",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How to version client-side storage for backward compatibility?",
+      "accept": [
+        "What migration strategy handles breaking changes in localStorage?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-155",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What makes a development task measurable during planning?",
+      "accept": [
+        "How do you make a coding task estimable before writing code?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-156",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What's the best way to handle localStorage reaching its capacity limit?",
+      "accept": [
+        "What should a web app do when localStorage is full?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-157",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can I prevent a dropdown menu from being cut off by overflow constraints?",
+      "accept": [
+        "How do I keep a dropdown from being clipped by its container?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-158",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How to stop Git from tracking changes to an already committed file?",
+      "accept": [
+        "How do I ignore a file already tracked?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-159",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What CSS architecture patterns help maintain organization in large projects?",
+      "accept": [
+        "How do I structure a large CSS codebase so rules stay findable?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-160",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How to implement type-safe form validation for user profile updates?",
+      "accept": [
+        "How to handle account settings form validation with TypeScript?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-161",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How to ensure UI colors remain distinguishable when Windows high contrast mode is active?",
+      "accept": [
+        "How do I keep a colour scheme readable in forced colours mode?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-162",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What is the best approach to create a multi-step form progress bar?",
+      "accept": [
+        "How to implement a progress bar for multi-step form?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-163",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which HTML tag is most appropriate for displaying additional notes on the side?",
+      "accept": [
+        "Which HTML element is semantic for sidenote content?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-164",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can I create a consistent spacing system in TypeScript?",
+      "accept": [
+        "How do I define a spacing scale in TypeScript?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-165",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Is it possible to use ES modules in legacy browser environments?",
+      "accept": [
+        "Can I use JavaScript modules with older browsers?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-166",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Can media queries utilize CSS variables for defining breakpoints?",
+      "accept": [
+        "Can CSS custom properties be used in media queries?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-c-167",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What methods are effective for testing components that interact with APIs?",
+      "accept": [
+        "How do I test a component that calls an API?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-168",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What is the quickest method to publish a static website online?",
+      "accept": [
+        "What is the fastest way to deploy a static site?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek"
+    },
+    {
+      "id": "b240-c-169",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What tool can be used to visually compare React components at the pixel level?",
+      "accept": [
+        "Which library provides pixel level comparison for React components?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-170",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What is the best practice for making form error messages accessible to screen readers?",
+      "accept": [
+        "How do I announce form errors to screen readers?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-171",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What techniques ensure that data tables adapt to different screen sizes?",
+      "accept": [
+        "How to make data tables responsive?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-172",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Which CSS setting adjusts the width of sidenotes for desktop displays?",
+      "accept": [
+        "Which CSS property controls sidenote width on large screens?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-173",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What is the benefit of focusing on behavior rather than implementation in testing?",
+      "accept": [
+        "Why should tests assert behavior instead of implementation?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "DeepSeek (local)"
+    },
+    {
+      "id": "b240-c-174",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What header should be set for Server-Sent Events (SSE) responses?",
+      "accept": [
+        "What is the correct Content-Type header for SSE responses?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-175",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can I ensure TypeScript type checking completes before refreshing the page?",
+      "accept": [
+        "How do I trigger a reload only after successful TypeScript type checking?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-176",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What tools help identify missing ARIA landmark roles in web applications?",
+      "accept": [
+        "Which validation tools catch missing landmark roles?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-177",
+      "domain": "in",
+      "category": "code",
+      "prompt": "What's the best way to isolate component-specific CSS styles?",
+      "accept": [
+        "How do I scope extracted styles to a single component?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-178",
+      "domain": "in",
+      "category": "code",
+      "prompt": "Is it possible to implement route navigation without external dependencies?",
+      "accept": [
+        "Can I use client-side routing without a library?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-c-179",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How do I set up live-reload when TypeScript files change?",
+      "accept": [
+        "Which browsersync configuration watches TypeScript output and reloads the page?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Nemotron 3 Ultra"
+    },
+    {
+      "id": "b240-c-180",
+      "domain": "in",
+      "category": "code",
+      "prompt": "How can form submissions avoid hanging on poor connections?",
+      "accept": [
+        "How to handle timeouts for slow network requests in forms?"
+      ],
+      "acceptExact": true,
+      "sourceTeacher": "Workers AI"
+    },
+    {
+      "id": "b240-out-001",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How were the massive T-shaped pillars at Göbekli Tepe transported and erected?"
+    },
+    {
+      "id": "b240-out-002",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which two countries divided the unexplored world through the Treaty of Tordesillas in 1494?"
+    },
+    {
+      "id": "b240-out-003",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What event in 476 AD marked the traditional fall of the Western Roman Empire?"
+    },
+    {
+      "id": "b240-out-004",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which African sultanate did Ibn Battuta describe after crossing the Sahara Desert?"
+    },
+    {
+      "id": "b240-out-005",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What feudal class lost its privileges during Japan's Meiji Restoration?"
+    },
+    {
+      "id": "b240-out-006",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which Baltic city became the dominant hub of the Hanseatic League by the 14th century?"
+    },
+    {
+      "id": "b240-out-007",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How many scrolls were estimated to be housed in the Library of Alexandria at its peak?"
+    },
+    {
+      "id": "b240-out-008",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which scholar made the breakthrough in deciphering Egyptian hieroglyphs using the Rosetta Stone?"
+    },
+    {
+      "id": "b240-out-009",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What was the primary purpose of the Ming treasure voyages led by Admiral Zheng He?"
+    },
+    {
+      "id": "b240-out-010",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which former slave became a key leader during the Haitian Revolution?"
+    },
+    {
+      "id": "b240-out-011",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What particles from the sun interact with Earth's atmosphere to create auroras?"
+    },
+    {
+      "id": "b240-out-012",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What specialized skin cells allow octopuses to rapidly change color and texture?"
+    },
+    {
+      "id": "b240-out-013",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How many years do periodical cicadas typically spend underground before emerging to mate?"
+    },
+    {
+      "id": "b240-out-014",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which ancient rock layer at the base of the Grand Canyon is over a billion years old?"
+    },
+    {
+      "id": "b240-out-015",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why does a spinning baseball curve due to differences in air pressure on its sides?"
+    },
+    {
+      "id": "b240-out-016",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What symbiotic relationship breaks down when coral reefs experience bleaching?"
+    },
+    {
+      "id": "b240-out-017",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How far do monarch butterflies travel during their annual migration?"
+    },
+    {
+      "id": "b240-out-018",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What role do lactic acid bacteria play in sourdough fermentation?"
+    },
+    {
+      "id": "b240-out-019",
+      "domain": "out",
+      "category": "out",
+      "prompt": "In which country did the tango originate during the late 19th century?"
+    },
+    {
+      "id": "b240-out-020",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What is the significance of the temple layout in Angkor Wat?"
+    },
+    {
+      "id": "b240-out-021",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How is wet plaster used in the technique of fresco painting?"
+    },
+    {
+      "id": "b240-out-022",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Who is credited with inventing the printing press in the 15th century?"
+    },
+    {
+      "id": "b240-out-023",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What is the central theme of Gabriel García Márquez's 'One Hundred Years of Solitude'?"
+    },
+    {
+      "id": "b240-out-024",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What roles do the onnagata performers take in traditional kabuki theatre?"
+    },
+    {
+      "id": "b240-out-025",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How did Levi Strauss and Jacob Davis collaborate to create the first blue jeans?"
+    },
+    {
+      "id": "b240-out-026",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What architectural principles guided Gustave Eiffel in designing his iconic tower?"
+    },
+    {
+      "id": "b240-out-027",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why are marigolds commonly used in Day of the Dead celebrations?"
+    },
+    {
+      "id": "b240-out-028",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What tectonic processes contributed to the formation of the Great Rift Valley?"
+    },
+    {
+      "id": "b240-out-029",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How does the South Asian monsoon cycle affect agriculture in the region?"
+    },
+    {
+      "id": "b240-out-030",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What historical events shaped Venice’s rise as a maritime power?"
+    },
+    {
+      "id": "b240-out-031",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How does the isolation of the Galápagos Islands influence their unique ecology?"
+    },
+    {
+      "id": "b240-out-032",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What year was the construction of the Suez Canal completed?"
+    },
+    {
+      "id": "b240-out-033",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How has the Sahara Desert expanded over the past century?"
+    },
+    {
+      "id": "b240-out-034",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What adaptations allow plants to survive in the Arctic tundra?"
+    },
+    {
+      "id": "b240-out-035",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How many countries does the Amazon river basin span across?"
+    },
+    {
+      "id": "b240-out-036",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Why is the Pacific Ring of Fire known for its volcanic activity?"
+    },
+    {
+      "id": "b240-out-037",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What causes the Dead Sea to have such high salinity levels?"
+    },
+    {
+      "id": "b240-out-038",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How many players are on a cricket team during a match?"
+    },
+    {
+      "id": "b240-out-039",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What ingredients are essential for making a basic roux?"
+    },
+    {
+      "id": "b240-out-040",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which ancient civilization first hosted the Olympic Games?"
+    },
+    {
+      "id": "b240-out-041",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What is the central goal of life according to stoic philosophy?"
+    },
+    {
+      "id": "b240-out-042",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How many justices currently serve on the U.S. Supreme Court?"
+    },
+    {
+      "id": "b240-out-043",
+      "domain": "out",
+      "category": "out",
+      "prompt": "When is the best time of year to prune an apple tree?"
+    },
+    {
+      "id": "b240-out-044",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Can a player castle in chess if the king has previously moved?"
+    },
+    {
+      "id": "b240-out-045",
+      "domain": "out",
+      "category": "out",
+      "prompt": "In which country did the tradition of drinking tea originate?"
+    },
+    {
+      "id": "b240-out-046",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What do closely spaced contour lines indicate on a topographic map?"
+    },
+    {
+      "id": "b240-out-047",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How often should a piano be tuned to maintain proper pitch?"
+    },
+    {
+      "id": "b240-out-048",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What major goods were traded along the Silk Road besides silk?"
+    },
+    {
+      "id": "b240-out-049",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do limestone caves form through the dissolution of rock by acidic water?"
+    },
+    {
+      "id": "b240-out-050",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How do meerkat colonies assign sentinels to watch for predators?"
+    },
+    {
+      "id": "b240-out-051",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What melancholic themes are commonly expressed in Portuguese fado music?"
+    },
+    {
+      "id": "b240-out-052",
+      "domain": "out",
+      "category": "out",
+      "prompt": "On what lake was the Aztec capital Tenochtitlan originally built?"
+    },
+    {
+      "id": "b240-out-053",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What traditional Japanese paper is commonly used for origami?"
+    },
+    {
+      "id": "b240-out-054",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What volcanic features dominate Iceland's geology due to its location on the Mid-Atlantic Ridge?"
+    },
+    {
+      "id": "b240-out-055",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Where do European eels migrate to spawn after living in freshwater rivers?"
+    },
+    {
+      "id": "b240-out-056",
+      "domain": "out",
+      "category": "out",
+      "prompt": "In what year did the Spanish Armada set sail to invade England?"
+    },
+    {
+      "id": "b240-out-057",
+      "domain": "out",
+      "category": "out",
+      "prompt": "How many spires are planned for the completed Sagrada Família?"
+    },
+    {
+      "id": "b240-out-058",
+      "domain": "out",
+      "category": "out",
+      "prompt": "What is the name of the ring where sumo wrestling matches take place?"
+    },
+    {
+      "id": "b240-out-059",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Which gas causes bread dough to rise during fermentation?"
+    },
+    {
+      "id": "b240-out-060",
+      "domain": "out",
+      "category": "out",
+      "prompt": "Who commissioned the construction of the Lighthouse of Alexandria?"
+    }
+  ]
+}
