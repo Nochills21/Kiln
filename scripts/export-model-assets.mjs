@@ -51,6 +51,24 @@ const write = (name, value) => {
   return { file, bytes: fs.statSync(file).size };
 };
 
+// The browser embedder imports the pinned transformers build by URL, so it has
+// to exist as a static asset. It is a byte copy of the installed package, not
+// source: public/model/ is generated for the same reason, and committing this
+// copy also trips GitHub's push protection on a false positive inside minified
+// library code.
+const VENDOR = path.join(ROOT, 'public', 'vendor', 'transformers.min.js');
+const VENDOR_SOURCE = path.join(
+  ROOT,
+  'node_modules',
+  '@huggingface',
+  'transformers',
+  'dist',
+  'transformers.min.js',
+);
+if (!fs.existsSync(VENDOR_SOURCE)) fail('@huggingface/transformers is not installed; run npm install');
+fs.mkdirSync(path.dirname(VENDOR), { recursive: true });
+fs.copyFileSync(VENDOR_SOURCE, VENDOR);
+
 const weightsFile = write('weights.json', weights);
 const vectorsFile = write('memory-vectors.json', memoryVectors);
 const manifest = {
@@ -69,5 +87,6 @@ const manifestFile = write('manifest.json', manifest);
 const kib = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
 console.log(
   `model assets: ${weights.pairs} pairs · weights ${kib(weightsFile.bytes)} · ` +
-    `vectors ${kib(vectorsFile.bytes)} · manifest ${kib(manifestFile.bytes)}`,
+    `vectors ${kib(vectorsFile.bytes)} · manifest ${kib(manifestFile.bytes)} · ` +
+    `vendor ${kib(fs.statSync(VENDOR).size)}`,
 );
