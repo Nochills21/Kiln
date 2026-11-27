@@ -18,3 +18,5 @@ public/model/
 dist/
 studio/dist/
 *.log
+# Generated from node_modules by scripts/export-model-assets.mjs
+public/vendor/transformers.min.js
