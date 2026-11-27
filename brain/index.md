@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-27T16:04:18.931Z._
+_Auto-generated. Last updated 2026-11-27T16:37:31.726Z._
 
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [answer-path-performance](pages/answer-path-performance.md) — category: decision | tags: [performance, engine, streaming, latency] | ## What was decided
@@ -27,6 +27,7 @@ _Auto-generated. Last updated 2026-11-27T16:04:18.931Z._
 - [inner-loop-verification](pages/inner-loop-verification.md) — category: decision | tags: [verification, checkpoints, git, static-analysis, agent] | <!-- compiled_truth -->
 - [kiln-personality-app-builder](pages/kiln-personality-app-builder.md) — category: decision | tags: [personality, app-builder, worker] | ## What was decided
 - [knowledge-agent-skill](pages/knowledge-agent-skill.md) — category: reference | tags: [knowledge-agent, claude-mem, skills, tooling] | ## What it is
+- [landing-visual-direction](pages/landing-visual-direction.md) — category: decision | tags: [design, landing, ui] | # Landing visual direction
 - [local-first-answer-path](pages/local-first-answer-path.md) — category: decision | tags: [architecture, worker, models] | ## What was decided
 - [local-loopback-mode](pages/local-loopback-mode.md) — category: decision | tags: [auth, local, security] | # Direct loopback opens Kiln without sign-in
 - [local-owner-opt-in](pages/local-owner-opt-in.md) — category: decision | tags: [auth, security, owner] | # Local owner elevation is signed-in only
