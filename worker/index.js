@@ -296,6 +296,32 @@ function appReply(app, brief = '') {
   });
 }
 
+function isLoopbackHost(host) {
+  const name = String(host || '').replace(/^\[|\]$/g, '').toLowerCase();
+  return name === 'localhost' || name === '::1' || name.endsWith('.localhost') || /^127\./.test(name);
+}
+
+/**
+ * Base URL of the private browser service, or null when this deployment cannot
+ * reach it. A loopback sidecar only exists on the machine running the Worker,
+ * so a deployed Worker must treat it as absent instead of advertising or
+ * forwarding to a dead address.
+ */
+function sidecarBase(env, request) {
+  const raw = env?.BROWSER_SERVICE_URL;
+  if (!raw) return null;
+  let target;
+  let origin;
+  try {
+    target = new URL(String(raw));
+    origin = new URL(request.url);
+  } catch {
+    return null;
+  }
+  if (isLoopbackHost(target.hostname) && !isLoopbackHost(origin.hostname)) return null;
+  return String(raw).replace(/\/+$/, '');
+}
+
 /**
  * Same-origin entry point for the preview Fix button. The browser service is
  * private; the Worker only forwards the structured failure and never runs
@@ -304,7 +330,7 @@ function appReply(app, brief = '') {
 async function previewTelemetryProxy(request, env) {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
-  const target = env?.BROWSER_SERVICE_URL;
+  const target = sidecarBase(env, request);
   if (!target) {
     return json(
       {
@@ -364,7 +390,7 @@ async function previewTelemetryProxy(request, env) {
 async function fixProxy(request, env) {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
-  const target = env?.BROWSER_SERVICE_URL;
+  const target = sidecarBase(env, request);
   if (!target) {
     return json(
       {
@@ -487,7 +513,7 @@ export function shouldResearch(prompt) {
 }
 
 async function researchForChat(query, request, env) {
-  const target = env?.BROWSER_SERVICE_URL;
+  const target = sidecarBase(env, request);
   if (!target) return { attempted: false };
   if (!allowed(`research:${clientKey(request)}`, RESEARCH_DAILY_LIMIT)) {
     return { attempted: true, error: 'rate_limited' };
@@ -544,7 +570,7 @@ async function researchForChat(query, request, env) {
 }
 
 async function fallbackForChat(query, reply, request, env) {
-  const target = env?.BROWSER_SERVICE_URL;
+  const target = sidecarBase(env, request);
   if (!target) return { attempted: false };
   if (!allowed(`fallback:${clientKey(request)}`, FALLBACK_DAILY_LIMIT)) {
     return { attempted: true, error: 'rate_limited' };
@@ -630,7 +656,7 @@ function researchedReply(research, previous) {
 async function researchProxy(request, env) {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
-  const target = env?.BROWSER_SERVICE_URL;
+  const target = sidecarBase(env, request);
   if (!target) {
     return json(
       {
@@ -849,7 +875,7 @@ async function chat(request, env, ctx) {
       // Worker. The private CPU fallback is tried only when the flag is on and
       // the nearest memory has enough overlap to ground an answer; a failure
       // falls through to the existing research and honest-miss paths.
-      if (reply.mode === 'unknown' && env?.BROWSER_SERVICE_URL && shouldResearch(query)) {
+      if (reply.mode === 'unknown' && sidecarBase(env, request) && shouldResearch(query)) {
         if (
           fallbackEnabled(env) &&
           eligibleFallback(reply) &&
@@ -881,7 +907,7 @@ async function chat(request, env, ctx) {
     parts,
     followUp,
     synthesis: reply.synthesis || null,
-    researchAvailable: Boolean(env?.BROWSER_SERVICE_URL),
+    researchAvailable: Boolean(sidecarBase(env, request)),
     researchAttempted,
     fallbackAttempted,
   });
@@ -1178,7 +1204,7 @@ async function handleRequest(request, env, ctx) {
         local: true,
         configured: true,
         semantic: Boolean(decodedMemory),
-        research: Boolean(env?.BROWSER_SERVICE_URL),
+        research: Boolean(sidecarBase(env, request)),
         templates: pages?.size || 0,
         apps: apps?.size || 0,
         model: owner ? engine.modelInfo() : publicModelInfo(engine.modelInfo()),

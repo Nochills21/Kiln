@@ -66,7 +66,7 @@ test('anonymous access to the studio APIs is refused even without OAuth configur
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ query: 'test', error: { message: 'test' } }),
       }),
-      { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790' },
+      { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test' },
     );
     assert.equal(response.status, 401, path);
     assert.equal((await response.json()).error, 'sign_in_required', path);
@@ -521,11 +521,11 @@ test('fix requests proxy to the private browser service', async () => {
         route: '/',
       }),
     }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790', BROWSER_SERVICE_TOKEN: 'service-token' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test', BROWSER_SERVICE_TOKEN: 'service-token' },
   );
 
   assert.equal(response.status, 202);
-  assert.equal(seen.url, 'http://127.0.0.1:8790/api/fix');
+  assert.equal(seen.url, 'https://sidecar.kiln.test/api/fix');
   assert.equal(seen.init.headers.authorization, 'Bearer service-token');
   assert.equal(JSON.parse(seen.init.body).route, '/');
   assert.deepEqual(await response.json(), { queued: true, id: 'q1' });
@@ -587,7 +587,7 @@ test('small talk, acknowledgements and meta messages never trigger automatic res
   ]) {
     const response = await signedIn(
       chatRequest({ messages: [{ role: 'user', content: prompt }] }),
-      { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790' },
+      { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test' },
     );
     assert.equal(response.status, 200);
     const streamed = events(await response.text());
@@ -623,7 +623,7 @@ test('a non-question acknowledgement or meta request does not become a web query
   ]) {
     const response = await signedIn(
       chatRequest({ messages: [{ role: 'user', content: prompt }] }),
-      { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790' },
+      { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test' },
     );
     assert.equal(response.status, 200, prompt);
     const meta = events(await response.text()).find((event) => event.meta)?.meta;
@@ -642,7 +642,7 @@ test('a non-question local miss does not become a web query', async () => {
 
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: 'I have a purple umbrella' }] }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test' },
   );
   assert.equal(response.status, 200);
   const meta = events(await response.text()).find((event) => event.meta)?.meta;
@@ -705,11 +705,11 @@ test('research answers proxy to the private service, never a teacher', async () 
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ query: 'How does a heat pump work?' }),
     }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790', BROWSER_SERVICE_TOKEN: 'service-token' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test', BROWSER_SERVICE_TOKEN: 'service-token' },
   );
 
   assert.equal(response.status, 200);
-  assert.equal(seen.url, 'http://127.0.0.1:8790/api/research/answer');
+  assert.equal(seen.url, 'https://sidecar.kiln.test/api/research/answer');
   assert.equal(seen.init.headers.authorization, 'Bearer service-token');
   assert.equal(JSON.parse(await response.text()).mode, 'extractive');
 });
@@ -825,7 +825,7 @@ test('a noun-phrase local miss can use cited web research', async () => {
 
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: 'capital of Iceland' }] }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790', BROWSER_SERVICE_TOKEN: 'service-token' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test', BROWSER_SERVICE_TOKEN: 'service-token' },
   );
   assert.equal(response.status, 200);
   const streamed = events(await response.text());
@@ -838,7 +838,7 @@ test('a noun-phrase local miss can use cited web research', async () => {
   assert.equal(meta.mode, 'researched');
   assert.equal(meta.via, 'research');
   assert.match(text, /Reykjavík is the capital/);
-  assert.equal(seen.url, 'http://127.0.0.1:8790/api/research/answer');
+  assert.equal(seen.url, 'https://sidecar.kiln.test/api/research/answer');
   assert.equal(JSON.parse(seen.init.body).query, 'capital of Iceland');
 });
 
@@ -861,7 +861,7 @@ test('a polite research question beginning with a meta phrase can use cited web 
   const prompt = 'Can you help me find the capital of Iceland?';
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: prompt }] }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790', BROWSER_SERVICE_TOKEN: 'service-token' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test', BROWSER_SERVICE_TOKEN: 'service-token' },
   );
   assert.equal(response.status, 200);
   const streamed = events(await response.text());
@@ -869,7 +869,7 @@ test('a polite research question beginning with a meta phrase can use cited web 
 
   assert.equal(meta.mode, 'researched');
   assert.equal(meta.via, 'research');
-  assert.equal(seen.url, 'http://127.0.0.1:8790/api/research/answer');
+  assert.equal(seen.url, 'https://sidecar.kiln.test/api/research/answer');
   assert.equal(JSON.parse(seen.init.body).query, prompt);
 });
 
@@ -892,7 +892,7 @@ test('a local miss can use cited web research without a teacher', async () => {
 
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: 'What is the capital of Iceland?' }] }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790', BROWSER_SERVICE_TOKEN: 'service-token' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test', BROWSER_SERVICE_TOKEN: 'service-token' },
   );
   assert.equal(response.status, 200);
   const streamed = events(await response.text());
@@ -909,7 +909,7 @@ test('a local miss can use cited web research without a teacher', async () => {
   assert.equal(meta.citations.length, 1);
   assert.deepEqual(meta.references, ['Doe, J. (2024). Field study. Journal.']);
   assert.match(text, /Reykjavík is the capital/);
-  assert.equal(seen.url, 'http://127.0.0.1:8790/api/research/answer');
+  assert.equal(seen.url, 'https://sidecar.kiln.test/api/research/answer');
   assert.equal(seen.init.headers.authorization, 'Bearer service-token');
   const payload = JSON.parse(seen.init.body);
   assert.equal(payload.query, 'What is the capital of Iceland?');
@@ -934,7 +934,7 @@ test('an eligible local miss uses the private CPU fallback before research', asy
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: 'How to protect my dog in summer heat' }] }),
     {
-      BROWSER_SERVICE_URL: 'http://127.0.0.1:8790',
+      BROWSER_SERVICE_URL: 'https://sidecar.kiln.test',
       BROWSER_SERVICE_TOKEN: 'service-token',
       FALLBACK_ENABLED: '1',
     },
@@ -948,7 +948,7 @@ test('an eligible local miss uses the private CPU fallback before research', asy
     .join('');
 
   assert.equal(calls.length, 1, 'the fallback must replace the research call');
-  assert.equal(calls[0].url, 'http://127.0.0.1:8790/api/fallback/answer');
+  assert.equal(calls[0].url, 'https://sidecar.kiln.test/api/fallback/answer');
   assert.equal(calls[0].init.headers.authorization, 'Bearer service-token');
   const payload = JSON.parse(calls[0].init.body);
   assert.equal(payload.query, 'How to protect my dog in summer heat');
@@ -982,14 +982,14 @@ test('a fallback refusal falls through to the existing research path', async () 
 
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: 'How to protect my dog in summer heat' }] }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790', FALLBACK_ENABLED: '1' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test', FALLBACK_ENABLED: '1' },
   );
   assert.equal(response.status, 200);
   const meta = events(await response.text()).find((event) => event.meta)?.meta;
 
   assert.deepEqual(calls, [
-    'http://127.0.0.1:8790/api/fallback/answer',
-    'http://127.0.0.1:8790/api/research/answer',
+    'https://sidecar.kiln.test/api/fallback/answer',
+    'https://sidecar.kiln.test/api/research/answer',
   ]);
   assert.equal(meta.mode, 'researched');
   assert.equal(meta.thinking.intent, 'research');
@@ -1018,15 +1018,15 @@ test('a failed fallback falls through to the existing research path', async () =
 
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: 'How to protect my dog in summer heat' }] }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790', FALLBACK_ENABLED: '1' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test', FALLBACK_ENABLED: '1' },
   );
   assert.equal(response.status, 200);
   const streamed = events(await response.text());
   const meta = streamed.find((event) => event.meta)?.meta;
 
   assert.deepEqual(calls, [
-    'http://127.0.0.1:8790/api/fallback/answer',
-    'http://127.0.0.1:8790/api/research/answer',
+    'https://sidecar.kiln.test/api/fallback/answer',
+    'https://sidecar.kiln.test/api/research/answer',
   ]);
   assert.equal(meta.mode, 'researched');
   assert.equal(meta.thinking.intent, 'research');
@@ -1044,11 +1044,11 @@ test('the fallback flag off preserves the local-first research path', async () =
 
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: 'How to protect my dog in summer heat' }] }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790', FALLBACK_ENABLED: '0' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test', FALLBACK_ENABLED: '0' },
   );
   assert.equal(response.status, 200);
   const meta = events(await response.text()).find((event) => event.meta)?.meta;
-  assert.deepEqual(calls, ['http://127.0.0.1:8790/api/research/answer']);
+  assert.deepEqual(calls, ['https://sidecar.kiln.test/api/research/answer']);
   assert.equal(meta.mode, 'researched');
 });
 
@@ -1064,11 +1064,11 @@ test('an out-of-domain near miss is not sent to the fallback', async () => {
 
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: 'How do I fix a flat tire on a bicycle?' }] }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790', FALLBACK_ENABLED: '1' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test', FALLBACK_ENABLED: '1' },
   );
   assert.equal(response.status, 200);
   const meta = events(await response.text()).find((event) => event.meta)?.meta;
-  assert.deepEqual(calls, ['http://127.0.0.1:8790/api/research/answer']);
+  assert.deepEqual(calls, ['https://sidecar.kiln.test/api/research/answer']);
   assert.equal(meta.mode, 'researched');
 });
 
@@ -1081,7 +1081,7 @@ test('a failed automatic research call falls back to the local miss', async () =
 
   const response = await signedIn(
     chatRequest({ messages: [{ role: 'user', content: 'What is the capital of Iceland?' }] }),
-    { BROWSER_SERVICE_URL: 'http://127.0.0.1:8790' },
+    { BROWSER_SERVICE_URL: 'https://sidecar.kiln.test' },
   );
   assert.equal(response.status, 200);
   const streamed = events(await response.text());
@@ -1109,7 +1109,7 @@ test('a hung research proxy returns a clear timeout instead of staying pending',
       body: JSON.stringify({ query: 'How does a heat pump work?' }),
     }),
     {
-      BROWSER_SERVICE_URL: 'http://127.0.0.1:8790',
+      BROWSER_SERVICE_URL: 'https://sidecar.kiln.test',
       RESEARCH_PROXY_TIMEOUT_MS: '10',
     },
   );

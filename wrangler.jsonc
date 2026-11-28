@@ -3,8 +3,11 @@
   "name": "kiln",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
+  // No BROWSER_SERVICE_URL here: the research sidecar is a private loopback
+  // service, so a deployed Worker could never reach it. Set it in .dev.vars
+  // for local development (see docs/production.md) and in the deployment's
+  // variables only once the sidecar is hosted somewhere reachable.
   "vars": {
-    "BROWSER_SERVICE_URL": "http://127.0.0.1:8790",
     // Off by default. Enable in .dev.vars (or the deployment's variables) only
     // after the private sidecar is running and healthy.
     "FALLBACK_ENABLED": "false"

@@ -51,12 +51,18 @@ registered value if the request origin is not the one Google sees.
 
 ## 3. Sidecar
 
-`BROWSER_SERVICE_URL` is a loopback address in `wrangler.jsonc`. That is right
-for local development and unreachable from a deployed Worker, so research and
-fix requests will fail until the private service is hosted somewhere the Worker
-can reach, with `BROWSER_SERVICE_TOKEN` matching the sidecar's
-`KILN_SERVICE_TOKEN`. Leave both unset to ship without research; the app handles
-its absence.
+`BROWSER_SERVICE_URL` is not in `wrangler.jsonc`: the sidecar is private and
+loopback-only, so it is set per environment instead. Locally, put
+`BROWSER_SERVICE_URL=http://127.0.0.1:8790` in `.dev.vars` (gitignored).
+
+A deployed Worker rejects a loopback value by design: `sidecarBase()` in
+`worker/index.js` returns null when the sidecar host is loopback and the request
+origin is not, so `/api/status` reports `research: false`, chat skips automatic
+research, and the proxy routes answer 503 `research_unavailable` instead of
+forwarding to an unreachable address. To enable research in production, set the
+variable to a hosted sidecar address plus a `BROWSER_SERVICE_TOKEN` matching the
+sidecar's `KILN_SERVICE_TOKEN`. Leave both unset to ship without research; the
+app handles its absence.
 
 ## 4. Build and deploy
 

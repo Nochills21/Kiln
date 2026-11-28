@@ -148,7 +148,7 @@ never be put in the Worker.
 | `KILN_OWNER_CLAIM` | optional | First-run ownership claim code (16+ characters) |
 | `KILN_REVOKED_SESSIONS` | optional | Per-account session revocation list |
 | `KILN_LOCAL_OWNER` | optional | Elevates a *signed-in* loopback account; never applies behind a proxy |
-| `BROWSER_SERVICE_URL` | optional | Sidecar URL for research/fix forwarding (default `http://127.0.0.1:8790`) |
+| `BROWSER_SERVICE_URL` | optional | Sidecar URL for research/fix forwarding; loopback in `.dev.vars` (a deployed Worker ignores a loopback value) |
 | `BROWSER_SERVICE_TOKEN` | optional | Bearer token the Worker sends to the sidecar; must equal the sidecar’s `KILN_SERVICE_TOKEN` |
 | `FALLBACK_ENABLED` | optional | Off by default; enables the local fallback model path |
 

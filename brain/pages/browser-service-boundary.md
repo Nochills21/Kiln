@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [architecture, browser, security]
 created: "2026-11-18T10:16:08"
-updated: "2026-11-19T11:54:08"
+updated: "2026-11-28T11:12:33"
 ---
 
 <!-- compiled_truth -->
@@ -22,14 +22,15 @@ Boundaries that matter:
 - The Worker forwards a miss only when its local confidence gate refused. Known local answers make no research request.
 - `kiln_memory` stores only proposals that passed the external validator. Unverified fixes never enter recall.
 - The Worker reaches the service only through its configured private URL and optional bearer token; exact-origin CORS and a 1 MB JSON cap apply.
+- `BROWSER_SERVICE_URL` is not in `wrangler.jsonc`; locally it is set in the gitignored `.dev.vars`. `sidecarBase()` in `worker/index.js` treats a loopback sidecar address as absent when the request origin is not loopback, so a deployed Worker never advertises or forwards to it: `/api/status` reports `research:false`, chat skips automatic research, and the proxies answer 503 `research_unavailable` / `browser_service_unavailable`.
 
 ## Why
 
-A Worker cannot run Playwright, Chromium, SQLite files, or a background teacher. Keeping those out of the public bundle also limits the blast radius of generated code and keeps teacher/research credentials in one private place. The explicit research proxy and the local-miss fallback do not make known `/api/chat` answers dependent on a teacher or a search key.
+A Worker cannot run Playwright, Chromium, SQLite files, or a background teacher. Keeping those out of the public bundle also limits the blast radius of generated code and keeps teacher/research credentials in one private place. The explicit research proxy and the local-miss fallback do not make known `/api/chat` answers dependent on a teacher or a search key. Ignoring a loopback sidecar in production keeps `/api/status` honest instead of promising research the deployment cannot perform.
 
 ## Consequences
 
-Deployment needs a private host or container for the service, exact `KILN_APP_ORIGINS`/`KILN_PREVIEW_ORIGINS`, a search provider for research answers, and an egress policy for the research browser. Local development uses `127.0.0.1:8790`; production should use a private address behind the app's authenticated proxy. Without a search provider, the service returns a clear unavailable response and chat falls back to the local miss.
+Deployment needs a private host or container for the service, exact `KILN_APP_ORIGINS`/`KILN_PREVIEW_ORIGINS`, a search provider for research answers, and an egress policy for the research browser. Local development uses `127.0.0.1:8790` from `.dev.vars`; production should use a private address behind the app's authenticated proxy. Without a search provider, the service returns a clear unavailable response and chat falls back to the local miss.
 
 See [[grounded-synthesis-and-web-fallback]] and [[web-access-is-not-distillation]].
 
@@ -71,3 +72,15 @@ See [[grounded-synthesis-and-web-fallback]] and [[web-access-is-not-distillation
   summary: "The private research route now also serves a teacher-disabled local-miss fallback; known local answers still never reach it."
   source: "worker/index.js, browser/src/server.ts, browser/src/researchAnswer.ts"
   affects: [local-first-answer-path, web-access-is-not-distillation]
+
+- time: 2026-11-28T11:12:32
+  kind: decision
+  summary: Rewrote compiled_truth to the new best understanding
+  source: "worker/index.js, wrangler.jsonc, docs/production.md"
+  affects: [browser-service-boundary]
+
+- time: 2026-11-28T11:12:33
+  kind: decision
+  summary: "Removed BROWSER_SERVICE_URL from wrangler.jsonc and added sidecarBase(), which ignores a loopback sidecar from a non-loopback origin so /api/status reports research honestly and proxies answer 503 instead of forwarding."
+  source: "worker/index.js, wrangler.jsonc, tests/research-status.test.mjs"
+  affects: [browser-service-boundary]
