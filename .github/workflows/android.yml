@@ -44,6 +44,15 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      # assembleDebug signs with ~/.android/debug.keystore, which AGP would
+      # regenerate on every run — a different key each time means a new APK
+      # cannot install over the previous one. Caching it keeps the signature (and
+      # therefore the fingerprint Android verifies) stable between builds.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
       # assembleDebug is signed with the debug key, which is enough to install
       # the APK on a phone. A release build needs KILN_ANDROID_KEYSTORE and the
       # three password variables; without them the release variant falls back to
@@ -71,8 +80,11 @@ jobs:
         working-directory: android
         run: |
           APK=$(find app/build/outputs/apk -name '*.apk' | head -1)
-          echo "APK: $APK"
-          keytool -printcert -jarfile "$APK" | grep -E 'SHA256:|Owner:'
+          ls -lh "$APK"
+          SHA=$(keytool -printcert -jarfile "$APK" | awk -F': ' '/SHA256:/ {print $2; exit}')
+          echo "SHA-256: $SHA"
+          echo "::notice title=APK signing certificate::SHA256=$SHA (KILN_ANDROID_SHA256)"
+          keytool -printcert -jarfile "$APK" | grep -E 'Owner:'
 
       - uses: actions/upload-artifact@v4
         with:
