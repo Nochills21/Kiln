@@ -273,6 +273,8 @@ blockquote {
 .wordmark {
   display: inline-flex;
   align-items: center;
+  /* A link at the top of every page: 24px keeps it a comfortable target. */
+  min-height: 24px;
   gap: 9px;
   color: var(--ink);
   font-family: var(--display);
@@ -364,6 +366,12 @@ blockquote {
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
+  /* A standalone link, not inline prose: it needs a real pointer target. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  min-width: 24px;
 }
 
 .nav-actions .quiet:hover {
@@ -1367,6 +1375,11 @@ body.app {
 
 .side-close {
   display: none;
+  align-items: center;
+  justify-content: center;
+  /* 11px type would otherwise leave a 17px-tall target in the drawer. */
+  min-height: 24px;
+  min-width: 24px;
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -1542,6 +1555,18 @@ body.app {
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  min-width: 24px;
+}
+
+/* A link that sits beside a panel heading, not inside its prose. */
+.panel-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 
 .top-actions .quiet:hover {
@@ -2148,7 +2173,8 @@ body.app {
   flex: 0 0 auto;
   padding: 0;
   width: 38px;
-  height: 22px;
+  /* 24px, not 22: a switch is a pointer target before it is a shape. */
+  height: 24px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--paper-2);

@@ -54,6 +54,8 @@
     "agent": "node --env-file-if-exists=.env agent/cli.mjs",
     "brain": "node skills/brain-page/bin/brain.mjs",
     "brain:check": "node skills/brain-page/bin/brain.mjs reindex && node skills/brain-page/bin/brain.mjs lint-links",
+    "audit:design": "node scripts/design-audit.mjs",
+    "audit:contrast": "node scripts/contrast-check.mjs",
     "test": "node scripts/run-tests.mjs tests --skip browser",
     "test:browser": "node scripts/run-tests.mjs tests --match browser",
     "test:all": "npm test && npm run test:browser",

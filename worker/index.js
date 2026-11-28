@@ -185,13 +185,84 @@ function clearSharedCache(env) {
 const PACING_MS = 6;
 const buckets = new Map();
 
-const json = (data, status = 200) =>
+const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
+      ...headers,
     },
+  });
+
+/**
+ * The largest request body the API will look at. Without a ceiling a single
+ * request can hand the Worker megabytes to buffer and parse before any schema
+ * check runs, and the CPU budget is shared with everyone else.
+ */
+const MAX_BODY_BYTES = 512 * 1024;
+
+const payloadTooLarge = () =>
+  json(
+    {
+      error: 'payload_too_large',
+      message: `Request bodies are limited to ${MAX_BODY_BYTES / 1024} KB.`,
+    },
+    413,
+  );
+
+/**
+ * Read a JSON body with the size ceiling enforced while streaming, so an
+ * oversized request is dropped instead of buffered. A declared length that is
+ * already too big is refused without reading anything.
+ */
+async function readJson(request, limit = MAX_BODY_BYTES) {
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > limit) return { error: payloadTooLarge() };
+  if (!request.body) return { error: json({ error: 'bad_json' }, 400) };
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return { error: payloadTooLarge() };
+    }
+    chunks.push(value);
+  }
+
+  try {
+    const text = await new Response(new Blob(chunks)).text();
+    return { value: JSON.parse(text) };
+  } catch {
+    return { error: json({ error: 'bad_json' }, 400) };
+  }
+}
+
+/** Seconds until the daily limit resets, so a client backs off instead of retrying. */
+function secondsUntilUtcMidnight() {
+  const now = Date.now();
+  const current = new Date(now);
+  const midnight = Date.UTC(
+    current.getUTCFullYear(),
+    current.getUTCMonth(),
+    current.getUTCDate() + 1,
+  );
+  return Math.max(60, Math.ceil((midnight - now) / 1000));
+}
+
+/**
+ * A 429 as an API contract: the same error shape as every other refusal, plus
+ * `retry-after`, because these limits are daily and a blind retry only wastes
+ * the caller's attempts.
+ */
+export const rateLimited = (message) =>
+  json({ error: 'rate_limited', message }, 429, {
+    'retry-after': String(secondsUntilUtcMidnight()),
   });
 
 /** A signed-in account is required away from a direct loopback request. */
@@ -679,7 +750,7 @@ async function researchProxy(request, env) {
     );
   }
   if (!allowed(`research:${clientKey(request)}`, RESEARCH_DAILY_LIMIT)) {
-    return json({ error: 'rate_limited', message: 'Daily research limit reached for this network.' }, 429);
+    return rateLimited('Daily research limit reached for this network.');
   }
 
   let body;
@@ -775,12 +846,9 @@ async function chat(request, env, ctx) {
   const user = await accessUser(request, env);
   if (!user) return signInRequired();
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'bad_json' }, 400);
-  }
+  const parsed = await readJson(request);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
 
   const messages = Array.isArray(body?.messages) ? body.messages : [];
   if (!messages.length) return json({ error: 'empty_conversation' }, 400);
@@ -791,7 +859,7 @@ async function chat(request, env, ctx) {
   );
   if (characters > MAX_INPUT_CHARS) return json({ error: 'conversation_too_long' }, 413);
   if (!allowed(clientKey(request))) {
-    return json({ error: 'rate_limited', message: 'Daily message limit reached for this network.' }, 429);
+    return rateLimited('Daily message limit reached for this network.');
   }
 
   const loaded = await requireModel(env, request);
@@ -1085,12 +1153,9 @@ async function learningOptIn(request, env) {
   if (!user) return json({ error: 'sign_in_required' }, 401);
   if (!env?.DB) return unavailable();
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'bad_json' }, 400);
-  }
+  const parsed = await readJson(request);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
   if (typeof body?.enabled !== 'boolean') return json({ error: 'enabled_required' }, 400);
 
   const optedIn = await setOptIn(env.DB, user, body.enabled);
@@ -1103,16 +1168,13 @@ async function learningShare(request, env) {
   if (!user) return json({ error: 'sign_in_required' }, 401);
   if (!env?.DB) return unavailable();
   if (!allowed(`share:${user.sub}`, SHARE_DAILY_LIMIT)) {
-    return json({ error: 'rate_limited', message: 'Daily shared-pair limit reached.' }, 429);
+    return rateLimited('Daily shared-pair limit reached.');
   }
   if (!(await isOptedIn(env.DB, user.sub))) return json({ error: 'not_opted_in' }, 409);
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'bad_json' }, 400);
-  }
+  const parsed = await readJson(request);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
   const result = await sharePair(env.DB, {
     sub: user.sub,
     email: user.email,
@@ -1164,12 +1226,9 @@ async function learningModerate(request, env) {
   if (!(await ownerRequest(request, env))) return json(forbiddenResource(), 403);
   if (!env?.DB) return unavailable();
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'bad_json' }, 400);
-  }
+  const parsed = await readJson(request);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
   const result = await moderatePair(env.DB, {
     id: body?.id,
     decision: body?.decision,
@@ -1225,12 +1284,9 @@ async function sitesList(user, env) {
 }
 
 async function sitesPublish(user, env, request) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'bad_json' }, 400);
-  }
+  const parsed = await readJson(request);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
   const result = await publishSite(env.DB, user.sub, {
     id: body?.id,
     title: body?.title,

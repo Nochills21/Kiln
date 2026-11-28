@@ -127,6 +127,8 @@ a {
 .brand {
   display: inline-flex;
   align-items: center;
+  /* The wordmark is a link; 24px is the smallest comfortable pointer target. */
+  min-height: 24px;
   gap: 10px;
   color: var(--ink);
   text-decoration: none;
@@ -550,6 +552,12 @@ body.is-guest .rail-top {
   font-family: var(--mono);
   font-size: 10px;
   line-height: 1.35;
+}
+
+/* On the selected model's tinted row, --ink-3 measures 4.38:1 — below AA for
+   small text. The active row steps up to --ink-2, which clears it. */
+.model-item.is-active .model-meta {
+  color: var(--ink-2);
 }
 
 .history-block {
