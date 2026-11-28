@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [auth, google-oauth, security, worker]
 created: "2026-11-19T10:26:42"
-updated: "2026-11-28T13:49:05"
+updated: "2026-11-28T16:18:38"
 ---
 
 <!-- compiled_truth -->
@@ -16,8 +16,8 @@ Kiln implements Google OAuth 2.0 directly in the Worker, using the authorization
 - `GET /api/auth/google/start` creates a random `state` and PKCE verifier, seals both into a 10-minute HttpOnly `kiln_oauth` cookie with HMAC-SHA256, and redirects to Google with `code_challenge_method=S256`, scope `openid email profile`, and `prompt=select_account`.
 - `GET /api/auth/google/callback` verifies the state cookie and its expiry before any network call, exchanges the code at `https://oauth2.googleapis.com/token` with the verifier and exact `redirect_uri`, fetches `https://openidconnect.googleapis.com/userinfo`, and requires `email_verified === true`.
 - A seven-day `kiln_session` cookie carries a signed payload `{ v, sub, email, name, picture, iat, exp }`. It is `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on HTTPS. It is signed, not encrypted.
-- `GET /api/auth/me` returns `{ configured, missing, user, owner }`; `POST /api/auth/logout` is same-origin only and clears the cookie.
-- No database and no auth SDK. Rotating `AUTH_SECRET` invalidates every session. Logout clears the browser cookie but cannot revoke a copied cookie server-side.
+- `GET /api/auth/me` returns `{ configured, missing, user, owner }`; `POST /api/auth/logout` is same-origin only, clears the cookie and records the moment.
+- Sign-out revokes server-side: `POST /api/auth/logout` writes the account's cutoff to the `session_cutoffs` table (D1), and session verification rejects a cookie whose `iat` is older than that cutoff, so a copy made before sign-out stops authenticating. A session issued in the same second as the sign-out survives, so signing straight back in is not refused. With D1 unbound or failing the cutoff is skipped and only the cookie is cleared; rotating `AUTH_SECRET` still invalidates everything. `KILN_REVOKED_SESSIONS` (`email` or `email:<epoch>`) remains the manual cutoff.
 - A direct loopback request gets a synthetic local user (`sub: "local"`, `local: true`) and owner access in [[local-loopback-mode]]. It is not a Google session and never applies to a deployed, LAN, edge or forwarded request.
 - If Google values are missing, a deployed app stays locked and the panel names the missing variables without leaking values. Local loopback still opens in local mode.
 
@@ -29,22 +29,15 @@ Chats, models and training examples remain in browser `localStorage`, namespaced
 
 ## Alternatives considered
 
-- **Third-party auth service (Clerk, Auth0, Supabase Auth)** — rejected: the user asked for Google OAuth, the app has no database, and the existing Worker can own the flow directly.
-- **Sessions in KV or D1** — rejected: no binding exists, and signed identity cookies cover this scope without provisioning storage. Server-side revocation is the trade-off.
+- **Third-party auth service (Clerk, Auth0, Supabase Auth)** — rejected: the user asked for Google OAuth, the app has no user store, and the existing Worker can own the flow directly.
+- **Sessions stored in KV or D1** — still rejected as the identity store: the session payload stays a signed cookie, so ordinary requests need no session table. Revised on 2026-11-28: sign-out now uses one small D1 table (`session_cutoffs`) because a cookie that outlives sign-out was a real leak; the payload is still never persisted.
 - **Google Identity Services with client-side ID tokens** — rejected: the server-side code flow keeps the client secret in the Worker, verifies state explicitly, and avoids JWKS/signature verification code in the request path.
 - **Password login** — not built: there is no user store, and adding password hashing and reset flows would be a larger security surface than the requested Google sign-in.
+- **Clearing the cookie only (the original behaviour)** — rejected on 2026-11-28: a cookie copied before sign-out kept working for up to seven days, which `docs/auth.md` stated outright and `tests/session-lifecycle.test.mjs` now proves.
 
 ## Why
 
 The user asked for user login and Google OAuth. The direct code flow keeps the integration small, auditable and dependency-free, works on Cloudflare Workers, and preserves the local-first answer path. The account UI makes the identity visible without gating local development.
-
-## Blast radius
-
-- `worker/auth.js` — OAuth start/callback, session signing, logout, `sessionUser`, `accessUser` and local mode.
-- `worker/index.js` — `/api/auth/*` routes and access checks.
-- `public/index.html`, `public/app.js`, `public/styles.css` — account control, menu, auth-error handling and the local label.
-- `tests/auth.test.mjs` — unconfigured behavior, redirect/state/PKCE, code exchange, session tamper, denied consent, logout and local mode.
-- `.env.example`, `docs/auth.md` — setup and security notes.
 
 
 ## Timeline
@@ -94,3 +87,9 @@ The user asked for user login and Google OAuth. The direct code flow keeps the i
   summary: "Production round trip completed on 2026-11-28 for zaidthaersaadeh@gmail.com (sub 115728234179523167453): /api/auth/google/start redirected to Google with the registered client, consent returned to /api/auth/google/callback, the session cookie landed HttpOnly (document.cookie stays empty), /api/auth/me reported user + owner:true, owner-only /api/knowledge and /api/memories answered 200, /home /settings /memories answered 200 signed in, and publishing a site while signed in returned 201 with a public /s/<id> served under the sandboxed CSP. Because claimConfigured is false and a remote request is never the loopback guest, owner:true proves the account is in KILN_OWNER_EMAILS. Sign-out was not exercised live: it would clear the only session and re-entry needs the password."
   source: "live deployment kiln.zaidthaersaadeh.workers.dev, worker/auth.js"
   affects: [google-oauth-signed-sessions, owner-only-training, published-sites]
+
+- time: 2026-11-28T16:18:38
+  kind: decision
+  summary: "Sign-out now revokes server-side: a copied cookie stops authenticating (reversal of the earlier 'cannot revoke' conclusion)"
+  source: brain update-truth
+  affects: [google-oauth-signed-sessions]
