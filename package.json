@@ -34,7 +34,7 @@
     "browser:typecheck": "tsc -p browser/tsconfig.json --noEmit",
     "core:typecheck": "tsc -p src/core/tsconfig.json",
     "types:check": "tsc -p tests/types/tsconfig.json",
-    "browser:test": "npm run browser:build && node --test browser/tests",
+    "browser:test": "npm run browser:build && node scripts/run-tests.mjs browser/tests",
     "ui-qa:eval": "npm run browser:build && node --test browser/tests/uiQa.test.mjs tests/ui-qa.test.mjs",
     "browser:start": "node --env-file-if-exists=.env browser/dist/server.js",
     "browser:teacher": "node browser/dist/teacherWorker.js",
@@ -54,7 +54,7 @@
     "agent": "node --env-file-if-exists=.env agent/cli.mjs",
     "brain": "node skills/brain-page/bin/brain.mjs",
     "brain:check": "node skills/brain-page/bin/brain.mjs reindex && node skills/brain-page/bin/brain.mjs lint-links",
-    "test": "node --test tests/",
+    "test": "node scripts/run-tests.mjs tests",
     "db:local": "wrangler d1 execute kiln-shared-learning --local --file=worker/schema.sql"
   },
   "devDependencies": {
