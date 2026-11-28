@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-28T14:22:31.001Z._
+_Auto-generated. Last updated 2026-11-28T14:30:23.370Z._
 
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [android-app-shell](pages/android-app-shell.md) — category: concept | tags: [android, twa, pwa, build, signing] | <current best understanding — replace this with the real content>

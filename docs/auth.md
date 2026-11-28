@@ -35,9 +35,10 @@ The local guest is an owner locally. `KILN_LOCAL_OWNER` is separate: it lets a
 4. Sessions last seven days. Rotating `AUTH_SECRET` invalidates every session.
    `KILN_REVOKED_SESSIONS` revokes by email and cutoff. A sign-out writes the
    account's cutoff to the `session_cutoffs` table, so a cookie copied before
-   sign-out stops authenticating; a session issued in the same second as the
-   sign-out survives so signing straight back in is not rejected. On a
-deployment without D1 bound only the cookie is cleared.
+   sign-out stops authenticating. Times are stored in milliseconds, so a session
+   issued in the same millisecond as the sign-out survives — signing straight
+   back in is not rejected by its own sign-out. On a deployment without D1
+   bound only the cookie is cleared.
 
 The session cookie is `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on
 HTTPS. The identity payload is signed, not encrypted. Auth responses are

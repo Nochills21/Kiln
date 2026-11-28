@@ -192,8 +192,11 @@ async function storedSignOutCutoff(env, email) {
     const row = await env.DB.prepare('SELECT cutoff FROM session_cutoffs WHERE email = ?')
       .bind(email)
       .first();
-    const cutoff = Number(row?.cutoff);
-    return Number.isFinite(cutoff) ? cutoff : 0;
+    const stored = Number(row?.cutoff);
+    if (!Number.isFinite(stored) || stored <= 0) return 0;
+    // Rows written before 2026-11-28 hold seconds; the table now holds
+    // milliseconds, so sign-out and re-sign-in inside one second stay ordered.
+    return stored < 1e12 ? stored * 1000 : stored;
   } catch {
     return 0;
   }
@@ -241,6 +244,9 @@ async function readSession(request, env) {
 
   return {
     issuedAt,
+    // Sessions minted before this field carry whole seconds; the cookie's `exp`
+    // is in seconds for workers-verify, so the millisecond issue time is additive.
+    issuedMs: Number.isFinite(payload.iatMs) ? payload.iatMs : issuedAt * 1000,
     user: {
       sub: payload.sub,
       email: payload.email,
@@ -255,10 +261,11 @@ export async function sessionUser(request, env) {
   if (!session) return null;
 
   // Signed out after this session was issued: the cookie is dead even though its
-  // signature is still valid. `iat < cutoff` rather than <=, so signing straight
-  // back in inside the same second is not rejected by its own sign-out.
+  // signature is still valid. Compare in milliseconds and strictly less than, so
+  // signing straight back in right after a sign-out is not rejected by it while
+  // a session minted even one millisecond earlier is.
   const cutoff = await storedSignOutCutoff(env, session.user.email);
-  if (cutoff && session.issuedAt < cutoff) return null;
+  if (cutoff && session.issuedMs < cutoff) return null;
 
   return session.user;
 }
@@ -612,6 +619,7 @@ export async function authCallback(request, env) {
       name: typeof profile.name === 'string' ? profile.name : '',
       picture: typeof profile.picture === 'string' ? profile.picture : '',
       iat: issuedAt,
+      iatMs: Date.now(),
       exp: issuedAt + SESSION_TTL_SECONDS,
     }),
     config.secret,
@@ -634,7 +642,7 @@ export async function authLogout(request, env) {
   // Clearing the cookie only tells this browser to forget the session. The
   // cutoff is what ends it for a copy of the cookie that was already made.
   const session = await readSession(request, env);
-  if (session) await recordSignOut(env, session.user.email, Math.floor(Date.now() / 1000));
+  if (session) await recordSignOut(env, session.user.email, Date.now());
 
   return json(
     { ok: true },
