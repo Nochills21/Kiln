@@ -29,7 +29,20 @@ jobs:
       - run: npm run browser:typecheck
       - run: npm run studio:typecheck
       - run: npm run size:check
-      - run: npm test
+
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/unit-tests.log"
+
+      # A failure inside 468 tests is hard to find in a long TAP log; lift the
+      # failing test names into annotations on the run.
+      - name: Name the failing tests
+        if: failure()
+        run: |
+          grep -E '^not ok ' "$RUNNER_TEMP/unit-tests.log" | head -10 |
+            while IFS= read -r line; do echo "::error title=Unit test failed::$line"; done
+          exit 1
 
   browser:
     name: Browser tests
