@@ -60,6 +60,8 @@ import {
   unpublishSite,
 } from './sites.js';
 
+import { assetLinks } from './applinks.js';
+
 const pages = createTemplates(templatesPayload);
 const apps = createApps();
 
@@ -1365,6 +1367,12 @@ async function handleRequest(request, env, ctx) {
       if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed();
       const origin = new URL(request.url).origin;
       return pathname === '/robots.txt' ? robots(origin) : sitemap(origin);
+    }
+    // Android proves the app belongs to this origin with this document. It is
+    // public and cacheable, and a 404 simply means no app is verified yet.
+    if (pathname === '/.well-known/assetlinks.json') {
+      if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed();
+      return assetLinks(request, env) || json({ error: 'not_found' }, 404);
     }
     // A published site is a public document with its own sandboxed policy, so
     // it is answered before the app's page gate and never needs a session.

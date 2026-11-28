@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+/*
+ * The APK wraps the deployed Kiln at the origin below as a Trusted Web
+ * Activity: Android opens it in the real browser engine (Chrome), so the
+ * Google sign-in Kiln depends on works — a WebView would be refused by Google.
+ *
+ * Signing is deliberately environment-driven. Without a keystore the build is
+ * debug-signed and installable; with KILN_ANDROID_KEYSTORE set it is signed by
+ * that key, whose SHA-256 fingerprint belongs in the Worker's
+ * KILN_ANDROID_SHA256 so /.well-known/assetlinks.json verifies the app and the
+ * browser URL bar disappears.
+ */
+def keystorePath = System.getenv('KILN_ANDROID_KEYSTORE')
+
+android {
+    namespace 'dev.zaidthaersaadeh.kiln'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'dev.zaidthaersaadeh.kiln'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('KILN_ANDROID_STORE_PASSWORD')
+                keyAlias System.getenv('KILN_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('KILN_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystorePath ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+}
