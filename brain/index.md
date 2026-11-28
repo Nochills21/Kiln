@@ -1,8 +1,9 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-28T11:06:14.771Z._
+_Auto-generated. Last updated 2026-11-28T11:52:42.057Z._
 
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
+- [android-app-shell](pages/android-app-shell.md) — category: concept | tags: [android, twa, pwa, build, signing] | <current best understanding — replace this with the real content>
 - [answer-path-performance](pages/answer-path-performance.md) — category: decision | tags: [performance, engine, streaming, latency] | ## What was decided
 - [ast-repo-map-and-task-dag](pages/ast-repo-map-and-task-dag.md) — category: decision | tags: [browser, agent, context, orchestration] | ## What was decided
 - [browser-service-boundary](pages/browser-service-boundary.md) — category: decision | tags: [architecture, browser, security] | ## What was decided
