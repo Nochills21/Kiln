@@ -6,7 +6,7 @@
 import { chromium } from 'playwright';
 
 const BASE = process.argv[2] || process.env.KILN_BASE || 'http://127.0.0.1:8788';
-const PAGES = ['/app', '/home', '/memories', '/settings'];
+const PAGES = ['/app', '/home', '/memories', '/settings', '/privacy', '/terms'];
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 900 },
   { name: 'mobile', width: 390, height: 844 },

@@ -696,6 +696,13 @@ body.is-guest .rail-top {
   line-height: 1.55;
 }
 
+/* The rail's legal links stand alone, so they carry their own target size. */
+.rail-note a {
+  display: inline-block;
+  padding: 7px 4px;
+  color: var(--ink-2);
+}
+
 /* ── Stage ──────────────────────────────────────────────── */
 .stage {
   position: relative;
