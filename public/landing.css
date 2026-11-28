@@ -883,3 +883,62 @@ button {
   display: inline-block;
   padding: 5px 4px;
 }
+
+/* The report form: a few fields, then the reader's own mail client. */
+.report-form {
+  display: grid;
+  gap: 16px;
+  max-width: 64ch;
+  margin: 22px 0 10px;
+}
+
+.report-field {
+  display: grid;
+  gap: 6px;
+}
+
+.report-field label {
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+.report-field input,
+.report-field select,
+.report-field textarea {
+  font: inherit;
+  color: var(--ink);
+  background: var(--plate);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  width: 100%;
+}
+
+.report-field textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.report-field input:focus-visible,
+.report-field select:focus-visible,
+.report-field textarea:focus-visible {
+  outline: 2px solid var(--glaze);
+  outline-offset: 2px;
+}
+
+.report-hint,
+.report-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.report-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}

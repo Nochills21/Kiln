@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Report a page — Kiln</title>
+    <meta
+      name="description"
+      content="Report a published Kiln page or a shared learning pair to the operator. The form fills in an email draft; nothing is sent or stored by this site."
+    />
+    <meta name="theme-color" content="#e7e7e1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Kiln" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="stylesheet" href="/landing.css" />
+    <script src="/pwa.js" defer></script>
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        const mode = localStorage.getItem("kiln.site.theme") || "paper";
+        const dark =
+          mode === "ink" ||
+          (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "ink";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-head">
+      <a class="brand" href="/" aria-label="Kiln home">kiln</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/app">Open Kiln</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="section section-narrow legal">
+        <h1>Report a page</h1>
+        <p>
+          Pages that users publish live at <code>/s/&lt;id&gt;</code> and are public to anyone with the
+          link. If one of them, or a shared learning pair, breaks the
+          <a href="/terms">terms of use</a> — impersonation, private information, illegal content,
+          copyright — report it to the operator.
+        </p>
+        <p>
+          This page does not send anything and stores nothing you type. It fills in an email draft
+          with the link and what you say is wrong, then opens your own email app so you can send it.
+          You can also write to
+          <a href="mailto:zaidthaersaadeh@gmail.com">zaidthaersaadeh@gmail.com</a> directly.
+        </p>
+
+        <form class="report-form" data-report-form novalidate>
+          <div class="report-field">
+            <label for="report-url">Page link</label>
+            <input
+              id="report-url"
+              name="url"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              placeholder="https://kiln.zaidthaersaadeh.workers.dev/s/…"
+            />
+            <p class="report-hint">Optional for a general report. Paste the <code>/s/&lt;id&gt;</code> link if you have it.</p>
+          </div>
+
+          <div class="report-field">
+            <label for="report-reason">What is wrong</label>
+            <select id="report-reason" name="reason">
+              <option value="">Choose one</option>
+              <option>Impersonation or deception</option>
+              <option>Private information about a person</option>
+              <option>Illegal or harmful content</option>
+              <option>Copyright or trademark</option>
+              <option>Spam or a broken page</option>
+              <option>Something else</option>
+            </select>
+          </div>
+
+          <div class="report-field">
+            <label for="report-details">Details</label>
+            <textarea
+              id="report-details"
+              name="details"
+              rows="4"
+              placeholder="What the page says, and why it should come down."
+            ></textarea>
+          </div>
+
+          <div class="report-actions">
+            <button class="btn" type="submit">Open the email draft</button>
+            <p class="report-status" data-report-status role="status" aria-live="polite"></p>
+          </div>
+        </form>
+
+        <p>
+          If a page contains a threat or someone is in danger, contact the emergency services where you
+          are first. Reports are read by one person; there is no ticket queue behind this address.
+        </p>
+
+        <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/">Back to Kiln</a></p>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <div class="foot-base">
+        <span>© <span data-year>2026</span> Kiln</span>
+        <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/report">Report</a></span>
+      </div>
+    </footer>
+
+    <script type="module" src="/report.js"></script>
+    <script type="module" src="/site.js"></script>
+  </body>
+</html>

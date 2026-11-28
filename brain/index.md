@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-28T15:33:53.626Z._
+_Auto-generated. Last updated 2026-11-28T15:43:59.658Z._
 
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [android-app-shell](pages/android-app-shell.md) — category: concept | tags: [android, twa, pwa, build, signing] | <current best understanding — replace this with the real content>
@@ -10,6 +10,7 @@ _Auto-generated. Last updated 2026-11-28T15:33:53.626Z._
 - [build-skills-on-every-build](pages/build-skills-on-every-build.md) — category: decision | tags: [build, design, gates, quality] | # Three build skills run on every build
 - [capability-expansion-chat-and-build](pages/capability-expansion-chat-and-build.md) — category: decision | tags: [chat, builder, pages, apps, local] | ## What was decided
 - [composed-recall-voice](pages/composed-recall-voice.md) — category: decision | tags: [personality, synthesis, voice] | ## What was decided
+- [contact-and-reports](pages/contact-and-reports.md) — category: decision | ## Address
 - [continuous-knowledge-loop](pages/continuous-knowledge-loop.md) — category: decision | tags: [teaching, research, evaluation, operations] | # Continuous knowledge loop
 - [conversation-follow-up-context](pages/conversation-follow-up-context.md) — category: decision | tags: [chat, context, continuity, local-first] | ## What was decided
 - [copy-neutral-by-construction](pages/copy-neutral-by-construction.md) — category: decision | tags: [copy, build, quality, claims] | # Section copy quotes the brief, and claims nothing it did not
