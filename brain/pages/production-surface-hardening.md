@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [production, security, worker, deploy]
 created: "2026-11-27T17:38:26"
-updated: "2026-11-28T17:22:30"
+updated: "2026-11-28T17:44:38"
 ---
 
 <!-- compiled_truth -->
@@ -94,4 +94,10 @@ table. The envelope, header and 404 behaviour are pinned by
   kind: decision
   summary: "Public launch legal surface: /privacy and /terms are public page routes (added to the Worker page map with an explicit not-gated flag), linked from the landing footer and the studio rail. The privacy page follows the implementation rather than boilerplate: Google sign-in identity in the signed kiln_session cookie plus the session_cutoffs sign-out row, localStorage for chats/models/memories, learning_opt_in and learned_pairs for opt-in shared learning, sites for published pages, and page fetching described as absent on this deployment. tests/legal-pages.test.mjs asserts the routes stay public and that those storage claims stay true."
   source: "public/privacy.html, public/terms.html, worker/index.js, tests/legal-pages.test.mjs"
+  affects: [production-surface-hardening]
+
+- time: 2026-11-28T17:44:38
+  kind: decision
+  summary: "Daily request limits moved from an in-memory Map to the rate_limits table in D1, because a Map dies with its isolate and the 80/day cap reset with it. Same limits (80 chat, 20 research, 20 fallback, 40 shared pairs per account), keyed by cf-connecting-ip (or account id for shared pairs) and reset on the UTC day. Refused requests read but do not write, so an over-limit caller cannot generate one D1 write per retry; a missing or failing DB falls back to the old Map for that isolate. Retry-after is unchanged (seconds until UTC midnight), and tests/api-limits.test.mjs covers 80-then-refused across env objects, the day reset, bucket independence and the no-D1 fallback."
+  source: "worker/index.js, worker/schema.sql, tests/api-limits.test.mjs"
   affects: [production-surface-hardening]

@@ -122,6 +122,14 @@
         </ul>
         <p>There are no advertising or analytics cookies and no third-party scripts on these pages.</p>
 
+        <h2>Request limits</h2>
+        <p>
+          Daily limits are counted in a <code>rate_limits</code> table in Cloudflare D1: a key and that
+          day's count. The key is the connecting IP address for chat, research and fallback limits, or the
+          account id for shared-pair limits. Rows from earlier days are deleted, and no other request
+          history is kept.
+        </p>
+
         <h2>Who processes what</h2>
         <ul>
           <li><strong>Google</strong> — signing in.</li>

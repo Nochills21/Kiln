@@ -277,12 +277,8 @@ function clientKey(request) {
   return request.headers.get('cf-connecting-ip') || request.headers.get('x-real-ip') || 'local';
 }
 
-/**
- * Keeps a public deployment from being hammered. Answers are computed here:
- * DeepSeek and Nemotron are offline teachers, never request-time dependencies.
- */
-function allowed(key, limit = DAILY_LIMIT) {
-  const day = new Date().toISOString().slice(0, 10);
+/** Counts this isolate only; used when D1 is unbound or briefly failing. */
+function allowedHere(key, day, limit) {
   const entry = buckets.get(key);
   if (!entry || entry.day !== day) {
     if (buckets.size > 5000) buckets.clear();
@@ -292,6 +288,59 @@ function allowed(key, limit = DAILY_LIMIT) {
   if (entry.count >= limit) return false;
   entry.count += 1;
   return true;
+}
+
+/** Yesterday's rows are tidiness, so one prune per isolate per day is enough. */
+let lastPruneDay = '';
+async function pruneRateLimits(db, day) {
+  if (lastPruneDay === day) return;
+  lastPruneDay = day;
+  try {
+    await db.prepare('DELETE FROM rate_limits WHERE day < ?').bind(day).run();
+  } catch {
+    // Sweeping old counters must never fail a request.
+  }
+}
+
+/**
+ * Keeps a public deployment from being hammered, and keeps the count across
+ * isolates: the Map resets whenever Cloudflare recycles the Worker, so an
+ * 80/day cap in memory is really 80 per isolate lifetime. The counter lives in
+ * D1 and is shared by every isolate, which is what makes the cap a day.
+ *
+ * Answers are computed here: DeepSeek and Nemotron are offline teachers, never
+ * request-time dependencies.
+ */
+export async function consumeDailyLimit(env, key, limit = DAILY_LIMIT) {
+  const day = new Date().toISOString().slice(0, 10);
+  const db = env?.DB;
+  if (!db) return allowedHere(key, day, limit);
+  try {
+    const row = await db.prepare('SELECT day, count FROM rate_limits WHERE key = ?').bind(key).first();
+    const today = row?.day === day;
+    const count = Number(row?.count);
+    // Refuse without writing: an over-limit caller retrying all day must not turn
+    // into one database write per attempt.
+    if (today && Number.isFinite(count) && count >= limit) return false;
+    await db
+      .prepare(
+        `INSERT INTO rate_limits (key, day, count) VALUES (?, ?, 1)
+         ON CONFLICT(key) DO UPDATE SET
+           count = CASE
+             WHEN rate_limits.day <> ? THEN 1
+             WHEN rate_limits.count < ? THEN rate_limits.count + 1
+             ELSE rate_limits.count
+           END,
+           day = excluded.day`,
+      )
+      .bind(key, day, day, limit)
+      .run();
+    if (!today) await pruneRateLimits(db, day);
+    return true;
+  } catch {
+    // A database blip must not lock visitors out; this isolate still counts.
+    return allowedHere(key, day, limit);
+  }
 }
 
 function sameOrigin(request) {
@@ -598,7 +647,7 @@ export function shouldResearch(prompt) {
 async function researchForChat(query, request, env) {
   const target = sidecarBase(env, request);
   if (!target) return { attempted: false };
-  if (!allowed(`research:${clientKey(request)}`, RESEARCH_DAILY_LIMIT)) {
+  if (!(await consumeDailyLimit(env, `research:${clientKey(request)}`, RESEARCH_DAILY_LIMIT))) {
     return { attempted: true, error: 'rate_limited' };
   }
 
@@ -655,7 +704,7 @@ async function researchForChat(query, request, env) {
 async function fallbackForChat(query, reply, request, env) {
   const target = sidecarBase(env, request);
   if (!target) return { attempted: false };
-  if (!allowed(`fallback:${clientKey(request)}`, FALLBACK_DAILY_LIMIT)) {
+  if (!(await consumeDailyLimit(env, `fallback:${clientKey(request)}`, FALLBACK_DAILY_LIMIT))) {
     return { attempted: true, error: 'rate_limited' };
   }
   const evidence = fallbackEvidence(reply);
@@ -749,7 +798,7 @@ async function researchProxy(request, env) {
       503,
     );
   }
-  if (!allowed(`research:${clientKey(request)}`, RESEARCH_DAILY_LIMIT)) {
+  if (!(await consumeDailyLimit(env, `research:${clientKey(request)}`, RESEARCH_DAILY_LIMIT))) {
     return rateLimited('Daily research limit reached for this network.');
   }
 
@@ -858,7 +907,7 @@ async function chat(request, env, ctx) {
     0,
   );
   if (characters > MAX_INPUT_CHARS) return json({ error: 'conversation_too_long' }, 413);
-  if (!allowed(clientKey(request))) {
+  if (!(await consumeDailyLimit(env, clientKey(request)))) {
     return rateLimited('Daily message limit reached for this network.');
   }
 
@@ -1167,7 +1216,7 @@ async function learningShare(request, env) {
   const user = await accessUser(request, env);
   if (!user) return json({ error: 'sign_in_required' }, 401);
   if (!env?.DB) return unavailable();
-  if (!allowed(`share:${user.sub}`, SHARE_DAILY_LIMIT)) {
+  if (!(await consumeDailyLimit(env, `share:${user.sub}`, SHARE_DAILY_LIMIT))) {
     return rateLimited('Daily shared-pair limit reached.');
   }
   if (!(await isOptedIn(env.DB, user.sub))) return json({ error: 'not_opted_in' }, 409);

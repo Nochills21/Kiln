@@ -38,6 +38,7 @@ test('the privacy page says what is stored and where', async () => {
   assert.match(html, /learned_pairs/, 'shared learning table');
   assert.match(html, /learning_opt_in/, 'shared learning opt-in table');
   assert.match(html, /<code>sites<\/code>/, 'published pages table');
+  assert.match(html, /<code>rate_limits<\/code>/, 'request-limit counters');
   assert.match(html, /research service/i, 'page fetching');
   assert.match(html, /no research service connected/, 'this deployment has none');
 

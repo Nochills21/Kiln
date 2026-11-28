@@ -1,3 +1,15 @@
+-- Daily request limits. An isolate's memory dies with it, so a counter kept
+-- there turns an 80/day cap into 80 per isolate lifetime. One row per key per
+-- day makes the cap hold across recycles and instances.
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  day TEXT NOT NULL,
+  count INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS rate_limits_day ON rate_limits (day);
+
 -- Sign-out cutoffs. Sessions are signed cookies with no server state, so
 -- clearing the cookie only asks one browser to forget a session; a copy made
 -- before sign-out would keep working until it expired. Each sign-out records
