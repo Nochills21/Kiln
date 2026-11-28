@@ -31,9 +31,14 @@ jobs:
       # copy through a third-party action only adds a failure point.
       - name: Install the platform and build tools
         run: |
+          set -o pipefail
           echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM=$(find "$ANDROID_HOME" -maxdepth 5 -name sdkmanager -type f | head -1)
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses 2>&1 | tail -3 || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" 2>&1 | tail -5
+          "$SDKM" --list_installed 2>&1 | tail -10 | tee "$RUNNER_TEMP/sdk.log"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -52,11 +57,14 @@ jobs:
 
       # A Gradle failure explains itself on the last few lines of a long log;
       # lift those lines into annotations so the reason is readable at a glance.
-      - name: Name the Gradle failure
+      - name: Name the build failure
         if: failure()
         run: |
-          grep -nE "error:|FAILURE:|What went wrong|> Task .* FAILED|Caused by|Execution failed" "$RUNNER_TEMP/gradle.log" \
-            | tail -12 | while IFS= read -r line; do echo "::error title=Gradle::$line"; done
+          for log in "$RUNNER_TEMP/gradle.log" "$RUNNER_TEMP/sdk.log"; do
+            [ -f "$log" ] || continue
+            grep -nE "error:|FAILURE:|What went wrong|> Task .* FAILED|Caused by|Execution failed|command not found|not found" "$log" \
+              | tail -12 | while IFS= read -r line; do echo "::error title=$(basename "$log")::$line"; done
+          done
           exit 1
 
       - name: Report the signing certificate
