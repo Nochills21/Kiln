@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [embeddings, dependencies, security, eval]
 created: "2026-11-23T18:58:17"
-updated: "2026-11-23T20:13:09"
+updated: "2026-11-28T11:38:36"
 ---
 
 <!-- compiled_truth -->
@@ -57,4 +57,10 @@ The browser bundle was still 2.17.2 after the Node migration, so query embedding
   kind: decision
   summary: "Upgraded the vendored browser bundle to @huggingface/transformers 4.3.2 and verified the embed worker in Chrome"
   source: "public/vendor/transformers.min.js, public/embed-worker.js"
+  affects: [transformers-runtime]
+
+- time: 2026-11-28T11:38:36
+  kind: decision
+  summary: "Model downloads must go out without a Referer: Hugging Face returns 404 with no CORS headers when one is present, so embed-worker.js sets env.fetch to add referrerPolicy no-referrer and the pipeline returns vectors again."
+  source: public/embed-worker.js
   affects: [transformers-runtime]

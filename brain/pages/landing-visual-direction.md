@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [design, landing, ui]
 created: "2026-11-27T19:37:27"
-updated: "2026-11-28T11:26:18"
+updated: "2026-11-28T11:47:32"
 ---
 
 <!-- compiled_truth -->
@@ -71,4 +71,10 @@ signed-in surfaces do not stay cream against the new landing.
   kind: decision
   summary: "In the ink theme the fired band inverts to an ash plate with iron type: its fixed #16181b background sat 2/255 from the dark ground and disappeared, so --band-bg/--band-fg now flip in :root[data-theme=ink] .band."
   source: public/landing.css
+  affects: [landing-visual-direction]
+
+- time: 2026-11-28T11:47:32
+  kind: decision
+  summary: "Kiln ships one installable app, not four native builds: a manifest, maskable/Apple icons rendered from the favicon mark in Node, and a network-first service worker with an /app offline shell, registered from pwa.js on secure origins. Native macOS/iOS builds would need Xcode and the store pipelines."
+  source: "public/manifest.webmanifest, public/sw.js, public/pwa.js, scripts/make-app-icons.mjs"
   affects: [landing-visual-direction]
