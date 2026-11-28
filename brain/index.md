@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-28T09:19:20.591Z._
+_Auto-generated. Last updated 2026-11-28T10:21:35.307Z._
 
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [answer-path-performance](pages/answer-path-performance.md) — category: decision | tags: [performance, engine, streaming, latency] | ## What was decided

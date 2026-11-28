@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [testing, ci, model, verification]
 created: "2026-11-23T18:47:06"
-updated: "2026-11-24T11:49:14"
+updated: "2026-11-28T13:21:35"
 ---
 
 <!-- compiled_truth -->
@@ -114,4 +114,10 @@ See [[worker-performance-budgets]] for the model-load changes.
   kind: reversal
   summary: "Reversal: suite is green 392/392 at 20,120 pairs after the under-specified-query gate and curated-fact runner-up fix; the six assertions were not changed."
   source: "npm test, npm run typecheck, worker/engine-core.js"
+  affects: [test-suite-determinism]
+
+- time: 2026-11-28T13:21:35
+  kind: decision
+  summary: "The suite runs through scripts/run-tests.mjs with an explicit file list: node --test rejects a directory on Node 22 (the CI version) and npm scripts do not glob on Windows. npm test is the 468-test unit suite (--skip browser), npm run test:browser is the 23 page tests for the job that installs Chromium, and each test has a 120s bound so a hang names itself. Tests must also create the gitignored .kiln/ state dir they mkdtemp into, or seven of them pass only on a warm machine."
+  source: "scripts/run-tests.mjs, package.json, .github/workflows/ci.yml, tests/compliance.test.mjs, tests/grow-domains.test.mjs"
   affects: [test-suite-determinism]
