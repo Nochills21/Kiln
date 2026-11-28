@@ -14,6 +14,7 @@
     "size:check": "npm run build && node scripts/check-bundle-size.mjs",
     "deploy:check": "node scripts/check-production.mjs",
     "stamp:provenance": "node scripts/stamp-provenance.mjs",
+    "og:image": "node scripts/make-og-image.mjs",
     "aliases:build": "node scripts/build-aliases.mjs",
     "aliases:check": "node scripts/validate-aliases.mjs",
     "distill": "node scripts/distill.mjs",
