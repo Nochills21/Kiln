@@ -59,6 +59,28 @@ test("every page links the manifest, the iOS icon and the registration", () => {
   }
 });
 
+test("the shell caches every file the app pages load", () => {
+  const sw = read("public/sw.js");
+  const declared = new Set([...sw.matchAll(/^\s+"(\/[^"]+)",$/gm)].map((match) => match[1]));
+
+  const needed = new Set();
+  for (const page of ["index", "home", "memories", "settings"]) {
+    const html = read(`public/${page}.html`);
+    for (const match of html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]+)"/gs)) needed.add(match[1]);
+    for (const match of html.matchAll(/<link\b[^>]*\bhref="(\/[^"]+)"/gs)) needed.add(match[1]);
+  }
+  // Modules those files import, plus the worker the studio starts.
+  for (const file of ["public/app.js", "public/embed-worker.js", "public/preview/kiln-preview.js", "public/site.js"]) {
+    const source = read(file);
+    for (const match of source.matchAll(/\bfrom\s+["'](\/[^"']+)["']/g)) needed.add(match[1]);
+    for (const match of source.matchAll(/new Worker\(\s*["'](\/[^"']+)["']/g)) needed.add(match[1]);
+  }
+
+  for (const url of needed) {
+    assert.ok(declared.has(url), `${url} is precached by the service worker`);
+  }
+});
+
 test("registration is limited to secure origins", () => {
   const pwa = read("public/pwa.js");
   assert.match(pwa, /"serviceWorker" in navigator/);

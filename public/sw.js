@@ -8,17 +8,24 @@
  * next to fresh HTML is how an app ends up half-deployed. API answers are
  * never cached at all; they belong to the live Worker.
  */
-const VERSION = "kiln-shell-v1";
+const VERSION = "kiln-shell-v2";
 const SHELL_CACHE = VERSION + "-shell";
 const RUNTIME_CACHE = VERSION + "-runtime";
 
+// Every file the studio and the smaller pages load, including what those files
+// import in turn. `tests/app-install.test.mjs` checks this list against the
+// pages, so a new script cannot be added without being cached.
 const SHELL = [
   "/app",
   "/styles.css",
+  "/site.css",
   "/inspector.css",
   "/preview/kiln-preview.css",
   "/app.js",
+  "/site.js",
   "/pwa.js",
+  "/preview/kiln-preview.js",
+  "/vendor/transformers.min.js",
   "/account-storage.js",
   "/device-memory.js",
   "/learning.js",
@@ -26,18 +33,25 @@ const SHELL = [
   "/suggestion-picking.js",
   "/embed-worker.js",
   "/manifest.webmanifest",
+  "/favicon.svg",
   "/fonts/archivo-latin-var.woff2",
   "/fonts/manrope-latin-var.woff2",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/icons/apple-touch-icon-180.png",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(SHELL_CACHE);
-      // One missing file must not fail the whole install.
-      await Promise.allSettled(SHELL.map((url) => cache.add(url)));
+      // One missing file must not fail the whole install, but it cannot be
+      // silent either: a file the page needs and the cache lacks is exactly how
+      // an offline studio half-loads.
+      const missed = (
+        await Promise.all(SHELL.map((url) => cache.add(url).then(() => null, () => url)))
+      ).filter(Boolean);
+      if (missed.length) console.warn("kiln shell: could not cache", missed.join(", "));
       await self.skipWaiting();
     })(),
   );

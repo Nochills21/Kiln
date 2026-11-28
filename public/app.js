@@ -148,7 +148,7 @@ const state = {
   memoryError: '',
   selectedMemory: null,
   inspectWhy: null,
-  auth: { configured: false, missing: [], user: null, owner: false, ownerConfigured: false, claimConfigured: false, loaded: false },
+  auth: { configured: false, missing: [], user: null, owner: false, ownerConfigured: false, claimConfigured: false, loaded: false, offline: false },
   // Shared learning is opt-in per account and only visible when D1 is bound.
   sharedLearning: { available: false, optedIn: false, loaded: false },
   sharedQueue: null,
@@ -1418,6 +1418,11 @@ async function send(text) {
     reply.pending = false;
     if (error.name === 'AbortError') {
       if (!reply.content) reply.content = 'Stopped.';
+    } else if (error?.name === 'TypeError') {
+      // fetch rejects with a TypeError when the request never reached the
+      // network; "Failed to fetch" is not something a reader can act on.
+      messages.splice(index, 1);
+      state.error = 'You are offline. This reply needs the connection; send again when it is back.';
     } else {
       messages.splice(index, 1);
       state.error = error.message || 'Something went wrong.';
@@ -1991,6 +1996,7 @@ function applyAuthGate() {
   document.body.classList.toggle('locked', state.locked);
   gate.hidden = open;
   if (open) return;
+  if (state.auth.offline) note.textContent = 'Offline: sign in again once the connection is back.';
 
   const missing = state.auth.missing.join(', ') || 'OAuth values';
   const redirect = `${location.origin}/api/auth/google/callback`;
@@ -2003,6 +2009,33 @@ function applyAuthGate() {
   } else {
     action.hidden = true;
     note.textContent = `Sign-in is not configured on this deployment. Missing: ${missing}. Register ${redirect}, add both values to the Worker environment, then restart.`;
+  }
+}
+
+const AUTH_MEMORY = 'kiln.v2:auth-memory';
+
+/** The account this device last opened Kiln with, used only by the offline shell. */
+function rememberAuth(auth) {
+  try {
+    if (auth?.user) {
+      localStorage.setItem(
+        AUTH_MEMORY,
+        JSON.stringify({ user: auth.user, owner: Boolean(auth.owner) }),
+      );
+    } else {
+      localStorage.removeItem(AUTH_MEMORY);
+    }
+  } catch {
+    /* A blocked or full store only costs the offline shell its identity. */
+  }
+}
+
+function recallAuth() {
+  try {
+    const remembered = JSON.parse(localStorage.getItem(AUTH_MEMORY) || 'null');
+    return remembered?.user ? remembered : null;
+  } catch {
+    return null;
   }
 }
 
@@ -2022,17 +2055,37 @@ async function loadAuth() {
       ownerConfigured: Boolean(data.ownerConfigured),
       claimConfigured: Boolean(data.claimConfigured),
       loaded: true,
+      offline: false,
     };
-  } catch {
-    state.auth = {
-      configured: false,
-      missing: [],
-      user: null,
-      owner: false,
-      ownerConfigured: false,
-      claimConfigured: false,
-      loaded: true,
-    };
+    rememberAuth(state.auth);
+  } catch (error) {
+    // An unreachable Worker is not a signed-out account: offline, the shell
+    // opens for the account this device last saw and marks itself offline. A
+    // 401 or a server error still fails closed, and an unknown account still
+    // has to sign in — nothing here guesses a local mode.
+    const unreachable = error?.name === 'TypeError' || navigator.onLine === false;
+    const remembered = unreachable ? recallAuth() : null;
+    state.auth = remembered
+      ? {
+          configured: true,
+          missing: [],
+          user: remembered.user,
+          owner: Boolean(remembered.owner),
+          ownerConfigured: false,
+          claimConfigured: false,
+          loaded: true,
+          offline: true,
+        }
+      : {
+          configured: false,
+          missing: [],
+          user: null,
+          owner: false,
+          ownerConfigured: false,
+          claimConfigured: false,
+          loaded: true,
+          offline: false,
+        };
   } finally {
     clearTimeout(timer);
   }
@@ -2550,10 +2603,16 @@ async function checkStatus() {
       (state.status.semantic ? 'meaning index ready' : 'word matching only');
     $('#modelChipName').textContent = state.model.name;
     renderResearchMode();
-  } catch {
+  } catch (error) {
     status.classList.add('is-down');
-    $('#engineStatusText').textContent = 'model unavailable';
-    state.error = 'The model did not load. Check the server log.';
+    status.classList.remove('is-live');
+    // Offline the shell still opens; the model is not available until the
+    // connection is, and the status line has to say which one it is.
+    const unreachable = error?.name === 'TypeError' || navigator.onLine === false;
+    $('#engineStatusText').textContent = unreachable ? 'offline' : 'model unavailable';
+    state.error = unreachable
+      ? 'You are offline. The cached studio is open; replies and training resume when the connection is back.'
+      : 'The model did not load. Check the server log.';
     renderError();
   }
 }
@@ -2601,5 +2660,19 @@ async function start() {
   setTimeout(() => embedWorker()?.postMessage({ id: 0, text: QUERY_PREFIX + 'warm up' }), 1200);
   $('#input').focus();
 }
+
+// Coming back online re-reads the account and the model, so an offline shell
+// does not stay offline until the next reload.
+window.addEventListener('online', () => {
+  if (!state.auth.offline) return;
+  loadAuth()
+    .then(() => {
+      applyRole();
+      applyAuthGate();
+      renderAccount();
+      return checkStatus();
+    })
+    .catch(() => {});
+});
 
 start();
