@@ -10,7 +10,13 @@
   "vars": {
     // Off by default. Enable in .dev.vars (or the deployment's variables) only
     // after the private sidecar is running and healthy.
-    "FALLBACK_ENABLED": "false"
+    "FALLBACK_ENABLED": "false",
+    // SHA-256 of the certificate the Android APK is signed with. Android checks
+    // it against /.well-known/assetlinks.json to decide whether the app may run
+    // this site in a Trusted Web Activity without a URL bar. The CI workflow
+    // caches the debug keystore, so this stays stable; if that cache is evicted
+    // the build prints a new fingerprint to pin here (see docs/android.md).
+    "KILN_ANDROID_SHA256": "0C:EC:E3:9B:66:ED:97:60:28:CF:15:65:48:DD:D9:E3:AE:EB:93:48:EC:61:9B:89:A0:F9:8A:13:78:5D:C5:96"
   },
   // Shared learning lives in D1. Locally, `wrangler dev` creates this database
   // under .wrangler/state; the placeholder id only has to be replaced with the

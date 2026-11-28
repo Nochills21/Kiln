@@ -471,6 +471,8 @@ How to read this:
 - `docs/brain-audit.md` — why the agent is shaped the way it is, with an audit of
   the old loop.
 - `docs/ui-qa-audit.md` — design contract, preview telemetry and Playwright QA.
+- `docs/android.md` — the Trusted Web Activity APK, its CI artifact and the local
+  JDK/Android SDK toolchain it needs.
 - `docs/auth.md` — Google sign-in, loopback mode, session and ownership model.
 - `docs/failure-curriculum.md`, `docs/memory-index-scale.md`,
   `docs/three-layer-*.md` — repair lessons, retrieval scale, browser layers.
