@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [production, security, worker, deploy]
 created: "2026-11-27T17:38:26"
-updated: "2026-11-27T18:54:17"
+updated: "2026-11-28T17:22:30"
 ---
 
 <!-- compiled_truth -->
@@ -88,4 +88,10 @@ table. The envelope, header and 404 behaviour are pinned by
   kind: decision
   summary: "Direct /404.html is served as an asset (html_handling none) instead of being caught by the gated page route and redirected to /app."
   source: "worker/index.js, wrangler.jsonc"
+  affects: [production-surface-hardening]
+
+- time: 2026-11-28T17:22:30
+  kind: decision
+  summary: "Public launch legal surface: /privacy and /terms are public page routes (added to the Worker page map with an explicit not-gated flag), linked from the landing footer and the studio rail. The privacy page follows the implementation rather than boilerplate: Google sign-in identity in the signed kiln_session cookie plus the session_cutoffs sign-out row, localStorage for chats/models/memories, learning_opt_in and learned_pairs for opt-in shared learning, sites for published pages, and page fetching described as absent on this deployment. tests/legal-pages.test.mjs asserts the routes stay public and that those storage claims stay true."
+  source: "public/privacy.html, public/terms.html, worker/index.js, tests/legal-pages.test.mjs"
   affects: [production-surface-hardening]
