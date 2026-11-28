@@ -66,10 +66,29 @@ app handles its absence.
 
 ## 4. Build and deploy
 
+Deploys run in GitHub Actions (`.github/workflows/deploy.yml`): every push to
+`main`, or manually from the Actions tab. The workflow needs two repository
+settings, both set once:
+
+| Kind | Name | Value |
+|---|---|---|
+| secret | `CLOUDFLARE_API_TOKEN` | an account-owned token scoped to `Workers Scripts: Edit`, `Workers Scripts: Read`, `D1: Edit`, `D1: Read` and `Account Settings: Read`, on this account only |
+| variable | `CLOUDFLARE_ACCOUNT_ID` | the 32-character account id |
+
+No deploy token is stored in the checkout. `.cf-token` is gone and stays
+gitignored if anyone creates one again.
+
+To rotate, create a replacement token with the same permissions, update the
+secret, confirm one deploy is green, and only then delete the old token in the
+Cloudflare dashboard (My Profile → API Tokens). Deleting first breaks the next
+run.
+
+A local deploy still works with the same token in the environment:
+
 ```bash
 npm run size:check     # model assets, studio build, dry-run, 10 MiB gzip gate
 npm run deploy:check   # no blockers
-npx wrangler deploy
+CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… npx wrangler deploy
 ```
 
 ## 5. Smoke test the deployment
