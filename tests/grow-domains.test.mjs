@@ -68,7 +68,11 @@ function startStub() {
 }
 
 function fixture() {
-  const dir = fs.mkdtempSync(path.join(ROOT, '.kiln', 'domain-test-'));
+  // .kiln/ is local state and is not in a fresh checkout, so the parent has to
+  // exist before mkdtemp.
+  const stateRoot = path.join(ROOT, '.kiln');
+  fs.mkdirSync(stateRoot, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(stateRoot, 'domain-test-'));
   const corpus = path.join(dir, 'corpus.json');
   fs.writeFileSync(corpus, '[]\n');
   return {
