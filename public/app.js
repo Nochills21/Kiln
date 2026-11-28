@@ -1174,9 +1174,23 @@ function scrollToBottom(smooth = false) {
 
 /* ── Chat ────────────────────────────────────────────────── */
 
-function friendlyError(info, status) {
+/** "Try again in 3h 12m" from the API's retry-after, when it sends one. */
+function retryHint(retryAfter) {
+  const seconds = Number(retryAfter);
+  if (!Number.isFinite(seconds) || seconds <= 0) return '';
+  const minutes = Math.ceil(seconds / 60);
+  const text = minutes >= 90 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+  return ` Try again in ${text}.`;
+}
+
+function friendlyError(info, status, retryAfter) {
   if (info?.error === 'sign_in_required') return info.message || 'Sign in to use Kiln.';
-  if (info?.error === 'rate_limited') return info.message || 'Daily message limit reached for this network.';
+  if (info?.error === 'rate_limited') {
+    return (info.message || 'Daily message limit reached for this network.') + retryHint(retryAfter);
+  }
+  if (info?.error === 'payload_too_large') {
+    return info.message || 'That request was too large. Send a shorter message.';
+  }
   if (info?.error === 'conversation_too_long') return 'This conversation is too long. Start a new chat.';
   if (info?.error === 'model_unavailable') return 'The model is not loaded on the server.';
   if (info?.error === 'research_unavailable') return info.message || 'Web research is not configured on the private service.';
@@ -1219,7 +1233,7 @@ async function researchReply(value, reply, index, messages) {
     });
     if (!response.ok) {
       const info = await response.json().catch(() => ({}));
-      throw new Error(friendlyError(info, response.status));
+      throw new Error(friendlyError(info, response.status, response.headers.get('retry-after')));
     }
     const data = await response.json();
     if (!data || typeof data.answer !== 'string' || !data.answer.trim()) {
@@ -1250,6 +1264,9 @@ async function researchReply(value, reply, index, messages) {
     renderError();
     updateSendButton();
     scrollToBottom();
+    // One announcement per exchange, once the text has stopped changing.
+    if (state.error) announce(state.error);
+    else if (reply.content) announce(`Kiln replied: ${reply.content.replace(/\s+/g, ' ').slice(0, 160)}`);
   }
 }
 
@@ -1324,6 +1341,7 @@ async function send(text) {
 
   state.streaming = true;
   state.error = '';
+  announce('Kiln is replying.');
   renderError();
   renderTranscript();
   renderModels();
@@ -1398,7 +1416,7 @@ async function send(text) {
 
     if (!response.ok) {
       const info = await response.json().catch(() => ({}));
-      throw new Error(friendlyError(info, response.status));
+      throw new Error(friendlyError(info, response.status, response.headers.get('retry-after')));
     }
 
     await readStream(response.body, reply, index);
@@ -1437,6 +1455,9 @@ async function send(text) {
     renderError();
     updateSendButton();
     scrollToBottom();
+    // One announcement per exchange, once the text has stopped changing.
+    if (state.error) announce(state.error);
+    else if (reply.content) announce(`Kiln replied: ${reply.content.replace(/\s+/g, ' ').slice(0, 160)}`);
   }
 }
 
@@ -1602,6 +1623,15 @@ function pickSuggestion(suggestion) {
   input.value = `Tell me more about: ${suggestion.dataset.suggest}`;
   input.dispatchEvent(new Event('input', { bubbles: true }));
   $('#composer').requestSubmit();
+}
+
+/**
+ * One line for screen readers, so a streamed reply is announced when it lands
+ * instead of token by token. The transcript itself is not a live region.
+ */
+function announce(message) {
+  const node = $('#announcer');
+  if (node) node.textContent = message;
 }
 
 function toast(message) {

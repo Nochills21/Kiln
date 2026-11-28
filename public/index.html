@@ -144,7 +144,10 @@
             <p class="suggest-label">Start with a brief</p>
             <div class="chips" id="chips"></div>
           </div>
-          <div class="transcript" id="transcript" aria-live="polite"></div>
+          <!-- Not a live region: a streamed reply would be read token by token.
+               #announcer speaks once, when the reply lands. -->
+          <div class="transcript" id="transcript"></div>
+          <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
         </div>
 
         <div class="composer-wrap">

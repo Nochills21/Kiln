@@ -145,12 +145,12 @@ export function serverError() {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Something went wrong — Kiln</title>
 </head>
-<body style="margin:0;padding:48px 24px;font:16px/1.6 system-ui,sans-serif;color:#171512;background:#f2eee5">
+<body style="margin:0;padding:48px 24px;font:16px/1.6 system-ui,-apple-system,sans-serif;color:#141518;background:#f8f8f4">
   <main style="max-width:34rem;margin:0 auto">
-    <p style="letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:#7b7468">Kiln</p>
+    <p style="font-size:13px;font-weight:600;color:#50535a;margin:0 0 20px">Kiln</p>
     <h1 style="font-size:2rem;line-height:1.15;margin:0 0 .75rem">Something went wrong on this request.</h1>
-    <p style="margin:0 0 1.5rem">Nothing was changed. Try the request again, or start from the site.</p>
-    <p><a href="/" style="color:#9e3518">Back to the site</a></p>
+    <p style="margin:0 0 1.5rem;color:#50535a">Nothing was changed. Try the request again, or start from the site.</p>
+    <p style="margin:0"><a href="/" style="color:#2547ff">Back to the site</a></p>
   </main>
 </body>
 </html>
