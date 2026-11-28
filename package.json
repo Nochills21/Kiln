@@ -54,7 +54,7 @@
     "agent": "node --env-file-if-exists=.env agent/cli.mjs",
     "brain": "node skills/brain-page/bin/brain.mjs",
     "brain:check": "node skills/brain-page/bin/brain.mjs reindex && node skills/brain-page/bin/brain.mjs lint-links",
-    "test": "node --test tests",
+    "test": "node --test tests/",
     "db:local": "wrangler d1 execute kiln-shared-learning --local --file=worker/schema.sql"
   },
   "devDependencies": {

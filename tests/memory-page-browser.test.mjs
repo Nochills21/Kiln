@@ -513,8 +513,14 @@ test('studio recalls device memory locally and through the chat route', async ()
     const before = await page.locator('.msg-assistant').count();
     await page.fill('#input', 'What is the deploy target?');
     await page.click('#send');
+    // Wait for the answer itself, not just a new bubble: the reply is appended
+    // before the streamed text lands, which made this assertion flaky.
     await page.waitForFunction(
-      (count) => document.querySelectorAll('.msg-assistant').length === count + 1,
+      (count) => {
+        const bubbles = document.querySelectorAll('.msg-assistant');
+        const last = bubbles[bubbles.length - 1];
+        return bubbles.length === count + 1 && /Fly\.io/.test(last?.textContent || '');
+      },
       before,
     );
 
