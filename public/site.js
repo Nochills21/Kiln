@@ -271,7 +271,7 @@ function paintRuntime(status) {
     pairs: fmt(model.pairs, "3,919"),
     vocab: fmt(model.vocab, "2,631"),
     semantic: status.semantic ? "ready" : "word match",
-    research: status.research ? "ready" : "off",
+    research: status.research ? "ready" : "off on this deployment",
     templates: fmt(status.templates, "10"),
     apps: fmt(status.apps, "15"),
   };
@@ -442,17 +442,28 @@ async function initSettings() {
 
   const researchToggle = $("[data-research-toggle]");
   if (researchToggle) {
+    // Research needs the private service; without one the switch would store a
+    // preference the studio cannot honour, so it stays inert and says why.
+    const status = await getStatus();
+    const researchConnected = Boolean(status && status.research);
+    const offReason = "Web research is off on this deployment: no research service is connected.";
     const setResearch = () => {
-      const on = readSetting(RESEARCH_KEY) === "on";
+      const on = researchConnected && readSetting(RESEARCH_KEY) === "on";
       researchToggle.setAttribute("aria-pressed", String(on));
     };
     setResearch();
-    researchToggle.addEventListener("click", () => {
-      const next = researchToggle.getAttribute("aria-pressed") !== "true";
-      writeSetting(RESEARCH_KEY, next ? "on" : "off");
-      researchToggle.setAttribute("aria-pressed", String(next));
-      toast(next ? "Chats will open with web research on." : "Chats will open with web research off.");
-    });
+    if (!researchConnected) {
+      researchToggle.setAttribute("aria-disabled", "true");
+      researchToggle.title = offReason;
+      researchToggle.addEventListener("click", () => toast(offReason));
+    } else {
+      researchToggle.addEventListener("click", () => {
+        const next = researchToggle.getAttribute("aria-pressed") !== "true";
+        writeSetting(RESEARCH_KEY, next ? "on" : "off");
+        researchToggle.setAttribute("aria-pressed", String(next));
+        toast(next ? "Chats will open with web research on." : "Chats will open with web research off.");
+      });
+    }
   }
 
   const exportButton = $("[data-export]");

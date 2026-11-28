@@ -153,19 +153,32 @@
 
               <section class="settings-section" id="research" aria-labelledby="research-title">
                 <h2 id="research-title">Research</h2>
-                <p>Web research is opt-in. When it is on, Kiln fetches pages and cites what it read instead of guessing. It runs in the private research service, which this deployment does not have connected, so the studio keeps it off.</p>
+                <p
+                  data-research-availability
+                  data-on="Web research is opt-in. When it is on, Kiln fetches pages and cites what it read instead of guessing, through the private research service connected to this deployment."
+                  data-off="Web research is off on this deployment: no research service is connected, so the studio keeps it off and answers stay local."
+                >
+                  Web research is off on this deployment: no research service is connected, so the studio
+                  keeps it off and answers stay local.
+                </p>
                 <div class="settings-body">
                   <div class="field-row">
                     <div class="field-copy">
                       <b>Open chats with research on</b>
-                      <small>The studio reads this preference on load. You can still toggle research per chat.</small>
+                      <small
+                        data-research-availability
+                        data-on="The studio reads this preference on load. You can still toggle research per chat."
+                        data-off="The switch turns on once this deployment has a research service connected."
+                      >The switch turns on once this deployment has a research service connected.</small>
                     </div>
                     <button
                       class="toggle"
                       type="button"
                       role="switch"
                       aria-pressed="false"
+                      aria-disabled="true"
                       aria-label="Open chats with web research on"
+                      title="Web research is off on this deployment: no research service is connected"
                       data-research-toggle
                     ></button>
                   </div>
@@ -174,7 +187,7 @@
                       <b>Read the page, not the snippet</b>
                       <small>Research strips navigation, bylines and promo copy before ranking sentences.</small>
                     </div>
-                    <span class="badge">On</span>
+                    <span class="badge" data-research-availability data-on="On" data-off="Off">Off</span>
                   </div>
                 </div>
               </section>
@@ -220,7 +233,7 @@
                     <div class="runtime-row"><span>Training pairs</span><b data-runtime="pairs">3,919</b></div>
                     <div class="runtime-row"><span>Vocabulary</span><b data-runtime="vocab">2,631</b></div>
                     <div class="runtime-row"><span>Meaning index</span><b data-runtime="semantic">ready</b></div>
-                    <div class="runtime-row"><span>Web research</span><b data-runtime="research">ready</b></div>
+                    <div class="runtime-row"><span>Web research</span><b data-runtime="research">off on this deployment</b></div>
                     <div class="runtime-row"><span>Templates / apps</span><b><span data-runtime="templates">10</span> / <span data-runtime="apps">15</span></b></div>
                   </div>
                   <p class="account-note">If the service is offline, the studio reports it directly instead of pretending to answer.</p>

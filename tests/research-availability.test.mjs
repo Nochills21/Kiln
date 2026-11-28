@@ -42,8 +42,39 @@ test('the studio disables the research toggle from the live status', async () =>
   assert.match(app, /function researchAvailable\(\) \{\s*return state\.status \? Boolean\(state\.status\.research\) : true;\s*\}/);
   assert.match(app, /button\.setAttribute\('aria-disabled', String\(!available\)\)/);
   assert.match(app, /if \(!available\) state\.researchMode = false;/);
+  // Before the status fetch lands, the control must not promise research either.
+  assert.match(html, /title="Web research is off on this deployment: no research service is connected"/);
   assert.match(app, /Web research is not available on this deployment\./);
   // The status fetch must repaint the control once the truth is known.
   const statusBlock = app.slice(app.indexOf('async function checkStatus()'));
   assert.match(statusBlock, /renderResearchMode\(\);/);
+});
+
+test('the dashboard and settings runtime rows say research is off on this deployment', async () => {
+  for (const page of ['home.html', 'settings.html']) {
+    const html = await read(page);
+    assert.match(html, /data-runtime="research">off on this deployment</, `${page}: runtime row`);
+    assert.doesNotMatch(html, /data-runtime="research">ready</, `${page}: must not promise research`);
+  }
+
+  const site = await read('site.js');
+  assert.match(site, /research: status\.research \? "ready" : "off on this deployment"/);
+});
+
+test('settings does not offer a research switch this deployment cannot honour', async () => {
+  const html = await read('settings.html');
+  assert.match(html, /data-off="Web research is off on this deployment/);
+  // The switch ships inert and says why, rather than storing an unusable preference.
+  assert.match(html, /aria-disabled="true"[\s\S]{0,200}data-research-toggle/);
+  assert.match(html, /data-on="On" data-off="Off">Off</);
+
+  const site = await read('site.js');
+  assert.match(site, /const researchConnected = Boolean\(status && status\.research\);/);
+  assert.match(site, /if \(!researchConnected\) \{/);
+});
+
+test('the memory page does not imply research findings arrive without a research service', async () => {
+  const html = await read('memories.html');
+  assert.match(html, /web research is off on this deployment/);
+  assert.doesNotMatch(html, /Research findings are saved automatically\s+when a web answer comes back\./);
 });
