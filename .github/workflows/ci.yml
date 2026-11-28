@@ -43,8 +43,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Build and run browser tests
+      # The page tests in tests/ drive a real Chromium too, so they belong to
+      # the job that installs one; `npm test` skips them by name.
+      - name: Build and run browser package tests
         run: npm run browser:test
         env:
           # CI has no branded Chrome; use the Chromium installed above.
+          KILN_BROWSER_CHANNEL: chromium
+
+      - name: Run page tests
+        run: npm run test:browser
+        env:
           KILN_BROWSER_CHANNEL: chromium

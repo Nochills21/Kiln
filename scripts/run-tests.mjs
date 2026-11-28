@@ -8,14 +8,30 @@
  * same on every Node version and every shell.
  *
  *   node scripts/run-tests.mjs tests [more test directories]
+ *   node scripts/run-tests.mjs tests --skip browser   # no browser needed
+ *   node scripts/run-tests.mjs tests --match browser  # only page tests
  */
 import { spawn } from "node:child_process";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 
-const roots = process.argv.slice(2);
+const args = process.argv.slice(2);
+const flag = (name) => {
+  const index = args.indexOf(name);
+  if (index === -1) return null;
+  const value = args[index + 1];
+  if (!value || value.startsWith("--")) {
+    console.error(`${name} needs a value`);
+    process.exit(2);
+  }
+  args.splice(index, 2);
+  return value;
+};
+const skip = flag("--skip");
+const match = flag("--match");
+const roots = args;
 if (roots.length === 0) {
-  console.error("usage: node scripts/run-tests.mjs <test-dir> [<test-dir>...]");
+  console.error("usage: node scripts/run-tests.mjs <test-dir> [--skip text] [--match text]");
   process.exit(2);
 }
 
@@ -32,11 +48,19 @@ async function collect(directory) {
   return found;
 }
 
-const files = (await Promise.all(roots.map(collect))).flat().sort();
+const all = (await Promise.all(roots.map(collect))).flat().sort();
+const normalise = (file) => file.split(path.sep).join("/");
+const files = all.filter((file) => {
+  const name = normalise(file);
+  if (match && !name.includes(match)) return false;
+  if (skip && name.includes(skip)) return false;
+  return true;
+});
 if (files.length === 0) {
-  console.error(`no *.test.mjs files under ${roots.join(", ")}`);
+  console.error(`no test files matched under ${roots.join(", ")}`);
   process.exit(1);
 }
+console.log(`${files.length} test file(s)`);
 
 const child = spawn(process.execPath, ["--test", ...files], { stdio: "inherit" });
 child.on("error", (error) => {
