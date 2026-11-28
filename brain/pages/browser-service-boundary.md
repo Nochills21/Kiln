@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [architecture, browser, security]
 created: "2026-11-18T10:16:08"
-updated: "2026-11-28T12:06:01"
+updated: "2026-11-28T17:00:41"
 ---
 
 <!-- compiled_truth -->
@@ -89,4 +89,10 @@ See [[grounded-synthesis-and-web-fallback]] and [[web-access-is-not-distillation
   kind: decision
   summary: "Public copy now follows the deployment: when /api/status reports research:false, the landing hero, research section, FAQ, settings and studio composer say research is unavailable, the seeker toggle is aria-disabled with its reason, and site.js swaps in the connected sentence only when a service exists. A deployed Worker with no sidecar must not sell research it answers 503 for."
   source: "public/landing.html, public/site.js, public/index.html, public/app.js, public/settings.html, tests/research-availability.test.mjs, tests/memory-page-browser.test.mjs"
+  affects: [browser-service-boundary]
+
+- time: 2026-11-28T17:00:41
+  kind: reversal
+  summary: "Availability copy was only honest on the landing page and the studio composer: /home and /settings still printed research \"ready\", the settings switch offered and stored a preference this deployment cannot honour, /app's research toggle shipped the connected title before status loaded, and the memory page promised research findings. All of them now carry the landing sentence (\"Web research is off on this deployment: no research service is connected\"), the settings switch ships inert with that reason in its title, and tests/research-availability.test.mjs asserts every surface instead of only landing and studio."
+  source: "public/home.html, public/settings.html, public/site.js, public/index.html, public/memories.html, tests/research-availability.test.mjs"
   affects: [browser-service-boundary]
