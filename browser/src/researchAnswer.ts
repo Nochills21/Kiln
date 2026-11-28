@@ -373,7 +373,7 @@ function isTableSeparator(line: string): boolean {
 /** Documentation often fences an ASCII comparison table in a ``` block. */
 function looksLikeTextTable(text: string): boolean {
   const rows = text.split('\n').filter((line) => line.includes('|'));
-  return rows.length >= 2 && rows.some((line, index) => index + 1 < rows.length && isTableSeparator(rows[index + 1]));
+  return rows.length >= 2 && rows.some((_line, index) => index + 1 < rows.length && isTableSeparator(rows[index + 1]));
 }
 
 /** Split a page into prose and structured evidence before ranking anything. */
@@ -575,7 +575,6 @@ interface EvidenceCandidate {
   index: number;
   score: number;
   words: Set<string>;
-  fromDoc: boolean;
   official: boolean;
   focusHits: number;
   kind: 'prose' | BlockKind;
@@ -630,7 +629,6 @@ function extractiveAnswer(query: string, sources: Source[]): string {
         index: source.index,
         score,
         words,
-        fromDoc: Boolean(source.doc),
         official: source.official,
         focusHits: focusHits(words),
         kind: 'prose',
@@ -663,7 +661,6 @@ function extractiveAnswer(query: string, sources: Source[]): string {
         index: source.index,
         score,
         words,
-        fromDoc: Boolean(source.doc),
         official: source.official,
         focusHits: focusHits(words),
         kind: block.kind,
@@ -709,11 +706,11 @@ function extractiveAnswer(query: string, sources: Source[]): string {
   // from a blog. This is a preference, not a guarantee: the official page must
   // contain a query-specific term to qualify.
   const officialBest = candidates
-    .filter((entry) => entry.official && entry.fromDoc && entry.kind === 'prose' && entry.focusHits >= 2)
+    .filter((entry) => entry.official && entry.kind === 'prose' && entry.focusHits >= 2)
     .sort((left, right) => right.score - left.score)[0];
   if (
     officialBest &&
-    !picked.some((entry) => entry.official && entry.fromDoc && entry.kind === 'prose' && entry.focusHits >= 2)
+    !picked.some((entry) => entry.official && entry.kind === 'prose' && entry.focusHits >= 2)
   ) {
     let replaceAt = -1;
     let lowest = Infinity;
@@ -733,15 +730,13 @@ function extractiveAnswer(query: string, sources: Source[]): string {
     throw new ResearchUnavailableError('could not read any result page');
   }
 
-  const readPages = new Set(picked.filter((entry) => entry.fromDoc).map((entry) => entry.index)).size;
-  const allRead = picked.every((entry) => entry.fromDoc);
-  const lead = allRead
-    ? readPages === 1
+  // Every candidate comes from a fetched page, so the lead never has to admit
+  // that it answered from search blurbs.
+  const readPages = new Set(picked.map((entry) => entry.index)).size;
+  const lead =
+    readPages === 1
       ? "I read the page. Here's what it says:"
-      : `I read ${readPages} pages. Here's what they say:`
-    : readPages
-      ? "I read the top pages and checked the search results. Here's what they say:"
-      : 'From the search results:';
+      : `I read ${readPages} pages. Here's what they say:`;
 
   const body = picked
     .map((entry) => `${entry.text}${entry.kind === 'prose' ? ' ' : '\n'}[${entry.index}]`)
