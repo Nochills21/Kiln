@@ -42,6 +42,11 @@ const declared = await page.evaluate(async () => {
 const missing = declared.filter((entry) => !shellCache.includes(entry));
 console.log(`  declared ${declared.length}, cached ${shellCache.length}, missing: ${missing.join(', ') || 'none'}`);
 
+if (process.env.KILN_OFFLINE_CLEAR_SESSION) {
+  // Signed out on this device: nothing is remembered for the offline shell.
+  await page.evaluate(() => localStorage.removeItem('kiln.v2:auth-memory'));
+}
+
 await context.setOffline(true);
 console.log('— offline');
 

@@ -1996,7 +1996,13 @@ function applyAuthGate() {
   document.body.classList.toggle('locked', state.locked);
   gate.hidden = open;
   if (open) return;
-  if (state.auth.offline) note.textContent = 'Offline: sign in again once the connection is back.';
+  // Offline there is nothing to sign in to — the Google round trip cannot run —
+  // so the gate says why instead of offering a button that goes nowhere.
+  if (state.auth.offline) {
+    action.hidden = true;
+    note.textContent = 'You are offline. Sign in again once the connection is back.';
+    return;
+  }
 
   const missing = state.auth.missing.join(', ') || 'OAuth values';
   const redirect = `${location.origin}/api/auth/google/callback`;
@@ -2084,7 +2090,8 @@ async function loadAuth() {
           ownerConfigured: false,
           claimConfigured: false,
           loaded: true,
-          offline: false,
+          // Signed out and unreachable: still offline, so the gate can explain.
+          offline: unreachable,
         };
   } finally {
     clearTimeout(timer);
