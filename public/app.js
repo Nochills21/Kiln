@@ -2252,6 +2252,9 @@ function bind() {
   });
 
   $('#researchBtn').addEventListener('click', () => {
+    if (!researchAvailable()) {
+      return toast('Web research is not available on this deployment.');
+    }
     if (state.streaming) return toast('Stop the current reply first.');
     state.researchMode = !state.researchMode;
     renderResearchMode();
@@ -2352,11 +2355,28 @@ function bind() {
   });
 }
 
+/** Research needs the private service; a deployment without one reports false. */
+function researchAvailable() {
+  return state.status ? Boolean(state.status.research) : true;
+}
+
 function renderResearchMode() {
   const button = $('#researchBtn');
   if (!button) return;
+  const available = researchAvailable();
+  // Never leave a toggle pressed for a feature this deployment cannot run.
+  if (!available) state.researchMode = false;
   button.classList.toggle('is-on', state.researchMode);
   button.setAttribute('aria-pressed', String(state.researchMode));
+  // aria-disabled rather than disabled: the control stays focusable, so the
+  // reason is announced instead of silently missing from the tab order.
+  button.setAttribute('aria-disabled', String(!available));
+  button.title = available ? button.dataset.titleOn : button.dataset.titleOff;
+  const note = $('#composerNote');
+  if (note) {
+    const text = available ? note.dataset.available : note.dataset.unavailable;
+    if (text) note.textContent = text;
+  }
   $('#input').placeholder = state.researchMode
     ? 'Ask a question and research the public web…'
     : 'Ask Kiln anything…';
@@ -2388,6 +2408,7 @@ async function checkStatus() {
       `trained here · ${state.model.pairs} pairs · ` +
       (state.status.semantic ? 'meaning index ready' : 'word matching only');
     $('#modelChipName').textContent = state.model.name;
+    renderResearchMode();
   } catch {
     status.classList.add('is-down');
     $('#engineStatusText').textContent = 'model unavailable';

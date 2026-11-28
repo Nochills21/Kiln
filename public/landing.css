@@ -569,6 +569,16 @@ button {
   text-underline-offset: 3px;
 }
 
+/* Deployment truth: what this particular host can actually do. */
+.hero-note {
+  margin: 16px 0 0;
+  max-width: 46ch;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
 /* Reasons */
 
 .reasons {

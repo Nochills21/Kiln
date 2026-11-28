@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [architecture, browser, security]
 created: "2026-11-18T10:16:08"
-updated: "2026-11-28T11:12:33"
+updated: "2026-11-28T12:06:01"
 ---
 
 <!-- compiled_truth -->
@@ -83,4 +83,10 @@ See [[grounded-synthesis-and-web-fallback]] and [[web-access-is-not-distillation
   kind: decision
   summary: "Removed BROWSER_SERVICE_URL from wrangler.jsonc and added sidecarBase(), which ignores a loopback sidecar from a non-loopback origin so /api/status reports research honestly and proxies answer 503 instead of forwarding."
   source: "worker/index.js, wrangler.jsonc, tests/research-status.test.mjs"
+  affects: [browser-service-boundary]
+
+- time: 2026-11-28T12:06:01
+  kind: decision
+  summary: "Public copy now follows the deployment: when /api/status reports research:false, the landing hero, research section, FAQ, settings and studio composer say research is unavailable, the seeker toggle is aria-disabled with its reason, and site.js swaps in the connected sentence only when a service exists. A deployed Worker with no sidecar must not sell research it answers 503 for."
+  source: "public/landing.html, public/site.js, public/index.html, public/app.js, public/settings.html, tests/research-availability.test.mjs, tests/memory-page-browser.test.mjs"
   affects: [browser-service-boundary]

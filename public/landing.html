@@ -6,7 +6,7 @@
     <title>Kiln — a local language model you can keep</title>
     <meta
       name="description"
-      content="Kiln is a local language model that chats, writes complete pages, builds small working apps and reads the web when you ask. The weights are a file in this repository and no teacher is called at request time."
+      content="Kiln is a local language model that chats, writes complete pages and builds small working apps. The weights are a file in this repository and no teacher is called at request time."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Kiln" />
@@ -72,9 +72,9 @@
             your repository.
           </h1>
           <p class="lede">
-            Kiln chats, writes complete pages, builds small working apps, and reads the web when
-            you ask. The weights are a file in this project. Your chats stay in this browser, and
-            no hosted teacher writes an answer when you press send.
+            Kiln chats, writes complete pages, builds small working apps, and reads the web when a
+            research service is connected. The weights are a file in this project. Your chats stay
+            in this browser, and no hosted teacher writes an answer when you press send.
           </p>
           <div class="hero-actions">
             <a class="btn" href="/app">Open Kiln</a>
@@ -94,6 +94,14 @@
               <dd>0</dd>
             </div>
           </dl>
+          <p
+            class="hero-note"
+            data-research-availability
+            data-on="Web research is connected to the private research service on this deployment."
+          >
+            Web research is off on this deployment: no research service is connected, so the
+            studio shows its toggle as unavailable.
+          </p>
         </div>
 
         <figure class="specimen">
@@ -159,7 +167,9 @@
               Opt-in. When local knowledge runs out it fetches the pages, strips the chrome, ranks
               the sentences that answer you, and cites the sources it used.
             </p>
-            <span class="where">Private research service</span>
+            <span class="where"
+              >Private research service · <span data-runtime="research">off on this deployment</span></span
+            >
           </li>
         </ul>
       </section>
@@ -245,7 +255,8 @@
         </div>
         <p class="diff-note">
           Same question, same local fallback. The second answer is ranked from the fetched page,
-          not from page chrome.
+          not from page chrome. This deployment has no research service connected, so the link
+          below answers from local weights instead.
           <a
             href="/app?prompt=What%20did%20Node.js%2024%20change%20about%20its%20permission%20model%3F"
             >Ask the Node.js question</a
@@ -288,7 +299,7 @@
             <p>
               Yes. The model runs in the browser service on this machine, and chats and training
               examples are stored in this browser. Web research is the one part that reaches out,
-              and only when you turn it on.
+              and only when you turn it on and this deployment has a research service connected.
             </p>
           </details>
           <details>
@@ -296,7 +307,8 @@
             <p>
               It fetches the page and extracts the readable text. Navigation, bylines, promo blocks
               and search-term lists are stripped before sentences are ranked. The answer cites the
-              pages it used.
+              pages it used. This deployment runs without the research service, so the studio keeps
+              the toggle off and answers stay local.
             </p>
           </details>
           <details>

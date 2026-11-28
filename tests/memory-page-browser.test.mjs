@@ -536,3 +536,35 @@ test('studio recalls device memory locally and through the chat route', async ()
     await server.close();
   }
 });
+
+test('Studio reports web research off when the deployment has no research service', async () => {
+  const server = await startServer();
+  const { context, page, errors } = await openPage(server.origin, '/app');
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#researchBtn')?.getAttribute('aria-disabled') === 'true',
+    );
+    const button = page.locator('#researchBtn');
+    assert.equal(await button.getAttribute('aria-pressed'), 'false');
+    assert.match(await button.getAttribute('title'), /not available on this deployment/);
+    assert.match(
+      await page.locator('#composerNote').textContent(),
+      /Web research is not available on this deployment/,
+    );
+
+    // The control stays focusable so the reason is reachable, and pressing it
+    // explains itself instead of turning on a feature that would 503. aria-disabled
+    // keeps it in the tab order, so the click is forced past Playwright's check.
+    await button.click({ force: true });
+    await page.waitForFunction(() =>
+      document.querySelector('#toast')?.classList.contains('is-shown'),
+    );
+    assert.match(await page.locator('#toast').textContent(), /not available on this deployment/);
+    assert.equal(await button.getAttribute('aria-pressed'), 'false', 'the toggle must stay off');
+
+    assert.deepEqual(errors, [], 'browser errors');
+  } finally {
+    await context.close();
+    await server.close();
+  }
+});

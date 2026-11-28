@@ -249,7 +249,20 @@ function getStatus() {
   return statusPromise;
 }
 
+/**
+ * Research depends on a private service that a deployment may not have. The
+ * page ships the honest "off" sentence and this swaps in the connected one.
+ */
+function paintResearchAvailability(status) {
+  const available = Boolean(status && status.research);
+  for (const node of $$("[data-research-availability]")) {
+    const text = available ? node.dataset.on : node.dataset.off;
+    if (text) node.textContent = text;
+  }
+}
+
 function paintRuntime(status) {
+  paintResearchAvailability(status);
   if (!status) return;
   const model = status.model || {};
   const values = {
