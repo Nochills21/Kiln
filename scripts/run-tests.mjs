@@ -62,7 +62,10 @@ if (files.length === 0) {
 }
 console.log(`${files.length} test file(s)`);
 
-const child = spawn(process.execPath, ["--test", ...files], { stdio: "inherit" });
+// A test that waits on something the runner lacks must fail with its own name
+// instead of holding the job open until the job timeout.
+const timeout = process.env.KILN_TEST_TIMEOUT_MS || "120000";
+const child = spawn(process.execPath, [`--test-timeout=${timeout}`, "--test", ...files], { stdio: "inherit" });
 child.on("error", (error) => {
   console.error(error.message);
   process.exit(1);
