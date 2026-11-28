@@ -71,6 +71,14 @@ async function htmlFetch(url: string): Promise<string> {
     if (!response.ok) {
       throw new ResearchUnavailableError(`search provider returned ${response.status}`);
     }
+    // DuckDuckGo answers a Node/undici client with a 202 challenge page instead
+    // of results (curl from the same machine is served normally). It is a 2xx,
+    // so without this the scrape looks like a search that found nothing.
+    if (response.status === 202) {
+      throw new ResearchUnavailableError(
+        'search provider answered with a 202 anti-bot challenge; set TAVILY_API_KEY, BRAVE_SEARCH_API_KEY or KILN_SEARXNG_URL for research that does not depend on a scrape',
+      );
+    }
     return await response.text();
   } finally {
     clearTimeout(timer);
@@ -221,6 +229,13 @@ async function searchDuckDuckGo(
       });
     }
     match = link.exec(html);
+  }
+  if (!results.length) {
+    // A page that parses to nothing is a scrape failure (changed markup or a
+    // challenge), not a question the web has no answer to.
+    throw new ResearchUnavailableError(
+      'DuckDuckGo returned no parseable results; its HTML may have changed or the request was challenged',
+    );
   }
   return results;
 }

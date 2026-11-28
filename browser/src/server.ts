@@ -474,11 +474,20 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
   }
 
   if (url.pathname === '/api/research/search') {
-    const results = await webSearch(String(body.query || ''), {
-      domainFilter: typeof body.domainFilter === 'string' ? body.domainFilter : undefined,
-      limit: Number(body.limit) || 5,
-    });
-    send(response, 200, { results });
+    try {
+      const results = await webSearch(String(body.query || ''), {
+        domainFilter: typeof body.domainFilter === 'string' ? body.domainFilter : undefined,
+        limit: Number(body.limit) || 5,
+      });
+      send(response, 200, { results });
+    } catch (error) {
+      // A provider that is blocked or misconfigured is unavailable, not a
+      // crash, and the reason is the only useful part of the reply.
+      send(response, error instanceof ResearchUnavailableError ? 503 : 500, {
+        error: 'research_unavailable',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
     return;
   }
 

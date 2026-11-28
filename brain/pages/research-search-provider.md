@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [research, search, provider, security]
 created: "2026-11-19T23:26:36"
-updated: "2026-11-28T13:55:00"
+updated: "2026-11-28T14:06:14"
 ---
 
 <!-- compiled_truth -->
@@ -106,4 +106,10 @@ DuckDuckGo is a scrape. CyReSearch returns academic records, some non-English, a
   kind: decision
   summary: "A research answer must come from text inside the pages, not from links: MAX_DOCS now equals MAX_SOURCES so all five citations are fetched, evidenceFrom ignores snippets entirely (only fetched markdown is evidence), the teacher is given page text and only unread citations (a closed-access paper) keep their blurb, and the snippet-only answer path is gone — when no cited page can be opened the sidecar fails with 'could not read any result page' instead of presenting search blurbs as research. Covered by three new tests: all five pages fetched, unreadable results fail honestly, teacher prompt carries the page not the blurb."
   source: "browser/src/researchAnswer.ts, browser/tests/research-answer.test.mjs"
+  affects: [research-search-provider]
+
+- time: 2026-11-28T14:06:14
+  kind: reversal
+  summary: "The keyless DuckDuckGo path no longer delivers research from this machine. html.duckduckgo.com answers Node's undici fetch with HTTP 202 and a ~15 KB challenge page (curl with the same user agent gets 200 and ten results; changing endpoint, Accept-Language and Sec-Fetch headers made no difference, so the block is on the client fingerprint, not the request). htmlFetch treated 202 as success, so the scrape parsed to zero results and every research call failed as 'no public search results' — a misleading message. htmlFetch now names a 202 challenge, searchDuckDuckGo fails on an unparseable page, and /api/research/search reports it as 503 research_unavailable instead of 500. Practical consequence: reliable research requires TAVILY_API_KEY, BRAVE_SEARCH_API_KEY or KILN_SEARXNG_URL; the scraper is best-effort only."
+  source: "browser/src/internetResearch.ts, browser/src/server.ts, live /api/research/search on 8798"
   affects: [research-search-provider]

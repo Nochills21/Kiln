@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { answerResearch, ResearchTimeoutError } from '../dist/researchAnswer.js';
+import { webSearch } from '../dist/internetResearch.js';
 
 const results = [
   {
@@ -161,6 +162,40 @@ test('a teacher is given the page, not the blurb of a page it can read', async (
 
   assert.match(prompt, /moves heat from outside to inside/);
   assert.doesNotMatch(prompt, /A heat pump moves heat instead of burning fuel\./, 'the snippet is replaced by the page');
+});
+
+test('a keyless search that is challenged is named, not reported as no results', async () => {
+  const saved = {
+    TAVILY_API_KEY: process.env.TAVILY_API_KEY,
+    BRAVE_SEARCH_API_KEY: process.env.BRAVE_SEARCH_API_KEY,
+    KILN_SEARXNG_URL: process.env.KILN_SEARXNG_URL,
+    KILN_DDG_SEARCH: process.env.KILN_DDG_SEARCH,
+    KILN_RESEARCH_MCP_URL: process.env.KILN_RESEARCH_MCP_URL,
+  };
+  const original = globalThis.fetch;
+  const configure = () => {
+    delete process.env.TAVILY_API_KEY;
+    delete process.env.BRAVE_SEARCH_API_KEY;
+    delete process.env.KILN_SEARXNG_URL;
+    delete process.env.KILN_RESEARCH_MCP_URL;
+    process.env.KILN_DDG_SEARCH = '1';
+  };
+  try {
+    configure();
+    globalThis.fetch = async () => new Response('<html>challenge</html>', { status: 202 });
+    await assert.rejects(webSearch('node permission model'), /202 anti-bot challenge/);
+
+    // A 200 page whose markup no longer matches is a scrape failure too, not an
+    // empty result set the caller can mistake for a real search.
+    globalThis.fetch = async () => new Response('<html><body>no results here</body></html>', { status: 200 });
+    await assert.rejects(webSearch('node permission model'), /no parseable results/);
+  } finally {
+    globalThis.fetch = original;
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test('a no-teacher answer reads page prose and discards breadcrumbs and bylines', async () => {
