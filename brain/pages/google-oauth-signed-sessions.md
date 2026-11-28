@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [auth, google-oauth, security, worker]
 created: "2026-11-19T10:26:42"
-updated: "2026-11-21T15:36:19"
+updated: "2026-11-28T13:49:05"
 ---
 
 <!-- compiled_truth -->
@@ -88,3 +88,9 @@ The user asked for user login and Google OAuth. The direct code flow keeps the i
   summary: "Signed sessions remain the deployed identity; direct loopback uses a local guest instead."
   source: local-only access implementation
   affects: [google-oauth-signed-sessions]
+
+- time: 2026-11-28T13:49:05
+  kind: evidence
+  summary: "Production round trip completed on 2026-11-28 for zaidthaersaadeh@gmail.com (sub 115728234179523167453): /api/auth/google/start redirected to Google with the registered client, consent returned to /api/auth/google/callback, the session cookie landed HttpOnly (document.cookie stays empty), /api/auth/me reported user + owner:true, owner-only /api/knowledge and /api/memories answered 200, /home /settings /memories answered 200 signed in, and publishing a site while signed in returned 201 with a public /s/<id> served under the sandboxed CSP. Because claimConfigured is false and a remote request is never the loopback guest, owner:true proves the account is in KILN_OWNER_EMAILS. Sign-out was not exercised live: it would clear the only session and re-entry needs the password."
+  source: "live deployment kiln.zaidthaersaadeh.workers.dev, worker/auth.js"
+  affects: [google-oauth-signed-sessions, owner-only-training, published-sites]
