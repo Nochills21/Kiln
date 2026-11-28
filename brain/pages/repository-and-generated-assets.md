@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [repo, github, build, assets]
 created: "2026-11-27T19:04:14"
-updated: "2026-11-27T19:04:18"
+updated: "2026-11-28T12:19:20"
 ---
 
 <!-- compiled_truth -->
@@ -54,4 +54,10 @@ worker fails to load its runtime.
   kind: decision
   summary: "First push to Nochills21/Kiln; vendor transformers copy moved to model:assets to clear a push-protection false positive."
   source: "scripts/export-model-assets.mjs, .gitignore"
+  affects: [repository-and-generated-assets]
+
+- time: 2026-11-28T12:19:20
+  kind: decision
+  summary: "Deploys run in .github/workflows/deploy.yml with an account-owned Cloudflare token scoped to Workers Scripts and D1 (secret CLOUDFLARE_API_TOKEN, variable CLOUDFLARE_ACCOUNT_ID). public/model/ is gitignored and generated, so the workflow runs model:assets before wrangler deploy and smoke-tests /api/status; the first Actions deploy shipped without those assets and the live Worker answered 503 model_unavailable while the upload reported success."
+  source: ".github/workflows/deploy.yml, docs/production.md"
   affects: [repository-and-generated-assets]
