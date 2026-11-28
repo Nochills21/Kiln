@@ -63,6 +63,11 @@ export interface ResearchAnswerOptions {
   allowTeacher?: boolean;
   /** Overall deadline for search, fetching, and optional teacher synthesis. */
   timeoutMs?: number;
+  /**
+   * Wall-clock budget for the page-fetch phase alone. Fetching stays serial, so
+   * this is what keeps a slow origin from spending the whole research deadline.
+   */
+  fetchBudgetMs?: number;
 }
 
 export class ResearchAnswerRequestError extends Error {
@@ -80,6 +85,13 @@ export class ResearchTimeoutError extends Error {
 }
 
 const DEFAULT_RESEARCH_TIMEOUT_MS = 45_000;
+/**
+ * Five documentation pages measured 17s warm and 20s cold through the private
+ * service, with one slow origin taking 10s of that. A single page may wait 15s
+ * and an official page is retried, so the phase needs its own bound rather than
+ * draining the 45s deadline before a teacher or an answer is possible.
+ */
+const DEFAULT_FETCH_BUDGET_MS = 20_000;
 
 function withResearchTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -185,6 +197,7 @@ async function fetchReadableDocs(
   sources: Source[],
   fetchDocs: ResearchAnswerDeps['fetchDocs'],
   maxDocs: number,
+  budgetMs: number,
 ): Promise<void> {
   // Fetch the most authoritative pages first, while keeping citation numbers in
   // search-result order. A live blog should not consume a page-fetch slot when
@@ -194,12 +207,18 @@ async function fetchReadableDocs(
   // burst of parallel reads, which silently loses the official page. A blocked
   // page (Reuters/IISD) must not consume a slot; keep trying the next ranked
   // source until maxDocs readable pages are attached.
+  // A slow origin is the difference between a 17s answer and a timeout, so stop
+  // starting fetches once the budget is spent and answer from the pages read so
+  // far. The page already in flight still finishes or hits its own 15s cap.
+  const deadline = Date.now() + Math.max(0, budgetMs);
+  const outOfTime = () => Date.now() >= deadline;
   const docs: { source: Source; doc: CleanDoc }[] = [];
   for (const source of ranked) {
-    if (docs.length >= maxDocs) break;
+    if (docs.length >= maxDocs || outOfTime()) break;
     let doc: CleanDoc | null = null;
     const attempts = source.official ? 2 : 1;
     for (let attempt = 0; attempt < attempts && !doc; attempt += 1) {
+      if (outOfTime()) break;
       try {
         doc = await fetchDocs(source.url, { maxTokens: 4_000 });
       } catch {
@@ -760,7 +779,12 @@ export async function answerResearch(
 async function runResearch(
   rawQuery: string,
   deps: ResearchAnswerDeps,
-  { maxResults = MAX_SOURCES, maxDocs = MAX_DOCS, allowTeacher = true }: ResearchAnswerOptions = {},
+  {
+    maxResults = MAX_SOURCES,
+    maxDocs = MAX_DOCS,
+    allowTeacher = true,
+    fetchBudgetMs = DEFAULT_FETCH_BUDGET_MS,
+  }: ResearchAnswerOptions = {},
 ): Promise<ResearchAnswerResult> {
   const query = cleanQuery(rawQuery);
   const limit = Number.isFinite(maxResults)
@@ -793,7 +817,7 @@ async function runResearch(
   }
 
   if (deps.resolveAccess) await resolvePaperAccess(sources, deps.resolveAccess);
-  if (docLimit > 0) await fetchReadableDocs(sources, deps.fetchDocs, docLimit);
+  if (docLimit > 0) await fetchReadableDocs(sources, deps.fetchDocs, docLimit, fetchBudgetMs);
   if (docLimit > 0) await fetchPaperDocs(sources, deps.fetchDocs, 1);
   const references = await collectReferences(sources, deps.formatCitation);
 

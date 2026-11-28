@@ -592,3 +592,23 @@ test('empty and private-result inputs are rejected', async () => {
     /no public search results/,
   );
 });
+
+test('a slow origin cannot spend the whole fetch budget', async () => {
+  let fetches = 0;
+  const answer = await answerResearch(
+    'How does a heat pump heat a house?',
+    {
+      search: async () => results,
+      fetchDocs: async (url) => {
+        fetches += 1;
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        return docs.get(url);
+      },
+    },
+    { allowTeacher: false, fetchBudgetMs: 50 },
+  );
+
+  assert.equal(fetches, 1, 'the next page is skipped once the budget is spent');
+  assert.equal(answer.mode, 'extractive');
+  assert.match(answer.answer, /^I read the page\./);
+});
