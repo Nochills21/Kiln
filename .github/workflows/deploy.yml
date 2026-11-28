@@ -2,8 +2,7 @@ name: Deploy
 
 # Deploys the Worker from a scoped Cloudflare API token held in repository
 # secrets. No deploy token is stored in the checkout; the token grants only
-# Workers Scripts and D1 on this one account, and can be rotated in the
-# Cloudflare dashboard or with `wrangler` without touching this file.
+# Workers Scripts and D1 on this one account.
 on:
   push:
     branches: [main]
@@ -15,6 +14,9 @@ permissions:
 concurrency:
   group: deploy-kiln
   cancel-in-progress: false
+
+env:
+  SITE: https://kiln.zaidthaersaadeh.workers.dev
 
 jobs:
   deploy:
@@ -28,8 +30,31 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+
+      # public/model is generated and gitignored. A checkout without it uploads
+      # a Worker that answers 503 model_unavailable however green the upload is.
+      - name: Build model assets and the studio bundle
+        run: |
+          npm run model:assets
+          npm run studio:build
+          test -s public/model/weights.json
+
       - name: Deploy
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Smoke test the deployed site
+        run: |
+          for attempt in $(seq 1 10); do
+            code=$(curl -s -o /tmp/status.json -w '%{http_code}' "$SITE/api/status")
+            if [ "$code" = "200" ] && grep -q '"configured":true' /tmp/status.json; then
+              echo "Worker answered 200 with a loaded model"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "deployed Worker never answered a healthy /api/status" >&2
+          cat /tmp/status.json >&2 || true
+          exit 1
