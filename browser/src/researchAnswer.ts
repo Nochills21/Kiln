@@ -107,7 +107,8 @@ interface Source extends ResearchCitation {
 }
 
 const MAX_SOURCES = 5;
-const MAX_DOCS = 3;
+/** Every citation must be read. A source Kiln did not open is a link, not evidence. */
+const MAX_DOCS = MAX_SOURCES;
 const MAX_PAPERS = 2;
 
 /**
@@ -297,7 +298,11 @@ async function collectReferences(
 }
 
 function evidenceBlock(sources: Source[]): string {
+  // Fetched pages go to the teacher as page text. A snippet is only kept for a
+  // citation that could not be opened (a closed-access paper), never in place
+  // of a page that was read.
   const snippets = sources
+    .filter((source) => !source.doc)
     .map((source) => `[${source.index}] ${source.title}\n${source.url}\n${source.snippet}`)
     .join('\n\n');
   const docs = sources
@@ -373,7 +378,9 @@ function looksLikeTextTable(text: string): boolean {
 
 /** Split a page into prose and structured evidence before ranking anything. */
 function evidenceFrom(source: Source): SourceEvidence {
-  const raw = source.doc?.markdown || source.snippet;
+  // Only fetched page text is evidence. A search blurb is a pointer to a page,
+  // not the page, so it never supplies the answer.
+  const raw = source.doc?.markdown || '';
   const blocks: EvidenceBlock[] = [];
   let text = raw;
 
@@ -585,7 +592,7 @@ function extractiveAnswer(query: string, sources: Source[]): string {
   const wantsComparison = COMPARISON_INTENT.test(query);
   const candidates: EvidenceCandidate[] = [];
 
-  for (const source of sources) {
+  for (const source of sources.filter((entry) => entry.doc)) {
     const title = sourceTitleWords(source);
     const evidence = evidenceFrom(source);
     // Terms missing from the page title are the specific thing the question
@@ -720,13 +727,10 @@ function extractiveAnswer(query: string, sources: Source[]): string {
     else if (picked.length < 4) picked.push(officialBest);
   }
 
+  // No page could be read, so there is nothing to answer from. Quoting the
+  // search blurbs here would present a link list as if it were research.
   if (!picked.length) {
-    const source =
-      sources.find(
-        (entry) => entry.snippet && !looksLikeLiveBlogChrome(entry.snippet) && !looksLikeArticleLede(entry.snippet),
-      ) || sources.find((entry) => entry.snippet);
-    if (!source) throw new ResearchUnavailableError('search results had no readable evidence');
-    return `${stripChrome(source.snippet)} [${source.index}]`;
+    throw new ResearchUnavailableError('could not read any result page');
   }
 
   const readPages = new Set(picked.filter((entry) => entry.fromDoc).map((entry) => entry.index)).size;

@@ -98,6 +98,71 @@ test('without a teacher, the answer is an extractive citation-bearing fallback',
   assert.equal(answer.citations.length, 2);
 });
 
+test('every citation is a page Kiln read, not a search blurb', async () => {
+  const pages = new Map(
+    Array.from({ length: 5 }, (_, index) => [
+      `https://docs.example.test/page-${index + 1}`,
+      {
+        url: `https://docs.example.test/page-${index + 1}`,
+        title: `Heat pump page ${index + 1}`,
+        // Distinct wording per page: identical sentences are deduplicated, which
+        // would hide whether more than one page was actually used.
+        markdown: `Page ${index + 1}: kilowatts, ducting and open-plan kitchens decide the heat pump size.`,
+        truncated: false,
+        bytes: 120,
+      },
+    ]),
+  );
+  const fetched = [];
+  const answer = await answerResearch(
+    'How does a heat pump work?',
+    {
+      search: async () =>
+        Array.from({ length: 5 }, (_, index) => ({
+          title: `Heat pump page ${index + 1}`,
+          url: `https://docs.example.test/page-${index + 1}`,
+          snippet: `blurb ${index + 1}`,
+        })),
+      fetchDocs: async (url) => {
+        fetched.push(url);
+        return pages.get(url);
+      },
+    },
+    { allowTeacher: false },
+  );
+
+  assert.equal(fetched.length, 5, 'all five citations are opened');
+  assert.equal(answer.citations.length, 5);
+  assert.doesNotMatch(answer.answer, /blurb \d/, 'no blurb becomes answer text');
+  assert.match(answer.answer, /Page \d:/, 'the answer is page text');
+  assert.match(answer.answer, /^I read /);
+});
+
+test('unreadable results are an honest failure, never a link list', async () => {
+  await assert.rejects(
+    answerResearch(
+      'How does a heat pump work?',
+      { search: async () => results, fetchDocs: async () => null },
+      { allowTeacher: false },
+    ),
+    /could not read any result page/,
+  );
+});
+
+test('a teacher is given the page, not the blurb of a page it can read', async () => {
+  let prompt = '';
+  await answerResearch('How does a heat pump work?', {
+    ...deps(),
+    complete: async ({ user }) => {
+      prompt = user;
+      return 'A heat pump moves heat instead of burning fuel [1].';
+    },
+  });
+
+  assert.match(prompt, /moves heat from outside to inside/);
+  assert.doesNotMatch(prompt, /A heat pump moves heat instead of burning fuel\./, 'the snippet is replaced by the page');
+});
+
 test('a no-teacher answer reads page prose and discards breadcrumbs and bylines', async () => {
   const noisy = new Map([
     [

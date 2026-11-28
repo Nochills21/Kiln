@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [research, search, provider, security]
 created: "2026-11-19T23:26:36"
-updated: "2026-11-21T12:31:33"
+updated: "2026-11-28T13:55:00"
 ---
 
 <!-- compiled_truth -->
@@ -94,4 +94,16 @@ DuckDuckGo is a scrape. CyReSearch returns academic records, some non-English, a
   kind: decision
   summary: "Wired get_article_access and format_citation into evidence answers: citations point at verified legal full text and an APA references block is returned, both best-effort. Verified live with a resolved PDF and two references."
   source: "browser/src/mcpResearch.ts, browser/src/researchAnswer.ts, browser/src/server.ts, public/app.js"
+  affects: [research-search-provider]
+
+- time: 2026-11-28T13:54:59
+  kind: decision
+  summary: "Research is not hosted for this deployment, and the copy now says so where it is read first: the landing research section carries a 'Not available on this deployment' line above its heading, the capability card leads with 'Off on this deployment', and the hero note and studio toggle were already honest. Hosting the sidecar was rejected: it is a loopback Node service needing an always-on host plus search-provider keys that worker/ deliberately never reads."
+  source: "public/landing.html, worker/index.ts boundary, docs/production.md"
+  affects: [research-search-provider]
+
+- time: 2026-11-28T13:55:00
+  kind: decision
+  summary: "A research answer must come from text inside the pages, not from links: MAX_DOCS now equals MAX_SOURCES so all five citations are fetched, evidenceFrom ignores snippets entirely (only fetched markdown is evidence), the teacher is given page text and only unread citations (a closed-access paper) keep their blurb, and the snippet-only answer path is gone — when no cited page can be opened the sidecar fails with 'could not read any result page' instead of presenting search blurbs as research. Covered by three new tests: all five pages fetched, unreadable results fail honestly, teacher prompt carries the page not the blurb."
+  source: "browser/src/researchAnswer.ts, browser/tests/research-answer.test.mjs"
   affects: [research-search-provider]

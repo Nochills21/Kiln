@@ -105,7 +105,10 @@ public Worker route. It owns:
 - Multi-viewport UI QA: blank screens, overflow, clipping, overlap, contrast,
   broken assets, tiny targets, bounded interaction probes, optional vision
   critique (skipped, never invented, when unconfigured).
-- Research (`/api/research/answer`, `/browse`, `/fetch`, `/search`, `/papers`),
+- Research (`/api/research/answer`, `/browse`, `/fetch`, `/search`, `/papers`).
+  An answer cites only the pages it fetched and ranked; if no cited page can be
+  opened it fails with `could not read any result page` rather than returning
+  the search blurbs as if they were evidence,
   memory recall (`/api/memory/recall`), preview telemetry and teacher/fix queues.
 - The Studio preview surface (`studio/`, built into `public/preview/`) with the
   sandboxed iframe bridge, element selection and live telemetry.
