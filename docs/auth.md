@@ -29,11 +29,15 @@ The local guest is an owner locally. `KILN_LOCAL_OWNER` is separate: it lets a
    state cookie, exchanges the code at `oauth2.googleapis.com/token`, fetches
    the profile from `openidconnect.googleapis.com`, and requires a verified
    email.
-3. The Worker seals `{ sub, email, name, picture, exp }` into the
+3. The Worker seals `{ sub, email, name, picture, iat, exp }` into the
    `kiln_session` cookie. `GET /api/auth/me` reads it; `POST /api/auth/logout`
-   clears it.
+   clears it and records the moment in `session_cutoffs`.
 4. Sessions last seven days. Rotating `AUTH_SECRET` invalidates every session.
-   Logout clears the cookie but does not revoke a copied cookie server-side.
+   `KILN_REVOKED_SESSIONS` revokes by email and cutoff. A sign-out writes the
+   account's cutoff to the `session_cutoffs` table, so a cookie copied before
+   sign-out stops authenticating; a session issued in the same second as the
+   sign-out survives so signing straight back in is not rejected. On a
+deployment without D1 bound only the cookie is cleared.
 
 The session cookie is `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` on
 HTTPS. The identity payload is signed, not encrypted. Auth responses are

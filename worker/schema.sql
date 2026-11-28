@@ -1,3 +1,13 @@
+-- Sign-out cutoffs. Sessions are signed cookies with no server state, so
+-- clearing the cookie only asks one browser to forget a session; a copy made
+-- before sign-out would keep working until it expired. Each sign-out records
+-- the moment here, and a session issued before it stops authenticating.
+
+CREATE TABLE IF NOT EXISTS session_cutoffs (
+  email TEXT PRIMARY KEY,
+  cutoff INTEGER NOT NULL
+);
+
 -- Shared learning: per-account opt-in plus a moderated queue of pairs.
 -- A pair is retrievable by chat only while its status is 'approved'.
 

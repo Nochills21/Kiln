@@ -180,7 +180,43 @@ function sameOrigin(request) {
 }
 
 /** The signed-in user for a request, or null. */
-export async function sessionUser(request, env) {
+/**
+ * The sign-out moment recorded for an account, or 0 when none is stored. A
+ * database that is unbound or briefly failing answers 0 rather than locking
+ * every account out of its own app; the session is still signature-checked and
+ * expiry-checked, so this is the revocation layer, not the only layer.
+ */
+async function storedSignOutCutoff(env, email) {
+  if (!env?.DB || !email) return 0;
+  try {
+    const row = await env.DB.prepare('SELECT cutoff FROM session_cutoffs WHERE email = ?')
+      .bind(email)
+      .first();
+    const cutoff = Number(row?.cutoff);
+    return Number.isFinite(cutoff) ? cutoff : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Record that this account signed out now, so older sessions stop working. */
+async function recordSignOut(env, email, cutoff) {
+  if (!env?.DB || !email) return false;
+  try {
+    await env.DB.prepare(
+      `INSERT INTO session_cutoffs (email, cutoff) VALUES (?, ?)
+       ON CONFLICT(email) DO UPDATE SET cutoff = excluded.cutoff`,
+    )
+      .bind(email, cutoff)
+      .run();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The verified session payload, before the sign-out cutoff is applied. */
+async function readSession(request, env) {
   const config = authConfig(env);
   if (!config.configured) return null;
   const token = readCookie(request, SESSION_COOKIE);
@@ -204,11 +240,27 @@ export async function sessionUser(request, env) {
   if (isSessionRevoked({ email: payload.email }, issuedAt, env)) return null;
 
   return {
-    sub: payload.sub,
-    email: payload.email,
-    name: typeof payload.name === 'string' ? payload.name : '',
-    picture: typeof payload.picture === 'string' ? payload.picture : '',
+    issuedAt,
+    user: {
+      sub: payload.sub,
+      email: payload.email,
+      name: typeof payload.name === 'string' ? payload.name : '',
+      picture: typeof payload.picture === 'string' ? payload.picture : '',
+    },
   };
+}
+
+export async function sessionUser(request, env) {
+  const session = await readSession(request, env);
+  if (!session) return null;
+
+  // Signed out after this session was issued: the cookie is dead even though its
+  // signature is still valid. `iat < cutoff` rather than <=, so signing straight
+  // back in inside the same second is not rejected by its own sign-out.
+  const cutoff = await storedSignOutCutoff(env, session.user.email);
+  if (cutoff && session.issuedAt < cutoff) return null;
+
+  return session.user;
 }
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
@@ -578,6 +630,12 @@ export async function authCallback(request, env) {
 export async function authLogout(request, env) {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
   if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
+
+  // Clearing the cookie only tells this browser to forget the session. The
+  // cutoff is what ends it for a copy of the cookie that was already made.
+  const session = await readSession(request, env);
+  if (session) await recordSignOut(env, session.user.email, Math.floor(Date.now() / 1000));
+
   return json(
     { ok: true },
     200,
