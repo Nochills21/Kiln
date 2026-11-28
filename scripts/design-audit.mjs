@@ -126,8 +126,10 @@ function audit() {
     }
   }
 
+  // Only headings that are actually rendered count: the signed-out gate lays
+  // its document over the studio, so both live in the DOM at once.
   const levels = [...document.querySelectorAll('h1, h2, h3, h4')]
-    .filter((heading) => !heading.closest('[hidden]'))
+    .filter((heading) => !heading.closest('[hidden]') && visible(heading))
     .map((heading) => Number(heading.tagName[1]));
   const h1Count = levels.filter((level) => level === 1).length;
   if (h1Count !== 1) report.headings.push(`${h1Count} h1 elements`);
@@ -144,7 +146,10 @@ let problems = 0;
 for (const viewport of VIEWPORTS) {
   await page.setViewportSize({ width: viewport.width, height: viewport.height });
   for (const path of PAGES) {
-    await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+    // Not `networkidle`: the studio keeps a service worker and status polling
+    // alive, so the network never goes quiet and the wait would time out.
+    await page.goto(`${BASE}${path}`, { waitUntil: 'load' });
+    await page.waitForTimeout(600);
     const report = await page.evaluate(audit);
     const found = [
       report.overflow ? `overflow ${report.overflow}px` : '',
