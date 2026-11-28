@@ -11,6 +11,12 @@
     // Off by default. Enable in .dev.vars (or the deployment's variables) only
     // after the private sidecar is running and healthy.
     "FALLBACK_ENABLED": "false",
+    // Research on the deployment itself. The Worker cannot reach the private
+    // browser service, so it answers from its own providers: Brave Search for
+    // the web (BRAVE_SEARCH_API_KEY, a secret) and the CyReSearch scholarly
+    // index below for evidence questions. Without either, /api/status reports
+    // research:false and the site says so.
+    "RESEARCH_MCP_URL": "https://cyresearch.ry0x7.tech/api/mcp",
     // SHA-256 of the certificate the Android APK is signed with. Android checks
     // it against /.well-known/assetlinks.json to decide whether the app may run
     // this site in a Trusted Web Activity without a URL bar. The CI workflow

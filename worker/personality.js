@@ -77,7 +77,7 @@ export function identityLine() {
 }
 
 export function capabilityLine() {
-  return "I'm Kiln — a local model that chats and builds. I check my trained knowledge first and compose an answer from the memories that fit. If nothing local clears the confidence gate, I can look up the web through the private service and answer with citations. The Web research toggle forces a web answer. I can also edit copy, build complete websites and content pages from a brief, and make small working apps: a task list, notes, a calculator, a timer, an expense or habit tracker, a chat or messaging interface, an inventory, CRM, booking list, reading list, workout log or project tracker. Give me a brief and I'll plan it before I build. DeepSeek and Nemotron were my offline tutors; they don't write my replies.";
+  return "I'm Kiln — a local model that chats and builds. I check my trained knowledge first and compose an answer from the memories that fit. If nothing local clears the confidence gate, I can look up the web through this deployment's research provider and answer with citations. The Web research toggle forces a web answer. I can also edit copy, build complete websites and content pages from a brief, and make small working apps: a task list, notes, a calculator, a timer, an expense or habit tracker, a chat or messaging interface, an inventory, CRM, booking list, reading list, workout log or project tracker. Give me a brief and I'll plan it before I build. DeepSeek and Nemotron were my offline tutors; they don't write my replies.";
 }
 
 export function aiIdentityLine() {

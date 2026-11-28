@@ -39,8 +39,10 @@ test('the privacy page says what is stored and where', async () => {
   assert.match(html, /learning_opt_in/, 'shared learning opt-in table');
   assert.match(html, /<code>sites<\/code>/, 'published pages table');
   assert.match(html, /<code>rate_limits<\/code>/, 'request-limit counters');
-  assert.match(html, /research service/i, 'page fetching');
-  assert.match(html, /no research service connected/, 'this deployment has none');
+  assert.match(html, /search provider/i, 'page fetching');
+  assert.match(html, /Brave Search/, 'the web search processor is named');
+  assert.match(html, /CyReSearch/, 'the scholarly index processor is named');
+  assert.match(html, /Without a provider/, 'a deployment may have none');
 
   // Legally this has to stay true of the implementation, so the page must not
   // claim tracking it does not do, or omit the third parties it does use.

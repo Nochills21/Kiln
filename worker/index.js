@@ -36,6 +36,7 @@ import {
   ownerClaimed,
 } from './auth.js';
 import { harden, isAssetPath, methodNotAllowed, robots, serverError, sitemap } from './http.js';
+import { ResearchError, answerResearch, researchConfigured, researchSources } from './research.js';
 import {
   approvedPairs,
   deletePair,
@@ -455,6 +456,14 @@ function sidecarBase(env, request) {
 }
 
 /**
+ * Research is available when the private service is reachable or a provider is
+ * keyed for this deployment. Both answer `/api/research/answer`.
+ */
+function researchAvailable(env, request) {
+  return Boolean(sidecarBase(env, request)) || researchConfigured(env);
+}
+
+/**
  * Same-origin entry point for the preview Fix button. The browser service is
  * private; the Worker only forwards the structured failure and never runs
  * Chromium itself.
@@ -644,11 +653,40 @@ export function shouldResearch(prompt) {
   );
 }
 
+/** A research payload, reduced to the fields the chat path keeps. */
+function researchForChatReply(data) {
+  if (typeof data?.answer !== 'string' || !data.answer.trim()) {
+    return { attempted: true, error: 'empty_research_answer' };
+  }
+  const citations = (Array.isArray(data.citations) ? data.citations : [])
+    .filter((citation) => /^https?:\/\//i.test(String(citation?.url || '')))
+    .slice(0, AUTO_RESEARCH_MAX_SOURCES)
+    .map((citation) => ({
+      index: Number(citation.index) || 0,
+      title: String(citation.title || citation.url).slice(0, 200),
+      url: String(citation.url),
+    }));
+  const references = (Array.isArray(data.references) ? data.references : [])
+    .filter((reference) => typeof reference === 'string' && reference.trim())
+    .slice(0, AUTO_RESEARCH_MAX_SOURCES)
+    .map((reference) => reference.trim().slice(0, 600));
+  return { attempted: true, answer: data.answer.trim(), citations, references };
+}
+
 async function researchForChat(query, request, env) {
   const target = sidecarBase(env, request);
-  if (!target) return { attempted: false };
+  if (!target && !researchConfigured(env)) return { attempted: false };
   if (!(await consumeDailyLimit(env, `research:${clientKey(request)}`, RESEARCH_DAILY_LIMIT))) {
     return { attempted: true, error: 'rate_limited' };
+  }
+  // A deployed Worker cannot reach a loopback sidecar; it answers from its own
+  // provider instead of reporting the web as tried and failing.
+  if (!target) {
+    try {
+      return researchForChatReply(await answerResearch({ query, env }));
+    } catch (error) {
+      return { attempted: true, error: error?.code || 'research_unreachable' };
+    }
   }
 
   const configuredTimeout = Number(env?.AUTO_RESEARCH_TIMEOUT_MS);
@@ -678,22 +716,7 @@ async function researchForChat(query, request, env) {
     } catch {
       return { attempted: true, error: 'bad_research_response' };
     }
-    if (typeof data?.answer !== 'string' || !data.answer.trim()) {
-      return { attempted: true, error: 'empty_research_answer' };
-    }
-    const citations = (Array.isArray(data.citations) ? data.citations : [])
-      .filter((citation) => /^https?:\/\//i.test(String(citation?.url || '')))
-      .slice(0, AUTO_RESEARCH_MAX_SOURCES)
-      .map((citation) => ({
-        index: Number(citation.index) || 0,
-        title: String(citation.title || citation.url).slice(0, 200),
-        url: String(citation.url),
-      }));
-    const references = (Array.isArray(data.references) ? data.references : [])
-      .filter((reference) => typeof reference === 'string' && reference.trim())
-      .slice(0, AUTO_RESEARCH_MAX_SOURCES)
-      .map((reference) => reference.trim().slice(0, 600));
-    return { attempted: true, answer: data.answer.trim(), citations, references };
+    return researchForChatReply(data);
   } catch {
     return { attempted: true, error: 'research_unreachable' };
   } finally {
@@ -785,11 +808,29 @@ function researchedReply(research, previous) {
   };
 }
 
+/**
+ * The deployed research answer, used when no private service is reachable. The
+ * same JSON shape comes back, so the client does not know which one answered.
+ */
+async function localResearchAnswer(query, env) {
+  try {
+    return json(await answerResearch({ query, env }));
+  } catch (error) {
+    if (error instanceof ResearchError) {
+      return json({ error: error.code, message: error.message }, error.status);
+    }
+    return json(
+      { error: 'research_unreachable', message: 'The research provider did not respond.' },
+      502,
+    );
+  }
+}
+
 async function researchProxy(request, env) {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
   const target = sidecarBase(env, request);
-  if (!target) {
+  if (!target && !researchConfigured(env)) {
     return json(
       {
         error: 'research_unavailable',
@@ -809,14 +850,18 @@ async function researchProxy(request, env) {
     return json({ error: 'bad_body' }, 400);
   }
   if (!body || body.length > MAX_INPUT_CHARS) return json({ error: 'bad_body' }, 413);
+  let query = '';
   try {
     const parsed = JSON.parse(body);
     if (typeof parsed?.query !== 'string' || !parsed.query.trim()) {
       return json({ error: 'query_required' }, 400);
     }
+    query = parsed.query;
   } catch {
     return json({ error: 'bad_json' }, 400);
   }
+
+  if (!target) return localResearchAnswer(query, env);
 
   let timedOut = false;
   const configuredTimeout = Number(env?.RESEARCH_PROXY_TIMEOUT_MS);
@@ -1036,7 +1081,7 @@ async function chat(request, env, ctx) {
     parts,
     followUp,
     synthesis: reply.synthesis || null,
-    researchAvailable: Boolean(sidecarBase(env, request)),
+    researchAvailable: researchAvailable(env, request),
     researchAttempted,
     fallbackAttempted,
   });
@@ -1407,7 +1452,11 @@ async function handleRequest(request, env, ctx) {
         local: true,
         configured: true,
         semantic: Boolean(decodedMemory),
-        research: Boolean(sidecarBase(env, request)),
+        research: researchAvailable(env, request),
+        // What is actually connected, so the page can name it instead of
+        // promising a web index a literature-only deployment does not have.
+        researchWeb: Boolean(sidecarBase(env, request)) || Boolean(researchSources(env).web),
+        researchPapers: Boolean(sidecarBase(env, request)) || Boolean(researchSources(env).literature),
         templates: pages?.size || 0,
         apps: apps?.size || 0,
         model: owner ? engine.modelInfo() : publicModelInfo(engine.modelInfo()),

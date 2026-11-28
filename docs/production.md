@@ -57,12 +57,30 @@ loopback-only, so it is set per environment instead. Locally, put
 
 A deployed Worker rejects a loopback value by design: `sidecarBase()` in
 `worker/index.js` returns null when the sidecar host is loopback and the request
-origin is not, so `/api/status` reports `research: false`, chat skips automatic
-research, and the proxy routes answer 503 `research_unavailable` instead of
-forwarding to an unreachable address. To enable research in production, set the
-variable to a hosted sidecar address plus a `BROWSER_SERVICE_TOKEN` matching the
-sidecar's `KILN_SERVICE_TOKEN`. Leave both unset to ship without research; the
-app handles its absence.
+origin is not, so research is answered by the Worker itself (`worker/research.js`)
+instead of forwarding to an unreachable address.
+
+## 3b. Research on the deployment
+
+`worker/research.js` is the research path a deployed Worker can actually use.
+The private service holds a browser; the Worker holds two providers:
+
+- **Brave Search** for web questions. `wrangler secret put BRAVE_SEARCH_API_KEY`
+  adds it (or the `BRAVE_API_KEY` alias). The Worker reads the top pages itself
+  and cites what it read.
+- **CyReSearch** for evidence questions, over the MCP endpoint in
+  `RESEARCH_MCP_URL` (`wrangler.jsonc`). No key: the Worker calls
+  `search_research`, follows a verified open-access HTML copy when there is one,
+  and asks for APA references.
+
+`/api/status` reports what is connected: `research` for either provider,
+`researchWeb` for a web index and `researchPapers` for the literature index.
+With neither, `research:false` and every surface says research is off. With
+only the literature index, the site says so and a general web question answers
+422 `research_no_web_index` rather than pretending. Adding the Brave key needs
+no redeploy: the next `/api/status` reports web search and the copy switches.
+
+If both a sidecar and a provider are configured, the sidecar answers first.
 
 ## 4. Build and deploy
 

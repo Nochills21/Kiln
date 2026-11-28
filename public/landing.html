@@ -110,7 +110,7 @@
           <p
             class="hero-note"
             data-research-availability
-            data-on="Web research is connected to the private research service on this deployment."
+            data-on="Research is connected on this deployment."
           >
             Web research is off on this deployment: no research service is connected, so the
             studio shows its toggle as unavailable.
@@ -244,7 +244,7 @@
 
       <section class="section" id="research">
         <div class="section-head">
-          <p class="micro" data-research-availability data-on="Web research is connected on this deployment.">
+          <p class="micro" data-research-availability data-on="Research is connected on this deployment.">
             Not available on this deployment · no research service is connected
           </p>
           <h2>It reads the page, not the blurb.</h2>
@@ -272,8 +272,14 @@
         </div>
         <p class="diff-note">
           Same question, same local fallback. The second answer is ranked from the fetched page,
-          not from page chrome. This deployment has no research service connected, so the link
-          below answers from local weights instead.
+          not from page chrome.
+          <span
+            data-research-availability
+            data-on="Research is connected on this deployment, so the link below reads the page it cites."
+            data-off="This deployment has no research service connected, so the link below answers from local weights instead."
+            >This deployment has no research service connected, so the link below answers from local
+            weights instead.</span
+          >
           <a
             href="/app?prompt=What%20did%20Node.js%2024%20change%20about%20its%20permission%20model%3F"
             >Ask the Node.js question</a

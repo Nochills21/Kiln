@@ -250,8 +250,8 @@ function getStatus() {
 }
 
 /**
- * Research depends on a private service that a deployment may not have. The
- * page ships the honest "off" sentence and this swaps in the connected one.
+ * Research depends on a provider a deployment may not have. The page ships the
+ * honest "off" sentence and this swaps in the connected one.
  */
 function paintResearchAvailability(status) {
   const available = Boolean(status && status.research);
@@ -261,8 +261,28 @@ function paintResearchAvailability(status) {
   }
 }
 
+/**
+ * Which research is connected, in words. A literature-only deployment must not
+ * say web search works, so the sentence names the capability it has.
+ */
+function paintResearchDetail(status) {
+  if (!status || !status.research) return;
+  const web = Boolean(status.researchWeb);
+  const papers = Boolean(status.researchPapers);
+  const text = web && papers
+    ? "Web search and literature search are connected on this deployment."
+    : web
+      ? "Web search is connected to this deployment's search provider."
+      : papers
+        ? "Literature search is connected on this deployment; general web questions need a web search key."
+        : "";
+  if (!text) return;
+  for (const node of $$("[data-research-detail]")) node.textContent = text;
+}
+
 function paintRuntime(status) {
   paintResearchAvailability(status);
+  paintResearchDetail(status);
   if (!status) return;
   const model = status.model || {};
   const values = {

@@ -224,7 +224,7 @@ export function createPlan({
     intent = 'research';
     route = 'private-research';
     steps.push('Checked the local weights first and found no memory above the confidence gate.');
-    steps.push('Searched the web through the private service, outside the Worker.');
+    steps.push('Searched the web through the research provider configured here.');
     steps.push('Fetched and sanitized the most relevant pages.');
     steps.push('Composed a cited answer from the server-selected evidence.');
   } else if (reply?.mode === 'recalled') {
@@ -249,7 +249,7 @@ export function createPlan({
       steps.push('Tried the private CPU fallback, but it returned no grounded answer.');
     }
     if (researchAttempted) {
-      steps.push('Tried live research, but the private service returned no usable answer.');
+      steps.push('Tried live research, but the provider returned no usable answer.');
     }
     steps.push('No grounded answer was available, so Kiln returned an honest miss.');
     if (researchAvailable && !researchAttempted) {

@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [architecture, browser, security]
 created: "2026-11-18T10:16:08"
-updated: "2026-11-28T17:15:26"
+updated: "2026-11-28T18:33:53"
 ---
 
 <!-- compiled_truth -->
@@ -102,3 +102,9 @@ See [[grounded-synthesis-and-web-fallback]] and [[web-access-is-not-distillation
   summary: "Reading all five citations measured 17s warm and 20s cold through the private service, with one documentation origin taking 10s of it; a single fetch may wait 15s and official pages are retried, so the phase can outlast the 45s research deadline. The fetch phase now carries its own 20s budget (fetchBudgetMs, default 20s) that stops starting pages and retries once spent, answering from the pages already read. Concurrency measured worse per page (MDN 0.8s serial vs 7.9s at width 2) and a lower page cap would not touch the slow origin, so the bound is time, not page count."
   source: "browser/src/researchAnswer.ts, browser/tests/research-answer.test.mjs"
   affects: [browser-service-boundary]
+
+- time: 2026-11-28T18:33:53
+  kind: decision
+  summary: "The deployed Worker no longer needs a hosted sidecar for research: worker/research.js answers from Brave and CyReSearch, and the sidecar is preferred only when reachable, so /api/status now reports the provider rather than the sidecar."
+  source: "worker/research.js, worker/index.js, docs/production.md"
+  affects: [browser-service-boundary, research-search-provider]

@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-28T14:44:38.204Z._
+_Auto-generated. Last updated 2026-11-28T15:33:53.626Z._
 
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [android-app-shell](pages/android-app-shell.md) — category: concept | tags: [android, twa, pwa, build, signing] | <current best understanding — replace this with the real content>
@@ -47,7 +47,7 @@ _Auto-generated. Last updated 2026-11-28T14:44:38.204Z._
 - [project-brain-toolkit](pages/project-brain-toolkit.md) — category: reference | tags: [brain, tooling, documentation] | ## What it is
 - [published-sites](pages/published-sites.md) — category: concept | tags: [sites, publish, d1, security] | <current best understanding — replace this with the real content>
 - [repository-and-generated-assets](pages/repository-and-generated-assets.md) — category: decision | tags: [repo, github, build, assets] | # GitHub repository and generated assets
-- [research-search-provider](pages/research-search-provider.md) — category: decision | tags: [research, search, provider, security] | ## Why `search` was false
+- [research-search-provider](pages/research-search-provider.md) — category: decision | tags: [research, search, provider, security] | ## Two paths, one contract
 - [retrieval-ceiling-and-200k-plan](pages/retrieval-ceiling-and-200k-plan.md) — category: decision | tags: [retrieval, scale, memory, performance, architecture] | # Retrieval ceiling: 200k pairs cannot live in a Worker isolate
 - [retrieval-reranker-override-prototype](pages/retrieval-reranker-override-prototype.md) — category: decision | tags: [retrieval, reranking, evaluation] | ## What was decided
 - [shared-learning](pages/shared-learning.md) — category: decision | tags: [learning, d1, moderation, privacy] | # Shared learned pairs

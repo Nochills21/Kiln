@@ -1193,8 +1193,10 @@ function friendlyError(info, status, retryAfter) {
   }
   if (info?.error === 'conversation_too_long') return 'This conversation is too long. Start a new chat.';
   if (info?.error === 'model_unavailable') return 'The model is not loaded on the server.';
-  if (info?.error === 'research_unavailable') return info.message || 'Web research is not configured on the private service.';
-  if (info?.error === 'research_unreachable') return info.message || 'The private research service did not respond.';
+  if (info?.error === 'research_unavailable') return info.message || 'Web research is not configured on this deployment.';
+  if (info?.error === 'research_unreachable') return info.message || 'The research provider did not respond.';
+  if (info?.error === 'research_no_web_index') return info.message || 'This deployment has literature search only.';
+  if (info?.error === 'research_no_sources') return info.message || 'No usable sources came back for that question.';
   if (info?.error === 'research_timeout') return info.message || 'Web research timed out. Try a narrower question or retry.';
   if (info?.error === 'bad_research_query') return info.message || 'That research question was empty.';
   return info?.message || `Request failed (${status}).`;
@@ -1217,7 +1219,7 @@ async function researchReply(value, reply, index, messages) {
     parts: 0,
     steps: [
       'Read the question and kept the answer local-first.',
-      'Searched the web through the private service, outside the Worker.',
+      'Searched the web through the research provider configured here.',
       'Fetched and sanitized the most relevant pages.',
       'Composed an answer with server-selected citations.',
     ],
@@ -2586,7 +2588,7 @@ function bind() {
   });
 }
 
-/** Research needs the private service; a deployment without one reports false. */
+/** Research needs a configured provider; a deployment without one reports false. */
 function researchAvailable() {
   return state.status ? Boolean(state.status.research) : true;
 }

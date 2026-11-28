@@ -51,7 +51,7 @@
           <li>Chats, trained models and device memories stay in your browser.</li>
           <li>Signing in with Google gives Kiln your name, email, photo and account id. They travel in a signed cookie; no user table stores them.</li>
           <li>Shared learning is off unless you turn it on.</li>
-          <li>This deployment has no research service connected, so web research is off. When a deployment has one, its private service fetches public pages on your behalf.</li>
+          <li>Web research is off unless the deployment has a search provider configured. When one is, this deployment sends your question to that provider and reads public pages on your behalf.</li>
         </ul>
 
         <h2>Signing in with Google</h2>
@@ -106,11 +106,12 @@
         <h2>Web research, when a deployment has it</h2>
         <p>
           Web research is an opt-in switch in the composer, and it only works when the deployment has a
-          private research service connected. Turning it on sends your question to that service, which
-          searches the public web and fetches the pages it reads. Fetched text is treated as untrusted and
-          is not stored on the Worker; the Worker receives only the finished answer and its citations.
-          Answers you keep are saved to device memory in your browser. This deployment has no research
-          service connected, so the switch stays off and answers stay local.
+          search provider connected. Turning it on sends your question to that provider: Brave Search for
+          web results, or the CyReSearch scholarly index when the question asks for evidence. The Worker
+          then reads the pages it will cite. Fetched text is treated as untrusted and is not stored: page
+          text is discarded when the request ends, and only the answer and its citations are returned to
+          your browser. Answers you keep are saved to device memory in your browser. Without a provider,
+          the switch stays off and answers stay local.
         </p>
 
         <h2>Cookies and browser storage</h2>
@@ -133,7 +134,8 @@
         <ul>
           <li><strong>Google</strong> — signing in.</li>
           <li><strong>Cloudflare</strong> — serving the site and storing D1 tables.</li>
-          <li><strong>The operator's private research service</strong> and the model provider it is configured with — only when web research is enabled on that deployment.</li>
+          <li><strong>Brave Search</strong> — web search results, when web research is enabled on this deployment.</li>
+          <li><strong>CyReSearch</strong> — the public scholarly indexes it federates, when a question asks for evidence and that index is configured.</li>
         </ul>
 
         <h2>Children</h2>

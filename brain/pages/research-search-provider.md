@@ -5,39 +5,64 @@ category: decision
 status: active
 tags: [research, search, provider, security]
 created: "2026-11-19T23:26:36"
-updated: "2026-11-28T14:06:14"
+updated: "2026-11-28T18:33:52"
 ---
 
 <!-- compiled_truth -->
-## Why `search` was false
+## Two paths, one contract
 
-`browser/src/health.ts` computes `search` from `TAVILY_API_KEY || BRAVE_SEARCH_API_KEY || KILN_SEARXNG_URL`. None existed in `.env`, so `/health` reported `search:false` and `researchAnswer:false`.
+The private browser service still does research with a real browser for local
+use. A deployed Worker could never reach it, so `worker/research.js` is the path
+a deployment actually runs, and both return the same
+`{ query, answer, citations, references, mode }` shape.
 
-A second cause: `npm run browser:start` ran with no `--env-file`, so the service never loaded `.env`.
+## Providers
 
-## What was decided
+- **Brave Search** (`BRAVE_SEARCH_API_KEY`, alias `BRAVE_API_KEY`) for web
+  questions: one HTTPS call, then the Worker reads up to three result pages with
+  its own extractor. A search blurb is a pointer, never the answer.
+- **CyReSearch** (`RESEARCH_MCP_URL`, set in `wrangler.jsonc`) for evidence
+  questions: streamable-HTTP MCP, `search_research` fanned across twelve
+  scholarly indexes, `get_article_access` followed when it reports a verified
+  HTML copy. No key.
+- Provider order: a literature-shaped question prefers the scholarly index; a
+  general question needs a web index. With only the scholarly index, a general
+  question answers **422 `research_no_web_index`** rather than citing papers
+  about something else.
+- The keyless DuckDuckGo scrape stays a local-only fallback: it answers `202`
+  anti-bot from a datacenter, which is why the deployment never depended on it.
 
-- Keyless `duckduckgo` provider behind `KILN_DDG_SEARCH=1`.
-- CyReSearch MCP behind `KILN_RESEARCH_MCP_URL`: twelve scholarly indexes federated behind one streamable-HTTP endpoint. `browser/src/mcpResearch.ts` initializes once per process, keeps `mcp-session-id` when issued, accepts JSON or SSE, and exposes four tools.
-- Provider order is `tavily` > `brave` > `searxng` > `duckduckgo` > `research-mcp`. Literature answers evidence questions, not documentation questions.
-- Evidence answers: `answerResearch` takes `searchPapers`, wired only when the MCP URL is set. A query matching study/research/paper/evidence/literature/meta-analysis/systematic review/peer-reviewed/academic/clinical trial/scholarly searches both sources; web keeps three citation slots, two papers follow.
-- **Full text and references (2026-11-21):** the server also passes `resolveAccess` and `formatCitation`. For up to two paper records, `answerResearch` calls `get_article_access`, replaces the citation URL with a verified readable copy (HTML preferred, then an open landing page, then PDF), and fetches that HTML into the evidence block. `format_citation` with style `apa` produces a `references` array on the answer, rendered under the sources.
-- Every MCP call on this path is best-effort: a failed access lookup keeps the DOI landing page, and a failed format simply yields no reference. A dead MCP never fails a normal answer.
-- `POST /api/research/papers` and `/api/research/answer` remain; the answer response gained `references`.
-- UI: the research reply stores `references` and `citationsHtml` renders a "References · APA" block.
-- `.env.example` documents the variable; `.env` carries the live URL.
+## Honesty of the availability copy
 
-## Key boundary
+`/api/status` reports `research` (either provider), `researchWeb` and
+`researchPapers`. The landing, settings and composer switch from "off on this
+deployment" to a connected sentence from that status; settings names which
+capability is connected, because "web research is on" would be false on a
+literature-only deployment. Adding the Brave key needs no redeploy.
 
-No search or teacher key is referenced in `worker/` or `public/`. The Worker knows only `BROWSER_SERVICE_URL` and receives final JSON, per [[browser-service-boundary]].
+## Measurements and limits
 
-## Caveats
-
-DuckDuckGo is a scrape. CyReSearch returns academic records, some non-English, and abstracts are evidence rather than current API truth. `fetch_clean_docs` cannot parse PDFs, so only HTML full text is fetched; a PDF is still used as the citation. Formatting failures are silent by design.
+- `search_research` measured 11.8s alone on 2026-11-28, so the total budget is
+  22s; a 9s budget made every evidence question a timeout.
+- Full-text lookup, composition and APA references must not run serially after
+  that search. References are formatted locally from the record's own fields
+  (`apaReference`) instead of a `format_citation` round trip.
+- Answers are extractive: sentences that mention the question, English-only
+  when the question is English (the federated index returns Indonesian and
+  Russian records), one or two per source, cited with the numbers the UI knows.
+- Only cited sources are returned, renumbered from 1; unused search results are
+  not dressed up as sources.
+- Page fetching is public-http(s) only, refuses loopback, private ranges,
+  non-80/443 ports and credentials in the URL, caps a page at 4,000 characters
+  and the whole request at 22s, and maps an abort to `research_timeout`.
 
 ## Evidence
 
-2026-11-21: stubbed tests cover evidence-vs-plain intent, MCP failure tolerance, full-text citation replacement, reference emission, and citation failure. Live on 8788, "Is there evidence that lazy loading images improves Largest Contentful Paint?" returned five citations where the fifth was the journal's PDF download URL, plus two APA references (Jain 2022 Zenodo; Cahyono et al. 2024 JATI). A closed-access React query kept DOI landing pages and produced no references, as designed. Browser suite 38/38, typecheck exit 0. The 8790 service was restarted onto this build (pid 16492).
+2026-11-28 live through the Worker handler against
+`https://cyresearch.ry0x7.tech/api/mcp`: status `research:true,
+researchWeb:false, researchPapers:true`; an LCP question answered in 7.3s with
+one cited Zenodo paper and its APA reference, the Indonesian result dropped.
+Focused suite 10/10; full suite 513/513.
 
 
 ## Timeline
@@ -112,4 +137,10 @@ DuckDuckGo is a scrape. CyReSearch returns academic records, some non-English, a
   kind: reversal
   summary: "The keyless DuckDuckGo path no longer delivers research from this machine. html.duckduckgo.com answers Node's undici fetch with HTTP 202 and a ~15 KB challenge page (curl with the same user agent gets 200 and ten results; changing endpoint, Accept-Language and Sec-Fetch headers made no difference, so the block is on the client fingerprint, not the request). htmlFetch treated 202 as success, so the scrape parsed to zero results and every research call failed as 'no public search results' — a misleading message. htmlFetch now names a 202 challenge, searchDuckDuckGo fails on an unparseable page, and /api/research/search reports it as 503 research_unavailable instead of 500. Practical consequence: reliable research requires TAVILY_API_KEY, BRAVE_SEARCH_API_KEY or KILN_SEARXNG_URL; the scraper is best-effort only."
   source: "browser/src/internetResearch.ts, browser/src/server.ts, live /api/research/search on 8798"
+  affects: [research-search-provider]
+
+- time: 2026-11-28T18:33:52
+  kind: decision
+  summary: "A deployed Worker now answers research itself: Brave for the web, CyReSearch for literature, page text read in the Worker, and /api/status reports which capability is connected."
+  source: "worker/research.js, worker/index.js, tests/research-worker.test.mjs, 2026-11-28"
   affects: [research-search-provider]
