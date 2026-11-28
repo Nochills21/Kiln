@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [design, landing, ui]
 created: "2026-11-27T19:37:27"
-updated: "2026-11-27T19:37:31"
+updated: "2026-11-28T11:26:18"
 ---
 
 <!-- compiled_truth -->
@@ -65,4 +65,10 @@ signed-in surfaces do not stay cream against the new landing.
   kind: decision
   summary: Replaced the cream editorial landing with an ash/iron/cobalt specimen sheet on a dedicated landing.css.
   source: "public/landing.html, public/landing.css"
+  affects: [landing-visual-direction]
+
+- time: 2026-11-28T11:26:18
+  kind: decision
+  summary: "In the ink theme the fired band inverts to an ash plate with iron type: its fixed #16181b background sat 2/255 from the dark ground and disappeared, so --band-bg/--band-fg now flip in :root[data-theme=ink] .band."
+  source: public/landing.css
   affects: [landing-visual-direction]

@@ -426,6 +426,14 @@ button {
   border-bottom: 1px solid var(--rule);
 }
 
+/* The band is the page's one inverted block. In the ink theme the ground is
+   already iron, so the band has to invert again rather than sit 2/255 away
+   from the ground and vanish. */
+:root[data-theme="ink"] .band {
+  --band-bg: var(--ink);
+  --band-fg: var(--ground);
+}
+
 .band-inner {
   max-width: var(--measure);
   margin: 0 auto;
