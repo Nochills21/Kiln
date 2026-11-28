@@ -260,6 +260,27 @@ a {
   box-shadow: 0 18px 44px rgba(20, 21, 24, 0.12);
 }
 
+.account-site {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.account-site .account-link {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-site .account-signout {
+  margin: 0;
+  flex: none;
+}
+
 .account-menu .micro {
   margin: 0 0 10px;
 }

@@ -22,3 +22,18 @@ CREATE TABLE IF NOT EXISTS learned_pairs (
 );
 
 CREATE INDEX IF NOT EXISTS learned_pairs_status ON learned_pairs (status, id DESC);
+
+-- Published sites: one generated HTML document per row, owned by an account
+-- and served at /s/<id> from an opaque-origin sandbox.
+
+CREATE TABLE IF NOT EXISTS sites (
+  id TEXT PRIMARY KEY,
+  user_sub TEXT NOT NULL,
+  title TEXT NOT NULL,
+  html TEXT NOT NULL,
+  bytes INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS sites_by_user ON sites (user_sub, updated_at DESC);

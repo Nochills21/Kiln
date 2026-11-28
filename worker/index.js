@@ -50,6 +50,16 @@ import {
   sharedLearningAvailable,
 } from './learning-store.js';
 
+import {
+  isMissingSitesSchema,
+  listSites as listAccountSites,
+  publishSite,
+  readSite,
+  siteDocument,
+  sitesAvailable,
+  unpublishSite,
+} from './sites.js';
+
 const pages = createTemplates(templatesPayload);
 const apps = createApps();
 
@@ -1172,6 +1182,92 @@ async function learningModerate(request, env) {
   return json({ ok: true, status: result.status });
 }
 
+/* ── Published sites ─────────────────────────────────────── */
+
+function sitesUnavailable() {
+  return json(
+    {
+      error: 'sites_unavailable',
+      message: 'Publishing needs the D1 database: apply worker/schema.sql, then deploy again.',
+    },
+    503,
+  );
+}
+
+/** Every site mutation and listing is scoped to the signed-in account. */
+async function sitesRoute(handler, request, env) {
+  const user = await accessUser(request, env);
+  if (!user) return signInRequired();
+  if (!sitesAvailable(env)) return sitesUnavailable();
+  try {
+    return await handler(user, env);
+  } catch (error) {
+    // A deployment whose schema predates this feature is a configuration
+    // problem, not a crash: say so instead of returning a generic 500.
+    if (isMissingSitesSchema(error)) return sitesUnavailable();
+    throw error;
+  }
+}
+
+const PUBLISH_ERRORS = {
+  html_required: ['Publishing needs the page HTML.', 400],
+  site_too_large: ['That page is larger than 512 KB.', 413],
+  too_many_sites: ['This account has reached its published-site limit.', 429],
+  not_found: ['That site is not on this account.', 404],
+  bad_id: ['That site id is not valid.', 400],
+  slug_unavailable: ['Could not allocate a site address. Try again.', 503],
+};
+
+async function sitesList(user, env) {
+  return json({ sites: await listAccountSites(env.DB, user.sub) });
+}
+
+async function sitesPublish(user, env, request) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'bad_json' }, 400);
+  }
+  const result = await publishSite(env.DB, user.sub, {
+    id: body?.id,
+    title: body?.title,
+    html: body?.html,
+    // The build knows which template it used; that is a better title than none.
+    fallbackTitle: body?.pageTemplate,
+  });
+  if (result.error) {
+    const [message, status] = PUBLISH_ERRORS[result.error] || ['Could not publish that page.', 400];
+    return json({ error: result.error, message }, status);
+  }
+  return json(
+    { ok: true, site: result.site, url: new URL(`/s/${result.site.id}`, request.url).toString() },
+    201,
+  );
+}
+
+async function sitesUnpublish(user, env, id) {
+  const result = await unpublishSite(env.DB, user.sub, id);
+  if (result.error) {
+    const [message, status] = PUBLISH_ERRORS[result.error] || ['Could not unpublish that site.', 400];
+    return json({ error: result.error, message }, status);
+  }
+  return json({ ok: true });
+}
+
+/** The public document. There is no session check: that is what publishing is. */
+async function sitesDocument(request, env, id) {
+  if (!sitesAvailable(env)) return notFound(request, env);
+  let site = null;
+  try {
+    site = await readSite(env.DB, id);
+  } catch (error) {
+    if (!isMissingSitesSchema(error)) throw error;
+  }
+  if (!site) return notFound(request, env);
+  return siteDocument(site, request.method.toUpperCase());
+}
+
 async function handleRequest(request, env, ctx) {
     const { pathname } = new URL(request.url);
 
@@ -1251,6 +1347,16 @@ async function handleRequest(request, env, ctx) {
     if (pathname === '/api/learning/pending') return learningRoute(learningPending, request, env);
     if (pathname === '/api/learning/moderate') return learningRoute(learningModerate, request, env);
     if (pathname === '/api/chat') return chat(request, env, ctx);
+    if (pathname === '/api/sites') {
+      if (method === 'GET') return sitesRoute(sitesList, request, env);
+      if (method === 'POST') return sitesRoute((user, e) => sitesPublish(user, e, request), request, env);
+      return json({ error: 'method_not_allowed' }, 405);
+    }
+    if (pathname.startsWith('/api/sites/')) {
+      if (method !== 'DELETE') return json({ error: 'method_not_allowed' }, 405);
+      const id = pathname.slice('/api/sites/'.length);
+      return sitesRoute((user, e) => sitesUnpublish(user, e, id), request, env);
+    }
     if (pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
 
     // Crawler files are built from the origin that served them, so a deployment
@@ -1259,6 +1365,13 @@ async function handleRequest(request, env, ctx) {
       if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed();
       const origin = new URL(request.url).origin;
       return pathname === '/robots.txt' ? robots(origin) : sitemap(origin);
+    }
+    // A published site is a public document with its own sandboxed policy, so
+    // it is answered before the app's page gate and never needs a session.
+    const sitePath = /^\/s\/([a-z0-9]{10,24})$/.exec(pathname);
+    if (sitePath) {
+      if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed();
+      return sitesDocument(request, env, sitePath[1]);
     }
     if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed();
 

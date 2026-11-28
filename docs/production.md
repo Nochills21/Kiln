@@ -83,6 +83,11 @@ secret, confirm one deploy is green, and only then delete the old token in the
 Cloudflare dashboard (My Profile → API Tokens). Deleting first breaks the next
 run.
 
+Every deploy also applies `worker/schema.sql` to the remote D1 database with
+`wrangler d1 execute … --remote`. The file is idempotent, and this is why the
+token needs `D1: Edit`: a database without the `sites` table makes publishing
+answer 503 `sites_unavailable`.
+
 A local deploy still works with the same token in the environment:
 
 ```bash
@@ -104,6 +109,12 @@ Use the real origin, signed out and signed in:
 | `GET /sitemap.xml` | one absolute `<loc>` for the origin |
 | `GET /does-not-exist` | 404 document, not the landing page |
 | `GET /model/missing.json` | plain-text 404, not HTML |
+| `GET /api/sites` signed out | 401 `sign_in_required` |
+| `GET /s/abcdefghij` | 404: a published site is public, a miss is not the app shell |
+
+Published sites are served at `/s/<id>` with `content-security-policy: sandbox
+…` (no `allow-same-origin`), so generated pages run in an opaque origin and can
+never read Kiln's cookies or call its API.
 | `GET /api/nope` | `{"error":"not_found"}` with 404 |
 | `POST /api/chat` from another origin | 403 |
 | sign-in round trip | callback returns to `/app` with a session cookie |

@@ -155,6 +155,8 @@ const state = {
   sharedQueueLoading: false,
   sharedBusy: false,
   accountOpen: false,
+  sitesOpen: false,
+  sites: null,
   clearHistoryConfirm: false,
   locked: true,
 };
@@ -528,6 +530,7 @@ function pageHtml(message) {
           <span class="micro">preview</span>
           <span class="page-preview-note">${esc(message.pageTemplate || 'page')} · self-contained</span>
           <button type="button" class="page-preview-open" data-open-preview>Open workspace preview</button>
+          <button type="button" class="page-preview-open" data-publish-site>Publish</button>
         </div>
         <iframe title="What Kiln built" sandbox="allow-scripts allow-forms allow-modals allow-popups" srcdoc="${esc(message.page)}" loading="lazy"></iframe>
       </div>`;
@@ -1708,6 +1711,122 @@ function openPreview(index) {
   });
 }
 
+/* ── Published sites ─────────────────────────────────────── */
+
+/**
+ * Publishing turns the page Kiln just built into a public URL. It is the same
+ * document as the preview, served from an opaque-origin sandbox, so a build
+ * that misbehaves never runs as Kiln.
+ */
+async function publishPage(button) {
+  const article = button.closest('.msg');
+  const messages = convo(active().id).messages;
+  const message = messages[Number(article?.dataset.index)];
+  if (!message?.page) return toast('Build a page first.');
+
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Publishing…';
+  try {
+    const response = await fetch('/api/sites', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ html: message.page, pageTemplate: message.pageTemplate || '' }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 401) return toast('Sign in to publish a site.');
+    if (!response.ok) return toast(result.message || 'Could not publish that page.');
+
+    const link = document.createElement('a');
+    link.className = 'page-preview-open';
+    link.href = result.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'Open live site ↗';
+    button.replaceWith(link);
+    if (state.sitesOpen) {
+      state.sites = null;
+      loadSites();
+    }
+    toast('Published. Anyone with the link can open it.');
+  } catch {
+    toast('Could not publish that page.');
+  } finally {
+    // A successful publish replaced the button with its link.
+    if (button.isConnected) {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+}
+
+function sitesPanelHtml() {
+  if (state.sites === null) return '<p class="account-hint">Loading…</p>';
+  if (!state.sites.length) {
+    return '<p class="account-hint">Nothing published yet. Ask Kiln for a page, then press Publish under its preview.</p>';
+  }
+  const rows = state.sites
+    .map(
+      (site) => `
+      <div class="account-site">
+        <a class="account-link" href="/s/${esc(site.id)}" target="_blank" rel="noopener">${esc(site.title)}</a>
+        <button type="button" class="account-signout" data-unpublish="${esc(site.id)}">Unpublish</button>
+      </div>`,
+    )
+    .join('');
+  return `${rows}<p class="account-hint">Anyone with a link can open these. Unpublishing takes one offline immediately.</p>`;
+}
+
+function renderSitesPanel() {
+  const menu = $('#sitesMenu');
+  const button = $('#sitesBtn');
+  if (!menu || !button) return;
+  button.setAttribute('aria-expanded', String(state.sitesOpen));
+  menu.hidden = !state.sitesOpen;
+  menu.innerHTML = state.sitesOpen ? `<p class="micro">Published sites</p>${sitesPanelHtml()}` : '';
+}
+
+async function loadSites() {
+  try {
+    const response = await fetch('/api/sites');
+    if (!response.ok) {
+      state.sites = [];
+      if (state.sitesOpen) renderSitesPanel();
+      toast(response.status === 401 ? 'Sign in to publish sites.' : 'Could not load your published sites.');
+      return;
+    }
+    const result = await response.json();
+    state.sites = Array.isArray(result.sites) ? result.sites : [];
+  } catch {
+    state.sites = [];
+  }
+  if (state.sitesOpen) renderSitesPanel();
+}
+
+function toggleSites(open = !state.sitesOpen) {
+  state.sitesOpen = open;
+  if (open && state.accountOpen) toggleAccount(false);
+  if (open && state.sites === null) loadSites();
+  renderSitesPanel();
+  if (open) $('#sitesMenu').querySelector('a, button')?.focus();
+}
+
+async function unpublishSite(id, button) {
+  button.disabled = true;
+  try {
+    const response = await fetch(`/api/sites/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) return toast(result.message || 'Could not unpublish that site.');
+    toast('Unpublished.');
+    state.sites = null;
+    await loadSites();
+  } catch {
+    toast('Could not unpublish that site.');
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function openLatestPreview() {
   openPreview(-1);
 }
@@ -2055,6 +2174,7 @@ function clearLocalHistory() {
 
 function toggleAccount(open = !state.accountOpen) {
   state.accountOpen = open;
+  if (open && state.sitesOpen) toggleSites(false);
   state.clearHistoryConfirm = false;
   renderAccount();
   if (open) $('#accountMenu').querySelector('a, button')?.focus();
@@ -2074,6 +2194,16 @@ function bind() {
   $('#accountBtn').addEventListener('click', (event) => {
     event.stopPropagation();
     toggleAccount();
+  });
+  $('#sitesBtn').addEventListener('click', (event) => {
+    event.stopPropagation();
+    toggleSites();
+  });
+  $('#sitesMenu').addEventListener('click', (event) => {
+    const action = event.target.closest('[data-unpublish]');
+    if (!action) return;
+    event.preventDefault();
+    unpublishSite(action.dataset.unpublish, action);
   });
   $('#accountMenu').addEventListener('change', (event) => {
     const toggle = event.target.closest('[data-share-opt-in]');
@@ -2110,6 +2240,7 @@ function bind() {
     clearLocalHistory();
   });
   document.addEventListener('click', (event) => {
+    if (state.sitesOpen && !event.composedPath().includes($('#sites'))) toggleSites(false);
     if (!state.accountOpen) return;
     // A menu action can re-render the menu, detaching the click target before
     // it bubbles here. The event path still knows the click came from inside.
@@ -2117,6 +2248,10 @@ function bind() {
     toggleAccount(false);
   });
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && state.sitesOpen) {
+      toggleSites(false);
+      return;
+    }
     if (event.key !== 'Escape' || !state.accountOpen) return;
     toggleAccount(false);
     $('#accountBtn').focus();
@@ -2288,6 +2423,12 @@ function bind() {
   bindSuggestionPicking($('#transcript'), pickSuggestion);
 
   $('#transcript').addEventListener('click', async (event) => {
+    const publisher = event.target.closest('[data-publish-site]');
+    if (publisher) {
+      publishPage(publisher);
+      return;
+    }
+
     const opener = event.target.closest('[data-open-preview]');
     if (opener) {
       const article = opener.closest('.msg');
