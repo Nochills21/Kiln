@@ -21,7 +21,8 @@ export const MAX_SITE_TITLE = 80;
 export const MAX_SITES_PER_ACCOUNT = 50;
 
 /** No lookalike characters: a published URL is read aloud and typed by hand. */
-const SLUG_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+// No i, l, o, 0 or 1: a published id is read aloud and typed by hand.
+const SLUG_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 const SLUG_LENGTH = 10;
 const SLUG_PATTERN = /^[a-z0-9]{10,24}$/;
 
