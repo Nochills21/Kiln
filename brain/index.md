@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-28T11:52:42.057Z._
+_Auto-generated. Last updated 2026-11-28T12:30:48.885Z._
 
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [android-app-shell](pages/android-app-shell.md) — category: concept | tags: [android, twa, pwa, build, signing] | <current best understanding — replace this with the real content>
@@ -35,6 +35,7 @@ _Auto-generated. Last updated 2026-11-28T11:52:42.057Z._
 - [memory-cards-rare-slot-vetoes](pages/memory-cards-rare-slot-vetoes.md) — category: decision | tags: [retrieval, evaluation, memory] | ## What was decided
 - [model-candidate-union-reranker](pages/model-candidate-union-reranker.md) — category: decision | status: experimental | tags: [evaluation, reranker, candidates, calibration] | ## What was decided
 - [model-report-card-freeze-guard](pages/model-report-card-freeze-guard.md) — category: decision | tags: [evaluation, holdout, governance] | ## What was decided
+- [offline-shell](pages/offline-shell.md) — category: decision | tags: [offline, pwa, service-worker, auth] | <current best understanding — replace this with the real content>
 - [owner-claim-bootstrap](pages/owner-claim-bootstrap.md) — category: decision | tags: [auth, owner, setup] | # Owner bootstrap uses a token-gated claim
 - [owner-only-training](pages/owner-only-training.md) — category: decision | tags: [auth, training, security] | # Owner-only training and corpus
 - [package-rules-telemetry](pages/package-rules-telemetry.md) — category: decision | tags: [security, memory, telemetry, orchestration] | ## What was decided
