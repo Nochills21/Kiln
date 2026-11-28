@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-28T12:30:48.885Z._
+_Auto-generated. Last updated 2026-11-28T12:53:11.806Z._
 
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [android-app-shell](pages/android-app-shell.md) — category: concept | tags: [android, twa, pwa, build, signing] | <current best understanding — replace this with the real content>
@@ -56,6 +56,7 @@ _Auto-generated. Last updated 2026-11-28T12:30:48.885Z._
 - [srcdoc-preview-hash-navigation](pages/srcdoc-preview-hash-navigation.md) — category: concept | tags: [preview, html, sandbox] | # In-page hash links blank the sandboxed preview
 - [static-layout-gates](pages/static-layout-gates.md) — category: decision | tags: [build, layout, gates, css] | # Layout gates read the CSS, not a rendered box
 - [studio-floor-landing-page](pages/studio-floor-landing-page.md) — category: decision | tags: [ui, landing, marketing, design] | The marketing site is served at `/`; the Worker maps `/` to `/landing.html` and `/app` to the app shell, so the sign-in gate is only reached
+- [studio-quality-gates](pages/studio-quality-gates.md) — category: decision | tags: [ui, api, audit, accessibility, http] | <current best understanding — replace this with the real content>
 - [test-suite-determinism](pages/test-suite-determinism.md) — category: decision | tags: [testing, ci, model, verification] | ## What was decided
 - [transformers-runtime](pages/transformers-runtime.md) — category: decision | tags: [embeddings, dependencies, security, eval] | ## What was decided
 - [two-speed-self-improvement-loop](pages/two-speed-self-improvement-loop.md) — category: reference | tags: [self-improvement, evaluation, agents, context, memory, research] | ## What the research actually describes
