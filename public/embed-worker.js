@@ -13,6 +13,12 @@ import { pipeline, env } from '/vendor/transformers.min.js';
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 
+// The model hub answers 404 without CORS headers to model requests that carry
+// a Referer (hotlink protection), and a page-started worker always sends one,
+// so every download failed with an opaque "Failed to fetch". Transformers.js
+// routes model requests through env.fetch, so drop the referrer there.
+env.fetch = (input, init) => fetch(input, { ...init, referrerPolicy: 'no-referrer' });
+
 const MODEL = 'Xenova/bge-small-en-v1.5';
 let loading = null;
 
