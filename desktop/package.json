@@ -1,0 +1,85 @@
+{
+  "name": "kiln-desktop",
+  "productName": "Kiln",
+  "version": "1.0.0",
+  "description": "Kiln as a desktop app: the local model studio in its own window.",
+  "author": "Zaid Saadeh",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke-test",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:win:local": "node scripts/build-win-local.mjs",
+    "dist:mac": "electron-builder --mac dmg zip --publish never",
+    "dist:dir": "electron-builder --dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "dev.zaidthaersaadeh.kiln.desktop",
+    "productName": "Kiln",
+    "copyright": "Copyright © 2026 Zaid Saadeh",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Kiln-${version}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Kiln"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.png",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "artifactName": "Kiln-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Kiln ${version}"
+    }
+  },
+  "allowScripts": {
+    "electron@31.7.7": true,
+    "electron-builder@24.13.3": true
+  }
+}

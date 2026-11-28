@@ -473,6 +473,8 @@ How to read this:
 - `docs/ui-qa-audit.md` — design contract, preview telemetry and Playwright QA.
 - `docs/android.md` — the Trusted Web Activity APK, its CI artifact and the local
   JDK/Android SDK toolchain it needs.
+- `docs/desktop.md` — the Electron desktop app, its Windows installer, and the
+  macOS build that only a macOS machine can produce.
 - `docs/auth.md` — Google sign-in, loopback mode, session and ownership model.
 - `docs/failure-curriculum.md`, `docs/memory-index-scale.md`,
   `docs/three-layer-*.md` — repair lessons, retrieval scale, browser layers.
