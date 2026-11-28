@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terms — Kiln</title>
+    <meta
+      name="description"
+      content="The terms for using Kiln: what the local model is, your account and content, shared learning, acceptable use, availability and liability."
+    />
+    <meta name="theme-color" content="#e7e7e1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Kiln" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="stylesheet" href="/landing.css" />
+    <script src="/pwa.js" defer></script>
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        const mode = localStorage.getItem("kiln.site.theme") || "paper";
+        const dark =
+          mode === "ink" ||
+          (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "ink";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-head">
+      <a class="brand" href="/" aria-label="Kiln home">kiln</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/app">Open Kiln</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="section section-narrow">
+        <p class="micro">Legal</p>
+        <h1>Terms</h1>
+        <p>Last updated 28 November 2026. By using Kiln you agree to these terms.</p>
+
+        <h2>What Kiln is</h2>
+        <p>
+          Kiln is a small local language model that chats, writes complete pages and builds small working
+          apps from a brief. Answers are computed from weights served by this deployment, with retrieval
+          over a fixed corpus. It is not a general-purpose assistant and it is not a substitute for
+          professional advice — legal, medical, financial or otherwise. Output can be incomplete or wrong;
+          check it before you rely on it or ship it.
+        </p>
+
+        <h2>Your account</h2>
+        <p>
+          Accounts are created and signed in with Google. You are responsible for activity that happens
+          under your account, and for keeping access to your Google account secure. Sign-out is available
+          from the account menu in the studio, and ends the session for that account.
+        </p>
+
+        <h2>Your content</h2>
+        <p>
+          You keep whatever rights you have in what you write and in what Kiln generates for you. Chats,
+          models and memories live in your browser; how to remove them is described in the
+          <a href="/privacy">privacy page</a>.
+        </p>
+        <p>
+          If you turn on shared learning, you allow the operator to store that prompt and answer in
+          Cloudflare D1, review it, and use an approved pair to answer other accounts' questions and improve
+          the model. You can turn it off and delete the pairs you shared. Only share what you are willing to
+          have reviewed and reused in that way.
+        </p>
+
+        <h2>Acceptable use</h2>
+        <ul>
+          <li>Do not use Kiln to break the law, infringe someone's rights, or harm other people.</li>
+          <li>Do not attack, overload, probe or attempt to bypass the deployment's limits or security controls.</li>
+          <li>Do not submit other people's private information, credentials or secrets, especially with shared learning or web research turned on.</li>
+          <li>Do not present generated pages as coming from someone else, or use them to impersonate or deceive.</li>
+        </ul>
+
+        <h2>Limits and availability</h2>
+        <p>
+          Requests are rate-limited per connection and account. Features can vary by deployment: web
+          research only works where a private research service is connected, and publishing is only
+          available where D1 is bound. The service is provided as it is, without warranties, and it may
+          change, pause or stop.
+        </p>
+
+        <h2>Liability</h2>
+        <p>
+          To the extent the law allows, the operator is not liable for indirect or consequential loss
+          arising from your use of Kiln, or for decisions you make from its output.
+        </p>
+
+        <h2>Changes</h2>
+        <p>
+          Changes to these terms are published on this page with a new date. Continuing to use Kiln after a
+          change means you accept the updated terms.
+        </p>
+
+        <p><a href="/privacy">Privacy policy</a> · <a href="/">Back to Kiln</a></p>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <div class="foot-base">
+        <span>© <span data-year>2026</span> Kiln</span>
+        <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
+      </div>
+    </footer>
+
+    <script type="module" src="/site.js"></script>
+  </body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy — Kiln</title>
+    <meta
+      name="description"
+      content="What Kiln stores, where it stores it, and what leaves your browser: Google sign-in, device-local chats and models, opt-in shared learning in D1, and web research when a deployment has it."
+    />
+    <meta name="theme-color" content="#e7e7e1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Kiln" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="stylesheet" href="/landing.css" />
+    <script src="/pwa.js" defer></script>
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        const mode = localStorage.getItem("kiln.site.theme") || "paper";
+        const dark =
+          mode === "ink" ||
+          (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.dataset.theme = "ink";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-head">
+      <a class="brand" href="/" aria-label="Kiln home">kiln</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/terms">Terms</a>
+        <a href="/app">Open Kiln</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="section section-narrow">
+        <p class="micro">Legal</p>
+        <h1>Privacy</h1>
+        <p>Last updated 28 November 2026. This page describes what the Kiln deployment you are using stores, and where.</p>
+
+        <h2>The short version</h2>
+        <ul>
+          <li>Chats, trained models and device memories stay in your browser.</li>
+          <li>Signing in with Google gives Kiln your name, email, photo and account id. They travel in a signed cookie; no user table stores them.</li>
+          <li>Shared learning is off unless you turn it on.</li>
+          <li>This deployment has no research service connected, so web research is off. When a deployment has one, its private service fetches public pages on your behalf.</li>
+        </ul>
+
+        <h2>Signing in with Google</h2>
+        <p>
+          When you choose “Continue with Google”, Google returns your account id, email address and whether
+          that email is verified, plus your display name and profile photo. Kiln uses them to label your
+          account and to decide whether it is the owner account. They are carried in a signed,
+          <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code> cookie named
+          <code>kiln_session</code> for seven days. The payload is signed, not encrypted, and it stays in
+          your browser: there is no user table.
+        </p>
+        <p>
+          Signing out clears the cookie and writes one record to the <code>session_cutoffs</code> table in
+          Cloudflare D1 — the account's email and the sign-out time — so a copy of the cookie stops working.
+          Kiln does not ask Google for your contacts, calendar, files or any other Google data. Google's own
+          handling of your Google account is governed by Google's privacy policy.
+        </p>
+
+        <h2>Chats, models and memories stay on this device</h2>
+        <p>
+          Chats, trained models, training examples, display preferences and device memories (facts you ask
+          it to remember, plus findings from research answers) are stored in your browser's
+          <code>localStorage</code>, under a key for your account. They are not uploaded, and answers are
+          computed from model files served by this deployment rather than from your data.
+        </p>
+        <p>
+          “Clear local history” in the account menu, the memory page, or clearing site data removes them.
+          Signing out does not delete them.
+        </p>
+
+        <h2>Shared learning (opt-in)</h2>
+        <p>
+          Off by default. When you turn on shared learning in the studio, a prompt and answer from an
+          exchange can be written to Cloudflare D1: the pair in <code>learned_pairs</code> (prompt, answer, a
+          hash of the prompt, moderation status and timestamps) and your choice in
+          <code>learning_opt_in</code> (account id, email, on/off, timestamp). Pairs wait for review; an
+          approved pair may be used to answer other accounts' questions.
+        </p>
+        <p>
+          Turning the setting off stops new pairs being written. Deleting your shared pairs removes the
+          pairs you shared. Do not put secrets or other people's private information into a chat you share.
+        </p>
+
+        <h2>Published pages</h2>
+        <p>
+          If you publish a generated page, its title, HTML, size and timestamps are stored in the
+          <code>sites</code> table in Cloudflare D1 and served at <code>/s/&lt;id&gt;</code> to anyone with
+          the link. Deleting the page takes it down.
+        </p>
+
+        <h2>Web research, when a deployment has it</h2>
+        <p>
+          Web research is an opt-in switch in the composer, and it only works when the deployment has a
+          private research service connected. Turning it on sends your question to that service, which
+          searches the public web and fetches the pages it reads. Fetched text is treated as untrusted and
+          is not stored on the Worker; the Worker receives only the finished answer and its citations.
+          Answers you keep are saved to device memory in your browser. This deployment has no research
+          service connected, so the switch stays off and answers stay local.
+        </p>
+
+        <h2>Cookies and browser storage</h2>
+        <ul>
+          <li><code>kiln_oauth</code> — up to 10 minutes, holds the OAuth state and PKCE verifier while you are signing in.</li>
+          <li><code>kiln_session</code> — seven days, holds the signed account payload described above.</li>
+          <li><code>localStorage</code> — theme, preferences, chats, models, training examples and memories.</li>
+        </ul>
+        <p>There are no advertising or analytics cookies and no third-party scripts on these pages.</p>
+
+        <h2>Who processes what</h2>
+        <ul>
+          <li><strong>Google</strong> — signing in.</li>
+          <li><strong>Cloudflare</strong> — serving the site and storing D1 tables.</li>
+          <li><strong>The operator's private research service</strong> and the model provider it is configured with — only when web research is enabled on that deployment.</li>
+        </ul>
+
+        <h2>Children</h2>
+        <p>Kiln is not directed at children under 13, and accounts are created through Google.</p>
+
+        <h2>Changes and requests</h2>
+        <p>
+          Changes to this page are published here with a new date. For access or deletion requests this page
+          does not cover, contact the operator of this deployment.
+        </p>
+
+        <p><a href="/terms">Terms of use</a> · <a href="/">Back to Kiln</a></p>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <div class="foot-base">
+        <span>© <span data-year>2026</span> Kiln</span>
+        <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
+      </div>
+    </footer>
+
+    <script type="module" src="/site.js"></script>
+  </body>
+</html>

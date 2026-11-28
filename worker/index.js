@@ -1449,6 +1449,8 @@ async function handleRequest(request, env, ctx) {
           ? '/home.html'
         : pathname === '/settings' || pathname === '/settings.html' ? '/settings.html'
         : pathname === '/memories' || pathname === '/memories.html' ? '/memories.html'
+        : pathname === '/privacy' || pathname === '/privacy.html' ? '/privacy.html'
+        : pathname === '/terms' || pathname === '/terms.html' ? '/terms.html'
         : '';
       if (page) {
         // The marketing site and the app shell are public. Every other app
@@ -1456,7 +1458,8 @@ async function handleRequest(request, env, ctx) {
         // 404 document is not a page route: a direct request for /404.html is
         // an asset, and gating it only redirected people away from the page
         // that explains the miss.
-        const gated = page !== '/landing.html' && page !== '/index.html';
+        const legal = page === '/privacy.html' || page === '/terms.html';
+        const gated = page !== '/landing.html' && page !== '/index.html' && !legal;
         if (gated && !(await accessUser(request, env))) {
           return new Response(null, {
             status: 302,
