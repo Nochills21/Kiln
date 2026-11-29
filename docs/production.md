@@ -123,7 +123,8 @@ Use the real origin, signed out and signed in:
 | `GET /` | landing page, 200, `content-security-policy` header |
 | `GET /app` | sign-in gate for a signed-out visitor |
 | `GET /home` signed out | 302 to `/app` |
-| `GET /robots.txt` | disallows `/app`, `/home`, `/memories`, `/settings`, `/api/` |
+| `GET /health` | 200 with `"ok": true` (503 means a real problem) |
+| `GET /robots.txt` | disallows `/app`, `/home`, `/memories`, `/settings`, `/health`, `/api/` |
 | `GET /sitemap.xml` | one absolute `<loc>` for the origin |
 | `GET /does-not-exist` | 404 document, not the landing page |
 | `GET /model/missing.json` | plain-text 404, not HTML |
@@ -140,6 +141,63 @@ never read Kiln's cookies or call its API.
 Check the browser console on `/` and `/app` for CSP violations. The policy
 allows the inline bootstrap scripts and styles the pages ship with, and the WASM
 the browser embedding worker loads; anything else is a real finding.
+
+## 5b. Monitoring
+
+### `GET /health`
+
+Answers without a session, because a check that needed one could not tell "signed
+out" from "database gone". It runs one `SELECT 1` against D1 and one status read
+of `/model/weights.json`, parses nothing, and caches nothing:
+
+```json
+{
+  "ok": true,
+  "status": "ok",
+  "checkedAt": "2026-11-29T10:20:00.000Z",
+  "checks": { "db": { "ok": true }, "model": { "ok": true } }
+}
+```
+
+A failing check makes the answer `503` with `status: "degraded"` and a code, never
+the exception text (health is public, and SQL errors can carry query fragments):
+
+| Code | Meaning |
+|---|---|
+| `db_unbound` | the `DB` binding is missing from the deployment |
+| `db_no_answer` | the query returned no row |
+| `db_unreachable` | the query threw or took over 2.5s |
+| `assets_unbound` | the `ASSETS` binding is missing |
+| `model_asset_404` (etc.) | the model asset answered a non-200 status |
+| `model_asset_unreachable` | reading the asset threw or took over 2.5s |
+
+`HEAD` returns the same status with no body. Point an uptime monitor at
+`https://<domain>/health`; `503` is the failure signal.
+
+### Error capture
+
+Every request that ends in a 5xx — thrown or handled by the route itself, such as
+`shared_learning_not_initialized` — writes one structured line to `console.error`
+for Workers Logs (`observability` is already on):
+
+```json
+{ "event": "worker_error", "status": 500, "method": "GET", "path": "/api/chat",
+  "name": "TypeError", "message": "…", "stack": "…", "ray": "8f…" }
+```
+
+The path is logged without its query string. Headers, cookies and bodies are
+never included.
+
+To be told rather than to look, set a Slack or Discord webhook (either payload
+shape is sent):
+
+```bash
+npx wrangler secret put ERROR_WEBHOOK_URL
+```
+
+Alerts are capped at five a minute per isolate and one per identical signature
+per five minutes, so a repeating bug does not flood the channel. Logs are never
+capped. Without the variable, capture is log-only and the Worker behaves the same.
 
 ## 6. Backups and restore
 

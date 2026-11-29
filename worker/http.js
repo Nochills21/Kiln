@@ -109,6 +109,7 @@ export function robots(origin) {
     'Disallow: /home',
     'Disallow: /memories',
     'Disallow: /settings',
+    'Disallow: /health',
     'Disallow: /api/',
     '',
     `Sitemap: ${origin}/sitemap.xml`,

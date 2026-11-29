@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-29T10:07:15.924Z._
+_Auto-generated. Last updated 2026-11-29T10:14:13.844Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
@@ -28,6 +28,7 @@ _Auto-generated. Last updated 2026-11-29T10:07:15.924Z._
 - [grounded-30-probe](pages/grounded-30-probe.md) — category: decision | tags: [models, grounding, evaluation] | ## Decision
 - [grounded-synthesis-and-web-fallback](pages/grounded-synthesis-and-web-fallback.md) — category: decision | tags: [synthesis, web, architecture, local-first] | ## What was decided
 - [headless-runtime-verification](pages/headless-runtime-verification.md) — category: decision | tags: [verification, runtime, browser] | ## What was decided
+- [health-and-error-alerts](pages/health-and-error-alerts.md) — category: decision | ## `/health`
 - [inner-loop-verification](pages/inner-loop-verification.md) — category: decision | tags: [verification, checkpoints, git, static-analysis, agent] | <!-- compiled_truth -->
 - [kiln-personality-app-builder](pages/kiln-personality-app-builder.md) — category: decision | tags: [personality, app-builder, worker] | ## What was decided
 - [knowledge-agent-skill](pages/knowledge-agent-skill.md) — category: reference | tags: [knowledge-agent, claude-mem, skills, tooling] | ## What it is

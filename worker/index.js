@@ -37,6 +37,8 @@ import {
   ownerClaimed,
 } from './auth.js';
 import { harden, isAssetPath, methodNotAllowed, robots, serverError, sitemap } from './http.js';
+import { health } from './health.js';
+import { captureError } from './alerts.js';
 import { ResearchError, answerResearch, researchConfigured, researchSources } from './research.js';
 import {
   approvedPairs,
@@ -1439,6 +1441,10 @@ async function handleRequest(request, env, ctx) {
       return json({ error: 'forbidden' }, 403);
     }
 
+    // Public on purpose: a monitor has no session, and a check that needs one
+    // could not tell "signed out" from "database gone".
+    if (pathname === '/health') return health(request, env);
+
     if (pathname === '/api/auth/me') return authMe(request, env);
     if (pathname === '/api/auth/google/start') return authStart(request, env);
     if (pathname === '/api/auth/google/callback') return authCallback(request, env);
@@ -1612,12 +1618,29 @@ async function notFound(request, env) {
 export default {
   async fetch(request, env, ctx) {
     try {
-      return harden(await handleRequest(request, env, ctx), request);
+      const response = await harden(await handleRequest(request, env, ctx), request);
+      // A route that caught its own failure and answered 5xx is still a
+      // production failure, and used to be quieter than a thrown one. The
+      // throttle in captureError keeps a repeating 503 to one alert per five
+      // minutes.
+      if (response.status >= 500) {
+        await captureError({
+          request,
+          env,
+          ctx,
+          error: new Error(`route answered ${response.status}`),
+          status: response.status,
+        });
+      }
+      return response;
     } catch (error) {
       // The log keeps the detail; the reply must not. A thrown handler used to
       // surface as a platform error page with no product answer at all.
       const { pathname } = new URL(request.url);
-      console.error(`request failed: ${request.method} ${pathname}`, error?.stack || error);
+      // One structured line for Workers Logs, and a webhook alert when the
+      // deployment is configured with one, so a 500 in production is seen
+      // rather than only stored.
+      await captureError({ request, env, ctx, error, status: 500 });
       return harden(pathname.startsWith('/api/') ? json({ error: 'internal' }, 500) : serverError(), request);
     }
   },
