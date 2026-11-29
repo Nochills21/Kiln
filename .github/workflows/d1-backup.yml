@@ -14,6 +14,9 @@ name: D1 backup
 #   - R2 enabled on the Cloudflare account, and a bucket named `kiln-d1-backups`;
 #   - `CLOUDFLARE_API_TOKEN` with `Workers R2 Storage: Edit` in addition to the
 #     D1 and Workers Scripts scopes the deploy job already uses.
+#
+# The dump is checked against the tables declared in worker/schema.sql, so a new
+# table is covered by this workflow without an edit here.
 on:
   schedule:
     # 03:17 UTC, not on the hour: GitHub queues on-the-hour jobs late.
@@ -58,10 +61,15 @@ jobs:
 
           # An export that quietly produced nothing is the failure mode worth
           # catching: an empty file uploads fine and restores to an empty schema.
-          # Every table has to be there; zero rows is a valid state, so row count
-          # is reported and only warned about.
+          # The table list comes from worker/schema.sql, so a table added there
+          # is covered by the gate without editing this workflow. Zero rows is a
+          # valid state, so the row count is reported and only warned about.
           test -s "$OUT"
-          for table in rate_limits session_cutoffs learning_opt_in learned_pairs sites; do
+          TABLES=$(grep -oE 'CREATE TABLE( IF NOT EXISTS)? [a-z_]+' worker/schema.sql | awk '{print $NF}' || true)
+          test -n "$TABLES" \
+            || { echo "::error::no CREATE TABLE statements found in worker/schema.sql"; exit 1; }
+          echo "checking $(echo "$TABLES" | wc -w) tables: $TABLES"
+          for table in $TABLES; do
             grep -q "CREATE TABLE $table" "$OUT" \
               || { echo "::error::dump is missing the $table table"; exit 1; }
           done
@@ -89,17 +97,21 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          set -o pipefail
-          # Fail with the fix, not with a bare 403 from the API.
-          if ! npx wrangler r2 bucket list 2>/dev/null | grep -qw "$BUCKET"; then
-            echo "::error::R2 bucket $BUCKET is missing or R2 is not enabled. Enable R2 in the Cloudflare dashboard, create the bucket (wrangler r2 bucket create $BUCKET), and give CLOUDFLARE_API_TOKEN the Workers R2 Storage: Edit scope. See docs/production.md."
-            exit 1
-          fi
+          # No preflight: `r2 bucket list` prints human-readable text, so grepping
+          # it was a second failure mode that could report "bucket missing" for a
+          # token or formatting problem and bury wrangler's real error. The put is
+          # the check; when it fails, its message is followed by the setup hint.
+          store() {
+            npx wrangler r2 object put "$1" \
+              --remote --force --file "$OUT" --content-type application/sql \
+              || {
+                echo "::error::could not store $1. Enable R2 in the Cloudflare dashboard, create the bucket (wrangler r2 bucket create $BUCKET), and give CLOUDFLARE_API_TOKEN the Workers R2 Storage: Edit scope. See docs/production.md."
+                exit 1
+              }
+          }
 
-          npx wrangler r2 object put "$BUCKET/$DATABASE/$STAMP.sql" \
-            --remote --force --file "$OUT" --content-type application/sql
+          store "$BUCKET/$DATABASE/$STAMP.sql"
           # A stable key for restore instructions: always the newest export.
-          npx wrangler r2 object put "$BUCKET/$DATABASE/latest.sql" \
-            --remote --force --file "$OUT" --content-type application/sql
+          store "$BUCKET/$DATABASE/latest.sql"
 
           echo "stored s3://$BUCKET/$DATABASE/$STAMP.sql"

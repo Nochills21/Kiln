@@ -228,7 +228,9 @@ shows `version: production`, which a restorable database must be on.
 `.github/workflows/d1-backup.yml` runs daily at 03:17 UTC (or from **Actions →
 D1 backup → Run workflow**). It exports `kiln-shared-learning` with
 `wrangler d1 export --remote`, refuses to continue if the dump is empty or is
-missing any of the five tables, records its SHA-256, and stores it twice:
+missing any table declared in `worker/schema.sql` (the list is read from that
+file, so a new table is covered without editing the workflow), records its
+SHA-256, and stores it twice:
 
 | Where | Key | Kept for |
 |---|---|---|
