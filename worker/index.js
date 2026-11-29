@@ -32,6 +32,7 @@ import {
   authLogout,
   authMe,
   authStart,
+  deleteAccount,
   isOwner,
   ownerClaimed,
 } from './auth.js';
@@ -1443,6 +1444,7 @@ async function handleRequest(request, env, ctx) {
     if (pathname === '/api/auth/google/callback') return authCallback(request, env);
     if (pathname === '/api/auth/logout') return authLogout(request, env);
     if (pathname === '/api/auth/claim') return authClaim(request, env);
+    if (pathname === '/api/account/delete') return deleteAccount(request, env);
     if (pathname === '/api/status') {
       const owner = await ownerRequest(request, env);
       const loaded = await requireModel(env, request);

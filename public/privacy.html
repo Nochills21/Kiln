@@ -150,11 +150,22 @@
           account address you signed in with, and the page link if the request is about a published page.
         </p>
         <p>
+          <strong>Delete account</strong> in <a href="/settings">Settings</a> does this without emailing.
+          It removes your rows from <code>learned_pairs</code>, <code>learning_opt_in</code> and
+          <code>sites</code> in one transaction, clears the session cookie and ends every other session for
+          the account. It also clears this browser’s chats, models and device memories for that account.
+          Type the account email to confirm; there is no undo.
+        </p>
+        <p>
+          Two records survive a deletion, and only these: a <code>session_cutoffs</code> row holding your
+          email address and the time, which is what stops a copied session cookie from working, and the
+          daily <code>rate_limits</code> counters keyed by network address, which hold no account
+          identifier and are deleted the next day. If you want the cutoff row removed as well, write to
+          the address above.
+        </p>
+        <p>
           For a report, the <a href="/report">report page</a> fills in the page link and what is wrong,
-          then opens an email draft. Deletion requests are carried out in the tables described above:
-          <code>learned_pairs</code>, <code>learning_opt_in</code>, <code>sites</code> and the
-          <code>session_cutoffs</code> row for the account. Chats, models and memories kept in this browser
-          are removed by clearing site data or using “Clear local history”.
+          then opens an email draft.
         </p>
 
         <p><a href="/terms">Terms of use</a> · <a href="/report">Report a page</a> · <a href="/">Back to Kiln</a></p>

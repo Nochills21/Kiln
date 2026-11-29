@@ -1,7 +1,8 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-28T15:43:59.658Z._
+_Auto-generated. Last updated 2026-11-29T09:59:56.540Z._
 
+- [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [android-app-shell](pages/android-app-shell.md) — category: concept | tags: [android, twa, pwa, build, signing] | <current best understanding — replace this with the real content>
 - [answer-path-performance](pages/answer-path-performance.md) — category: decision | tags: [performance, engine, streaming, latency] | ## What was decided

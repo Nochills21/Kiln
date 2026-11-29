@@ -527,6 +527,43 @@ async function initSettings() {
     }
   });
 
+  // Deleting the account is the one action that removes server rows, so the
+  // address has to be typed: a stray click cannot empty a table.
+  const deleteButton = $("[data-delete-account]");
+  deleteButton?.addEventListener("click", async () => {
+    const user = auth?.user || null;
+    if (!user?.email) {
+      toast("Sign in to delete an account.");
+      return;
+    }
+    const typed = window.prompt(
+      `Type ${user.email} to delete this account, its shared pairs and published pages, and its chats in this browser. This cannot be undone.`,
+      "",
+    );
+    if (typed === null) return;
+    deleteButton.disabled = true;
+    try {
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ confirmEmail: typed }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        toast(result.message || "The account could not be deleted.");
+        return;
+      }
+      // The Worker answered, so the rows are gone; the browser copy goes too.
+      clearStoredState(localStorage, accountStorageKey(user));
+      clearDeviceMemories(localStorage, user);
+      window.location.href = "/";
+    } catch {
+      toast("The account could not be deleted. Check your connection and try again.");
+    } finally {
+      deleteButton.disabled = false;
+    }
+  });
+
   const status = await getStatus();
   paintRuntime(status);
 

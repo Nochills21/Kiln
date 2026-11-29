@@ -650,3 +650,86 @@ export async function authLogout(request, env) {
     { 'set-cookie': clearCookie(SESSION_COOKIE, isSecure(request)) },
   );
 }
+
+/**
+ * POST /api/account/delete — remove one account's rows, then end its sessions.
+ *
+ * Only the account that owns the session may do this, and it has to type its
+ * own address back. The four deletes run as one D1 batch, so a failure leaves
+ * the account intact instead of half-deleted. The sign-out cutoff is kept on
+ * purpose: without it a copy of the cookie made earlier would keep working, and
+ * deleting a row cannot revoke a signature. The cutoff holds the email address
+ * and nothing else, and the privacy page says so.
+ */
+export async function deleteAccount(request, env) {
+  if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
+
+  const user = await sessionUser(request, env);
+  if (!user) {
+    return json({ error: 'sign_in_required', message: 'Sign in to delete an account.' }, 401);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'bad_json' }, 400);
+  }
+  const typed = String(body?.confirmEmail || '').trim().toLowerCase();
+  if (!typed || typed !== String(user.email || '').toLowerCase()) {
+    return json(
+      {
+        error: 'confirmation_mismatch',
+        message: 'Type the account email to confirm deletion.',
+      },
+      400,
+    );
+  }
+
+  const sub = String(user.sub || '');
+  const deleted = { pairs: 0, optIn: 0, sites: 0, shareLimits: 0 };
+  if (env?.DB && sub) {
+    const statements = [
+      env.DB.prepare('DELETE FROM learned_pairs WHERE user_sub = ?').bind(sub),
+      env.DB.prepare('DELETE FROM learning_opt_in WHERE user_sub = ?').bind(sub),
+      env.DB.prepare('DELETE FROM sites WHERE user_sub = ?').bind(sub),
+      env.DB.prepare('DELETE FROM rate_limits WHERE key = ?').bind(`share:${sub}`),
+    ];
+    try {
+      const results =
+        typeof env.DB.batch === 'function'
+          ? await env.DB.batch(statements)
+          : [
+              await statements[0].run(),
+              await statements[1].run(),
+              await statements[2].run(),
+              await statements[3].run(),
+            ];
+      const changes = (results || []).map((entry) => Number(entry?.meta?.changes) || 0);
+      deleted.pairs = changes[0] || 0;
+      deleted.optIn = changes[1] || 0;
+      deleted.sites = changes[2] || 0;
+      deleted.shareLimits = changes[3] || 0;
+    } catch {
+      return json(
+        {
+          error: 'delete_failed',
+          message: 'Nothing was deleted. Try again, or write to the operator.',
+        },
+        500,
+      );
+    }
+  }
+
+  // One millisecond past now, because a session issued in this same millisecond
+  // must die too: sessionUser() treats a cutoff as strictly newer than the
+  // issue time. A fresh sign-in is always later than this.
+  await recordSignOut(env, user.email, Date.now() + 1);
+
+  return json(
+    { ok: true, storage: Boolean(env?.DB), deleted },
+    200,
+    { 'set-cookie': clearCookie(SESSION_COOKIE, isSecure(request)) },
+  );
+}

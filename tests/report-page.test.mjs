@@ -77,7 +77,9 @@ test('the legal pages point at the address and the report path', async () => {
   }
   const privacy = await read('privacy.html');
   assert.match(privacy, /Changes, access and deletion/);
-  assert.match(privacy, /session_cutoffs<\/code> row for the account/);
+  assert.match(privacy, /<strong>Delete account<\/strong> in <a href="\/settings">/);
+  assert.match(privacy, /session_cutoffs<\/code> row holding your\s+email address/);
   const terms = await read('terms.html');
   assert.match(terms, /<h2>Reporting content<\/h2>/);
+  assert.match(terms, /delete your account from <a href="\/settings">/);
 });

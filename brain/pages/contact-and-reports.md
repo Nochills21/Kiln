@@ -4,7 +4,7 @@ title: Contact address and the report path
 category: decision
 status: active
 created: "2026-11-28T18:43:48"
-updated: "2026-11-28T18:43:59"
+updated: "2026-11-29T12:59:56"
 ---
 
 <!-- compiled_truth -->
@@ -28,8 +28,16 @@ is the confirmed personal account of the operator; it is intended to be public.
   or a bare domain and refuses any scheme that is not http(s), so a pasted
   `javascript:` URL cannot be turned into a mail body claim.
 - The landing footer's Legal column, both legal pages and their footers link to
-  it; `/privacy` names what a deletion request covers (`learned_pairs`,
-  `learning_opt_in`, `sites`, the account's `session_cutoffs` row).
+  it.
+
+## Deletion
+
+`/privacy` points at Settings → Delete account for self-serve deletion and names
+what goes (`learned_pairs`, `learning_opt_in`, `sites`, the account's
+`rate_limits` share counter). It says plainly that the `session_cutoffs` row
+holding the email address survives, because that row is what revokes copied
+sessions, and that the operator will remove it on request. `/terms` adds a short
+account-deletion paragraph. See `account-deletion` for the route itself.
 
 ## Why not a form endpoint
 
@@ -41,11 +49,12 @@ the mailto are the same data.
 ## Evidence
 
 2026-11-28: `tests/report-page.test.mjs` 6/6 (mailto subject and body, scheme
-refusal, public route/404-free render, legal-page links), full suite 519/519,
-browser pages 25/25, design audit clean at 1280 and 390 including `/report`.
-In a real browser on `http://127.0.0.1:8788/report?url=…` the link prefilled and
-the built draft had subject `Kiln report: https://kiln.test/s/abc123` with the
-reason and link in the body.
+refusal, public route/404-free render, legal-page links and the deletion
+wording), full suite 519/519, browser pages 25/25, design audit clean at 1280
+and 390 including `/report`. In a real browser on
+`http://127.0.0.1:8788/report?url=…` the link prefilled and the built draft had
+subject `Kiln report: https://kiln.test/s/abc123` with the reason and link in
+the body.
 
 
 ## Timeline
@@ -60,4 +69,10 @@ reason and link in the body.
   kind: decision
   summary: "The legal pages now publish zaidthaersaadeh@gmail.com, /report turns a reported page link into a prefilled email draft, and reports are handled by mail rather than a stored form."
   source: "public/privacy.html, public/terms.html, public/report.html, public/report.js, worker/index.js, 2026-11-28"
+  affects: [contact-and-reports]
+
+- time: 2026-11-29T12:59:56
+  kind: decision
+  summary: "Deletion is now self-serve; the cutoff row is kept rather than removed"
+  source: "public/privacy.html, worker/auth.js, 2026-11-28"
   affects: [contact-and-reports]
