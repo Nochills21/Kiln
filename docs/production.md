@@ -40,6 +40,29 @@ Set `KILN_OWNER_EMAILS` (comma-separated) as a plain variable if the owner-only
 training and memory APIs should be reachable after sign-in. Without it those
 routes answer 403.
 
+### Owner access, and the learning loop
+
+There are two ways in. The allowlist above is the simplest for one operator. The
+other is self-claim, which keeps the address out of the repository and survives
+a change of email:
+
+```bash
+npx wrangler secret put KILN_OWNER_CLAIM   # any 16+ character random string
+```
+
+Deploy, sign in, then paste the same value into **Settings → Owner access** and
+press Claim. The Worker checks it against the secret and sets a sealed cookie
+signed to that Google account; the account panel then reads `owner`.
+
+This is what turns on improving the deployment from its own use. Signed-in users
+who opt in contribute pairs; an owner reviews them at `/api/learning/pending`
+and approves or rejects them at `/api/learning/moderate`; the studio's account
+panel is the UI for it and reads `owner` once the claim lands. Approved pairs are
+what a retrain draws on: run `npm run teach:loop` locally, whose eval gate keeps
+the new weights only if neither eval set regresses. With no owner configured,
+both routes answer 403, so the site keeps answering from its current weights and
+contributed pairs sit unapproved.
+
 In the Google OAuth client, register the exact callback for the deployed origin:
 
 ```

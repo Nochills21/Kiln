@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-29T10:34:09.953Z._
+_Auto-generated. Last updated 2026-11-29T10:42:28.474Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided

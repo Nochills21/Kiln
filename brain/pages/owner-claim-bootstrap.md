@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [auth, owner, setup]
 created: "2026-11-20T18:12:06"
-updated: "2026-11-20T18:12:08"
+updated: "2026-11-29T13:42:28"
 ---
 
 <!-- compiled_truth -->
@@ -43,4 +43,10 @@ A public deployment would let whoever signs in first take ownership. The token m
   kind: decision
   summary: "A signed-in operator with KILN_OWNER_CLAIM becomes owner through /api/auth/claim, which seals a 30-day account-bound cookie; first-sign-in-wins was rejected as unsafe."
   source: 2026-11-20 owner bootstrap
+  affects: [owner-claim-bootstrap]
+
+- time: 2026-11-29T13:42:28
+  kind: decision
+  summary: "docs/production.md §2 now documents the claim secret, the Settings → Owner access form and the share→approve→retrain loop it unblocks"
+  source: "docs/production.md, 2026-11-29"
   affects: [owner-claim-bootstrap]
