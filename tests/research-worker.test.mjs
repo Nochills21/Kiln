@@ -10,6 +10,7 @@ import {
   extractReadableText,
   isLiteratureQuery,
   looksPublicHttpUrl,
+  renumberAnswer,
   researchConfigured,
 } from '../worker/research.js';
 
@@ -146,6 +147,85 @@ test('the answer cites only sentences that mention the question', () => {
   assert.match(answer, /\[1\]/);
   assert.doesNotMatch(answer, /founded in 1998/);
   assert.doesNotMatch(answer, /\[2\]/);
+});
+
+test('the lead is the sentence that answers, not the abstract opening', () => {
+  const answer = composeAnswer('how does a heat pump move heat', [
+    {
+      index: 1,
+      url: 'https://journal.example.test/heat-pump-review',
+      text: 'In recent years, heat pumps have attracted considerable attention as a low-carbon heating technology.\nThis paper presents a review of residential heat pump installations across Europe.\nThe company was founded in 1998 by three engineers.',
+    },
+    {
+      index: 2,
+      url: 'https://docs.example.test/heat-pumps',
+      text: 'A heat pump moves heat from the outdoor air or ground into a building instead of generating heat by burning fuel.',
+    },
+  ]);
+
+  assert.match(answer, /^A heat pump moves heat from the outdoor air/);
+  assert.doesNotMatch(answer, /In recent years/);
+  assert.doesNotMatch(answer, /This paper presents/);
+  assert.doesNotMatch(answer, /founded in 1998/);
+});
+
+test('a claim repeated across sources is stated once', () => {
+  const repeated = 'Lazy loading images delayed the hero image and made Largest Contentful Paint worse on slow connections.';
+  const answer = composeAnswer('does lazy loading improve Largest Contentful Paint', [
+    {
+      index: 1,
+      url: 'https://zenodo.example.test/records/1',
+      text: `${repeated} The experiment covered twelve pages on a throttled connection.`,
+    },
+    {
+      index: 2,
+      url: 'https://zenodo.example.test/records/2',
+      text: 'Lazy loading images delayed the hero image, making Largest Contentful Paint worse on slow connections. Deferring every image is not the same as deferring the ones below the fold.',
+    },
+  ]);
+
+  assert.equal((answer.match(/Lazy loading images/g) || []).length, 1, 'the duplicate is dropped');
+});
+
+test('citation numbers follow the order the paragraph mentions them', () => {
+  const sources = [
+    {
+      index: 1,
+      url: 'https://journal.example.test/heat-pump-review',
+      text: 'In recent years, heat pumps have attracted considerable attention as a low-carbon heating technology. This paper presents a review of residential heat pump installations.',
+    },
+    {
+      index: 2,
+      url: 'https://docs.example.test/heat-pumps',
+      text: 'A heat pump moves heat from the outdoor air or ground into a building instead of generating heat by burning fuel.',
+    },
+  ];
+  const composed = composeAnswer('how does a heat pump move heat', sources);
+  const { answer, sources: cited } = renumberAnswer(composed, sources);
+
+  assert.match(answer, /^A heat pump moves heat from the outdoor air/);
+  assert.equal(cited[0].url, 'https://docs.example.test/heat-pumps', 'the lead source is number one');
+  const numbers = [...answer.matchAll(/\[(\d+)\]/g)].map((match) => Number(match[1]));
+  assert.deepEqual(numbers, [...numbers].sort((left, right) => left - right), 'numbered as first mentioned');
+});
+
+test('the answer is one short paragraph with a citation per sentence', () => {
+  const answer = composeAnswer('what is a heat pump', [
+    { index: 1, url: 'https://docs.example.test/a', text: 'A heat pump is a device that moves heat from a colder space into a warmer one. It uses a compressor and a refrigerant to do this work.' },
+    { index: 2, url: 'https://docs.example.test/b', text: 'Unlike a furnace, a heat pump does not generate heat by burning fuel. Its efficiency is usually reported as a coefficient of performance.' },
+    { index: 3, url: 'https://docs.example.test/c', text: 'A heat pump can also run in reverse to cool a building in summer.' },
+  ]);
+
+  assert.doesNotMatch(answer, /\n/, 'no hard-wrapped quotes');
+  assert.match(answer, /\. \[\d+\]/);
+  assert.ok(answer.endsWith(']'), 'the paragraph ends on a citation');
+  const citations = answer.match(/\[\d+\]/g) || [];
+  assert.ok(citations.length >= 2 && citations.length <= 3, `expected 2-3 sentences, got ${citations.length}`);
+  assert.equal(
+    (answer.match(/\. \[\d+\]/g) || []).length,
+    citations.length,
+    'every sentence carries its own citation',
+  );
 });
 
 test('a deployment with no provider refuses instead of pretending', async () => {

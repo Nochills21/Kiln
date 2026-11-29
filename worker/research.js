@@ -457,42 +457,149 @@ function authority(url) {
 }
 
 /**
- * An extractive answer: one or two sentences per source, in source order, with
- * the citation number the UI already understands. Nothing is paraphrased into
- * a claim the page did not make.
+ * Sentences that talk about the paper instead of the subject. An abstract opens
+ * with these, which is why the first result used to read like a form letter.
+ * They are never evidence for the question, however many query words they use.
+ */
+const BOILERPLATE =
+  /^(?:in recent years|over the (?:past|last) (?:few )?(?:years|decades)|recently,? there has been|this (?:paper|study|article|chapter|work|review|report|thesis|dissertation|research) (?:presents|describes|proposes|investigates|examines|reports|aims|seeks|reviews|explores|introduces|discusses|analys|focus)|the (?:purpose|aim|goal|objective) of this (?:paper|study|article|work|research)|we (?:present|propose|investigate|examine|report|describe|introduce)\b|(?:copyright|all rights reserved|creative commons|open access article)|keywords?[:\s]|(?:received|accepted|published|revised)[:\s]|correspondence (?:should|to)|the authors (?:would like to )?thank|funding:|conflict of interest|competing interests|doi:\s*10\.)/i;
+
+function isBoilerplate(sentence) {
+  return BOILERPLATE.test(sentence.trim());
+}
+
+/** Content words of a sentence, for duplicate detection. Plurals fold together. */
+function fingerprint(sentence) {
+  return String(sentence)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 2 && !STOP_WORDS.has(word))
+    .map((word) => (word.length > 4 && word.endsWith('s') ? word.slice(0, -1) : word));
+}
+
+/**
+ * True when a sentence only re-words what the paragraph already says: most of
+ * its content words are already used, and it brings no figure of its own. This
+ * is what stops a second source's restated definition from taking a slot.
+ */
+function addsLittle(sentence, picked) {
+  const tokens = fingerprint(sentence);
+  if (!tokens.length || /\d/.test(sentence)) return false;
+  const used = new Set(picked.flatMap((entry) => fingerprint(entry.sentence)));
+  const covered = tokens.filter((token) => used.has(token)).length / tokens.length;
+  return covered >= 0.7;
+}
+
+/**
+ * Federated indexes repeat the same abstract under several records, and pages
+ * restate a finding in a sentence that only reorders the first. Either way the
+ * answer should say it once.
+ */
+function sameClaim(left, right) {
+  if (left === right) return true;
+  const a = new Set(fingerprint(left));
+  const b = new Set(fingerprint(right));
+  if (!a.size || !b.size) return false;
+  let shared = 0;
+  for (const token of a) if (b.has(token)) shared += 1;
+  const jaccard = shared / (a.size + b.size - shared);
+  if (jaccard >= 0.8) return true;
+  // A sentence that contains a shorter one is the same claim with padding.
+  return shared / Math.min(a.size, b.size) >= 0.9;
+}
+
+/**
+ * One short paragraph, led by the sentence that answers the question.
+ *
+ * Sentences are ranked across every source, not within each source, so a
+ * generic opening in result one cannot take the lead from a direct answer in
+ * result two. Duplicates and paper-about-the-paper boilerplate are dropped, at
+ * most two sentences come from any one source, and the paragraph prefers a
+ * second source for corroboration. Each sentence keeps its own citation and
+ * nothing is paraphrased into a claim the page did not make.
  */
 export function composeAnswer(query, sources) {
   const words = terms(query);
+  if (!words.length) return '';
   const queryIsLatin = /[A-Za-z]/.test(query) && !/[\u0400-\u04ff\u4e00-\u9fff\u0600-\u06ff]/.test(query);
   const queryIsEnglish = queryIsLatin && /\b(?:the|of|and|is|are|what|how|does|do|why|when|which|to|for|with)\b/i.test(query);
-  const chosen = [];
+
+  const candidates = [];
   for (const source of sources) {
     const text = source.text || '';
     if (!text) continue;
-    const ranked = sentences(text)
-      .filter((sentence) => !queryIsLatin || looksEnglish(sentence))
-      .filter((sentence) => !queryIsEnglish || looksEnglish(sentence))
-      .map((sentence) => {
-        const lower = sentence.toLowerCase();
-        const overlap = words.filter((word) => lower.includes(word)).length;
-        const numeric = /\d/.test(sentence) ? 1 : 0;
-        return { sentence, overlap, score: overlap * 2 + numeric };
-      })
+    for (const sentence of sentences(text)) {
+      if (queryIsLatin && !looksEnglish(sentence)) continue;
+      if (queryIsEnglish && !looksEnglish(sentence)) continue;
+      // A fragment split off at an abbreviation is not a sentence.
+      if (/^[a-z]/.test(sentence)) continue;
+      if (isBoilerplate(sentence)) continue;
+
+      const lower = sentence.toLowerCase();
+      const overlap = words.filter((word) => lower.includes(word)).length;
       // A sentence that does not mention the question is not evidence, however
       // many numbers it contains.
-      .filter((entry) => entry.overlap > 0)
-      .sort((left, right) => right.score - left.score)
-      .slice(0, 2);
-    if (!ranked.length) continue;
-    chosen.push({ index: source.index, sentences: ranked.map((entry) => entry.sentence) });
-    if (chosen.length >= 3) break;
+      if (!overlap) continue;
+
+      const coverage = overlap / words.length;
+      const startsWithTerm = words.some((word) => lower.startsWith(word)) ? 0.8 : 0;
+      const score =
+        coverage * 6 +
+        Math.min(overlap, 4) * 0.4 +
+        authority(source.url) * 0.5 +
+        startsWithTerm +
+        (/\d/.test(sentence) ? 0.3 : 0) -
+        (Number(source.index) - 1) * 0.08 -
+        (sentence.length > 240 ? 0.3 : 0);
+      candidates.push({ sentence, index: source.index, overlap, score });
+    }
   }
-  if (!chosen.length) return '';
-  const answer = chosen
-    .map((group) => `${group.sentences.join(' ')} [${group.index}]`)
-    .join(' ')
-    .slice(0, MAX_ANSWER_CHARS);
-  return answer;
+  if (!candidates.length) return '';
+  candidates.sort((left, right) => right.score - left.score);
+
+  const picked = [];
+  const perSource = new Map();
+  const canTake = (candidate) =>
+    (perSource.get(candidate.index) || 0) < 2 &&
+    !picked.some((entry) => sameClaim(entry.sentence, candidate.sentence)) &&
+    // Re-ordered or re-worded restatements add nothing to a short paragraph.
+    !addsLittle(candidate.sentence, picked);
+  const take = (candidate) => {
+    picked.push(candidate);
+    perSource.set(candidate.index, (perSource.get(candidate.index) || 0) + 1);
+  };
+
+  // The lead is the single best sentence across all sources.
+  const lead = candidates.find(canTake);
+  if (!lead) return '';
+  take(lead);
+
+  if (candidates.length > 1) {
+    // Then a different source when one is close, so the paragraph is not three
+    // quotations from the same page. Otherwise, the next best sentence.
+    const elsewhere = candidates.find(
+      (candidate) => candidate.index !== lead.index && candidate.score >= lead.score * 0.4 && canTake(candidate),
+    );
+    const next = elsewhere || candidates.find((candidate) => canTake(candidate) && candidate !== lead);
+    if (next) take(next);
+  }
+  for (const candidate of candidates) {
+    if (picked.length >= 3) break;
+    if (canTake(candidate)) take(candidate);
+  }
+
+  // Whole sentences only: a paragraph cut mid-sentence reads worse than one
+  // sentence fewer.
+  const parts = [];
+  let length = 0;
+  for (const entry of picked) {
+    const part = `${entry.sentence} [${entry.index}]`;
+    if (length + part.length + 1 > MAX_ANSWER_CHARS) break;
+    parts.push(part);
+    length += part.length + 1;
+  }
+  return parts.join(' ');
 }
 
 /**
@@ -500,8 +607,14 @@ export function composeAnswer(query, sources) {
  * what was used rather than everything that was found.
  */
 export function renumberAnswer(answer, sources) {
-  const used = new Set([...String(answer).matchAll(/\[(\d+)\]/g)].map((match) => Number(match[1])));
-  const kept = sources.filter((source) => used.has(source.index));
+  // Numbers follow first mention, not search rank: the lead sentence is the
+  // answer, so it has to carry [1] even when it came from the third result.
+  const order = [];
+  for (const match of String(answer).matchAll(/\[(\d+)\]/g)) {
+    const index = Number(match[1]);
+    if (!order.includes(index)) order.push(index);
+  }
+  const kept = order.map((index) => sources.find((source) => source.index === index)).filter(Boolean);
   if (!kept.length) return { answer, sources: sources.slice(0, 3) };
   const map = new Map(kept.map((source, position) => [source.index, position + 1]));
   return {

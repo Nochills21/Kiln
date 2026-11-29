@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-29T10:14:13.844Z._
+_Auto-generated. Last updated 2026-11-29T10:19:57.773Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
@@ -51,6 +51,7 @@ _Auto-generated. Last updated 2026-11-29T10:14:13.844Z._
 - [project-brain-toolkit](pages/project-brain-toolkit.md) — category: reference | tags: [brain, tooling, documentation] | ## What it is
 - [published-sites](pages/published-sites.md) — category: concept | tags: [sites, publish, d1, security] | <current best understanding — replace this with the real content>
 - [repository-and-generated-assets](pages/repository-and-generated-assets.md) — category: decision | tags: [repo, github, build, assets] | # GitHub repository and generated assets
+- [research-answer-composition](pages/research-answer-composition.md) — category: decision | ## Shape
 - [research-search-provider](pages/research-search-provider.md) — category: decision | tags: [research, search, provider, security] | ## Two paths, one contract
 - [retrieval-ceiling-and-200k-plan](pages/retrieval-ceiling-and-200k-plan.md) — category: decision | tags: [retrieval, scale, memory, performance, architecture] | # Retrieval ceiling: 200k pairs cannot live in a Worker isolate
 - [retrieval-reranker-override-prototype](pages/retrieval-reranker-override-prototype.md) — category: decision | tags: [retrieval, reranking, evaluation] | ## What was decided
