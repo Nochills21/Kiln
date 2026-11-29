@@ -1085,6 +1085,10 @@ async function chat(request, env, ctx) {
     followUp,
     synthesis: reply.synthesis || null,
     researchAvailable: researchAvailable(env, request),
+    // What the deployment can actually search, for a client that paints the
+    // toggle from this event instead of /api/status.
+    researchWeb: Boolean(sidecarBase(env, request)) || Boolean(researchSources(env).web),
+    researchPapers: Boolean(sidecarBase(env, request)) || Boolean(researchSources(env).literature),
     researchAttempted,
     fallbackAttempted,
   });

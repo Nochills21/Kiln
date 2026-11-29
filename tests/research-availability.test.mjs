@@ -50,6 +50,33 @@ test('the studio disables the research toggle from the live status', async () =>
   assert.match(statusBlock, /renderResearchMode\(\);/);
 });
 
+test('the studio names the scholarly index when that is all the deployment has', async () => {
+  const html = await read('index.html');
+  assert.match(html, /data-label-web="Web research"/);
+  assert.match(html, /data-label-papers="Scholarly search"/);
+  assert.match(html, /data-title-papers="Search the scholarly index[^"]*general web search needs a search key/);
+  // The composer note tells the reader which questions leave the device and
+  // which stay local, instead of promising the public web.
+  assert.match(
+    html,
+    /data-papers="Local replies come from Kiln-1's own weights\.[^"]*no web search[^"]*stays local/,
+  );
+
+  const app = await read('app.js');
+  // The toggle only sends what the deployment can answer.
+  assert.match(app, /if \(state\.researchMode && researchAppliesTo\(value, state\.status\)\)/);
+  assert.match(app, /scope === 'papers'\s*\? button\.dataset\.labelPapers/);
+  assert.match(app, /scope === 'papers'\s*\?\s*note\.dataset\.papers/);
+  assert.match(app, /Scholarly search is on: evidence questions use the paper index, other questions stay local\./);
+
+  const settings = await read('settings.html');
+  assert.match(settings, /data-papers="Research is opt-in\.[^"]*no web search key/);
+  const site = await read('site.js');
+  assert.match(site, /const papersOnly = available && !status\.researchWeb;/);
+  assert.match(site, /node\.dataset\.papers \|\| node\.dataset\.on/);
+  assert.match(site, /status\.researchWeb\s*\?\s*"ready"\s*:\s*"papers only"/);
+});
+
 test('the dashboard and settings runtime rows say research is off on this deployment', async () => {
   for (const page of ['home.html', 'settings.html']) {
     const html = await read(page);
@@ -58,7 +85,8 @@ test('the dashboard and settings runtime rows say research is off on this deploy
   }
 
   const site = await read('site.js');
-  assert.match(site, /research: status\.research \? "ready" : "off on this deployment"/);
+  // A literature-only deployment says "papers only" rather than "ready".
+  assert.match(site, /research: !status\.research[\s\S]*?"off on this deployment"[\s\S]*?"ready"[\s\S]*?"papers only"/);
 });
 
 test('settings does not offer a research switch this deployment cannot honour', async () => {

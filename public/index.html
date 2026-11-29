@@ -178,7 +178,11 @@
                 id="researchBtn"
                 aria-pressed="false"
                 aria-disabled="false"
+                data-label-web="Web research"
+                data-label-papers="Scholarly search"
+                data-label-off="Research off"
                 data-title-on="Search for sources through the research provider connected to this deployment"
+                data-title-papers="Search the scholarly index for questions about studies, papers or evidence; general web search needs a search key on this deployment"
                 data-title-off="Web research is not available on this deployment: no research service is connected"
                 title="Web research is off on this deployment: no research service is connected"
               >
@@ -191,6 +195,7 @@
             class="legal"
             id="composerNote"
             data-available="Local replies come from Kiln-1's own weights. Kiln builds self-contained pages and small apps from a brief. Web research is opt-in and runs in this deployment; fetched pages are treated as untrusted sources. Questions that ask for evidence (a study, research, or a paper) also query a scholarly index. Teacher models build the local model offline."
+            data-papers="Local replies come from Kiln-1's own weights. This deployment has a scholarly index but no web search: with the toggle on, questions about studies, papers or evidence search the index, and every other question stays local. Fetched sources are untrusted. Teacher models build the local model offline."
             data-unavailable="Local replies come from Kiln-1's own weights. Kiln builds self-contained pages and small apps from a brief. Web research is not available on this deployment: no research service is connected, so the toggle stays off and answers stay local. Teacher models build the local model offline."
           >
             Local replies come from Kiln-1's own weights. Kiln builds self-contained pages and small apps from a

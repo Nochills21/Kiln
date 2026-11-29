@@ -32,6 +32,7 @@ import {
   retrieveMemories,
 } from './device-memory.js';
 import { researchLesson } from './research-learning.js';
+import { researchAppliesTo, researchScope } from './research-scope.js';
 import { bindSuggestionPicking } from './suggestion-picking.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -495,7 +496,12 @@ function renderMarkdown(source, options = {}) {
 const modelName = () => state.model?.name || 'Kiln-1';
 const modeLabel = (message) => {
   if (message.via === 'device-memory') return 'device memory';
-  if (message.via === 'research') return 'web research · cited';
+  if (message.via === 'research') {
+    // A literature-only deployment never searched the web for this answer.
+    return state.status && state.status.researchPapers && !state.status.researchWeb
+      ? 'papers · cited'
+      : 'web research · cited';
+  }
   if (message.via === 'fallback') return 'local CPU fallback · grounded';
   const base = MODE_LABELS[message.mode] || 'local';
   if (message.deviceMemory) {
@@ -1210,17 +1216,20 @@ async function researchReply(value, reply, index, messages) {
     timedOut = true;
     controller.abort();
   }, RESEARCH_TIMEOUT_MS);
-  reply.content = 'Researching the web…';
+  const papersOnly = researchScope(state.status) === 'papers';
+  reply.content = papersOnly ? 'Searching the scholarly index…' : 'Researching the web…';
   reply.mode = 'researched';
   reply.via = 'research';
   reply.thinking = {
     intent: 'research',
-    route: 'private-research',
+    route: papersOnly ? 'scholarly-index' : 'private-research',
     parts: 0,
     steps: [
       'Read the question and kept the answer local-first.',
-      'Searched the web through the research provider configured here.',
-      'Fetched and sanitized the most relevant pages.',
+      papersOnly
+        ? 'Searched the scholarly index connected to this deployment.'
+        : 'Searched the web through the research provider configured here.',
+      papersOnly ? 'Read the abstracts and full texts the index returned.' : 'Fetched and sanitized the most relevant pages.',
       'Composed an answer with server-selected citations.',
     ],
   };
@@ -1376,7 +1385,10 @@ async function send(text) {
     return;
   }
 
-  if (state.researchMode) {
+  // The toggle sends only what the deployment can answer: with a scholarly
+  // index and no web key, a general question would come back 422, so it stays
+  // local and the composer note says why.
+  if (state.researchMode && researchAppliesTo(value, state.status)) {
     await researchReply(value, reply, index, messages);
     return;
   }
@@ -2485,6 +2497,9 @@ function bind() {
     if (state.streaming) return toast('Stop the current reply first.');
     state.researchMode = !state.researchMode;
     renderResearchMode();
+    if (state.researchMode && researchScope(state.status) === 'papers') {
+      toast('Scholarly search is on: evidence questions use the paper index, other questions stay local.');
+    }
   });
 
   $('#composer').addEventListener('submit', (event) => {
@@ -2597,6 +2612,7 @@ function renderResearchMode() {
   const button = $('#researchBtn');
   if (!button) return;
   const available = researchAvailable();
+  const scope = researchScope(state.status);
   // Never leave a toggle pressed for a feature this deployment cannot run.
   if (!available) state.researchMode = false;
   button.classList.toggle('is-on', state.researchMode);
@@ -2604,15 +2620,36 @@ function renderResearchMode() {
   // aria-disabled rather than disabled: the control stays focusable, so the
   // reason is announced instead of silently missing from the tab order.
   button.setAttribute('aria-disabled', String(!available));
-  button.title = available ? button.dataset.titleOn : button.dataset.titleOff;
+
+  // The label names what the toggle will actually search: a deployment with
+  // only a scholarly index says so instead of promising the public web.
+  const label =
+    scope === 'papers'
+      ? button.dataset.labelPapers
+      : scope === 'off'
+        ? button.dataset.labelOff
+        : button.dataset.labelWeb;
+  if (label) button.textContent = label;
+  button.title = !available
+    ? button.dataset.titleOff
+    : scope === 'papers'
+      ? button.dataset.titlePapers
+      : button.dataset.titleOn;
+
   const note = $('#composerNote');
   if (note) {
-    const text = available ? note.dataset.available : note.dataset.unavailable;
+    const text = !available
+      ? note.dataset.unavailable
+      : scope === 'papers'
+        ? note.dataset.papers
+        : note.dataset.available;
     if (text) note.textContent = text;
   }
-  $('#input').placeholder = state.researchMode
-    ? 'Ask a question and research the public web…'
-    : 'Ask Kiln anything…';
+  $('#input').placeholder = !state.researchMode
+    ? 'Ask Kiln anything…'
+    : scope === 'papers'
+      ? 'Ask about a study, a paper, or the evidence…'
+      : 'Ask a question and research the public web…';
 }
 
 function renderChips() {

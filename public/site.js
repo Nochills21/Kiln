@@ -255,8 +255,15 @@ function getStatus() {
  */
 function paintResearchAvailability(status) {
   const available = Boolean(status && status.research);
+  // A scholarly index without a web key is "papers only", and a page that says
+  // research is ready must say which half of it is.
+  const papersOnly = available && !status.researchWeb;
   for (const node of $$("[data-research-availability]")) {
-    const text = available ? node.dataset.on : node.dataset.off;
+    const text = !available
+      ? node.dataset.off
+      : papersOnly
+        ? node.dataset.papers || node.dataset.on
+        : node.dataset.on;
     if (text) node.textContent = text;
   }
 }
@@ -291,7 +298,11 @@ function paintRuntime(status) {
     pairs: fmt(model.pairs, "3,919"),
     vocab: fmt(model.vocab, "2,631"),
     semantic: status.semantic ? "ready" : "word match",
-    research: status.research ? "ready" : "off on this deployment",
+    research: !status.research
+      ? "off on this deployment"
+      : status.researchWeb
+        ? "ready"
+        : "papers only",
     templates: fmt(status.templates, "10"),
     apps: fmt(status.apps, "15"),
   };
@@ -466,7 +477,14 @@ async function initSettings() {
     // preference the studio cannot honour, so it stays inert and says why.
     const status = await getStatus();
     const researchConnected = Boolean(status && status.research);
+    const papersOnly = researchConnected && !status.researchWeb;
     const offReason = "Web research is off on this deployment: no research service is connected.";
+    const researchName = papersOnly ? "scholarly search" : "web research";
+    const toggleReason = papersOnly
+      ? "This deployment has a scholarly index only: chats open with it for evidence questions, and general questions stay local."
+      : "Open chats with web research on";
+    researchToggle.setAttribute("aria-label", toggleReason);
+    researchToggle.title = toggleReason;
     const setResearch = () => {
       const on = researchConnected && readSetting(RESEARCH_KEY) === "on";
       researchToggle.setAttribute("aria-pressed", String(on));
@@ -481,7 +499,7 @@ async function initSettings() {
         const next = researchToggle.getAttribute("aria-pressed") !== "true";
         writeSetting(RESEARCH_KEY, next ? "on" : "off");
         researchToggle.setAttribute("aria-pressed", String(next));
-        toast(next ? "Chats will open with web research on." : "Chats will open with web research off.");
+        toast(`Chats will open with ${researchName} ${next ? "on" : "off"}.`);
       });
     }
   }
