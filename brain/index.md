@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-29T09:59:56.540Z._
+_Auto-generated. Last updated 2026-11-29T10:07:15.924Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
@@ -19,6 +19,7 @@ _Auto-generated. Last updated 2026-11-29T09:59:56.540Z._
 - [corpus-chat-and-build-domains](pages/corpus-chat-and-build-domains.md) — category: decision | tags: [corpus, domains, chat, web, app] | ## What was decided
 - [corpus-daily-runner](pages/corpus-daily-runner.md) — category: decision | tags: [growth, quota, operations] | ## Purpose
 - [corpus-scale-plan](pages/corpus-scale-plan.md) — category: decision | tags: [teaching, corpus, scale, architecture] | # Growing Kiln's corpus to 20,000 chat and web/app pairs
+- [d1-backups](pages/d1-backups.md) — category: decision | ## Three layers
 - [daylight-studio-ui](pages/daylight-studio-ui.md) — category: decision | tags: [ui, design, frontend] | Kiln's app surface uses the approved Daylight studio visual system: near-white paper (#f8f8f4), near-black ink (#141518), one cobalt signal
 - [device-local-memory](pages/device-local-memory.md) — category: decision | tags: [memory, local-first, research] | ## What was decided
 - [escalation-packet-contract](pages/escalation-packet-contract.md) — category: decision | tags: [agent, orchestration, circuit-breaker, verification] | ## What was decided

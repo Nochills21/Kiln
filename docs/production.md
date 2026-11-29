@@ -141,6 +141,140 @@ Check the browser console on `/` and `/app` for CSP violations. The policy
 allows the inline bootstrap scripts and styles the pages ship with, and the WASM
 the browser embedding worker loads; anything else is a real finding.
 
+## 6. Backups and restore
+
+Three layers, cheapest first. Time Travel answers "undo the last hour"; the
+nightly export answers "the database is gone"; both are needed.
+
+### Time Travel (no setup)
+
+Cloudflare keeps every D1 database restorable to any minute within the last 30
+days on Workers Paid, or 7 on Workers Free. It is always on, needs no
+configuration, and a restore costs nothing extra.
+
+```bash
+# the bookmark for "now": keep it, it is how a mistaken restore is undone
+npx wrangler d1 time-travel info kiln-shared-learning
+npx wrangler d1 time-travel info kiln-shared-learning --timestamp 2026-11-28T14:00:00Z
+npx wrangler d1 time-travel restore kiln-shared-learning --timestamp 2026-11-28T14:00:00Z
+```
+
+The restore overwrites the live database in place and returns a bookmark for the
+state just before it, so write that down. A database allows ten restores per ten
+minutes. It is the right tool for a bad migration or a mistaken `DELETE` inside
+the window; outside the window, use a dump. `wrangler d1 info kiln-shared-learning`
+shows `version: production`, which a restorable database must be on.
+
+### Nightly export to R2
+
+`.github/workflows/d1-backup.yml` runs daily at 03:17 UTC (or from **Actions →
+D1 backup → Run workflow**). It exports `kiln-shared-learning` with
+`wrangler d1 export --remote`, refuses to continue if the dump is empty or is
+missing any of the five tables, records its SHA-256, and stores it twice:
+
+| Where | Key | Kept for |
+|---|---|---|
+| R2 bucket `kiln-d1-backups` | `kiln-shared-learning/<YYYY-MM-DDTHH-MMZ>.sql` | lifecycle rule (below) |
+| R2 bucket, stable alias | `kiln-shared-learning/latest.sql` | overwritten nightly |
+| Workflow artifact `d1-backup-<stamp>` | the dump and its checksum | 90 days |
+
+The artifact is uploaded before R2 on purpose: a broken token still leaves a
+restorable copy for the run while the token is fixed.
+
+Scheduled workflows only run from the default branch, so the job starts on the
+first day after this file is on `main`. Its remote path has not run yet: R2 is
+not enabled on the account, so the first green run is the real proof. The dump,
+verification and restore commands it uses were rehearsed locally (below).
+
+Setup, once:
+
+1. Enable R2 on the account (Cloudflare dashboard → R2 → *Enable R2*). The API
+   answers `Please enable R2 through the Cloudflare Dashboard` until this is done.
+2. Create the bucket:
+   ```bash
+   npx wrangler r2 bucket create kiln-d1-backups
+   ```
+3. Add the `Workers R2 Storage: Edit` scope to the `CLOUDFLARE_API_TOKEN` used by
+   the deploy and backup jobs. Without it the backup run fails at the upload step
+   with an explicit message rather than writing nothing.
+4. Optional but recommended, expire stored dumps after a year (`latest.sql` is
+   rewritten every night, so the rule keeps that key alive):
+   ```bash
+   npx wrangler r2 bucket lifecycle add kiln-d1-backups expire-dated \
+     kiln-shared-learning/ --expire-days 365
+   ```
+
+A dump contains account email addresses and published page bodies. The bucket
+is private by default; do not add a public `r2.dev` domain to it, and treat an
+downloaded dump like the database itself.
+
+### Restore from a dump
+
+`wrangler d1 export` writes plain `CREATE TABLE` statements plus `INSERT`s with
+quoted table names, so it imports into an **empty** database. Restoring into a
+database that still has the tables fails on `table already exists`, which is why
+the steps below create a new one and swap the binding.
+
+```bash
+# 1. fetch the newest dump
+npx wrangler r2 object get kiln-d1-backups/kiln-shared-learning/latest.sql \
+  --remote --file backup.sql
+
+# 2. restore into a fresh database
+npx wrangler d1 create kiln-restore
+npx wrangler d1 execute kiln-restore --remote --file=backup.sql
+
+# 3. check it before trusting it
+npx wrangler d1 execute kiln-restore --remote --command \
+  "SELECT (SELECT COUNT(*) FROM sites) AS sites,
+          (SELECT COUNT(*) FROM learned_pairs) AS pairs,
+          (SELECT COUNT(*) FROM learning_opt_in) AS opt_in"
+
+# 4. point production at it
+#    replace database_id in wrangler.jsonc with the id step 2 printed, then push
+#    (or run the deploy job); the schema step is a no-op on a restored database
+```
+
+Step 4 is a deploy, so the Worker and the data move together. To move rows back
+into the existing database instead, delete the tables first (`DROP TABLE sites`,
+… for each table in `worker/schema.sql`), then `d1 execute --remote --file=backup.sql`
+against `kiln-shared-learning`; the schema file is reasserted by the next deploy.
+
+### Rehearsing a restore locally
+
+This is the checkpoint that proves the dump is complete; it was last run on
+2026-11-29 against wrangler 4.163.0 with the result below. It uses a throwaway
+config so the repository's own `.wrangler/state` is not touched:
+
+```bash
+ROOT=$(pwd)
+WORK=$(mktemp -d)/kiln-restore-check && mkdir -p "$WORK" && cd "$WORK"
+cat > wrangler.jsonc <<'JSON'
+{ "name": "kiln-backup-check",
+  "d1_databases": [{ "binding": "DB", "database_name": "kiln-shared-learning",
+                     "database_id": "00000000-0000-0000-0000-000000000000" }] }
+JSON
+W="node $ROOT/node_modules/wrangler/bin/wrangler.js"
+
+$W d1 execute kiln-shared-learning --local --file="$ROOT/worker/schema.sql"
+# …insert a row into each table, or copy a real dump in place of the export…
+$W d1 export kiln-shared-learning --local --output backup.sql
+rm -rf .wrangler/state                       # the database is gone
+$W d1 execute kiln-shared-learning --local --file=backup.sql
+$W d1 execute kiln-shared-learning --local --command \
+  "SELECT (SELECT COUNT(*) FROM sites) AS sites, (SELECT COUNT(*) FROM learned_pairs) AS pairs"
+```
+
+If those counts match the counts before the `rm`, the dump is complete. The
+same commands with `--remote` (and a token) are the production restore.
+
+The 2026-11-29 run seeded two `learned_pairs`, one `learning_opt_in`, one `site`,
+one `session_cutoffs` and one `rate_limits` row. The export was 2,334 bytes with
+seven `INSERT`s and all five tables plus their indexes; after deleting the state
+directory and importing the dump, the counts were `2 / 1 / 1 / 1 / 1` and the
+site row kept its id, title, size and owner. Uploading that file to a local R2
+bucket and downloading it back gave a byte-identical copy (`shasum` equal).
+
 ## Headers the Worker sets
 
 Every response passes through `worker/http.js`:

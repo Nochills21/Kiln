@@ -1,0 +1,105 @@
+name: D1 backup
+
+# Nightly logical backup of the production database. Cloudflare keeps 30 days of
+# Time Travel on the database itself, which covers "undo the bad migration"; this
+# job is the copy that survives the database, the Worker or the account being
+# deleted. It runs here rather than in the Worker because exporting needs an API
+# token, and a Worker must never hold one.
+#
+# The dump lands in two places:
+#   1. the R2 bucket named below (durable, versioned by date, restore source);
+#   2. the run's artifacts (90 days), so a failed upload still leaves a copy.
+#
+# Requires, once, in account and repository settings (see docs/production.md):
+#   - R2 enabled on the Cloudflare account, and a bucket named `kiln-d1-backups`;
+#   - `CLOUDFLARE_API_TOKEN` with `Workers R2 Storage: Edit` in addition to the
+#     D1 and Workers Scripts scopes the deploy job already uses.
+on:
+  schedule:
+    # 03:17 UTC, not on the hour: GitHub queues on-the-hour jobs late.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d1-backup
+  cancel-in-progress: false
+
+env:
+  DATABASE: kiln-shared-learning
+  BUCKET: kiln-d1-backups
+
+jobs:
+  backup:
+    name: Export and store
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # npm ci pins the wrangler version the repository tests against; npx would
+      # silently run whatever is newest.
+      - run: npm ci
+
+      - name: Export the database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          STAMP=$(date -u +%Y-%m-%dT%H-%MZ)
+          OUT="$RUNNER_TEMP/$DATABASE-$STAMP.sql"
+          npx wrangler d1 export "$DATABASE" --remote --skip-confirmation --output "$OUT"
+
+          # An export that quietly produced nothing is the failure mode worth
+          # catching: an empty file uploads fine and restores to an empty schema.
+          # Every table has to be there; zero rows is a valid state, so row count
+          # is reported and only warned about.
+          test -s "$OUT"
+          for table in rate_limits session_cutoffs learning_opt_in learned_pairs sites; do
+            grep -q "CREATE TABLE $table" "$OUT" \
+              || { echo "::error::dump is missing the $table table"; exit 1; }
+          done
+          INSERTS=$(grep -c '^INSERT INTO' "$OUT" || true)
+          echo "export: $(wc -c < "$OUT") bytes, $INSERTS INSERT statements"
+          [ "$INSERTS" -gt 0 ] || echo "::warning::the dump has no rows"
+          sha256sum "$OUT" | tee "$RUNNER_TEMP/checksum.txt"
+
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+
+      # Kept before the upload: if R2 is misconfigured, the run still leaves a
+      # dated copy that can be restored while the token is fixed.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d1-backup-${{ env.STAMP }}
+          path: |
+            ${{ env.OUT }}
+            ${{ runner.temp }}/checksum.txt
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Store in R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          # Fail with the fix, not with a bare 403 from the API.
+          if ! npx wrangler r2 bucket list 2>/dev/null | grep -qw "$BUCKET"; then
+            echo "::error::R2 bucket $BUCKET is missing or R2 is not enabled. Enable R2 in the Cloudflare dashboard, create the bucket (wrangler r2 bucket create $BUCKET), and give CLOUDFLARE_API_TOKEN the Workers R2 Storage: Edit scope. See docs/production.md."
+            exit 1
+          fi
+
+          npx wrangler r2 object put "$BUCKET/$DATABASE/$STAMP.sql" \
+            --remote --force --file "$OUT" --content-type application/sql
+          # A stable key for restore instructions: always the newest export.
+          npx wrangler r2 object put "$BUCKET/$DATABASE/latest.sql" \
+            --remote --force --file "$OUT" --content-type application/sql
+
+          echo "stored s3://$BUCKET/$DATABASE/$STAMP.sql"
