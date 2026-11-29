@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-29T10:42:28.474Z._
+_Auto-generated. Last updated 2026-11-29T10:42:47.829Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
@@ -66,6 +66,7 @@ _Auto-generated. Last updated 2026-11-29T10:42:28.474Z._
 - [test-suite-determinism](pages/test-suite-determinism.md) — category: decision | tags: [testing, ci, model, verification] | ## What was decided
 - [transformers-runtime](pages/transformers-runtime.md) — category: decision | tags: [embeddings, dependencies, security, eval] | ## What was decided
 - [two-speed-self-improvement-loop](pages/two-speed-self-improvement-loop.md) — category: reference | tags: [self-improvement, evaluation, agents, context, memory, research] | ## What the research actually describes
+- [uptime-monitor](pages/uptime-monitor.md) — category: project | tags: [deploy, monitoring, actions, health] | <current best understanding — replace this with the real content>
 - [vision-qa-route-attribution](pages/vision-qa-route-attribution.md) — category: decision | tags: [design, verification, vision, ui-qa] | ## What was decided
 - [visual-design-and-ui-qa](pages/visual-design-and-ui-qa.md) — category: decision | tags: [design, verification, playwright, telemetry] | ## What was decided
 - [web-access-is-not-distillation](pages/web-access-is-not-distillation.md) — category: decision | tags: [web, research, distillation, architecture, autonomy] | ## What was decided
