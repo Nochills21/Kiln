@@ -29,6 +29,21 @@ export function isEvidenceQuestion(text) {
   return EVIDENCE_QUERY.test(String(text || ''));
 }
 
+/**
+ * The chip on a researched reply: "papers · cited" or "web research · cited".
+ *
+ * The scope that answered is stored on the message when the answer arrives
+ * (`message.researchScope`), not read from the deployment's current status: a
+ * deployment can gain or lose a web index, and answers already in a transcript
+ * were researched under whichever one existed then. Older stored conversations
+ * have no field, so they fall back to the status they were read under before.
+ */
+export function researchLabel(message, status) {
+  const stored = message?.researchScope;
+  const scope = stored === 'papers' || stored === 'web' ? stored : researchScope(status);
+  return scope === 'papers' ? 'papers · cited' : 'web research · cited';
+}
+
 /** True when the toggle should send this message to the research route. */
 export function researchAppliesTo(text, status) {
   const scope = researchScope(status);

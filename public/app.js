@@ -32,7 +32,7 @@ import {
   retrieveMemories,
 } from './device-memory.js';
 import { researchLesson } from './research-learning.js';
-import { researchAppliesTo, researchScope } from './research-scope.js';
+import { researchAppliesTo, researchLabel, researchScope } from './research-scope.js';
 import { bindSuggestionPicking } from './suggestion-picking.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -496,12 +496,10 @@ function renderMarkdown(source, options = {}) {
 const modelName = () => state.model?.name || 'Kiln-1';
 const modeLabel = (message) => {
   if (message.via === 'device-memory') return 'device memory';
-  if (message.via === 'research') {
-    // A literature-only deployment never searched the web for this answer.
-    return state.status && state.status.researchPapers && !state.status.researchWeb
-      ? 'papers · cited'
-      : 'web research · cited';
-  }
+  // A literature-only deployment never searched the web for this answer, and
+  // the scope is remembered with the answer so a later status change cannot
+  // relabel it.
+  if (message.via === 'research') return researchLabel(message, state.status);
   if (message.via === 'fallback') return 'local CPU fallback · grounded';
   const base = MODE_LABELS[message.mode] || 'local';
   if (message.deviceMemory) {
@@ -1220,6 +1218,9 @@ async function researchReply(value, reply, index, messages) {
   reply.content = papersOnly ? 'Searching the scholarly index…' : 'Researching the web…';
   reply.mode = 'researched';
   reply.via = 'research';
+  // Stored with the reply so the transcript chip survives a deployment that
+  // later adds or drops a web index.
+  reply.researchScope = papersOnly ? 'papers' : 'web';
   reply.thinking = {
     intent: 'research',
     route: papersOnly ? 'scholarly-index' : 'private-research',

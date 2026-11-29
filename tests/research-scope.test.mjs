@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   isEvidenceQuestion,
   researchAppliesTo,
+  researchLabel,
   researchScope,
 } from '../public/research-scope.js';
 import { isLiteratureQuery } from '../worker/research.js';
@@ -36,6 +37,22 @@ test('a web deployment sends general questions to research', () => {
 test('an off deployment never sends anything, and an unknown one is optimistic', () => {
   assert.equal(researchAppliesTo('any papers on heat pumps', { research: false }), false);
   assert.equal(researchAppliesTo('how does a heat pump move heat', undefined), true);
+});
+
+test('a researched reply is labelled from the scope that answered it', () => {
+  const web = { research: true, researchWeb: true, researchPapers: true };
+  const papers = { research: true, researchWeb: false, researchPapers: true };
+
+  // The deployment that asked was literature-only; it later gains a web index.
+  assert.equal(researchLabel({ via: 'research', researchScope: 'papers' }, web), 'papers · cited');
+  // And the reverse: an answer from a web deployment outlives the web key.
+  assert.equal(researchLabel({ via: 'research', researchScope: 'web' }, papers), 'web research · cited');
+
+  // Conversations stored before the field existed fall back to the old reading,
+  // which the chip used at the time the answer was displayed.
+  assert.equal(researchLabel({ via: 'research' }, papers), 'papers · cited');
+  assert.equal(researchLabel({ via: 'research' }, web), 'web research · cited');
+  assert.equal(researchLabel({ via: 'research' }, undefined), 'web research · cited');
 });
 
 test('the studio and the Worker agree on what an evidence question is', () => {

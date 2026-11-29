@@ -4,7 +4,7 @@ title: The research toggle names what this deployment can search
 category: decision
 status: active
 created: "2026-11-29T13:30:27"
-updated: "2026-11-29T13:30:27"
+updated: "2026-11-29T13:47:45"
 ---
 
 <!-- compiled_truth -->
@@ -40,13 +40,28 @@ it is the honest answer for a direct API caller.
   index and no web search, that evidence questions use it, and that every other
   question stays local. The placeholder becomes "Ask about a study, a paper, or
   the evidence…".
-- Thinking steps and the transcript chip: `scholarly-index` route and
-  "papers · cited" instead of "web research · cited".
+- Thinking steps: the `scholarly-index` route, with steps that name the index
+  rather than the web.
 - Settings: `data-papers` variants for the research paragraph and the default
   switch; the runtime row reads "papers only" rather than "ready"; the switch's
   title and toasts say "scholarly search".
 - The chat status event now carries `researchWeb`/`researchPapers` too, for a
   client painting from that instead of `/api/status`.
+
+## A transcript chip is a fact about the answer, not the deployment
+
+`researchReply` records `reply.researchScope` (`papers` or `web`, taken from the
+status at the moment the question was sent), and `researchLabel(message, status)`
+in `research-scope.js` prints the chip from that field. Reading the current
+status instead meant a deployment that added a web key relabelled old
+papers-only answers as "web research · cited", and one that lost its key
+relabelled old web answers — the chip described the deployment, not the message.
+`researchScope` was only ever about what the *next* send would do.
+
+Messages stored before the field existed fall back to `researchScope(status)`,
+which is what the chip showed when they were rendered. `researchLabel` is a pure
+function in `research-scope.js` so the rule has a direct test: a message
+labelled `papers` keeps that label under a web status and vice versa.
 
 ## Evidence
 
@@ -61,6 +76,11 @@ that lazy loading improves Largest Contentful Paint?" produced
 from this machine). Layout: the 95px "Scholarly search" label does not overlap
 Send or overflow the composer bar at 390px. Full suite 548/548, page tests 25/25.
 
+2026-11-29, transcript-chip fix: `tests/research-scope.test.mjs` passes 6/6 with
+the new label test (`papers` under a web status, `web` under a papers status, and
+the legacy fallback), and `npm run typecheck` is clean. The chip was not viewed
+in a browser for this change.
+
 
 ## Timeline
 
@@ -74,4 +94,16 @@ Send or overflow the composer bar at 390px. Full suite 548/548, page tests 25/25
   kind: decision
   summary: "Scope mapping, client-side gate for general questions, copy per scope, live evidence"
   source: "public/research-scope.js, public/app.js, public/index.html, public/site.js, public/settings.html, worker/index.js, 2026-11-29"
+  affects: [research-toggle-scope]
+
+- time: 2026-11-29T13:47:45
+  kind: decision
+  summary: "Transcript chips now read the scope stored on each answer, not the current status"
+  source: "public/research-scope.js, public/app.js, tests/research-scope.test.mjs, 2026-11-29"
+  affects: [research-toggle-scope]
+
+- time: 2026-11-29T13:47:45
+  kind: reversal
+  summary: "Chip label now comes from reply.researchScope stored with the answer; the earlier status-driven chip would relabel old answers when a deployment's indexes change"
+  source: "public/research-scope.js, public/app.js, tests/research-scope.test.mjs, 2026-11-29"
   affects: [research-toggle-scope]
