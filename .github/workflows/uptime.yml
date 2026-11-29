@@ -1,0 +1,66 @@
+name: Uptime
+
+# Hourly probe of the deployed site. The Worker already reports its own health
+# and alerts through ERROR_WEBHOOK_URL, but a deployment can also stop answering
+# at all — a failed deploy, a binding removed, an account problem. This job is
+# the outside observer: when it fails, GitHub notifies the repository owner, so
+# an outage is not discovered by a visitor.
+#
+# It checks the two things that must work before anything else: /health says the
+# database and model assets are reachable, and / answers the landing page with
+# its security headers.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://kiln.zaidthaersaadeh.workers.dev
+
+jobs:
+  probe:
+    name: Probe production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Health check
+        run: |
+          set -o pipefail
+          response=$(curl -sS --max-time 20 -w '\n%{http_code}' "$SITE/health" || true)
+          code=$(printf '%s' "$response" | tail -n 1)
+          body=$(printf '%s' "$response" | sed '$d')
+          echo "GET /health -> $code"
+          echo "$body"
+          if [ "$code" != "200" ]; then
+            echo "::error::/health answered ${code:-nothing}. A 503 means a check failed: $body"
+            exit 1
+          fi
+          printf '%s' "$body" | grep -q '"ok":true' \
+            || { echo "::error::/health answered 200 without ok:true"; exit 1; }
+
+      - name: Landing page and headers
+        run: |
+          set -o pipefail
+          headers=$(curl -sS -D - -o /dev/null --max-time 20 "$SITE/")
+          echo "$headers" | head -n 1
+          echo "$headers" | grep -qi '^content-security-policy:' \
+            || { echo "::error::the landing page is missing its content-security-policy"; exit 1; }
+          echo "$headers" | head -n 1 | grep -q ' 200' \
+            || { echo "::error::GET / did not answer 200"; exit 1; }
+
+      - name: Signed-out routes stay closed
+        run: |
+          set -o pipefail
+          for path in /api/sites /api/learning/me; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$SITE$path")
+            echo "$path -> $code"
+            [ "$code" = "401" ] || { echo "::error::$path answered $code signed out, expected 401"; exit 1; }
+          done
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -X POST \
+            -H 'content-type: application/json' -d '{"confirmEmail":"x@example.com"}' \
+            "$SITE/api/account/delete")
+          echo "POST /api/account/delete signed out -> $code"
+          [ "$code" = "401" ] || { echo "::error::account deletion answered $code signed out, expected 401"; exit 1; }

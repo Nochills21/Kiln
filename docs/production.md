@@ -174,6 +174,13 @@ the exception text (health is public, and SQL errors can carry query fragments):
 `HEAD` returns the same status with no body. Point an uptime monitor at
 `https://<domain>/health`; `503` is the failure signal.
 
+`.github/workflows/uptime.yml` is that monitor: hourly it checks `/health` for
+`200` and `"ok":true`, `/` for a 200 with a content-security-policy, and that
+`/api/sites`, `/api/learning/me` and account deletion still answer 401 signed
+out. A failing run notifies the repository owner, so an outage does not have to
+be discovered by a visitor. Run it by hand from **Actions → Uptime → Run
+workflow** after a deploy.
+
 ### Error capture
 
 Every request that ends in a 5xx — thrown or handled by the route itself, such as
