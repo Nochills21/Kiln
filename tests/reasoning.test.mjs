@@ -25,6 +25,7 @@ test('multi-step quantity chains compute every stated step in order', () => {
 test('rates, unit prices and compatible units use explicit arithmetic', () => {
   assert.equal(ask('A server handles 200 requests per second. How many requests in 5 minutes?').result, 60000);
   assert.equal(ask('A 2 kg bag costs $12. What is the price per kg?').result, 6);
+  assert.equal(ask('A 2 kg bag costs $12. What is the price per g?').answer, '$0.006 per g.');
   assert.equal(ask('A train travels 180 km in 3 hours. What is its average speed in km/h?').result, 60);
   assert.equal(ask('What is 5 km + 300 m in metres?').result, 5300);
 });
@@ -222,4 +223,13 @@ test('conflicting sources preserve disagreement and provenance', () => {
   assert.equal(assessment.uncertainty, 'sources disagree');
   assert.deepEqual(assessment.conflicts, [{ source: 'edge', reason: 'numbers disagree' }]);
   assert.equal(assessment.direct, 1);
+});
+
+test('deterministic word-problem solvers refuse prompts with ignored numeric operands', () => {
+  assert.equal(quantityAnswer('You have 3 boxes with 12 items each. Remove 5, then add 2 more. How many remain?'), null);
+  assert.equal(ask('A server handles 200 requests per second. How many in 5 minutes after adding 100 extra requests?'), null);
+  assert.equal(ask('A train travels 180 km in 3 hours. What is its average speed after another 20 km?'), null);
+  assert.equal(ask('A 2 kg bag costs $12, plus a $3 delivery fee. What is the price per kg?'), null);
+  assert.equal(ask('What is 5 km + 300 m + 20 m in metres?'), null);
+  assert.equal(ask('What is 20% of 80 plus 5, then multiplied by 2?'), null);
 });

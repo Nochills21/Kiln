@@ -10,6 +10,10 @@ test('arithmetic is parsed locally and exactly', () => {
     answer: '(12+3)/5 is 3.',
   });
   assert.equal(toolReply('What is 2^10?').answer, '2^10 is 1024.');
+  assert.equal(toolReply('What is -2^2?').answer, '-2^2 is -4.');
+  assert.equal(toolReply('What is (-2)^2?').answer, '(-2)^2 is 4.');
+  assert.equal(toolReply('What is 2^3^2?').answer, '2^3^2 is 512.');
+  assert.equal(toolReply('What is 2^-2?').answer, '2^-2 is 0.25.');
   assert.equal(toolReply('What is 10 / 0?'), null);
   assert.equal(toolReply('What is 2 +'), null);
   assert.equal(toolReply('What is process.exit()?'), null);

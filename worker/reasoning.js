@@ -28,6 +28,14 @@ function normalise(value) {
     .trim();
 }
 
+// Deterministic solvers must account for every numeric operand in the prompt.
+// Otherwise a recognisable sub-expression can silently ignore an extra
+// quantity or condition and return a confidently wrong result.
+function numbersMatch(text, expected) {
+  const actual = [...String(text).matchAll(new RegExp(NUMBER, 'g'))].map((match) => Number(match[0]));
+  return actual.length === expected.length && actual.every((value, index) => value === expected[index]);
+}
+
 function rank(text, start, end, value) {
   return { start, end, value, text: text.slice(start, end) };
 }
@@ -179,6 +187,7 @@ export function quantityAnswer(prompt) {
   if (!groups) return null;
   const remove = text.match(/(?:remove|subtract|use|sell)\s+(\d+)/i);
   if (!remove) return null;
+  if (!numbersMatch(text, [Number(groups[1]), Number(groups[3]), Number(remove[1])])) return null;
   const total = Number(groups[1]) * Number(groups[3]) - Number(remove[1]);
   if (!Number.isFinite(total) || total < 0) return null;
   return {
@@ -194,6 +203,7 @@ export function rateAnswer(prompt) {
   const rate = text.match(new RegExp(`(${NUMBER})\\s+([a-z]+)\\s+per\\s+(second|minute|hour|day)\\b`, 'i'));
   const duration = text.match(new RegExp(`in\\s+(${NUMBER})\\s+(seconds?|minutes?|hours?|days?)\\b`, 'i'));
   if (!rate || !duration) return null;
+  if (!numbersMatch(text, [Number(rate[1]), Number(duration[1])])) return null;
   const per = { second: 1, minute: 60, hour: 3600, day: 86400 };
   const unit = (value) => String(value).toLowerCase().replace(/s$/, '');
   const perSeconds = per[unit(rate[3])];
@@ -215,6 +225,7 @@ export function pricePerUnitAnswer(prompt) {
   );
   const target = text.match(new RegExp(`per\\s+(${UNIT_ALIAS})\\b`, 'i'));
   if (!price || !target) return null;
+  if (!numbersMatch(text, [Number(price[1]), Number(price[3])])) return null;
   const from = UNITS[price[2].toLowerCase()];
   const to = UNITS[target[1].toLowerCase()];
   if (!from || !to || from.dimension !== to.dimension) return null;
@@ -225,7 +236,7 @@ export function pricePerUnitAnswer(prompt) {
   const result = total / inTarget;
   return {
     tool: 'unit-price',
-    answer: `$${formatNumber(result)} per ${price[2].toLowerCase()}.`,
+    answer: `$${formatNumber(result)} per ${target[1].toLowerCase()}.`,
     result,
   };
 }
@@ -240,6 +251,7 @@ export function speedAnswer(prompt) {
     ),
   );
   if (!match || !/\b(?:speed|fast|pace)\b/i.test(text)) return null;
+  if (!numbersMatch(text, [Number(match[1]), Number(match[3])])) return null;
   const distance = Number(match[1]);
   const time = Number(match[3]);
   if (!time) return null;
@@ -265,6 +277,7 @@ export function unitArithmeticAnswer(prompt) {
     ),
   );
   if (!match) return null;
+  if (!numbersMatch(text, [Number(match[1]), Number(match[4])])) return null;
   const fromA = UNITS[match[2]];
   const fromB = UNITS[match[5]];
   const target = UNITS[match[6]];
@@ -290,6 +303,7 @@ export function percentOfAnswer(prompt) {
     ),
   );
   if (!match) return null;
+  if (!numbersMatch(normalise(prompt), [Number(match[1]), Number(match[2]), Number(match[4])])) return null;
   const base = (Number(match[1]) / 100) * Number(match[2]);
   const add = /minus|subtract/i.test(match[3]) ? -1 : 1;
   const result = base + add * Number(match[4]);
