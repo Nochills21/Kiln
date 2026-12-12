@@ -7,9 +7,12 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f8f8f4",
-  "theme_color": "#f8f8f4",
-  "categories": ["productivity", "developer"],
+  "background_color": "#e7e7e1",
+  "theme_color": "#e7e7e1",
+  "categories": [
+    "productivity",
+    "developer"
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -41,19 +44,34 @@
       "name": "New chat",
       "short_name": "Chat",
       "url": "/app",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Memory",
       "short_name": "Memory",
       "url": "/memories",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Overview",
       "short_name": "Overview",
       "url": "/home",
-      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

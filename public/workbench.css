@@ -37,6 +37,43 @@ body {
   background: var(--paper);
 }
 
+.empty-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  align-items: center;
+  gap: clamp(18px, 3vw, 42px);
+  margin-bottom: 20px;
+}
+
+.empty-copy {
+  min-width: 0;
+}
+
+.empty-kiln {
+  display: block;
+  width: 100%;
+  max-width: 170px;
+  height: auto;
+  justify-self: end;
+}
+
+.kiln-line {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 2.2;
+  stroke-linecap: square;
+  stroke-linejoin: round;
+}
+
+.kiln-fire {
+  fill: var(--signal);
+  stroke: none;
+}
+
+.empty .suggest-label {
+  margin-top: 18px;
+}
+
 .topbar,
 .rail,
 .stage,
@@ -182,6 +219,27 @@ body {
   font-size: 12px;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .empty-hero {
+    grid-template-columns: minmax(0, 1fr) 116px;
+    gap: 14px;
+  }
+
+  .empty-kiln {
+    max-width: 116px;
+  }
+}
+
+@media (max-width: 560px) {
+  .empty-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .empty-kiln {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
