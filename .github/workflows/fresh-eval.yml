@@ -1,0 +1,69 @@
+name: Fresh retrieval evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      set:
+        description: Evaluation set to run against the checked-out weights
+        required: true
+        type: choice
+        default: fresh
+        options:
+          - fresh
+          - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiln-eval-${{ inputs.set || 'fresh' }}
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    name: Evaluate current Kiln weights
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Cache local embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: kiln-bge-small-${{ runner.os }}-v1
+      - run: npm ci
+      - name: Run retrieval evaluation
+        run: |
+          set -euo pipefail
+          node scripts/eval.mjs \
+            --set "${{ inputs.set }}" \
+            --out "eval/results/${{ inputs.set }}-manual-${GITHUB_RUN_ID}.json"
+      - name: Add score summary
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = `eval/results/${process.env.EVAL_SET}-manual-${process.env.GITHUB_RUN_ID}.json`;
+          const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const summary = [
+            `## Kiln ${report.set} evaluation`,
+            `- Weights: ${report.weights} (${report.pairs} pairs)`,
+            `- In-domain: ${report.inDomain.correct}/${report.inDomain.total} (${report.inDomain.accuracy}%)`,
+            `- Out-of-domain: ${report.outOfDomain.correct}/${report.outOfDomain.total} (${report.outOfDomain.accuracy}%)`,
+            `- Overall: ${report.overall.correct}/${report.overall.total} (${report.overall.accuracy}%)`,
+            `- Wrong recalls: ${report.failures.filter((item) => item.domain === 'in' && item.mode === 'recalled').length + report.failures.filter((item) => item.domain === 'out' && item.mode === 'recalled').length}`,
+          ].join('\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+          NODE
+        env:
+          EVAL_SET: ${{ inputs.set }}
+      - name: Upload evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiln-${{ inputs.set }}-eval-${{ github.run_id }}
+          path: eval/results/${{ inputs.set }}-manual-${{ github.run_id }}.json
+          if-no-files-found: error
+          retention-days: 30

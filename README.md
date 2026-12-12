@@ -351,6 +351,9 @@ npm run grow:daily                     # quota-aware corpus growth loop
 ```
 
 Blind sets are frozen and one-shot: `node scripts/eval.mjs --set eval/blind-240.json --holdout`.
+
+For a reproducible evaluation of the exact current checkout, use **Actions → Fresh retrieval evaluation** and choose `fresh` or `main`. The manual workflow caches the local BGE-small embedding model, runs the full retrieval evaluation, writes the score summary to the Actions run, and uploads the complete JSON report. It is separate from fast unit CI because embedding inference is substantially heavier.
+
 Normal `--set` scoring refuses after the first run by design. An audited rerun for
 tracking uses `--rescore` plus a new `--out` path (and optionally `--compare`);
 it verifies the frozen hash but never overwrites the registered artifact.
