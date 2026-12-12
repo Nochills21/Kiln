@@ -39,7 +39,7 @@ function evaluateExpression(expression) {
       if (take() !== ')') throw new Error('unclosed');
       return value;
     }
-    if (token === undefined || !/^(?:\\d|\\.)/.test(token)) throw new Error('number');
+    if (token === undefined || !/^(?:\d|\.)/.test(token)) throw new Error('number');
     const value = Number(token);
     if (!Number.isFinite(value)) throw new Error('number');
     return value;
