@@ -384,3 +384,22 @@ test('a larger collection stays deterministic and bounded', () => {
     result.rows.map((row) => row.key),
   );
 });
+
+test('reranker cannot turn a one-word date overlap into a new recall', () => {
+  const engine = createEngine(
+    corpusOf([
+      doc('Make this warmer: "Send the file by Friday."', 'Could you send the file over by Friday?'),
+    ]),
+    {
+      memoryGate: true,
+      // Deliberately overconfident synthetic model: the evidence gate, not
+      // calibration luck, must prevent a shallow candidate from being used.
+      rerank: { bias: 10, weights: Array(17).fill(0), threshold: 0.5 },
+    },
+  );
+  const reply = engine.createReply({
+    messages: [{ role: 'user', content: 'Can I ship a model update on a Friday?' }],
+  });
+  assert.equal(reply.mode, 'unknown');
+  assert.equal(reply.why.winner, null);
+});
