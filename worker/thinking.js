@@ -18,12 +18,16 @@ const BACK_REFERENCE =
   /^(?:what about|how about|what if|does (?:it|that|this|they)|do (?:they|these)|can (?:it|they)|could (?:it|they)|is (?:it|that|this)|are (?:they|these)|will (?:it|they)|would (?:it|they)|should (?:it|they)|explain (?:that|this)|tell me more|more (?:detail|details)|why does (?:that|it|this)|how does (?:that|it|this))\b/i;
 const CONJUNCTION_OPENER = /^(?:and|also|but|plus|then|so)\b/i;
 const PRONOUN_REFERENCE = /\b(?:it|that|this|they|them|those|these)\b/i;
+// "The other one", "the second one", "the former" point at a prior choice even
+// though they contain no pronoun.
+const REFERENCE_OBJECT =
+  /\b(?:the|that|this)\s+(?:other|second|third|first|former|latter)\s+(?:one|option|method|way|approach|version)\b/i;
 // A conjunction only continues the thread when the rest is a fragment. "So how
 // do I write a cover letter?" is a new question wearing a conjunction.
 const STANDALONE_OPENER =
   /^(?:how|what|why|when|where|who|which|can|could|should|would|will|is|are|do|does|did|write|make|build|draft|give|show|explain|tell|help|create|design|summarize|rewrite)\b/i;
 const QUESTION_OR_COMMAND =
-  /^(?:how|what|why|when|where|who|which|can|could|should|would|will|is|are|do|does|did|write|make|build|explain|tell|show)\b/i;
+  /^(?:how|what|why|when|where|who|which|can|could|should|would|will|is|are|do|does|did|write|make|build|explain|tell|show|add|remove|fix|change|update|convert|install|configure|enable|disable|optimize|improve|replace|create|design)\b/i;
 
 function cleanPart(value) {
   return String(value || '')
@@ -51,8 +55,8 @@ function isFollowUpText(text) {
     if (!STANDALONE_OPENER.test(rest)) return true;
     return PRONOUN_REFERENCE.test(value);
   }
-  // Anything else has to be a short turn with a clear pronoun reference.
-  return words <= SHORT_FRAGMENT_WORDS && PRONOUN_REFERENCE.test(value);
+  // Anything else has to be a short turn with a clear reference.
+  return words <= SHORT_FRAGMENT_WORDS && (PRONOUN_REFERENCE.test(value) || REFERENCE_OBJECT.test(value));
 }
 
 /**
@@ -107,7 +111,7 @@ export function splitPrompt(prompt) {
     .replace(/\r/g, '')
     .replace(/\s*\?\s*/g, '?\n')
     .replace(
-      /\s+(?:and(?:\s+also)?|also|plus)\s+(?=(?:how|what|why|when|where|who|which|can|could|should|would|will|is|are|do|does|did|write|make|build|explain|tell|show)\b)/gi,
+      /\s+(?:and(?:\s+also)?|also|plus)\s+(?=(?:how|what|why|when|where|who|which|can|could|should|would|will|is|are|do|does|did|write|make|build|explain|tell|show|add|remove|fix|change|update|convert|install|configure|enable|disable|optimize|improve|replace|create|design)\b)/gi,
       '\n',
     )
     .replace(/;\s*/g, '\n');
@@ -128,26 +132,39 @@ export function splitPrompt(prompt) {
   return parts.length >= 2 ? parts : [];
 }
 
-/** Compose answers retrieved for independent parts; nothing is generated here. */
-export function combineReplies(replies) {
+/**
+ * Compose answers retrieved for independent parts; nothing is generated here.
+ * With `allowPartial`, a grounded part is still useful when another part is a
+ * local miss. The missing part is named instead of silently disappearing.
+ */
+export function combineReplies(replies, { allowPartial = false } = {}) {
   const usable = Array.isArray(replies) ? replies : [];
-  if (
-    usable.length < 2 ||
-    !usable.every((reply) => reply && (reply.mode === 'recalled' || reply.mode === 'combined'))
-  ) {
-    return null;
-  }
+  if (usable.length < 2) return null;
+  const grounded = (reply) =>
+    reply && (reply.mode === 'recalled' || reply.mode === 'combined' || reply.mode === 'computed');
+  const answered = usable.filter(grounded);
+  if (!answered.length || (!allowPartial && answered.length !== usable.length)) return null;
 
+  const missingParts = [];
   const text = usable
-    .map((reply, index) => `${index + 1}. ${(reply.chunks || []).join('').trim()}`)
+    .map((reply, index) => {
+      if (grounded(reply)) {
+        const body = (reply.chunks || []).join('').trim();
+        return body ? `${index + 1}. ${body}` : '';
+      }
+      missingParts.push(index + 1);
+      return `${index + 1}. I could not find a grounded local answer for this part.`;
+    })
     .filter((line) => line.replace(/^\d+\.\s*/, '').trim())
     .join('\n\n');
   if (!text) return null;
 
   return {
     mode: 'combined',
+    partial: missingParts.length > 0,
+    missingParts,
     score: Number(
-      Math.min(1, usable.reduce((total, reply) => total + (Number(reply.score) || 0), 0) / usable.length).toFixed(3),
+      Math.min(1, answered.reduce((total, reply) => total + (Number(reply.score) || 0), 0) / answered.length).toFixed(3),
     ),
     teacher: null,
     model: '',
@@ -211,8 +228,15 @@ export function createPlan({
     intent = 'combined';
     route = 'combined-memories';
     steps.push(`Split the turn into ${parts.length || 'multiple'} independent questions.`);
-    steps.push('Recalled a trained answer for each part.');
-    steps.push('Composed each part from its grounded memories.');
+    steps.push(
+      reply.partial
+        ? 'Answered the parts with grounded evidence where it was available.'
+        : 'Recalled a trained answer for each part.',
+    );
+    if (reply.partial) {
+      steps.push(`Named part ${reply.missingParts.join(', ')} as a local miss instead of inventing it.`);
+    }
+    steps.push('Composed each answer from its grounded memories.');
   } else if (reply?.mode === 'fallback') {
     intent = 'fallback';
     route = 'private-cpu-fallback';

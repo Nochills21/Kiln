@@ -116,7 +116,7 @@ function arithmeticAnswer(text) {
   };
 }
 
-const UNITS = {
+export const UNITS = {
   m: { dimension: 'length', factor: 1, label: 'metres' },
   meter: { dimension: 'length', factor: 1, label: 'metres' },
   meters: { dimension: 'length', factor: 1, label: 'metres' },

@@ -4,7 +4,7 @@
  *   1. The refusal branch accepts a candidate the reranker clears at its own
  *      threshold with at least one real content hit. The lexical
  *      "under-specified" veto no longer overrules the calibrated model.
- *   2. `worker/index.js` passes `rerankOverride: true` to both engine builds, so
+ *   2. Both engine builds go through the runtime factory, so
  *      the override that was measured on the dev sets is live in production.
  *
  * The threshold is controlled in these tests rather than the data: the shipped
@@ -102,20 +102,28 @@ test('a low-probability out-of-domain question still refuses at the shipped thre
   }
 });
 
-test('worker/index.js enables rerankOverride on every engine build', () => {
+test('the runtime factory enables rerankOverride on every engine build', () => {
+  // The Worker builds the lexical and the semantic engine through the runtime
+  // factory, so the policy the override measurement made live is pinned in
+  // worker/runtime-engine.js and cannot drift back into ad-hoc calls.
   const source = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
-  const calls = source.split('createEngine(').slice(1);
+  const calls = source.split('createRuntimeEngine(').slice(1);
   assert.equal(calls.length, 2, 'the Worker builds the lexical engine and the semantic engine');
 
-  for (const [index, call] of calls.entries()) {
-    const options = call.slice(0, 400);
-    assert.match(options, /rerank:\s*rerankModel/, `engine build ${index + 1} lost the reranker`);
-    assert.match(
-      options,
-      /rerankOverride:\s*true/,
-      `engine build ${index + 1} does not enable rerankOverride, so the measured override is dead`,
-    );
-  }
+  const factorySource = fs.readFileSync(new URL('../worker/runtime-engine.js', import.meta.url), 'utf8');
+  assert.match(factorySource, /memoryGate:\s*true/, 'the runtime factory must keep the memory gate on');
+  assert.match(factorySource, /memoryVectors/, 'the runtime factory must pass the memory vectors through');
+  assert.match(factorySource, /rerank:\s*rerankModel/, 'the runtime factory must pass the reranker');
+  assert.match(
+    factorySource,
+    /rerankOverride:\s*true/,
+    'the runtime factory must enable the rerank override',
+  );
+  assert.equal(
+    (source.match(/createEngine\(/g) || []).length,
+    0,
+    'the Worker must not build engines ad hoc',
+  );
 });
 
 test('enabling rerankOverride does not weaken the refusal guard', () => {

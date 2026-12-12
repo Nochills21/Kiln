@@ -1,8 +1,10 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-29T10:47:45.155Z._
+_Auto-generated. Last updated 2026-12-07T17:26:26.947Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
+- [advanced-reasoning-patch-004](pages/advanced-reasoning-patch-004.md) — category: decision | tags: [reasoning, engine, evaluation, logic] | ---
+- [advanced-retrieval-patch-003](pages/advanced-retrieval-patch-003.md) — category: decision | tags: [retrieval, engine, evaluation] | # PATCH 003 — Advanced retrieval and knowledge intelligence
 - [agent-cognitive-runtime](pages/agent-cognitive-runtime.md) — category: decision | tags: [agent, orchestrator, routing, memory, verification] | ## What was decided
 - [android-app-shell](pages/android-app-shell.md) — category: concept | tags: [android, twa, pwa, build, signing] | <current best understanding — replace this with the real content>
 - [answer-path-performance](pages/answer-path-performance.md) — category: decision | tags: [performance, engine, streaming, latency] | ## What was decided
@@ -26,6 +28,7 @@ _Auto-generated. Last updated 2026-11-29T10:47:45.155Z._
 - [generated-app-browser-verification](pages/generated-app-browser-verification.md) — category: decision | tags: [apps, testing, playwright, browser] | ## What was decided
 - [google-oauth-signed-sessions](pages/google-oauth-signed-sessions.md) — category: decision | tags: [auth, google-oauth, security, worker] | ## What was decided
 - [grounded-30-probe](pages/grounded-30-probe.md) — category: decision | tags: [models, grounding, evaluation] | ## Decision
+- [grounded-structured-answers](pages/grounded-structured-answers.md) — category: decision | tags: [synthesis, formatting, evidence] | ## What was decided
 - [grounded-synthesis-and-web-fallback](pages/grounded-synthesis-and-web-fallback.md) — category: decision | tags: [synthesis, web, architecture, local-first] | ## What was decided
 - [headless-runtime-verification](pages/headless-runtime-verification.md) — category: decision | tags: [verification, runtime, browser] | ## What was decided
 - [health-and-error-alerts](pages/health-and-error-alerts.md) — category: decision | ## `/health`
@@ -50,12 +53,14 @@ _Auto-generated. Last updated 2026-11-29T10:47:45.155Z._
 - [production-surface-hardening](pages/production-surface-hardening.md) — category: decision | tags: [production, security, worker, deploy] | # Production surface: headers, real 404s, error boundary
 - [project-brain-toolkit](pages/project-brain-toolkit.md) — category: reference | tags: [brain, tooling, documentation] | ## What it is
 - [published-sites](pages/published-sites.md) — category: concept | tags: [sites, publish, d1, security] | <current best understanding — replace this with the real content>
+- [rare-subject-retrieval-gate](pages/rare-subject-retrieval-gate.md) — category: decision | tags: [retrieval, engine] | ## What was decided
 - [repository-and-generated-assets](pages/repository-and-generated-assets.md) — category: decision | tags: [repo, github, build, assets] | # GitHub repository and generated assets
 - [research-answer-composition](pages/research-answer-composition.md) — category: decision | ## Shape
 - [research-search-provider](pages/research-search-provider.md) — category: decision | tags: [research, search, provider, security] | ## Two paths, one contract
 - [research-toggle-scope](pages/research-toggle-scope.md) — category: decision | ## The problem
 - [retrieval-ceiling-and-200k-plan](pages/retrieval-ceiling-and-200k-plan.md) — category: decision | tags: [retrieval, scale, memory, performance, architecture] | # Retrieval ceiling: 200k pairs cannot live in a Worker isolate
 - [retrieval-reranker-override-prototype](pages/retrieval-reranker-override-prototype.md) — category: decision | tags: [retrieval, reranking, evaluation] | ## What was decided
+- [runtime-engine-factory](pages/runtime-engine-factory.md) — category: decision | tags: [retrieval, engine] | ## What was decided
 - [shared-learning](pages/shared-learning.md) — category: decision | tags: [learning, d1, moderation, privacy] | # Shared learned pairs
 - [signed-in-access-and-chat-learning](pages/signed-in-access-and-chat-learning.md) — category: decision | tags: [auth, training, gate] | # Signed-in access and chat learning
 - [skill-curriculum](pages/skill-curriculum.md) — category: decision | tags: [teaching, skills, curriculum] | ## What was decided

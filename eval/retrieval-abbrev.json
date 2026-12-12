@@ -1,0 +1,55 @@
+{
+  "note": "Vocabulary-gap diagnostic authored for PATCH 003 (2026-12-07). Each query is a short technical phrasing that uses an abbreviation or spelling the corpus does not contain; gold is an existing corpus prompt. Used to check that controlled expansion helps when the corpus spells the same idea out, not to tune ranking weights. Not part of the main/fresh/blind evaluation sets.",
+  "cases": [
+    {
+      "id": "ab-01",
+      "prompt": "docs for a code change",
+      "gold": "What documentation updates are required for this change?"
+    },
+    {
+      "id": "ab-02",
+      "prompt": "config files review",
+      "gold": "Which configuration files need review after my edit?"
+    },
+    {
+      "id": "ab-03",
+      "prompt": "db backup while in use",
+      "gold": "How do I back up a SQLite database while it is in use?"
+    },
+    {
+      "id": "ab-04",
+      "prompt": "db index approval",
+      "gold": "What should I verify before approving a database index?"
+    },
+    {
+      "id": "ab-05",
+      "prompt": "llm latency",
+      "gold": "How do I reduce latency in a small language model?"
+    },
+    {
+      "id": "ab-06",
+      "prompt": "auth tokens for SSE",
+      "gold": "How do I secure SSE endpoints with authentication tokens?"
+    },
+    {
+      "id": "ab-07",
+      "prompt": "infra retry logic",
+      "gold": "Should retries be triggered by application logic or queue infrastructure?"
+    },
+    {
+      "id": "ab-08",
+      "prompt": "perf regression after deploy",
+      "gold": "What should I do if regression checks show degraded performance?"
+    },
+    {
+      "id": "ab-09",
+      "prompt": "llm retraining schedule",
+      "gold": "How often should I retrain my small language model?"
+    },
+    {
+      "id": "ab-10",
+      "prompt": "config differences test failure",
+      "gold": "What configuration differences cause the test to fail?"
+    }
+  ]
+}

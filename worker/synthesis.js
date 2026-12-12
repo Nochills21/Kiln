@@ -22,7 +22,7 @@ const MIN_RELATED_SCORE = 0.35;
 const LEAD_MARGIN = 0.25;
 // Crude stems of ordinary action words. They should not make two memories look
 // like they cover the same constraint ("giving" vs "checking a page").
-const GENERIC_STEMS = new Set(['giv', 'us', 'mak', 'tak', 'get', 'kee', 'nee', 'wan', 'tel', 'sho']);
+const GENERIC_STEMS = new Set(['giv', 'us', 'tak', 'get', 'kee', 'keep', 'nee', 'wan', 'tel', 'sho', 'use', 'try']);
 
 const METHOD_START =
   /^(?:use|set|add|install|run|create|put|try|start|begin|open|write|make|keep|choose|enable|disable|apply|configure|import|replace|remove|update|validate|escape|monitor|wrap|call|check|define|pass|store|render|deploy)\b/i;
@@ -44,6 +44,45 @@ function overlap(left, right) {
   let count = 0;
   for (const token of left) if (right.has(token)) count += 1;
   return count;
+}
+
+export function analyzeAnswerRequest(prompt) {
+  const text = String(prompt || '').replace(/\s+/g, ' ').trim();
+  const maxWordsMatch = /\b(?:under|at most|no more than|max(?:imum)?(?:\s+of)?)\s+(\d+)\s+words?\b/i.exec(
+    text,
+  );
+  const oneSentence = /\b(?:in|as|using)\s+(?:a\s+)?(?:single|one)\s+sentence\b|\b(?:single|one)[- ]sentence\b/i.test(
+    text,
+  );
+  const twoSentences = /\b(?:in|as|using)\s+(?:a\s+)?two\s+sentences\b|\btwo[- ]sentences\b/i.test(
+    text,
+  );
+  const threeSentences = /\b(?:in|as|using)\s+(?:a\s+)?three\s+sentences\b|\bthree[- ]sentences\b/i.test(
+    text,
+  );
+  const brief = /\b(?:briefly|concisely|short answer|keep (?:it|the answer) short|in brief)\b/i.test(text);
+  const bullets =
+    /\b(?:as|in)\s+a\s+(?:bullet(?:ed)?\s+)?list\b|\bgive me a list\b|\blist (?:the|these|them)\b|\bbullet(?:ed| points?)\b|\blist format\b/i.test(
+      text,
+    );
+  const steps = /\bstep[- ]by[- ]step\b|\bnumbered steps?\b/i.test(text);
+  const table =
+    /\b(?:as|in)\s+a\s+table\b|\bgive me a table\b|\bshow (?:me )?(?:a |the )?table\b|\bcomparison table\b|\bside[- ]by[- ]side\b|\btable format\b|\btabulate\b/i.test(
+      text,
+    );
+  const example =
+    /\b(?:worked example|show (?:me )?an? example|give (?:me )?an? (?:worked )?example|provide (?:me )?an? example|for example|for instance|e\.g\.)\b/i.test(
+      text,
+    );
+  const maxSentences = oneSentence ? 1 : twoSentences ? 2 : threeSentences ? 3 : null;
+  const maxWords = maxWordsMatch ? Number(maxWordsMatch[1]) : brief && !maxSentences ? 90 : null;
+  return {
+    format: table ? 'table' : steps ? 'steps' : bullets ? 'bullets' : example ? 'example' : 'prose',
+    example,
+    maxSentences,
+    maxWords,
+    constrained: Boolean(maxWords || maxSentences),
+  };
 }
 
 function detectIntent(prompt) {
@@ -181,6 +220,156 @@ function sourceCoversQuery(source, queryTokens) {
   return true;
 }
 
+function cleanEntity(value) {
+  return String(value || '')
+    .replace(/[`*_]/g, '')
+    .replace(/[?.!,;:]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 48);
+}
+
+export function comparisonEntities(prompt) {
+  let text = String(prompt || '').replace(/\s+/g, ' ').trim();
+  // Formatting asks are not part of the compared subjects.
+  text = text
+    .replace(
+      /[?.,;:]?\s*(?:please\s+)?(?:give|show|make|put|present|format)\b[^?]*\btable\b.*$/i,
+      '',
+    )
+    .replace(/\s+(?:as|in|using)\s+(?:a\s+)?(?:markdown\s+)?table\b.*$/i, '')
+    .trim();
+  const patterns = [
+    /(?:what(?:'s| is)?\s+)?(?:the\s+)?difference\s+between\s+(.+?)\s+and\s+(.+)$/i,
+    /(?:compare|comparison of)\s+(.+?)\s+(?:and|with|to|vs\.?|versus)\s+(.+)$/i,
+    /^(.+?)\s+(?:vs\.?|versus)\s+(.+)$/i,
+  ];
+  for (const pattern of patterns) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    const left = cleanEntity(match[1]);
+    const right = cleanEntity(match[2]);
+    if (left && right && left.toLowerCase() !== right.toLowerCase()) return [left, right];
+  }
+  return [];
+}
+
+function factForEntity(sentence, entity, other) {
+  const text = String(sentence || '').trim();
+  const lower = text.toLowerCase();
+  const needle = entity.toLowerCase();
+  const index = lower.indexOf(needle);
+  if (index < 0) return null;
+  const before = text.slice(0, index).trim();
+  if (before && !/^(?:a|an|the|and|while|whereas|but|so)\b/i.test(before)) return null;
+  let fact = text.slice(index + entity.length).trim();
+  if (other && fact.toLowerCase().includes(other.toLowerCase())) return null;
+  fact = fact.replace(/^[,;:]\s*/, '').replace(/[.,;:]+$/g, '').trim();
+  return fact.length >= 3 ? fact : null;
+}
+
+export function buildComparisonTable(prompt, units) {
+  const entities = comparisonEntities(prompt);
+  if (entities.length !== 2) return null;
+  const [left, right] = entities;
+  const evidence = units.map((unit) => unit.text).join(' ');
+  const escaped = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const present = (entity) => new RegExp(escaped(entity), 'i').test(evidence);
+  if (!present(left) || !present(right)) return null;
+
+  const facts = new Map([
+    [left, []],
+    [right, []],
+  ]);
+  const entitySplit = new RegExp(
+    String.raw`,\s*(?=(?:${escaped(left)}|${escaped(right)}))`,
+    'i',
+  );
+  for (const unit of units) {
+    for (const sentence of splitSentences(unit.text)) {
+      const clauses = sentence
+        .split(/\s+(?:while|whereas)\s+/i)
+        .flatMap((clause) => clause.split(/;\s*/))
+        .flatMap((clause) => clause.split(entitySplit));
+      for (const clause of clauses) {
+        const leftFact = factForEntity(clause, left, right);
+        const rightFact = factForEntity(clause, right, left);
+        if (leftFact && !facts.get(left).includes(leftFact)) facts.get(left).push(leftFact);
+        if (rightFact && !facts.get(right).includes(rightFact)) facts.get(right).push(rightFact);
+      }
+    }
+  }
+  const rows = Math.min(facts.get(left).length, facts.get(right).length);
+  if (!rows) return null;
+  const cell = (value) => String(value).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+  const lines = [`| ${cell(left)} | ${cell(right)} |`, '| --- | --- |'];
+  for (let index = 0; index < Math.min(rows, 4); index += 1) {
+    lines.push(`| ${cell(facts.get(left)[index])} | ${cell(facts.get(right)[index])} |`);
+  }
+  return { text: lines.join('\n'), entities };
+}
+
+function buildWorkedExample(prompt, units) {
+  const code = units.find((unit) => unit.type === 'code');
+  if (code && /\b(?:example|code|show|give)\b/i.test(prompt)) {
+    return { text: `Example from the evidence:\n\n${code.text}` };
+  }
+  const texts = units.map((unit) => unit.text);
+  const instance = texts.find(
+    (text) =>
+      /\bfor\s+(?:a|an|the)\s+[^,]{2,80},/i.test(text) &&
+      /\b(?:first|then|next|finally|start|begin)\b/i.test(text),
+  );
+  if (instance) {
+    const prefix = /^(For (?:a|an|the) [^,]{2,80}),\s*/i.exec(instance)?.[1] || '';
+    const body = prefix ? instance.slice(prefix.length).replace(/^,\s*/, '') : instance;
+    const steps = body
+      .split(/,\s*(?:then|next|finally|and then)\s+|;\s+/i)
+      .map((step) =>
+        step
+          .replace(/^(?:first|start with|begin by|then|next|finally)\s+/i, '')
+          .replace(/[.;:]+$/g, '')
+          .trim(),
+      )
+      .filter(Boolean);
+    if (steps.length >= 2) {
+      return { text: `${prefix ? `${prefix}\n\n` : ''}${steps.map((step, index) => `${index + 1}. ${step}`).join('\n')}` };
+    }
+  }
+  const explicit = texts.find((text) => /\b(?:for example|for instance|such as|e\.g\.)\b/i.test(text));
+  if (explicit) return { text: `Example from the evidence:\n\n${explicit}` };
+  return null;
+}
+
+function structuredLimitation(request, entities) {
+  if (request.format === 'table') {
+    if (entities.length === 2) {
+      return `I could not build a grounded table for ${entities[0]} and ${entities[1]}: the retrieved evidence does not contain aligned facts for both.`;
+    }
+    return 'I could not build a table because the retrieved evidence does not identify two things to compare.';
+  }
+  return 'I could not build a worked example: the retrieved evidence contains no concrete instance I can reproduce without inventing details.';
+}
+
+function relevantUnits(units, anchor, keepLead) {
+  // A lead memory's first sentence is its direct answer even when its wording
+  // has no lexical overlap ("dedupe" for "repeats"). A related memory gets no
+  // such trust: if none of its sentences touch the question, its prompt merely
+  // looked similar and the whole memory is discarded.
+  if (units.length <= 3 && keepLead) return units;
+  const anchored = units.filter(
+    (unit, index) =>
+      (keepLead && index === 0) || unit.type === 'code' || overlap(unit.tokens, anchor) > 0,
+  );
+  if (!anchored.length) return keepLead ? units : [];
+  return units.filter(
+    (unit, index) =>
+      (keepLead && index === 0) ||
+      unit.type === 'code' ||
+      anchored.some((other) => other === unit || overlap(unit.tokens, other.tokens) > 0),
+  );
+}
+
 function dedupe(units) {
   const kept = [];
   for (const unit of units) {
@@ -238,6 +427,40 @@ function withPrefix(prefix, body) {
   return `${prefix}${body}`;
 }
 
+function constrainAnswer(text, request) {
+  if (!request?.constrained) return text;
+  let answer = text;
+  if (request.maxSentences === 1) {
+    const prose = answer
+      .replace(/```[\s\S]*?```/g, ' ')
+      .split(/\n+/)
+      .map((line) => line.replace(/^(?:[-*]|\d+\.)\s+/, '').trim())
+      .filter(Boolean)
+      .join('; ')
+      .replace(/[.;:]+\s*/g, '; ')
+      .replace(/;\s*$/, '.')
+      .trim();
+    if (prose) answer = prose.endsWith('.') ? prose : `${prose}.`;
+  } else if (request.maxSentences) {
+    const sentences = splitSentences(answer);
+    if (sentences.length > request.maxSentences) {
+      answer = sentences.slice(0, request.maxSentences).join(' ');
+    }
+  }
+  if (request.maxWords) {
+    const words = answer.split(/\s+/).filter(Boolean);
+    if (words.length > request.maxWords) {
+      answer = words
+        .slice(0, request.maxWords)
+        .join(' ')
+        .replace(/[,;:]$/, '')
+        .replace(/[.!?]$/, '');
+      answer = `${answer}.`;
+    }
+  }
+  return answer;
+}
+
 function trimToLimit(text) {
   if (text.length <= MAX_CHARS) return text;
   const cut = text.slice(0, MAX_CHARS);
@@ -258,6 +481,7 @@ export function composeGroundedReply({ prompt, primary, related = [] }) {
       composed: false,
       intent,
       sources: primary ? [primary.source] : [],
+      claims: [],
       lead: primary?.source || null,
     };
   }
@@ -310,9 +534,19 @@ export function composeGroundedReply({ prompt, primary, related = [] }) {
   const selected = [];
   const addSource = (row, transition) => {
     const source = row.source;
+    // A stored answer can contain sentences taught for a different prompt. A
+    // sentence is only part of this answer when it shares a content stem with
+    // the question or with the prompt whose answer supplied it. This keeps a
+    // relevant memory from dragging in sleep advice or unrelated tasks.
+    const anchor = new Set([...queryTokens, ...contentSet(source.source)]);
     const units = dedupe(
-      splitAnswer(source.answer, source.source, row.index, Number(source.score) || 0)
-        .filter((unit) => unit.type === 'code' || unit.text.split(/\s+/).length >= 3)
+      relevantUnits(
+        splitAnswer(source.answer, source.source, row.index, Number(source.score) || 0).filter(
+          (unit) => unit.type === 'code' || unit.text.split(/\s+/).length >= 3,
+        ),
+        anchor,
+        row === leadRow,
+      )
         .sort((left, right) => {
           if (unitScore(right, queryTokens) !== unitScore(left, queryTokens)) {
             return unitScore(right, queryTokens) - unitScore(left, queryTokens);
@@ -337,6 +571,7 @@ export function composeGroundedReply({ prompt, primary, related = [] }) {
     addSource(row, transitionFor(row.source, intent));
   }
 
+  const request = analyzeAnswerRequest(prompt);
   let answer = selected.map((entry) => entry.text).join('\n\n').trim();
   let structured = false;
   const only = selected.length === 1 ? selected[0] : null;
@@ -352,10 +587,46 @@ export function composeGroundedReply({ prompt, primary, related = [] }) {
     answer = only.units.map((unit) => `- ${unit.text}`).join('\n');
     structured = true;
   }
+  if (request.format === 'steps' && !/^\d+\./m.test(answer)) {
+    answer = answer
+      .split('\n')
+      .filter(Boolean)
+      .map((line, index) => `${index + 1}. ${line.replace(/^[-*]\s+/, '').replace(/^\d+\.\s+/, '')}`)
+      .join('\n');
+    structured = true;
+  }
+  if (request.format === 'bullets' && !structured && !/^[-*]\s+/m.test(answer)) {
+    const bullets = selected.flatMap((entry) => entry.units).map((unit) => `- ${unit.text}`);
+    if (bullets.length >= 2) {
+      answer = bullets.join('\n');
+      structured = true;
+    }
+  }
+  const evidenceUnits = selected.flatMap((entry) => entry.units);
+  if (request.format === 'table' && !request.constrained) {
+    const table = buildComparisonTable(prompt, evidenceUnits);
+    if (table) {
+      answer = table.text;
+      structured = true;
+    } else {
+      answer = `${answer}\n\n${structuredLimitation(request, comparisonEntities(prompt))}`;
+    }
+  } else if (request.format === 'example' && !request.constrained) {
+    const example = buildWorkedExample(prompt, evidenceUnits);
+    if (example) {
+      answer = example.text;
+      structured = true;
+    } else {
+      answer = `${answer}\n\n${structuredLimitation(request, [])}`;
+    }
+  }
   answer = trimToLimit(answer).trim();
   const sources = selected.map((entry) => entry.source);
   const composed = sources.length > 1 || structured;
-  if (composed) answer = `${recallOpener(intent)}\n\n${answer}`;
+  if (composed && !request.constrained && !['table', 'example'].includes(request.format)) {
+    answer = `${recallOpener(intent)}\n\n${answer}`;
+  }
+  answer = constrainAnswer(answer, request).trim();
   return {
     answer,
     composed,
@@ -365,5 +636,9 @@ export function composeGroundedReply({ prompt, primary, related = [] }) {
     lead: leadRow?.source?.source || primary.source,
     leadCoverage: Number((leadRow?.coverage || 0).toFixed(3)),
     sourceCount: sources.length,
+    request,
+    claims: selected.flatMap((entry) =>
+      entry.units.map((unit) => ({ text: unit.text, source: entry.source, type: unit.type })),
+    ),
   };
 }

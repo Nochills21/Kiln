@@ -8,6 +8,10 @@ test('splits independent questions without splitting ordinary prose', () => {
     'How do I center a div?',
     'How do I disable CSS animations?',
   ]);
+  assert.deepEqual(splitPrompt('How do I center a div and disable CSS animations?'), [
+    'How do I center a div',
+    'disable CSS animations?',
+  ]);
   assert.deepEqual(splitPrompt('Build a small and friendly page with an About section.'), []);
   assert.deepEqual(splitPrompt('hello'), []);
 });
@@ -82,6 +86,9 @@ test('resolves fragments and pronoun references without merging full questions',
   assert.equal(withFragment('And with grid?').anchor, 'How do I center a div?');
   assert.equal(withFragment('So what about flexbox?').anchor, 'How do I center a div?');
   assert.equal(withFragment('Does it need a height?').anchor, 'How do I center a div?');
+  assert.equal(withFragment('and the other one?').anchor, 'How do I center a div?');
+  assert.equal(withFragment('the other one?').anchor, 'How do I center a div?');
+  assert.equal(withFragment('the second one?').anchor, 'How do I center a div?');
   assert.equal(withFragment('Then how do I center it?').anchor, 'How do I center a div?');
   assert.equal(
     withFragment('So how do I write a cover letter?'),
@@ -93,6 +100,18 @@ test('resolves fragments and pronoun references without merging full questions',
     null,
     'an imperative request is not a fragment',
   );
+});
+
+test('anchors a follow-up to the current subject, not an older conversation', () => {
+  const resolved = resolveFollowUp([
+    { role: 'user', content: 'How do I center a div?' },
+    { role: 'assistant', content: 'Use grid.' },
+    { role: 'user', content: 'How do I write a cover letter?' },
+    { role: 'assistant', content: 'Open with the role and one result.' },
+    { role: 'user', content: 'and the other one?' },
+  ]);
+  assert.equal(resolved.anchor, 'How do I write a cover letter?');
+  assert.doesNotMatch(resolved.query, /center a div/);
 });
 
 test('combines only when every part has a trained answer', () => {
@@ -112,6 +131,22 @@ test('combines only when every part has a trained answer', () => {
     ]),
     null,
   );
+});
+
+test('a partial multi-part answer keeps the grounded part and names the miss', () => {
+  const combined = combineReplies(
+    [
+      { mode: 'recalled', score: 1, chunks: ['First answer.'] },
+      { mode: 'unknown', score: 0, chunks: ['No answer.'] },
+    ],
+    { allowPartial: true },
+  );
+  assert.equal(combined.mode, 'combined');
+  assert.equal(combined.partial, true);
+  assert.deepEqual(combined.missingParts, [2]);
+  assert.match(combined.chunks.join(' '), /1\. First answer/);
+  assert.match(combined.chunks.join(' '), /could not find a grounded local answer/);
+  assert.doesNotMatch(combined.chunks.join(' '), /No answer/);
 });
 
 test('the plan describes the route without exposing hidden reasoning', () => {

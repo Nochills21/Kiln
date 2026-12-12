@@ -16,8 +16,11 @@
 import { tokenize, stem, foldSpelling, foldContraction, synonymsFor, STOPWORDS } from './tokens.js';
 import { closestPerDoc, packMemoryVectors } from './embedding.js';
 import { rerankUnion } from './rerank.js';
+import { expansionMapFor } from './expansion.js';
+import { fuseScores, rankEntries, selectEvidence, signalsOf } from './retrieval.js';
 import { missLine } from './personality.js';
 import { composeGroundedReply } from './synthesis.js';
+import { assessEvidence } from './reasoning.js';
 
 const RECALL_THRESHOLD = 0.4;
 const MIN_CONTENT_HITS = 2;
@@ -56,6 +59,64 @@ const RERANK_OVERRIDE_MARGIN = 0.02;
 const RERANK_RECALL_FLOOR = 0.89;
 const RERANK_OVERRIDE_SEMANTIC = 0.7;
 const RERANK_OVERRIDE_PHRASING = 0.45;
+
+// A broad keyword overlap is not evidence that a memory is about the question.
+// At 20,120 pairs a four-word generic sibling ("how do redirects affect
+// rankings") covered a question whose actual subjects ("temporary", "pwa",
+// "installation") it never mentioned. A broad match therefore has to cover at
+// least one of the question's rare subject words. The cut is relative to the
+// corpus (0.1%), so it is scale-invariant: at 20,120 pairs it keeps
+// 'temporary' (16 memories), 'pwa' (15) and 'unstable' (4), and excludes words
+// such as 'train' (35), 'customer' (73) and 'internet' (31) that a correct
+// paraphrase may legitimately not repeat. Only words the corpus contains can
+// count, so an unseen number or name cannot veto every memory.
+const RARE_SUBJECT_SHARE = 0.001;
+
+/**
+ * Accept a composed answer only when every claim it contributes is present in
+ * its named source. This is a pure guard so the rejection path can be tested
+ * with a deliberately tampered composition; createReply uses it for every
+ * composed reply.
+ */
+export function guardComposedAnswer({ synthesis = null, primaryAnswer = '', assessment = null } = {}) {
+  const unsupported = Boolean(
+    synthesis?.composed && Array.isArray(assessment?.unsupported) && assessment.unsupported.length,
+  );
+  const usedSynthesis = Boolean(synthesis?.answer) && !unsupported;
+  return {
+    answer: usedSynthesis ? synthesis.answer : primaryAnswer,
+    usedSynthesis,
+    unsupported,
+  };
+}
+
+/**
+ * Choose between two ranked memories. Score decides, except that a near-tie
+ * (less than `margin`) goes to the candidate with phrase evidence, then the
+ * higher memory coverage, then more content hits. Two memories can land 0.019
+ * apart while the more specific one has the phrase and covers more of its own
+ * text; the tie-break keeps it instead of letting corpus order decide.
+ */
+export function preferMemory(left, right, margin = 0.03) {
+  if (!left) return right;
+  if (!right) return left;
+  const gap = (Number(left.score) || 0) - (Number(right.score) || 0);
+  if (Math.abs(gap) < margin) {
+    if (Boolean(left.phrase) !== Boolean(right.phrase)) {
+      return left.phrase ? left : right;
+    }
+    // An exact score tie is equal evidence: keep corpus order instead of
+    // letting a short memory win on its own coverage. Coverage only arbitrates
+    // when the model already ranked the two slightly apart.
+    if (gap !== 0) {
+      const coverage = (Number(left.memoryCoverage) || 0) - (Number(right.memoryCoverage) || 0);
+      if (Math.abs(coverage) > 0.001) return coverage > 0 ? left : right;
+      const hits = (Number(left.hits) || 0) - (Number(right.hits) || 0);
+      if (hits) return hits > 0 ? left : right;
+    }
+  }
+  return gap >= 0 ? left : right;
+}
 
 export { tokenize };
 
@@ -102,6 +163,10 @@ export function createEngine(
     rerankOverride = false,
     rerankOverrideMargin = RERANK_OVERRIDE_MARGIN,
     rerankRecallFloor = RERANK_RECALL_FLOOR,
+    // Dependency injection for the evidence-guard test. Production always uses
+    // the grounded composer; tests use this to prove a tampered composition is
+    // rejected by the real createReply path.
+    compose = composeGroundedReply,
   } = {},
 ) {
   const docs = (weightSet.docs || []).map((doc, index) => ({
@@ -211,7 +276,9 @@ export function createEngine(
   // the isolate never holds a Float32Array per memory.
   const semanticIndex = memoryVectors
     ? memoryVectors.data
-      ? memoryVectors
+      ? memoryVectors.docs === docs.length
+        ? memoryVectors
+        : null
       : Array.isArray(memoryVectors.vectors) &&
           memoryVectors.vectors.length === docs.length &&
           memoryVectors.dim
@@ -377,16 +444,26 @@ export function createEngine(
    * their synonyms inside the vocabulary, and their weights. This used to be
    * rebuilt for every one of 20,120 memories on every question.
    */
-  function prepareContent(queryTokens, allowed, idfOf) {
+  function prepareContent(queryTokens, allowed, idfOf, expansion = null) {
     const content = [...new Set(queryTokens.map(key).filter(isContent))];
     const prepared = [];
     for (const token of content) {
       const alternatives = [token, ...synonymsFor(token)].filter((alternative) =>
         allowed.has(alternative),
       );
-      if (!alternatives.length) continue; // unknown to the corpus, and no synonym either
-      const weight = allowed.has(token) ? idfOf(token) : Math.max(...alternatives.map(idfOf));
-      prepared.push({ token, alternatives, weight });
+      // Damped alternatives from the controlled expansion map. The engine
+      // only offers this map for query words the corpus does not contain, so
+      // a known word keeps exactly the behaviour it had before.
+      const extra = expansion
+        ? (expansion.get(token) || [])
+            .filter((entry) => !alternatives.includes(entry.stem))
+            .map((entry) => ({ token: entry.stem, weight: entry.strength }))
+        : [];
+      if (!alternatives.length && !extra.length) continue;
+      const weight = allowed.has(token) || !alternatives.length
+        ? idfOf(token)
+        : Math.max(...alternatives.map(idfOf));
+      prepared.push({ token, alternatives, expansion: extra, weight });
     }
     return prepared;
   }
@@ -395,6 +472,7 @@ export function createEngine(
     let total = 0;
     let matched = 0;
     let hits = 0;
+    let expansionHits = 0;
     const matchedTokens = [];
     for (const entry of prepared) {
       total += entry.weight;
@@ -402,9 +480,22 @@ export function createEngine(
         matched += entry.weight;
         hits += 1;
         matchedTokens.push(entry.token);
+        continue;
+      }
+      // A damped expansion only counts when the question's own word is absent
+      // from the memory. It raises coverage without inflating direct hits.
+      let best = 0;
+      for (const alternative of entry.expansion || []) {
+        if (docSet.has(alternative.token)) {
+          best = Math.max(best, entry.weight * alternative.weight);
+        }
+      }
+      if (best > 0) {
+        matched += best;
+        expansionHits += 1;
       }
     }
-    return { score: total ? matched / total : 0, hits, matched, matchedTokens };
+    return { score: total ? matched / total : 0, hits, expansionHits, matched, matchedTokens };
   }
 
   function personaDocs(persona) {
@@ -520,6 +611,10 @@ export function createEngine(
       vocab: weightSet.vocab,
       snapshot: weightSet.snapshot || null,
       local: true,
+      // Honest capability reporting: a vector file that does not cover the
+      // corpus disables semantic retrieval instead of pretending it works.
+      semantic: Boolean(semanticIndex),
+      vectors: memoryVectors?.docs || 0,
       teachers,
     };
   }
@@ -573,6 +668,7 @@ export function createEngine(
 
   function createReply({
     messages = [],
+    question = null,
     persona = {},
     device = [],
     shared = [],
@@ -611,6 +707,18 @@ export function createEngine(
           ),
       ),
     ];
+    // The question's rare subject words. `df` is built from the corpus, so this
+    // is relative and does not need a trained threshold.
+    const rareSubjectCutoff = Math.max(1, Math.floor(totalDocs * RARE_SUBJECT_SHARE));
+    const queryRare = queryContent.filter((token) => {
+      const count = df.get(token);
+      return count && count <= rareSubjectCutoff;
+    });
+    const coversQueryToken = (doc, token) =>
+      Boolean(token) &&
+      (doc.promptTokens.has(token) ||
+        synonymsFor(token).some((synonym) => doc.promptTokens.has(synonym)));
+    const coversRareSubject = (doc) => queryRare.some((token) => coversQueryToken(doc, token));
     const allowed = contentSet(queryTokens, vocabulary);
     const bias = contentSet(tokenize(persona?.instructions || ''), vocabulary);
     const queryBigrams = bigramSet(queryTokens);
@@ -631,7 +739,15 @@ export function createEngine(
       }
       return prepared;
     };
-    const lexicalPrepared = prepareQuery(allowed);
+    // Expansion applies only to words the corpus never uses (abbreviations,
+    // technical spellings). Those words otherwise contribute nothing to the
+    // match; a known word is not re-weighted.
+    const vocabularyGaps = expansionMapFor(
+      [...new Set(queryTokens.map(key))].filter((token) => !baseVocab.has(token)),
+    );
+    const lexicalPrepared = vocabularyGaps.size
+      ? prepareContent(queryTokens, allowed, idf, vocabularyGaps)
+      : prepareQuery(allowed);
 
     // Every semantic path in one reply asks the same question of the same
     // index, so scan it at most once.
@@ -692,7 +808,13 @@ export function createEngine(
      */
     function underSpecified(doc) {
       if (doc.own || doc.shared || doc.rareMatch) return false;
-      if (doc.hits > MIN_CONTENT_HITS || doc.memoryCoverage >= MEMORY_SUFFICIENT) return false;
+      if (doc.hits > MIN_CONTENT_HITS) {
+        // Broad overlaps stay decisive (the original rule), except when the
+        // question names a rare subject the memory never mentions. Then four
+        // shared common words are not evidence of the same subject.
+        return Boolean(queryRare.length) && !coversRareSubject(doc);
+      }
+      if (doc.memoryCoverage >= MEMORY_SUFFICIENT) return false;
       const unmatched = queryContent.filter(
         (token) =>
           !doc.promptTokens.has(token) &&
@@ -843,7 +965,9 @@ export function createEngine(
     // present, is already decisive. Do not pay for a 1,152-vector scan just to
     // add semantic features the guarded reranker will not use. Debug mode keeps
     // the full union so the inspector and its tests still see every path.
-    const lexicalBest = ranked.find((doc) => !compoundConflict(doc));
+    const lexicalBest = ranked
+      .filter((doc) => !compoundConflict(doc))
+      .reduce((chosen, doc) => preferMemory(chosen, doc), null);
     const exactUsable =
       exactIndex !== undefined && docs[exactIndex] && !cardState(docs[exactIndex], queryWords).veto;
     const aliasUsable =
@@ -1123,6 +1247,91 @@ export function createEngine(
       }
     }
 
+    /**
+     * The candidate union as a fused, explainable ranking. Each path keeps
+     * its own score; RRF combines ranks, so lexical coverage and cosine
+     * similarity never have to share an invented scale.
+     */
+    function evidenceRows() {
+      if (!candidateUnion) return [];
+      const rows = candidateUnion
+        .filter((candidate) => !candidate.underSpecified)
+        .map((candidate) => ({
+          key: candidate.key,
+          index: candidate.index,
+          source: candidate.source,
+          answer: candidate.answer,
+          teacher: candidate.teacher,
+          model: candidate.model,
+          lexical: candidate.lexical,
+          phrasing: candidate.phrasing,
+          semantic: candidate.semantic,
+        }));
+      return fuseScores(rows, { query: latest });
+    }
+
+    /**
+     * Evidence passed to composition. The lexical order stays first so an
+     * accepted reply composes exactly as before; hybrid-only candidates are
+     * appended after it. Near-duplicates and contradictory passages are
+     * dropped with a reason, never merged or deleted.
+     */
+    function relatedEvidence(primary) {
+      const fused = evidenceRows();
+      const fusedBySource = new Map(fused.map((row) => [row.source, row]));
+      const base = ranked
+        .filter((doc) => !doc.own && doc.source && doc.source !== primary.source)
+        .slice(0, 10)
+        .map((doc) => ({
+          key: doc.index !== undefined ? `doc:${doc.index}` : `source:${doc.source}`,
+          index: doc.index,
+          source: doc.source,
+          answer: doc.answer,
+          teacher: doc.teacher,
+          lexical: {
+            score: doc.score,
+            hits: doc.hits,
+            coverage: doc.memoryCoverage,
+          },
+          phrasing: fusedBySource.get(doc.source)?.phrasing || null,
+          semantic: fusedBySource.get(doc.source)?.semantic || null,
+          fused: fusedBySource.get(doc.source)?.fused || 0,
+        }));
+      const seen = new Set(base.map((row) => row.source));
+      const extras = fused
+        .filter((row) => row.source && row.source !== primary.source && !seen.has(row.source))
+        .filter(
+          (row) =>
+            (row.semantic?.similarity || 0) >= SEMANTIC_MIN ||
+            (row.phrasing?.score || 0) >= rewriteScore,
+        )
+        .slice(0, 10);
+      const selected = selectEvidence([...base, ...extras], {
+        primary: {
+          key: primary.index !== undefined ? `doc:${primary.index}` : `source:${primary.source}`,
+          source: primary.source,
+          answer: primary.answer,
+        },
+        limit: 10,
+        threshold: 0,
+      });
+      return {
+        related: selected.kept.map((row) => ({
+          source: row.source,
+          answer: row.answer,
+          score: Math.max(
+            Number(row.lexical?.score) || 0,
+            Number(row.phrasing?.score) || 0,
+            Number(row.semantic?.similarity) || 0,
+            Number(row.fused) || 0,
+          ),
+        })),
+        duplicates: selected.duplicates,
+                  conflicts: selected.conflicts,
+          fusedCandidates: fused.length,
+      };
+    }
+
     const explainMemory = (doc) =>
       doc
         ? {
@@ -1162,7 +1371,12 @@ export function createEngine(
       ? rerankRunner
       : ranked.find((doc) => doc.source !== (winner?.source || closestSource));
     const why = {
-      query: latest,
+      // The reply reports the user's original question verbatim. When a short
+      // follow-up was resolved against an earlier turn, the combined retrieval
+      // query is kept separately so the rewrite is visible but never replaces
+      // what the user actually asked.
+      query: String(question || latest),
+      ...(question && question !== latest ? { resolvedQuery: latest } : {}),
       winner: explainMemory(winner),
       // When a curated fact displaces a same-query research record, that record
       // is the runner-up the user actually needs to see, not an unrelated
@@ -1215,19 +1429,13 @@ export function createEngine(
     // from the accepted memory and the strongest memories that actually cover
     // the question. A user-authored example is deliberately exact and skips
     // this step.
-    const related = best.own
-      ? []
-      : ranked
-          .filter((doc) => !doc.own && doc.source && doc.source !== best.source)
-          .slice(0, 10)
-          .map((doc) => ({
-            source: doc.source,
-            answer: doc.answer,
-            score: doc.score,
-          }));
+    const evidence = best.own
+      ? { related: [], duplicates: [], conflicts: [], fusedCandidates: 0 }
+      : relatedEvidence(best);
+    const related = evidence.related;
     const synthesis = best.own
       ? null
-      : composeGroundedReply({
+      : compose({
           prompt: latest,
           primary: {
             source: best.source,
@@ -1237,7 +1445,22 @@ export function createEngine(
           },
           related,
         });
-    const answer = synthesis?.answer || best.answer;
+    const assessment = assessEvidence({
+      primary: { source: best.source, answer: best.answer },
+      related,
+      claims: synthesis?.claims || [],
+      conflicts: evidence.conflicts,
+    });
+    // A composed sentence must be traceable to the memory it names. If one is
+    // not, keep the accepted primary answer instead of showing an unsupported
+    // synthesized claim.
+    const guard = guardComposedAnswer({ synthesis, primaryAnswer: best.answer, assessment });
+    const unsupported = guard.unsupported;
+    const usedSynthesis = guard.usedSynthesis;
+    let answer = guard.answer;
+    if (assessment.contradicted && !best.own) {
+      answer += `\n\nNote: another local memory disagrees on this point; the disagreement is not resolved here.`;
+    }
     const result = reply('recalled', answer, best.score, {
       teacher: best.teacher,
       model: best.model,
@@ -1245,7 +1468,23 @@ export function createEngine(
       via: best.via,
     });
     result.why = why;
-    if (synthesis) {
+    result.why.evidence = {
+      kept: evidence.related.length,
+      duplicates: evidence.duplicates.length,
+      conflicts: evidence.conflicts.length,
+      fusedCandidates: evidence.fusedCandidates,
+    };
+    result.why.reasoning = {
+      claims: assessment.claimCount,
+      direct: assessment.direct,
+      inferred: assessment.inferred,
+      unsupported: assessment.unsupported.length,
+      contradicted: assessment.contradicted,
+      uncertainty: assessment.uncertainty,
+      conflicts: assessment.conflicts.slice(0, 3),
+      ...(unsupported ? { fallback: 'unsupported synthesized claim' } : {}),
+    };
+    if (synthesis && usedSynthesis) {
       result.composed = Boolean(synthesis.composed);
       result.synthesis = {
         intent: synthesis.intent,
@@ -1261,6 +1500,187 @@ export function createEngine(
     return result;
   }
 
-  return { createReply, modelInfo, knowledge, searchMemories, tokenize };
+  // Identical retrieval questions are common (an inspector refresh, a repeat
+  // request, a benchmark rerun). Cache the fused ranking, not the answer: the
+  // reply path keeps its own acceptance policy and never reads this cache.
+  const retrievalCache = new Map();
+  const RETRIEVAL_CACHE_LIMIT = 32;
+
+  function embeddingKey(embedding) {
+    if (!embedding || !embedding.length) return 'lexical';
+    let signature = 0;
+    for (let index = 0; index < embedding.length; index += 1) {
+      signature += embedding[index] * (index + 1);
+    }
+    return `v${embedding.length}:${signature.toFixed(6)}`;
+  }
+
+  /**
+   * Read-only hybrid retrieval for inspection and evaluation. It returns the
+   * ranked evidence with each path's own score, the ranks it had in every
+   * path, and the fused agreement value. `mode` selects one path for an
+   * ablation; `expand` turns the controlled query expansion off for the same
+   * purpose. This never answers a question and never changes corpus data.
+   */
+  function retrieve(query, { embedding = null, limit = 10, mode = 'fused', expand = true } = {}) {
+    const text = String(query || '').trim();
+    const cap = Math.max(1, Math.min(50, Number.isFinite(Number(limit)) ? Number(limit) : 10));
+    const selectedMode = ['fused', 'lexical', 'semantic'].includes(mode) ? mode : 'fused';
+    const cacheKey = `${selectedMode}|${expand ? 'expanded' : 'exact'}|${cap}|${embeddingKey(embedding)}|${text}`;
+    const cached = retrievalCache.get(cacheKey);
+    if (cached) {
+      return { ...cached, cached: true, rows: cached.rows.map((row) => ({ ...row })) };
+    }
+
+    const tokens = tokenize(text);
+    const allowed = contentSet(tokens, baseVocab);
+    // Only vocabulary gaps expand. A corpus word keeps its exact score, so
+    // expansion cannot reorder a question the corpus already understands.
+    const expansion = expand
+      ? expansionMapFor(
+          [...new Set(tokens.map(key))].filter((token) => !baseVocab.has(token)),
+        )
+      : new Map();
+    const prepared = prepareContent(tokens, allowed, idf, expansion);
+    // How much of the question rests on words the corpus never uses. An
+    // abbreviation that carries the query should let the expanded lexical pass
+    // lead; an incidental unknown word should not.
+    const preparedWeight = prepared.reduce((sum, entry) => sum + entry.weight, 0);
+    const gapWeight = prepared
+      .filter((entry) => !entry.alternatives.length && entry.expansion.length)
+      .reduce((sum, entry) => sum + entry.weight, 0);
+    const vocabularyGapShare = preparedWeight ? gapWeight / preparedWeight : 0;
+    const rowsByIndex = new Map();
+    const rowFor = (doc) => {
+      let row = rowsByIndex.get(doc.index);
+      if (!row) {
+        row = {
+          key: `doc:${doc.index}`,
+          index: doc.index,
+          source: doc.prompt,
+          answer: doc.answer,
+          teacher: doc.teacher,
+          model: doc.model,
+          lexical: null,
+          phrasing: null,
+          semantic: null,
+        };
+        rowsByIndex.set(doc.index, row);
+      }
+      return row;
+    };
+
+    if (selectedMode !== 'semantic') {
+      for (const doc of docs) {
+        const analysis = analysePrepared(prepared, doc.promptTokens);
+        if (!analysis.score && !analysis.expansionHits) continue;
+        const row = rowFor(doc);
+        row.lexical = {
+          score: analysis.score,
+          hits: analysis.hits + analysis.expansionHits,
+          directHits: analysis.hits,
+          expansionHits: analysis.expansionHits,
+          coverage: doc.contentWeight ? analysis.matched / doc.contentWeight : 1,
+        };
+      }
+    }
+
+    if (selectedMode !== 'lexical' && rewriteDocs.length) {
+      const phraseAllowed = contentSet(tokens, rewriteVocabulary);
+      const phrasePrepared = prepareContent(tokens, phraseAllowed, rewriteIdf);
+      for (const entry of rewriteDocs) {
+        const analysis = analysePrepared(phrasePrepared, entry.tokens);
+        // A phrasing is alternate evidence, not a single-word trigger: one
+        // ambiguous word ("capital" in a filename rewrite) must not surface a
+        // memory as if the whole paraphrase matched.
+        if (!analysis.score || analysis.hits < MIN_CONTENT_HITS) continue;
+        const doc = docs[entry.index];
+        if (!doc) continue;
+        const row = rowFor(doc);
+        row.phrasing = {
+          score: analysis.score,
+          hits: analysis.hits,
+          coverage: entry.contentWeight ? analysis.matched / entry.contentWeight : 0,
+        };
+      }
+    }
+
+    if (
+      selectedMode !== 'lexical' &&
+      semanticIndex &&
+      embedding &&
+      embedding.length === semanticIndex.dim
+    ) {
+      semanticRank(centerQuery(embedding), Math.max(cap * 3, 30)).forEach((match, order) => {
+        const doc = docs[match.index];
+        if (!doc) return;
+        const row = rowFor(doc);
+        row.semantic = { similarity: match.similarity, rank: order + 1 };
+      });
+    }
+
+    const lexicalEntries = rankEntries(
+      [...rowsByIndex.values()].filter((row) => row.lexical),
+      (row) => row.lexical.score,
+      (row) => row.key,
+    );
+    const phrasingEntries = rankEntries(
+      [...rowsByIndex.values()].filter((row) => row.phrasing),
+      (row) => row.phrasing.score,
+      (row) => row.key,
+    );
+    const semanticEntries = rankEntries(
+      [...rowsByIndex.values()].filter((row) => row.semantic),
+      (row) => row.semantic.similarity,
+      (row) => row.key,
+    );
+
+    let rows;
+    if (selectedMode === 'lexical') {
+      rows = lexicalEntries.slice(0, cap).map((row) => ({
+        ...row,
+        fused: row.lexical.score,
+        ranks: { lexical: lexicalEntries.indexOf(row) + 1 },
+        paths: ['lexical'],
+      }));
+    } else if (selectedMode === 'semantic') {
+      rows = semanticEntries.slice(0, cap).map((row) => ({
+        ...row,
+        fused: row.semantic.similarity,
+        ranks: { semantic: semanticEntries.indexOf(row) + 1 },
+        paths: ['semantic'],
+      }));
+    } else {
+      // Cap each path before fusion so a long lexical tail cannot dominate
+      // the normalisation maximum. The fused value is computed from the
+      // per-path scores every remaining row actually has.
+      const lexicalTop = new Map(lexicalEntries.slice(0, Math.max(cap * 4, 40)).map((row) => [row.key, row]));
+      const phrasingTop = new Map(phrasingEntries.slice(0, Math.max(cap * 4, 40)).map((row) => [row.key, row]));
+      const semanticTop = new Map(semanticEntries.slice(0, Math.max(cap * 4, 40)).map((row) => [row.key, row]));
+      const union = [...rowsByIndex.values()].filter(
+        (row) => lexicalTop.has(row.key) || phrasingTop.has(row.key) || semanticTop.has(row.key),
+      );
+      rows = fuseScores(union, {
+        query: text,
+        lexicalPrimary: vocabularyGapShare >= 0.35,
+      }).slice(0, cap);
+    }
+
+    const result = {
+      query: text,
+      mode: selectedMode,
+      expanded: Boolean(expand && expansion.size),
+      vocabularyGap: Number(vocabularyGapShare.toFixed(3)),
+      terms: [...allowed].sort(),
+      expansions: [...expansion.keys()].sort(),
+      rows: rows.map((row) => ({ ...row, signals: signalsOf(row) })),
+      cached: false,
+    };
+    if (retrievalCache.size >= RETRIEVAL_CACHE_LIMIT) retrievalCache.clear();
+    retrievalCache.set(cacheKey, result);
+    return { ...result, rows: result.rows.map((row) => ({ ...row })) };
+  }
+
+  return { createReply, retrieve, modelInfo, knowledge, searchMemories, tokenize };
 }
 

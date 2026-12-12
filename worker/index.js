@@ -1,5 +1,5 @@
-import { createEngine, hasExactPersonaExample } from './engine-core.js';
-import rerankModel from '../model/rerank.js';
+import { hasExactPersonaExample } from './engine-core.js';
+import { createRuntimeEngine } from './runtime-engine.js';
 import templatesPayload from '../model/templates.js';
 import { decodeMemoryVectors, normalizeQuery } from './embedding.js';
 import { createTemplates } from './templates.js';
@@ -7,6 +7,7 @@ import { gateBuild } from './build-skills.js';
 import { createApps } from './apps.js';
 import { behaviorReply } from './behavior.js';
 import { toolReply as localToolReply } from './tools.js';
+import { insufficientReasoning, looksLikeMathQuestion, reasoningReply } from './reasoning.js';
 import { combineReplies, createPlan, resolveFollowUp, splitPrompt } from './thinking.js';
 import {
   FALLBACK_DAILY_LIMIT,
@@ -91,14 +92,7 @@ async function loadModel(env, request) {
   if (!modelPromise) {
     modelPromise = (async () => {
       const weights = await fetchModelAsset(env, request, 'weights.json');
-      const engine = createEngine(weights, {
-        // The guarded reranker only adds recall when the normal engine refused.
-        rerank: rerankModel,
-        // Measured on the dev sets: +4 correct, 0 regressions. It costs one
-        // extra semantic scan per reply once the vectors are decoded, which the
-        // compute budget absorbs (see worker-performance-budgets).
-        rerankOverride: true,
-      });
+      const engine = createRuntimeEngine(weights);
       return { engine, weights, decodedMemory: null };
     })().catch((error) => {
       // A transient asset failure must not poison the isolate forever.
@@ -123,10 +117,17 @@ async function loadSemanticModel(env, request, model) {
         await fetchModelAsset(env, request, 'memory-vectors.json'),
       );
       if (!decodedMemory) throw new Error('memory vectors asset is invalid');
-      model.engine = createEngine(model.weights, {
+      // A stale vector file must not silently pair fewer vectors than memories:
+      // the engine drops the index and answers lexically while the surface still
+      // claims semantic search. Fail loudly, keep lexical answers, and retry the
+      // asset on a later request.
+      if (decodedMemory.docs !== model.weights.docs.length) {
+        throw new Error(
+          `memory vectors cover ${decodedMemory.docs} memories but weights have ${model.weights.docs.length}`,
+        );
+      }
+      model.engine = createRuntimeEngine(model.weights, {
         memoryVectors: decodedMemory,
-        rerank: rerankModel,
-        rerankOverride: true,
       });
       model.decodedMemory = decodedMemory;
       return model;
@@ -791,6 +792,19 @@ function computedReply(tool) {
     tool: tool.tool,
     tokens: text.split(/\s+/).filter(Boolean),
     chunks: [text],
+    // The tool name and verified result are the public explanation. The
+    // parser state and intermediate steps stay internal.
+    why: {
+      reasoning: {
+        kind: 'deterministic',
+        tool: tool.tool,
+        verified: true,
+        ...(tool.result !== undefined ? { result: tool.result } : {}),
+        ...(tool.steps !== undefined ? { steps: tool.steps } : {}),
+        ...(tool.premises !== undefined ? { premises: tool.premises } : {}),
+        ...(tool.circular !== undefined ? { circular: tool.circular } : {}),
+      },
+    },
   };
 }
 
@@ -973,11 +987,24 @@ async function chat(request, env, ctx) {
   // section" also reads as a brief for a business called FAQ, so matching first
   // would rebuild a one-section page and throw the rest away.
   const revised = pages ? pages.revise(messages) : null;
-  const built = !revised && pages ? pages.match(latest?.content || '') : null;
+  // Exact local tools are not page briefs. A word problem can otherwise look
+  // like a business description to the page matcher, which would hide the
+  // computed answer behind a generated page. Conversely, a page brief that
+  // mentions a price is not a calculation; explicit build language wins.
+  const buildIntent =
+    /\b(?:page|site|website|landing|app|dashboard|template|build|create|make|design|generate)\b/i.test(
+      latest?.content || '',
+    );
+  const computed = buildIntent
+    ? null
+    : localToolReply(latest?.content) || reasoningReply(latest?.content);
+  const mathQuestion = looksLikeMathQuestion(latest?.content);
+  const built = !computed && !mathQuestion && !revised && pages ? pages.match(latest?.content || '') : null;
   // Apps are a separate shape from pages: a dashboard or a task list is not a
   // document with sections. Pages win first so "a website for my app" stays a
   // website request.
-  const builtApp = !built && !revised && apps ? apps.match(latest?.content || '') : null;
+  const builtApp =
+    !computed && !mathQuestion && !built && !revised && apps ? apps.match(latest?.content || '') : null;
   // An exact example from the training panel is a deliberate answer. It must
   // win over the built-in greeting/thanks replies for the same prompt.
   const persona = body?.persona;
@@ -992,9 +1019,10 @@ async function chat(request, env, ctx) {
   // per isolate-minute, never trusted from the client, and merged into the same
   // scoring as the corpus.
   const shared = await sharedLearningPairs(env);
-  const answerFor = (content = query, useEmbedding = content === query && !followUp) =>
+  const answerFor = (content = query, useEmbedding = content === query && !followUp, question = content) =>
     loaded.model.engine.createReply({
       messages: [{ role: 'user', content }],
+      question,
       persona,
       device: deviceMemories,
       shared,
@@ -1003,10 +1031,20 @@ async function chat(request, env, ctx) {
     });
 
   let parts = [];
+  const partAnswer = (part) => {
+    // A part of a multi-part turn can be an exact tool or reasoning task just
+    // like a whole turn. Keep that path local and deterministic.
+    const tool = localToolReply(part) || reasoningReply(part);
+    return tool ? computedReply(tool) : answerFor(part, false);
+  };
   const localAnswer = () => {
-    let next = answerFor(query);
+    // Retrieval may use the resolved follow-up query; the reply still reports
+    // the user's latest turn verbatim.
+    let next = answerFor(query, !followUp, latest?.content || query);
     if (parts.length >= 2) {
-      const combined = combineReplies(parts.map((part) => answerFor(part, false)));
+      // A part that misses locally should not erase a grounded answer to the
+      // rest of the turn. The combined reply names the missing part.
+      const combined = combineReplies(parts.map(partAnswer), { allowPartial: true });
       if (combined) next = combined;
     }
     return next;
@@ -1023,7 +1061,6 @@ async function chat(request, env, ctx) {
   } else if (taught) {
     reply = answerFor(latest?.content);
   } else {
-    const computed = localToolReply(latest?.content);
     const behaviour = computed ? null : behaviorReply(latest?.content);
     if (computed) {
       reply = computedReply(computed);
@@ -1073,6 +1110,20 @@ async function chat(request, env, ctx) {
       if (reply.mode === 'unknown' && !researchAttempted) {
         reply = { ...reply, answer: missLineOffline() };
       }
+    }
+  }
+  if (reply.mode === 'unknown') {
+    const insufficient = insufficientReasoning(latest?.content);
+    if (insufficient) {
+      reply.why = {
+        ...(reply.why || {}),
+        reasoning: {
+          kind: 'insufficient-evidence',
+          tool: insufficient.tool,
+          reason: insufficient.reason,
+          insufficient: true,
+        },
+      };
     }
   }
   reply.thinking = createPlan({
@@ -1133,6 +1184,8 @@ async function chat(request, env, ctx) {
             why: reply.why,
             tool: reply.tool || null,
             composed: Boolean(reply.composed),
+            partial: Boolean(reply.partial),
+            missingParts: Array.isArray(reply.missingParts) ? reply.missingParts : [],
             deviceMemory: deviceMemories.length,
             synthesis: reply.synthesis || null,
             citations: Array.isArray(reply.citations) ? reply.citations : [],

@@ -1,0 +1,108 @@
+{
+  "at": "2026-12-07T17:07:26.954Z",
+  "weightSet": "model/weights.js",
+  "passed": 10,
+  "total": 10,
+  "results": [
+    {
+      "id": "aq-01-direct",
+      "kind": "direct fact",
+      "pass": true,
+      "failures": [],
+      "mode": "recalled",
+      "words": 37,
+      "sentences": 3,
+      "text": "I checked what I've learned. Here's how I'd do it:\n\n- Dedupe on a normalized version of each prompt, then compare word sets to catch near duplicates.\n- A repeat doubles that example's weight in every answer."
+    },
+    {
+      "id": "aq-02-relevance",
+      "kind": "relevance",
+      "pass": true,
+      "failures": [],
+      "mode": "recalled",
+      "words": 54,
+      "sentences": 4,
+      "text": "I checked what I've learned. Here's how I'd do it:\n\nIt should say it has not been trained on that instead of guessing. Keep a refusal case in the eval and log every invented claim.\n\nI'd also keep this in mind: Be careful not to assume the system makes moral choices in its decisions."
+    },
+    {
+      "id": "aq-03-multipart",
+      "kind": "multi-part",
+      "pass": true,
+      "failures": [],
+      "mode": "combined",
+      "words": 96,
+      "sentences": 7,
+      "text": "1. I checked what I've learned. Here's how I'd do it:Run a held-out set of test prompts through the model and compare each answer with the expected one. Test before every release, and keep those eval prompts out of training.One caveat I'd flag: Yes, use traffic splitting in your deployment tool to route 10% of requests to the new model.2. I checked what I've learned. Here's how I'd do it:- It should say it has not been trained on that instead of guessing.\n- Keep a refusal case in the eval and log every invented claim."
+    },
+    {
+      "id": "aq-04-brief",
+      "kind": "length constraint",
+      "pass": true,
+      "failures": [],
+      "mode": "recalled",
+      "words": 26,
+      "sentences": 1,
+      "text": "Keep the index small and cache frequent answers instead of scanning the whole corpus; Latency stays flat when retrieval is a lookup, not a full scan."
+    },
+    {
+      "id": "aq-05-list",
+      "kind": "format",
+      "pass": true,
+      "failures": [],
+      "mode": "recalled",
+      "words": 37,
+      "sentences": 3,
+      "text": "I checked what I've learned. Here's how I'd do it:\n\n- Dedupe on a normalized version of each prompt, then compare word sets to catch near duplicates.\n- A repeat doubles that example's weight in every answer."
+    },
+    {
+      "id": "aq-06-followup",
+      "kind": "follow-up",
+      "pass": true,
+      "failures": [],
+      "mode": "recalled",
+      "words": 72,
+      "sentences": 5,
+      "text": "I checked what I've learned. Here's how I'd do it:\n\nSet display flex on the parent, then justify-content center and align-items center. The child needs a size or content to be visibly centered.\n\nAnother way I'd do it:\n\n```css\n.parent { display: grid; place-items: center; }\n```\n\nAnother way I'd do it: Use `justify-content: center` for horizontal alignment and `align-items: center` for vertical alignment. Common mistake: relying solely on `margin` for alignment."
+    },
+    {
+      "id": "aq-07-context-switch",
+      "kind": "context switch",
+      "pass": true,
+      "failures": [],
+      "mode": "recalled",
+      "words": 37,
+      "sentences": 3,
+      "text": "I checked what I've learned. Here's how I'd do it:\n\n- Dedupe on a normalized version of each prompt, then compare word sets to catch near duplicates.\n- A repeat doubles that example's weight in every answer."
+    },
+    {
+      "id": "aq-08-abstain",
+      "kind": "abstention",
+      "pass": true,
+      "failures": [],
+      "mode": "unknown",
+      "words": 55,
+      "sentences": 3,
+      "text": "I have not been trained on that yet, and live research didn't return a grounded answer I can cite. I'd rather say so than invent one. Add the prompt and answer you want in Training, or hand me a brief for a website or a small app — that path doesn't need a trained memory."
+    },
+    {
+      "id": "aq-09-evidence",
+      "kind": "attribution",
+      "pass": true,
+      "failures": [],
+      "mode": "recalled",
+      "words": 61,
+      "sentences": 4,
+      "text": "I checked what I've learned. Here's how I'd do it:\n\nRun a held-out set of test prompts through the model and compare each answer with the expected one. Test before every release, and keep those eval prompts out of training.\n\nOne caveat I'd flag: Yes, use traffic splitting in your deployment tool to route 10% of requests to the new model."
+    },
+    {
+      "id": "aq-10-partial",
+      "kind": "partial answer",
+      "pass": true,
+      "failures": [],
+      "mode": "combined",
+      "words": 71,
+      "sentences": 5,
+      "text": "1. I checked what I've learned. Here's how I'd do it:Run a held-out set of test prompts through the model and compare each answer with the expected one. Test before every release, and keep those eval prompts out of training.One caveat I'd flag: Yes, use traffic splitting in your deployment tool to route 10% of requests to the new model.2. I could not find a grounded local answer for this part."
+    }
+  ]
+}

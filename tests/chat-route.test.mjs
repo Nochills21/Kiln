@@ -384,6 +384,151 @@ test('a calculation gets an exact local tool answer without research', async () 
   assert.equal(called, 0);
 });
 
+test('a multi-step reasoning question reaches the local reasoning tool through /api/chat', async () => {
+  let called = 0;
+  globalThis.fetch = async () => {
+    called += 1;
+    throw new Error('the reasoning path must not reach another model');
+  };
+
+  const response = await signedIn(
+    chatRequest({
+      messages: [
+        {
+          role: 'user',
+          content: 'A jacket costs $80. It is 25% off, then 8% tax is added. What is the total?',
+        },
+      ],
+    }),
+    {},
+  );
+  assert.equal(response.status, 200);
+  const streamed = events(await response.text());
+  const meta = streamed.find((event) => event.meta)?.meta;
+  const text = streamed
+    .filter((event) => event.text)
+    .map((event) => event.text)
+    .join('');
+  assert.equal(meta.mode, 'computed');
+  assert.equal(meta.tool, 'quantity-chain');
+  assert.equal(meta.thinking.route, 'local-tool');
+  assert.match(text, /64\.8/);
+  assert.doesNotMatch(text, /parser|intermediate|why\.reasoning|unsupported claim/i);
+  assert.equal(meta.why.reasoning.kind, 'deterministic');
+  assert.equal(meta.why.reasoning.tool, 'quantity-chain');
+  assert.equal(meta.why.reasoning.verified, true);
+  assert.equal(meta.why.reasoning.result, 64.8);
+  assert.equal(called, 0);
+});
+
+test('explicit-premise logic and causal caution reach /api/chat', async () => {
+  const logic = await signedIn(
+    chatRequest({
+      messages: [
+        {
+          role: 'user',
+          content: 'Premises: If it rains then the ground is wet. It rains. Question: Is the ground wet?',
+        },
+      ],
+    }),
+    {},
+  );
+  const logicEvents = events(await logic.text());
+  const logicMeta = logicEvents.find((event) => event.meta)?.meta;
+  const logicText = logicEvents
+    .filter((event) => event.text)
+    .map((event) => event.text)
+    .join('');
+  assert.equal(logicMeta.mode, 'computed');
+  assert.equal(logicMeta.tool, 'logic');
+  assert.equal(logicMeta.why.reasoning.tool, 'logic');
+  assert.equal(logicMeta.why.reasoning.result, 'yes');
+  assert.equal(logicMeta.why.reasoning.circular, false);
+  assert.match(logicText, /yes/i);
+
+  const causal = await signedIn(
+    chatRequest({
+      messages: [
+        {
+          role: 'user',
+          content: 'The cache was cleared, then latency rose. Did clearing the cache cause latency to rise?',
+        },
+      ],
+    }),
+    {},
+  );
+  const causalEvents = events(await causal.text());
+  const causalMeta = causalEvents.find((event) => event.meta)?.meta;
+  const causalText = causalEvents
+    .filter((event) => event.text)
+    .map((event) => event.text)
+    .join('');
+  assert.equal(causalMeta.mode, 'computed');
+  assert.equal(causalMeta.tool, 'causal-caution');
+  assert.equal(causalMeta.why.reasoning.tool, 'causal-caution');
+  assert.equal(causalMeta.why.reasoning.result, 'undetermined');
+  assert.match(causalText, /does not establish/i);
+});
+
+test('a simple word problem and ordinary chat are not hijacked', async () => {
+  const simple = await signedIn(
+    chatRequest({
+      messages: [{ role: 'user', content: 'A jacket costs $80. It is 25% off. What is the total?' }],
+    }),
+    {},
+  );
+  const simpleMeta = events(await simple.text()).find((event) => event.meta)?.meta;
+  // A one-step word problem is neither decomposed into multiple questions nor
+  // handed to the new reasoning tools or the page builder.
+  assert.notEqual(simpleMeta.mode, 'computed');
+  assert.notEqual(simpleMeta.mode, 'built');
+  assert.equal(simpleMeta.tool, null);
+
+  const ordinary = await signedIn(
+    chatRequest({ messages: [{ role: 'user', content: 'How do I set the request timeout?' }] }),
+    {},
+  );
+  const ordinaryMeta = events(await ordinary.text()).find((event) => event.meta)?.meta;
+  assert.notEqual(ordinaryMeta.mode, 'computed');
+  assert.equal(ordinaryMeta.tool, null);
+
+  const page = await signedIn(
+    chatRequest({
+      messages: [
+        {
+          role: 'user',
+          content: 'Create a product page for a jacket that costs $80 with 25% off.',
+        },
+      ],
+    }),
+    {},
+  );
+  const pageMeta = events(await page.text()).find((event) => event.meta)?.meta;
+  assert.equal(pageMeta.mode, 'built');
+  assert.equal(pageMeta.tool, null);
+});
+
+test('an insufficient word problem is not turned into a page or a guessed answer', async () => {
+  const response = await signedIn(
+    chatRequest({
+      messages: [{ role: 'user', content: 'A box has 12 items. Some are removed. How many remain?' }],
+    }),
+    {},
+  );
+  assert.equal(response.status, 200);
+  const streamed = events(await response.text());
+  const meta = streamed.find((event) => event.meta)?.meta;
+  const text = streamed
+    .filter((event) => event.text)
+    .map((event) => event.text)
+    .join('');
+  assert.equal(meta.mode, 'unknown');
+  assert.notEqual(meta.page, true);
+  assert.equal(meta.why.reasoning.kind, 'insufficient-evidence');
+  assert.equal(meta.why.reasoning.insufficient, true);
+  assert.doesNotMatch(text, /\$|result is|stated premises/i);
+});
+
 test('an unseen natural bike-shop brief streams its plan and sections from /api/chat', async () => {
   let called = 0;
   globalThis.fetch = async () => {
@@ -742,7 +887,8 @@ test('a short follow-up uses the previous question as context', async () => {
   assert.equal(meta.mode, 'recalled');
   assert.equal(meta.context.previous, 'How do I center a div?');
   assert.ok(meta.thinking.steps.some((step) => /follow-up/i.test(step)));
-  assert.match(meta.why.query, /How do I center a div\? What about with flexbox\?/);
+  assert.equal(meta.why.query, 'What about with flexbox?');
+  assert.equal(meta.why.resolvedQuery, 'How do I center a div? What about with flexbox?');
   assert.match(text, /justify-content center/);
   assert.equal(called, 0);
 });
@@ -1162,6 +1308,35 @@ test('two independent questions use two local memories and a visible plan', asyn
   assert.match(text, /place-items/);
   assert.match(text, /prefers-reduced-motion/);
   assert.equal(called, 0);
+});
+
+test('a multi-part turn keeps its grounded part and names the missing one', async () => {
+  const response = await signedIn(
+    chatRequest({
+      messages: [
+        {
+          role: 'user',
+          content:
+            'How do I test a model before shipping it, and what is the airspeed velocity of an unladen swallow?',
+        },
+      ],
+    }),
+    {},
+  );
+  assert.equal(response.status, 200);
+  const streamed = events(await response.text());
+  const meta = streamed.find((event) => event.meta)?.meta;
+  const text = streamed
+    .filter((event) => event.text)
+    .map((event) => event.text)
+    .join('');
+
+  assert.equal(meta.mode, 'combined');
+  assert.equal(meta.partial, true);
+  assert.deepEqual(meta.missingParts, [2]);
+  assert.match(text, /held-out|test before/);
+  assert.match(text, /could not find a grounded local answer/);
+  assert.match(meta.thinking.steps.join(' '), /Named part 2/);
 });
 
 test('status reports the local model and its page templates', async () => {

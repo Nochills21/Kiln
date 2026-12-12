@@ -8,7 +8,9 @@ import { findDuplicates } from '../scripts/holdout.mjs';
 import weights from '../model/weights.js';
 import rerankModel from '../model/rerank.js';
 import memoryVectorsPayload from '../model/memory-vectors.js';
-import { decodeMemoryVectors } from '../worker/embedding.js';
+import { decodeMemoryVectors, packMemoryVectors } from '../worker/embedding.js';
+import { preferMemory } from '../worker/engine-core.js';
+import { createRuntimeEngine } from '../worker/runtime-engine.js';
 import {
   RERANK_FEATURES,
   candidateFeatures,
@@ -27,6 +29,49 @@ test('recalls a trained prompt and keeps its grounded css answer', () => {
   const reply = ask('How do I center a div?');
   assert.equal(reply.mode, 'recalled');
   assert.match(reply.chunks.join(''), /place-items: center/);
+});
+
+test('reports the verbatim latest question while retrieving with a resolved follow-up', () => {
+  const resolved = 'How do I center a div? What about with flexbox?';
+  const reply = createReply({
+    messages: [{ role: 'user', content: resolved }],
+    question: 'What about with flexbox?',
+  });
+  assert.equal(reply.why.query, 'What about with flexbox?');
+  assert.equal(reply.why.resolvedQuery, resolved);
+
+  const plain = ask('How do I center a div?');
+  assert.equal(plain.why.query, 'How do I center a div?');
+  assert.equal(plain.why.resolvedQuery, undefined);
+});
+
+test('a resolved "other one" follow-up still recalls the alternate method', () => {
+  const reply = createReply({
+    messages: [
+      {
+        role: 'user',
+        content: 'How do I center a div? What about with flexbox? and the other one?',
+      },
+    ],
+    question: 'and the other one?',
+  });
+  assert.equal(reply.mode, 'recalled');
+  assert.match(reply.chunks.join(' '), /flex|grid/i);
+});
+
+test('a new subject after an unrelated turn does not inherit the old subject', () => {
+  const reply = createReply({
+    messages: [
+      { role: 'user', content: 'How do I center a div?' },
+      { role: 'assistant', content: 'Use grid.' },
+      { role: 'user', content: 'How do I write a cover letter?' },
+    ],
+    question: 'How do I write a cover letter?',
+  });
+  assert.equal(reply.mode, 'recalled');
+  assert.match(reply.source, /cover letter/i);
+  assert.doesNotMatch(reply.chunks.join(' '), /place-items/);
+  assert.equal(reply.why.query, 'How do I write a cover letter?');
 });
 
 test('cheap, cheaper and cheapest share one retrieval group', () => {
@@ -110,6 +155,95 @@ test('a single how-to memory is analyzed into its grounded points', () => {
   assert.match(text, /^- Validate and escape/m);
   assert.match(text, /^- Use a strict allowlist/m);
   assert.match(text, /^- Monitor/m);
+});
+
+test('a related memory cannot add an unrelated sentence to the answer', () => {
+  const reply = ask('How do I stop the model from making things up?');
+  const text = reply.chunks.join('');
+
+  assert.match(text, /not been trained|invent/);
+  assert.doesNotMatch(text, /sleeping on your side|nasal strips|five-minute start/);
+});
+
+test('an explicit one-sentence request removes the opener and merges the points', () => {
+  const reply = ask('How do I keep the model fast while the corpus keeps growing? Answer in one sentence.');
+  const text = reply.chunks.join('');
+
+  assert.match(text, /index|cache/i);
+  assert.doesNotMatch(text, /I checked what I've learned/);
+  assert.ok((text.match(/[.!?](?:\s|$)/g) || []).length <= 1, text);
+});
+
+test('an explicit list request keeps every grounded point in list shape', () => {
+  const reply = ask('How do I check whether the corpus repeats the same examples? Give me a list.');
+  const text = reply.chunks.join('');
+
+  assert.match(text, /^\s*[-*]\s+/m);
+  assert.match(text, /dedupe|duplicate/i);
+  assert.match(text, /weight/i);
+});
+
+test('a comparison table is rendered only from aligned stored facts', () => {
+  const reply = ask('What’s the difference between Grid and Flexbox? Give me a table.');
+  const text = reply.chunks.join('');
+
+  assert.match(text, /^\| Grid \| Flexbox \|/m);
+  assert.match(text, /two-dimensional/);
+  assert.match(text, /rows and columns/);
+  assert.doesNotMatch(text, /I checked what I've learned/);
+
+  const source = weights.docs.find((doc) => doc.p === "What's the difference between Grid and Flexbox?");
+  const cells = text
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+    .slice(2)
+    .flatMap((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  assert.equal(cells.length, 4);
+  for (const cell of cells) assert.ok(source.a.includes(cell), `table cell is not in the source: ${cell}`);
+});
+
+test('a table request without aligned evidence gets an honest limitation', () => {
+  const reply = ask('Compare HTTP and HTTPS in a table.');
+  const text = reply.chunks.join('');
+
+  assert.doesNotMatch(text, /^\|/m);
+  assert.match(text, /could not build a grounded table/);
+});
+
+test('a worked-example request uses an existing grounded example', () => {
+  const reply = ask('Show me a worked example of centering a div.');
+  const text = reply.chunks.join('');
+
+  assert.match(text, /Example from the evidence/i);
+  assert.match(text, /display: grid/);
+  assert.doesNotMatch(text, /I checked what I've learned/);
+
+  const source = weights.docs.find((doc) => doc.p === 'How do I center a div?');
+  const code = text.match(/```css\n([\s\S]*?)```/)?.[1]?.trim();
+  assert.ok(code);
+  assert.ok(source.a.includes(code), 'the worked example is not the stored code');
+});
+
+test('tables and examples are not emitted unless the user asks for them', () => {
+  const comparison = ask('What’s the difference between Grid and Flexbox?').chunks.join('');
+  const procedure = ask('How do I center a div?').chunks.join('');
+
+  assert.doesNotMatch(comparison, /^\|/m);
+  assert.doesNotMatch(procedure, /Example from the evidence/i);
+});
+
+test('one-sentence and word limits override requested tables', () => {
+  const oneSentence = ask(
+    'What’s the difference between Grid and Flexbox? Give me a table in one sentence.',
+  ).chunks.join('');
+  const short = ask(
+    'What’s the difference between Grid and Flexbox? Give me a table in under 20 words.',
+  ).chunks.join('');
+
+  assert.doesNotMatch(oneSentence, /^\|/m);
+  assert.doesNotMatch(short, /^\|/m);
+  assert.ok(short.split(/\s+/).filter(Boolean).length <= 20, short);
+  assert.ok((oneSentence.match(/[.!?](?:\s|$)/g) || []).length <= 1, oneSentence);
 });
 
 test('an exact teacher phrasing wins over a different lexical memory', () => {
@@ -499,6 +633,83 @@ test('the candidate union carries lexical, phrasing, and semantic evidence', () 
   assert.ok(candidates.some((candidate) => candidate.semantic), 'missing semantic candidate');
 });
 
+test('a broad generic match cannot answer when it misses the rarest subject', () => {
+  const doc = (prompt, answer) => ({ p: prompt, a: answer, t: 'test', m: 'test', tokens: tokenize(prompt) });
+  const weights = {
+    name: 'specificity-test',
+    version: '1',
+    pairs: 7,
+    vocab: 40,
+    docs: [
+      doc('How do redirects affect search rankings?', 'Generic redirect advice.'),
+      doc('What is the SEO impact of temporary redirects on search rankings?', 'Temporary redirects pass ranking signals.'),
+      // Enough filler that the shared words clear COMMON_IDF; the rule itself is
+      // about relative document frequency, not corpus size.
+      ...Array.from({ length: 18 }, (_, index) =>
+        doc(`Filler ${index} affect token${index}alpha token${index}beta.`, `Filler answer ${index}.`),
+      ),
+    ],
+    aliases: [],
+  };
+  const engine = createEngine(weights);
+  const reply = engine.createReply({
+    messages: [{ role: 'user', content: 'How do temporary redirects affect my search rankings?' }],
+  });
+
+  // The generic memory shares four words and covers all of its own text, but it
+  // never mentions "temporary", which is what the question is about.
+  assert.equal(reply.mode, 'recalled');
+  assert.equal(reply.source, 'What is the SEO impact of temporary redirects on search rankings?');
+});
+
+test('a lexical near-tie prefers the memory with phrase and coverage evidence', () => {
+  const generic = { score: 0.62, phrase: false, memoryCoverage: 0.81, hits: 4 };
+  const specific = { score: 0.61, phrase: true, memoryCoverage: 0.86, hits: 3 };
+  assert.equal(preferMemory(generic, specific), specific, 'a phrase match should break a 0.01 tie');
+  assert.equal(
+    preferMemory(
+      { score: 0.61, phrase: true, memoryCoverage: 0.72, hits: 3 },
+      { score: 0.6, phrase: true, memoryCoverage: 0.84, hits: 2 },
+    ).memoryCoverage,
+    0.84,
+    'coverage should break a tie between equal phrase evidence',
+  );
+  assert.equal(
+    preferMemory({ score: 0.9, phrase: false, memoryCoverage: 0.4, hits: 2 }, { score: 0.5, phrase: true, memoryCoverage: 0.9, hits: 4 }).score,
+    0.9,
+    'a clear score lead must not be overturned by the tie-break',
+  );
+  const tied = { score: 1, phrase: true, memoryCoverage: 0.37, hits: 3 };
+  assert.equal(
+    preferMemory(tied, { score: 1, phrase: true, memoryCoverage: 0.74, hits: 3 }),
+    tied,
+    'an exact score tie keeps corpus order; coverage only arbitrates a real gap',
+  );
+});
+
+test('modelInfo reports semantic availability and refuses a mismatched vector file', () => {
+  const doc = (prompt) => ({ p: prompt, a: 'answer', t: 'test', m: 'test', tokens: tokenize(prompt) });
+  const weights = {
+    name: 'semantic-info-test',
+    version: '1',
+    pairs: 2,
+    vocab: 10,
+    docs: [doc('Alpha beta gamma.'), doc('Delta epsilon zeta.')],
+    aliases: [],
+  };
+  const matched = createEngine(weights, {
+    memoryVectors: packMemoryVectors([[1, 0], [0, 1]], 2),
+  });
+  assert.equal(matched.modelInfo().semantic, true);
+  assert.equal(matched.modelInfo().vectors, 2);
+
+  const mismatched = createEngine(weights, {
+    memoryVectors: packMemoryVectors([[1, 0]], 2),
+  });
+  assert.equal(mismatched.modelInfo().semantic, false, 'a partial vector file must not claim semantic search');
+  assert.equal(mismatched.modelInfo().vectors, 1);
+});
+
 test('a semantic paraphrase can clear the under-specified gate through the reranker', () => {
   const doc = (prompt, answer) => ({ p: prompt, a: answer, t: 'test', m: 'test', tokens: tokenize(prompt) });
   const weights = {
@@ -578,4 +789,35 @@ test('the reranker override is opt-in and leaves a decisive lexical answer alone
   }).createReply({ messages: [{ role: 'user', content: prompt }] });
   assert.equal(overridden.mode, baseline.mode);
   assert.equal(overridden.source, baseline.source);
+});
+
+test('production runtime factory matches Worker retrieval policy', () => {
+  const memoryVectors = decodeMemoryVectors(memoryVectorsPayload);
+  assert.ok(memoryVectors);
+
+  const runtime = createRuntimeEngine(weights, { memoryVectors });
+
+  const explicit = createEngine(weights, {
+    memoryGate: true,
+    memoryVectors,
+    rerank: rerankModel,
+    rerankOverride: true,
+  });
+
+  for (const prompt of [
+    'How do I center a div?',
+    'What is the best way to test a model before shipping it?',
+    'How can I prevent prompt injection?',
+  ]) {
+    const messages = [{ role: 'user', content: prompt }];
+    const input = {
+      messages,
+      embedding: new Float32Array(memoryVectors.dim).fill(0.001),
+    };
+
+    assert.deepEqual(
+      runtime.createReply(input),
+      explicit.createReply(input),
+    );
+  }
 });

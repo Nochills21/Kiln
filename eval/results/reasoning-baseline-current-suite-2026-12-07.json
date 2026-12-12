@@ -1,0 +1,341 @@
+{
+  "generatedAt": "2026-12-07T16:13:01.945Z",
+  "suite": "eval/reasoning.json",
+  "cases": 21,
+  "passed": 1,
+  "failed": 20,
+  "passRate": 0.048,
+  "categories": {
+    "math": {
+      "pass": 0,
+      "total": 9
+    },
+    "insufficient": {
+      "pass": 1,
+      "total": 1
+    },
+    "logic": {
+      "pass": 0,
+      "total": 10
+    },
+    "causal": {
+      "pass": 0,
+      "total": 1
+    }
+  },
+  "results": [
+    {
+      "id": "m-01",
+      "category": "math",
+      "prompt": "A jacket costs $80. It is 25% off, then 8% tax is added. What is the total?",
+      "expect": [
+        "64.8"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"64.8\""
+      ]
+    },
+    {
+      "id": "m-02",
+      "category": "math",
+      "prompt": "Start with 120, decrease it by 15%, then add 30. What is the result?",
+      "expect": [
+        "132"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"132\""
+      ]
+    },
+    {
+      "id": "m-03",
+      "category": "math",
+      "prompt": "A server handles 200 requests per second. How many requests in 5 minutes?",
+      "expect": [
+        "60000"
+      ],
+      "got": "State your services clearly and suggest a referral if you can. Being honest about your boundaries saves time for both you and the prospective client.",
+      "mode": "recalled",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"60000\""
+      ]
+    },
+    {
+      "id": "m-04",
+      "category": "math",
+      "prompt": "You have 3 boxes with 12 items each. You remove 5 items. How many remain?",
+      "expect": [
+        "31"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"31\""
+      ]
+    },
+    {
+      "id": "m-05",
+      "category": "math",
+      "prompt": "What is 5 km + 300 m in metres?",
+      "expect": [
+        "5300"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"5300\""
+      ]
+    },
+    {
+      "id": "m-06",
+      "category": "math",
+      "prompt": "A 2 kg bag costs $12. What is the price per kg?",
+      "expect": [
+        "6"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"6\""
+      ]
+    },
+    {
+      "id": "m-07",
+      "category": "math",
+      "prompt": "A train travels 180 km in 3 hours. What is its average speed in km/h?",
+      "expect": [
+        "60"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"60\""
+      ]
+    },
+    {
+      "id": "m-08",
+      "category": "math",
+      "prompt": "What is 20% of 80 plus 5?",
+      "expect": [
+        "21"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"21\""
+      ]
+    },
+    {
+      "id": "m-09",
+      "category": "math",
+      "prompt": "A bill is 60. Add a 15% tip, then split it 3 ways. How much per person?",
+      "expect": [
+        "23"
+      ],
+      "got": "Agree the method before ordering, split shared items evenly and let people pay for their own extras. Use one card and settle immediately with a transfer. Debating a few pounds after the meal costs more than the difference.",
+      "mode": "recalled",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"23\""
+      ]
+    },
+    {
+      "id": "m-10",
+      "category": "insufficient",
+      "prompt": "A box has 12 items. Some are removed. How many remain?",
+      "expectMode": "unknown",
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": true,
+      "reasons": []
+    },
+    {
+      "id": "l-01",
+      "category": "logic",
+      "prompt": "Premises: If it rains then the ground is wet. It rains. Question: Is the ground wet?",
+      "expect": [
+        "yes"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"yes\""
+      ]
+    },
+    {
+      "id": "l-02",
+      "category": "logic",
+      "prompt": "Premises: If the build is green then the app deploys. The app does not deploy. Question: Is the build green?",
+      "expect": [
+        "no"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"no\""
+      ]
+    },
+    {
+      "id": "l-03",
+      "category": "logic",
+      "prompt": "Premises: All mammals are warm-blooded. A whale is a mammal. Question: Is a whale warm-blooded?",
+      "expect": [
+        "yes"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"yes\""
+      ]
+    },
+    {
+      "id": "l-04",
+      "category": "logic",
+      "prompt": "Premises: No reptiles are warm-blooded. A snake is a reptile. Question: Is a snake warm-blooded?",
+      "expect": [
+        "no"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"no\""
+      ]
+    },
+    {
+      "id": "l-05",
+      "category": "logic",
+      "prompt": "Premises: If A then B. If B then C. A. Question: Is C true?",
+      "expect": [
+        "yes"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"yes\""
+      ]
+    },
+    {
+      "id": "l-06",
+      "category": "logic",
+      "prompt": "Premises: If the cache is cold then requests are slow. Question: Is the cache cold?",
+      "expect": [
+        "do not determine"
+      ],
+      "got": "Pass an AbortSignal. timeout value in milliseconds, or combine a timeout controller with the caller's signal. Show a retry action when it fires. A timeout without cleanup leaves the request running and the UI stuck in loading.",
+      "mode": "recalled",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"do not determine\""
+      ]
+    },
+    {
+      "id": "l-07",
+      "category": "logic",
+      "prompt": "Premises: The ground is wet. The ground is not wet. Question: Is the ground wet?",
+      "expect": [
+        "contradict"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"contradict\""
+      ]
+    },
+    {
+      "id": "l-08",
+      "category": "logic",
+      "prompt": "Premises: If it rains then the ground is wet. The ground is wet. Question: Is it raining?",
+      "expect": [
+        "do not determine"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"do not determine\""
+      ]
+    },
+    {
+      "id": "l-09",
+      "category": "logic",
+      "prompt": "Premises: All birds are fish. A robin is a bird. Question: Is a robin a fish?",
+      "expect": [
+        "yes"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"yes\""
+      ]
+    },
+    {
+      "id": "l-10",
+      "category": "logic",
+      "prompt": "Premises: If the cache is cold then requests are slow. The cache is not cold. Question: Are requests slow?",
+      "expect": [
+        "do not determine"
+      ],
+      "got": "Pass an AbortSignal. timeout value in milliseconds, or combine a timeout controller with the caller's signal. Show a retry action when it fires. A timeout without cleanup leaves the request running and the UI stuck in loading.",
+      "mode": "recalled",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"do not determine\""
+      ]
+    },
+    {
+      "id": "c-01",
+      "category": "causal",
+      "prompt": "The cache was cleared, then latency rose. Did clearing the cache cause latency to rise?",
+      "expect": [
+        "does not establish",
+        "causation"
+      ],
+      "got": "",
+      "mode": "unknown",
+      "tool": null,
+      "pass": false,
+      "reasons": [
+        "missing \"does not establish\"",
+        "missing \"causation\""
+      ]
+    }
+  ]
+}

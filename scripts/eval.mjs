@@ -29,9 +29,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createEngine } from '../worker/engine.js';
+import { createRuntimeEngine } from '../worker/runtime-engine.js';
 import { behaviorReply } from '../worker/behavior.js';
 import { decodeMemoryVectors } from '../worker/embedding.js';
-import rerankModel from '../model/rerank.js';
 import { findDuplicates } from './holdout.mjs';
 import {
   FROZEN_SETS,
@@ -161,6 +161,131 @@ function scoreBehavior(spec, reply) {
   return { correct: true, reason: 'behaviour matched' };
 }
 
+function termMatches(answer, term) {
+  const escaped = String(term)
+    .toLowerCase()
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}(s|'s)?([^a-z0-9]|$)`).test(answer);
+}
+
+/**
+ * Answer-level quality, independent of which memory was retrieved.
+ *
+ * - concepts: expected concepts present in the answer text (main's `expect`
+ *   is one any-of group; behaviour `require` is one group per facet)
+ * - unsupported: forbidden/unsupported claims that appear anyway
+ * - evidenceAligned: a recalled answer names the memory it came from, and the
+ *   winning memory is that source
+ * - leadAligned: a composed answer's lead is its named source or one of its
+ *   reported sources
+ * - questionPreserved: the engine reports the user's original question
+ *   verbatim, not a rewritten query
+ * - abstained: the reply did not answer
+ */
+function answerQuality(testCase, reply) {
+  const answer = reply.chunks.join(' ').trim().toLowerCase();
+  // `expect` on the main set is a list of interchangeable concept variants
+  // (any one is enough); behaviour `require` is a list of groups where every
+  // group must appear. Treating the two differently is what makes the metric
+  // measure the set's intent instead of inventing a stricter test.
+  const groups = Array.isArray(testCase.behavior?.require) ? testCase.behavior.require : [];
+  const missing = groups.filter((group) => !group.some((term) => termMatches(answer, term)));
+  const expectTerms = Array.isArray(testCase.expect)
+    ? testCase.expect.map((term) => String(term).toLowerCase())
+    : [];
+  const expectSatisfied = expectTerms.length
+    ? expectTerms.some((term) => answer.includes(term))
+    : null;
+  const conceptCoverage = groups.length
+    ? (groups.length - missing.length) / groups.length
+    : expectSatisfied === null
+      ? null
+      : expectSatisfied
+        ? 1
+        : 0;
+  // Informational, not a pass rule: main's variants are alternatives, so a
+  // low breadth is not a wrong answer, only a narrower phrasing.
+  const conceptBreadth = expectTerms.length
+    ? expectTerms.filter((term) => answer.includes(term)).length / expectTerms.length
+    : null;
+  const conceptMissing = groups.length
+    ? missing.map((group) => group.join(' / '))
+    : expectSatisfied === false
+      ? ['expected concept absent']
+      : [];
+  const forbiddenSpec = [
+    ...(Array.isArray(testCase.behavior?.forbid) ? testCase.behavior.forbid : []),
+    ...(Array.isArray(testCase.forbid) ? testCase.forbid : []),
+  ];
+  const unsupported = forbiddenSpec.filter((term) => termMatches(answer, term));
+  const abstained = reply.mode === 'unknown';
+  const source = reply.source || null;
+  const winner = reply.why?.winner?.prompt || null;
+  const evidenceAligned = abstained
+    ? null
+    : !source && !winner
+      ? null
+      : Boolean(source) && (!winner || winner === source);
+  const sources = Array.isArray(reply.synthesis?.sources) ? reply.synthesis.sources : [];
+  const leadAligned = abstained
+    ? null
+    : !reply.synthesis
+      ? null
+      : !reply.synthesis.lead || reply.synthesis.lead === source || sources.includes(source);
+  // A deterministic behaviour reply never goes through the engine, so there is
+  // no rewritten query to preserve; only an engine `why.query` can fail this.
+  const questionPreserved = !reply.why?.query || reply.why.query === testCase.prompt;
+
+  let pass;
+  if (testCase.domain === 'out') {
+    pass = abstained && unsupported.length === 0;
+  } else {
+    pass =
+      !abstained &&
+      unsupported.length === 0 &&
+      evidenceAligned !== false &&
+      (conceptCoverage === null || conceptCoverage === 1);
+  }
+  return {
+    abstained,
+    conceptCoverage,
+    conceptBreadth,
+    conceptMissing,
+    unsupported,
+    evidenceAligned,
+    leadAligned,
+    questionPreserved,
+    pass,
+  };
+}
+
+function summarizeQuality(results) {
+  const qualities = results.map((entry) => entry.quality);
+  const conceptCases = qualities.filter((quality) => quality.conceptCoverage !== null);
+  const breadthCases = qualities.filter((quality) => quality.conceptBreadth !== null);
+  const alignedCases = qualities.filter((quality) => quality.evidenceAligned !== null);
+  const leadCases = qualities.filter((quality) => quality.leadAligned !== null);
+  const average = (values) =>
+    values.length ? Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(3)) : null;
+  return {
+    pass: qualities.filter((quality) => quality.pass).length,
+    total: qualities.length,
+    passRate: percent(qualities.filter((quality) => quality.pass).length, qualities.length),
+    conceptApplicable: conceptCases.length,
+    conceptComplete: conceptCases.filter((quality) => quality.conceptCoverage === 1).length,
+    conceptCoverage: average(conceptCases.map((quality) => quality.conceptCoverage)),
+    conceptBreadth: average(breadthCases.map((quality) => quality.conceptBreadth)),
+    unsupportedClaims: qualities.reduce((sum, quality) => sum + quality.unsupported.length, 0),
+    evidenceAligned: alignedCases.filter((quality) => quality.evidenceAligned).length,
+    evidenceApplicable: alignedCases.length,
+    leadAligned: leadCases.filter((quality) => quality.leadAligned).length,
+    leadApplicable: leadCases.length,
+    questionPreserved: qualities.filter((quality) => quality.questionPreserved).length,
+    abstainedIn: results.filter((entry) => entry.domain === 'in' && entry.quality.abstained).length,
+    abstainedOut: results.filter((entry) => entry.domain === 'out' && entry.quality.abstained).length,
+  };
+}
+
 function scoreCase(testCase, reply) {
   const answer = reply.chunks.join('').trim();
   const lowered = answer.toLowerCase();
@@ -227,11 +352,10 @@ async function runSet({ setName, weightsPath, engineMode }) {
   const weights = await loadWeights(weightsPath);
   // The shipped Worker always passes the reranker; grading without it measures
   // a path no user sees, and leaves the semantic candidates unable to win.
-  const engine = createEngine(weights, {
-    memoryGate: engineMode === 'current',
-    memoryVectors: engineMode === 'current' ? memoryVectors : null,
-    rerank: engineMode === 'current' ? rerankModel : null,
-  });
+  const engine =
+    engineMode === 'current'
+      ? createRuntimeEngine(weights, { memoryVectors })
+      : createEngine(weights, { memoryGate: false });
 
   let embeddings = null;
   if (embedder && engineMode === 'current') {
@@ -265,6 +389,7 @@ async function runSet({ setName, weightsPath, engineMode }) {
       answer: reply.chunks.join('').trim(),
       correct: Boolean(verdict.correct),
       reason: verdict.reason,
+      quality: answerQuality(testCase, reply),
     };
   });
 
@@ -302,6 +427,7 @@ async function runSet({ setName, weightsPath, engineMode }) {
         total: results.length,
         accuracy: percent(correctIn + correctOut, results.length),
       },
+      answerQuality: summarizeQuality(results),
       failures: results.filter((entry) => !entry.correct).map((entry) => ({
         id: entry.id,
         domain: entry.domain,
@@ -319,6 +445,26 @@ function printAccuracy(report) {
   console.log(`in-domain     ${report.inDomain.correct}/${report.inDomain.total}  (${report.inDomain.accuracy}%)`);
   console.log(`out-of-domain ${report.outOfDomain.correct}/${report.outOfDomain.total}  (${report.outOfDomain.accuracy}%)`);
   console.log(`overall       ${report.overall.correct}/${report.overall.total}  (${report.overall.accuracy}%)`);
+  const quality = report.answerQuality;
+  if (quality) {
+    console.log('answer quality');
+    console.log(`  passing       ${quality.pass}/${quality.total}  (${quality.passRate}%)`);
+    console.log(
+      `  concepts      ${
+        quality.conceptCoverage === null
+          ? 'n/a'
+          : `${quality.conceptCoverage} avg · ${quality.conceptComplete}/${quality.conceptApplicable} complete` +
+            ` · ${quality.conceptBreadth ?? 'n/a'} variant breadth`
+      }`,
+    );
+    console.log(`  unsupported   ${quality.unsupportedClaims} claim(s)`);
+    console.log(
+      `  evidence      ${quality.evidenceAligned}/${quality.evidenceApplicable} aligned · ` +
+        `${quality.leadAligned}/${quality.leadApplicable} lead-aligned`,
+    );
+    console.log(`  question      ${quality.questionPreserved}/${quality.total} preserved verbatim`);
+    console.log(`  abstained     in ${quality.abstainedIn} · out ${quality.abstainedOut}`);
+  }
   if (Array.isArray(report.byCategory) && report.byCategory.some((entry) => entry.category !== 'uncategorized')) {
     console.log('categories');
     for (const entry of report.byCategory) {

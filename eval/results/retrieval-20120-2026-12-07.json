@@ -1,0 +1,398 @@
+{
+  "generatedAt": "2026-12-07T16:12:32.410Z",
+  "pairs": 20120,
+  "semantic": true,
+  "limit": 10,
+  "sets": {
+    "calib": 58,
+    "exact": 200,
+    "fresh": 19,
+    "abbrev": 10
+  },
+  "results": [
+    {
+      "set": "calib",
+      "mode": "lexical",
+      "label": "lexical",
+      "cases": 58,
+      "recallAt1": 0.41379310344827586,
+      "recallAt5": 0.5344827586206896,
+      "recallAt10": 0.6896551724137931,
+      "mrr": 0.4950191570881226,
+      "ndcg": 0.5402945545767078,
+      "precisionAt5": 0.10689655172413798,
+      "latency": {
+        "p50Ms": 8.3,
+        "p95Ms": 23.9,
+        "cachedMs": 0.23
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "calib",
+      "mode": "expanded",
+      "label": "lexical+expansion",
+      "cases": 58,
+      "recallAt1": 0.4482758620689655,
+      "recallAt5": 0.5862068965517241,
+      "recallAt10": 0.6896551724137931,
+      "mrr": 0.532088122605364,
+      "ndcg": 0.5697934368815719,
+      "precisionAt5": 0.11724137931034488,
+      "latency": {
+        "p50Ms": 9.8,
+        "p95Ms": 58.2,
+        "cachedMs": 0.07
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "calib",
+      "mode": "semantic",
+      "label": "semantic",
+      "cases": 58,
+      "recallAt1": 0.9482758620689655,
+      "recallAt5": 0.9827586206896551,
+      "recallAt10": 0.9827586206896551,
+      "mrr": 0.9626436781609196,
+      "ndcg": 0.9677746509236458,
+      "precisionAt5": 0.1965517241379309,
+      "latency": {
+        "p50Ms": 38.9,
+        "p95Ms": 67.8,
+        "cachedMs": 0.05
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "calib",
+      "mode": "fused",
+      "label": "fused",
+      "cases": 58,
+      "recallAt1": 0.9310344827586207,
+      "recallAt5": 0.9655172413793104,
+      "recallAt10": 0.9655172413793104,
+      "mrr": 0.9482758620689655,
+      "ndcg": 0.9527906811576364,
+      "precisionAt5": 0.19310344827586193,
+      "latency": {
+        "p50Ms": 56.5,
+        "p95Ms": 104.2,
+        "cachedMs": 0.04
+      },
+      "evidence": {
+        "duplicateCases": 1,
+        "duplicateRows": 1,
+        "conflictCases": 2,
+        "conflictRows": 5,
+        "keptRows": 290
+      }
+    },
+    {
+      "set": "exact",
+      "mode": "lexical",
+      "label": "lexical",
+      "cases": 200,
+      "recallAt1": 0.975,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "mrr": 0.98625,
+      "ndcg": 0.989771977861796,
+      "precisionAt5": 0.2020000000000002,
+      "latency": {
+        "p50Ms": 14.1,
+        "p95Ms": 31.1,
+        "cachedMs": 0.04
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "exact",
+      "mode": "expanded",
+      "label": "lexical+expansion",
+      "cases": 200,
+      "recallAt1": 0.975,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "mrr": 0.98625,
+      "ndcg": 0.989771977861796,
+      "precisionAt5": 0.2020000000000002,
+      "latency": {
+        "p50Ms": 12,
+        "p95Ms": 22.1,
+        "cachedMs": 0.04
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "exact",
+      "mode": "semantic",
+      "label": "semantic",
+      "cases": 200,
+      "recallAt1": 0.995,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "mrr": 0.9975,
+      "ndcg": 0.9981546487678572,
+      "precisionAt5": 0.2030000000000002,
+      "latency": {
+        "p50Ms": 33.3,
+        "p95Ms": 38.5,
+        "cachedMs": 0.05
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "exact",
+      "mode": "fused",
+      "label": "fused",
+      "cases": 200,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "mrr": 1,
+      "ndcg": 1,
+      "precisionAt5": 0.2030000000000002,
+      "latency": {
+        "p50Ms": 44.6,
+        "p95Ms": 57.8,
+        "cachedMs": 0.04
+      },
+      "evidence": {
+        "duplicateCases": 18,
+        "duplicateRows": 36,
+        "conflictCases": 10,
+        "conflictRows": 21,
+        "keptRows": 996
+      }
+    },
+    {
+      "set": "fresh",
+      "mode": "lexical",
+      "label": "lexical",
+      "cases": 19,
+      "recallAt1": 0.8947368421052632,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "mrr": 0.9473684210526315,
+      "ndcg": 0.961150500375943,
+      "precisionAt5": 0.2842105263157895,
+      "latency": {
+        "p50Ms": 9,
+        "p95Ms": 14.2,
+        "cachedMs": 0.05
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "fresh",
+      "mode": "expanded",
+      "label": "lexical+expansion",
+      "cases": 19,
+      "recallAt1": 0.8947368421052632,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "mrr": 0.9473684210526315,
+      "ndcg": 0.961150500375943,
+      "precisionAt5": 0.2842105263157895,
+      "latency": {
+        "p50Ms": 8.7,
+        "p95Ms": 19.3,
+        "cachedMs": 0
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "fresh",
+      "mode": "semantic",
+      "label": "semantic",
+      "cases": 19,
+      "recallAt1": 0.6842105263157895,
+      "recallAt5": 0.8947368421052632,
+      "recallAt10": 0.8947368421052632,
+      "mrr": 0.7543859649122807,
+      "ndcg": 0.789067519458855,
+      "precisionAt5": 0.2947368421052633,
+      "latency": {
+        "p50Ms": 30.2,
+        "p95Ms": 36.6,
+        "cachedMs": 0.05
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "fresh",
+      "mode": "fused",
+      "label": "fused",
+      "cases": 19,
+      "recallAt1": 0.8947368421052632,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "mrr": 0.9473684210526315,
+      "ndcg": 0.961150500375943,
+      "precisionAt5": 0.3157894736842106,
+      "latency": {
+        "p50Ms": 41.2,
+        "p95Ms": 59.6,
+        "cachedMs": 0.01
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 2,
+        "conflictRows": 2,
+        "keptRows": 95
+      }
+    },
+    {
+      "set": "abbrev",
+      "mode": "lexical",
+      "label": "lexical",
+      "cases": 10,
+      "recallAt1": 0.2,
+      "recallAt5": 0.6,
+      "recallAt10": 0.7,
+      "mrr": 0.35750000000000004,
+      "ndcg": 0.4394853749236579,
+      "precisionAt5": 0.12,
+      "latency": {
+        "p50Ms": 7.2,
+        "p95Ms": 11,
+        "cachedMs": 0.04
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "abbrev",
+      "mode": "expanded",
+      "label": "lexical+expansion",
+      "cases": 10,
+      "recallAt1": 0.5,
+      "recallAt5": 0.9,
+      "recallAt10": 1,
+      "mrr": 0.6575,
+      "ndcg": 0.7394853749236578,
+      "precisionAt5": 0.18,
+      "latency": {
+        "p50Ms": 7.4,
+        "p95Ms": 10.5,
+        "cachedMs": 0.01
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "abbrev",
+      "mode": "semantic",
+      "label": "semantic",
+      "cases": 10,
+      "recallAt1": 0.5,
+      "recallAt5": 0.7,
+      "recallAt10": 0.9,
+      "mrr": 0.6267857142857143,
+      "ndcg": 0.6910657717261978,
+      "precisionAt5": 0.13999999999999999,
+      "latency": {
+        "p50Ms": 35.7,
+        "p95Ms": 39.8,
+        "cachedMs": 0
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 0
+      }
+    },
+    {
+      "set": "abbrev",
+      "mode": "fused",
+      "label": "fused",
+      "cases": 10,
+      "recallAt1": 0.6,
+      "recallAt5": 1,
+      "recallAt10": 1,
+      "mrr": 0.745,
+      "ndcg": 0.8079388872450849,
+      "precisionAt5": 0.19999999999999998,
+      "latency": {
+        "p50Ms": 40.3,
+        "p95Ms": 42.9,
+        "cachedMs": 0.4
+      },
+      "evidence": {
+        "duplicateCases": 0,
+        "duplicateRows": 0,
+        "conflictCases": 0,
+        "conflictRows": 0,
+        "keptRows": 50
+      }
+    }
+  ]
+}
