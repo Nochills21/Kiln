@@ -39,11 +39,7 @@ function evaluateExpression(expression) {
       if (take() !== ')') throw new Error('unclosed');
       return value;
     }
-    if (token === '+' || token === '-') {
-      const value = primary();
-      return token === '-' ? -value : value;
-    }
-    if (token === undefined || !/^(?:\d|\.)/.test(token)) throw new Error('number');
+    if (token === undefined || !/^(?:\\d|\\.)/.test(token)) throw new Error('number');
     const value = Number(token);
     if (!Number.isFinite(value)) throw new Error('number');
     return value;
@@ -53,16 +49,27 @@ function evaluateExpression(expression) {
     const left = primary();
     if (peek() === '^') {
       take();
-      return left ** power();
+      return left ** unary();
     }
     return left;
   }
 
+  // Unary signs bind less tightly than exponentiation: -2^2 is -(2^2),
+  // while (-2)^2 remains 4. Exponents stay right-associative.
+  function unary() {
+    if (peek() === '+' || peek() === '-') {
+      const operator = take();
+      const value = unary();
+      return operator === '-' ? -value : value;
+    }
+    return power();
+  }
+
   function product() {
-    let value = power();
+    let value = unary();
     while (peek() === '*' || peek() === '/' || peek() === '%') {
       const operator = take();
-      const right = power();
+      const right = unary();
       if (operator === '*') value *= right;
       else if (operator === '/') value = right === 0 ? NaN : value / right;
       else value = right === 0 ? NaN : value % right;
