@@ -55,8 +55,8 @@ jobs:
             `- Out-of-domain: ${report.outOfDomain.correct}/${report.outOfDomain.total} (${report.outOfDomain.accuracy}%)`,
             `- Overall: ${report.overall.correct}/${report.overall.total} (${report.overall.accuracy}%)`,
             `- Wrong recalls: ${report.failures.filter((item) => item.domain === 'in' && item.mode === 'recalled').length + report.failures.filter((item) => item.domain === 'out' && item.mode === 'recalled').length}`,
-          ].join('\\n');
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\\n');
+          ].join('\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
           NODE
         env:
           EVAL_SET: ${{ inputs.set }}
