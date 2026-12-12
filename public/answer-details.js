@@ -88,6 +88,8 @@ export function describeAnswer(message) {
   let evidence = 'No separate source-text check was recorded for this reply.';
   if (reasoning.kind === 'insufficient-evidence') {
     evidence = 'The request did not contain enough explicit information; no result was assumed.';
+  } else if (reasoning.kind === 'deterministic') {
+    evidence = 'The result was produced by a deterministic local tool, not recalled from a stored knowledge record.';
   } else if (conflicts > 0 || reasoning.uncertainty === 'sources disagree') {
     evidence = 'Kiln detected conflicting local records and preserved the disagreement rather than choosing a winner.';
   } else if (unsupported > 0) {
