@@ -61,7 +61,8 @@ test('conflicting records are reported without selecting a winner', () => {
   });
 
   assert.match(details.evidence, /conflicting local records/i);
-  assert.match(details.evidence, /rather than choosing a winner/i);
+  assert.match(details.evidence, /kept the disagreement visible/i);
+  assert.match(details.evidence, /rather than presenting the result as settled/i);
 });
 
 test('web research and device memory have distinct provenance labels', () => {

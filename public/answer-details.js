@@ -91,7 +91,7 @@ export function describeAnswer(message) {
   } else if (reasoning.kind === 'deterministic') {
     evidence = 'The result was produced by a deterministic local tool, not recalled from a stored knowledge record.';
   } else if (conflicts > 0 || reasoning.uncertainty === 'sources disagree') {
-    evidence = 'Kiln detected conflicting local records and preserved the disagreement rather than choosing a winner.';
+    evidence = 'Kiln found conflicting local records and kept the disagreement visible rather than presenting the result as settled.';
   } else if (unsupported > 0) {
     evidence = 'A composed claim did not match its named source text, so Kiln fell back to the accepted primary record.';
   } else if (direct > 0) {
