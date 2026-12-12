@@ -46,7 +46,7 @@ test('deterministic calculations are distinguished from retrieved answers', () =
 
   assert.equal(details.method, 'Deterministic local tool');
   assert.match(details.explanation, /multi-step calculation/i);
-  assert.match(details.evidence, /not enough explicit information/i);
+  assert.match(details.evidence, /deterministic local tool/i);
 });
 
 test('conflicting records are reported without selecting a winner', () => {
