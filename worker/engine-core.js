@@ -1231,14 +1231,13 @@ export function createEngine(
       } else if (
         top &&
         top.probability >= outcome.threshold &&
-        // The under-specified rule is a lexical heuristic for the *lexical*
-        // path: two generic word hits should not answer a question whose other
-        // subject words are absent. The reranker is the calibrated model, so a
-        // candidate it clears its own threshold for is decided by that score;
-        // all it still needs is one real content hit, not a bare semantic
-        // ghost. Applying the lexical veto on top of the model refused
-        // paraphrases the model itself was confident about (0.95-0.96).
-        ((top.candidate.lexical?.hits || 0) >= 1 || semanticallySupported(top.candidate))
+        // A calibrated reranker score is not enough on its own: a one-word
+        // neighbour (especially a date or generic noun) can score highly while
+        // the lexical gate has already established that the prompt is
+        // under-specified. Reuse the same independent-evidence gate for new
+        // recalls and replacements. A strong semantic paraphrase may still
+        // pass, but only with real phrasing coverage as a second signal.
+        hasEvidence(top.candidate)
       ) {
         best = rankedCandidate(top);
         rerankAccepted = true;
