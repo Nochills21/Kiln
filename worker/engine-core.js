@@ -1187,11 +1187,17 @@ export function createEngine(
       // hits, or it is a strong semantic paraphrase with real phrasing
       // coverage. This blocks the reranker's confident but shallow matches
       // (for example, one date word) from displacing a correct memory.
-      const hasEvidence = (candidate) =>
-        !underSpecifiedVeto(candidate) &&
-        ((candidate.lexical?.hits || 0) >= MIN_CONTENT_HITS ||
-          ((candidate.semantic?.similarity || 0) >= RERANK_OVERRIDE_SEMANTIC &&
-            (candidate.phrasing?.coverage || 0) >= RERANK_OVERRIDE_PHRASING));
+      const hasEvidence = (candidate) => {
+        const hits = candidate.lexical?.hits || 0;
+        const semantic = semanticallySupported(candidate);
+        const phrasing = (candidate.phrasing?.coverage || 0) >= RERANK_OVERRIDE_PHRASING;
+        // Preserve the intentional semantic-only path for a genuinely strong
+        // paraphrase with zero lexical hits. A shallow one-word overlap is not
+        // semantic-only and must bring a second independent signal.
+        const semanticOnly = hits === 0 && semantic;
+        const lexicalSupport = hits >= MIN_CONTENT_HITS && !candidate.underSpecified;
+        return !underSpecifiedVeto(candidate) && (lexicalSupport || semanticOnly || (semantic && phrasing));
+      };
       const rankedCandidate = (row) => ({
         answer: row.candidate.answer,
         source: row.candidate.source,
