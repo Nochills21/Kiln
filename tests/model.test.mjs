@@ -404,6 +404,9 @@ test('the generated memory-card module matches the reviewable source manifest', 
     'utf8',
   ));
   assert.deepEqual(memoryCardManifest, payload.cards);
+  const trainer = fs.readFileSync(new URL('../scripts/train.mjs', import.meta.url), 'utf8');
+  assert.ok(trainer.includes('Do not edit by hand.\\nexport default'));
+  assert.ok(!trainer.includes('Do not edit by hand.\\\\nexport default'));
 });
 
 test('a model-release question cannot be captured by a Friday email-tone memory', () => {
