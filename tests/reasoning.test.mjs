@@ -25,6 +25,7 @@ test('multi-step quantity chains compute every stated step in order', () => {
 test('rates, unit prices and compatible units use explicit arithmetic', () => {
   assert.equal(ask('A server handles 200 requests per second. How many requests in 5 minutes?').result, 60000);
   assert.equal(ask('A 2 kg bag costs $12. What is the price per kg?').result, 6);
+  assert.equal(ask('A 2 kg bag costs $12. What is the price per g?').answer, '$0.006 per g.');
   assert.equal(ask('A train travels 180 km in 3 hours. What is its average speed in km/h?').result, 60);
   assert.equal(ask('What is 5 km + 300 m in metres?').result, 5300);
 });
