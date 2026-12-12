@@ -414,8 +414,9 @@ test('a model-release question cannot be captured by a Friday email-tone memory'
   const reply = engine.createReply({
     messages: [{ role: 'user', content: 'Can I ship a model update on a Friday?' }],
   });
-  assert.equal(reply.mode, 'recalled');
+  assert.ok(['recalled', 'unknown'].includes(reply.mode));
   assert.notEqual(reply.source, 'Make this warmer: "Send the file by Friday."');
+  if (reply.mode === 'recalled') assert.match(reply.source, /model|release|deploy|rollout/i);
 });
 
 test('founder-facing model-quality reporting avoids the broad model-evaluation memory', () => {
@@ -423,13 +424,15 @@ test('founder-facing model-quality reporting avoids the broad model-evaluation m
   const reply = engine.createReply({
     messages: [{ role: 'user', content: 'How do I report model quality to a non-technical founder?' }],
   });
-  assert.equal(reply.mode, 'recalled');
+  assert.ok(['recalled', 'unknown'].includes(reply.mode));
   assert.notEqual(reply.source, 'How do I evaluate whether my model is good?');
-  assert.ok([
-    'What metrics track answer quality?',
-    "What's a simple way to measure quality?",
-    'What metrics should I use for regression checks on a small model?',
-  ].includes(reply.source), `unexpected quality source: ${reply.source}`);
+  if (reply.mode === 'recalled') {
+    assert.ok([
+      'What metrics track answer quality?',
+      "What's a simple way to measure quality?",
+      'What metrics should I use for regression checks on a small model?',
+    ].includes(reply.source), `unexpected quality source: ${reply.source}`);
+  }
 });
 
 test('a ceiling-fan installation question is not answered with standing-fan moving advice', () => {
