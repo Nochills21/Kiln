@@ -236,7 +236,7 @@ export function pricePerUnitAnswer(prompt) {
   const result = total / inTarget;
   return {
     tool: 'unit-price',
-    answer: `$${formatNumber(result)} per ${price[2].toLowerCase()}.`,
+    answer: `${formatNumber(result)} per ${target[1].toLowerCase()}.`,
     result,
   };
 }
