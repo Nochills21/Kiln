@@ -140,3 +140,19 @@ test('a strong lexical answer is unchanged by the override', () => {
   assert.equal(after.mode, 'recalled');
   assert.equal(before.source, after.source, 'the override displaced a decisive lexical answer');
 });
+
+test('quality-reporting questions do not recall a generic model-evaluation memory', () => {
+  const reply = ask(shipped, 'How do I report model quality to a non-technical founder?');
+  assert.notEqual(
+    reply.source,
+    'How do I evaluate whether my model is good?',
+    'a broad model-evaluation memory is not a substitute for reporting metrics to a stakeholder',
+  );
+  if (reply.mode === 'recalled') {
+    assert.match(
+      reply.source.toLowerCase(),
+      /metric|quality|regression|measure/,
+      'a recalled source should actually concern measuring or reporting quality',
+    );
+  }
+});
