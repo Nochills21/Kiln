@@ -36,12 +36,14 @@ class ToolRuntime:
     ):
         if not 1024 <= max_call_bytes <= MAX_CALL_BYTES:
             raise ValueError(f"max_call_bytes must be between 1024 and {MAX_CALL_BYTES}")
-        self.registry = registry
-        self.policy = policy if isinstance(policy, RuntimePolicy) else RuntimePolicy.model_validate(policy)
-        self.audit = audit
-        self.max_call_bytes = max_call_bytes
         if not set(registry.names).issubset({"inspect_file", "search_files"}):
             raise ValueError("this runtime version only permits built-in read-only tools")
+        source_policy = policy if isinstance(policy, RuntimePolicy) else RuntimePolicy.model_validate(policy)
+        self.policy = source_policy.model_copy(deep=True)
+        self.registry = registry
+        self.registry.freeze()
+        self.audit = audit
+        self.max_call_bytes = max_call_bytes
 
     def _validate_envelope(self, call: Any) -> tuple[dict[str, Any], str]:
         if not isinstance(call, dict):
