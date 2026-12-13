@@ -131,8 +131,8 @@ with the expanded model configuration without an explicit migration strategy.
 - No tool-use SFT run has been performed with real curated trajectories.
 - No mutating tool executor, command runner or browser executor has been
   shipped. The read-only registry executes only file inspection/search. The
-  host approval ledger and hash-chained audit journal are implemented, but no
-  consent UI, complete tool-event integration, isolated command execution,
+  host approval ledger, hash-chained audit journal and read-only tool-event
+  integration are implemented, but no consent UI, isolated command execution,
   network-layer SSRF protection or cancellation exists yet.
 - No claim of autonomous website/app building competence is supported yet.
 - No broad, frozen, independently reviewed benchmark has established chat,
@@ -190,10 +190,14 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
 8. **Implemented:** make bounded file-search truncation reporting precise when
    the scan actually stops at a file/result cap; an exact complete result set
    at the cap is not falsely labeled truncated.
-7. Add a real host consent UI and externally anchor signed audit checkpoints.
-8. Add a dedicated isolated execution service for commands and generated code
+9. **Implemented:** harden the audited dispatcher envelope. It rejects malformed,
+   non-JSON/non-finite, oversized and overlong calls before dispatch, records
+   bounded rejection metadata, and avoids echoing untrusted argument values
+   from schema or handler exceptions. The maximum serialized call size is 256 KiB.
+9. Add a real host consent UI and externally anchor signed audit checkpoints.
+10. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
-9. Add network-layer browser redirect/DNS/IP controls, cancellation and human
+11. Add network-layer browser redirect/DNS/IP controls, cancellation and human
    handoff. Do not register write/patch/command/browser tools before these
    independent enforcement layers are implemented and tested.
 
@@ -233,12 +237,11 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
   6B long-term target.
 - Active work: tool-use trajectory validation, assistant-action SFT data
   integration, non-executing action-plan evaluation, fail-closed runtime
-  policy, typed read-only registry, host approval ledger, hash-chained audit journal and audited read-only
-  dispatcher. The initial governance CI run exposed a JSONL newline-encoding
-  bug; it was corrected. Additional coverage now exercises concurrent journal
-  appends, reopen/append, handler failures, audit fail-closed behavior and
-  exact search-result truncation. Latest CI must be checked before claiming
-  this batch passes.
+  policy, typed read-only registry, host approval ledger, hash-chained audit
+  journal and audited read-only dispatcher. The JSONL newline bug was fixed.
+  The latest complete CI run passed Foundry CPU tests, repository typechecks
+  and unit tests, and browser tests. New envelope-hardening changes require
+  their own CI verification.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
