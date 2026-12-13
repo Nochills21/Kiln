@@ -27,6 +27,7 @@ infrastructure, not model dependencies.
 - `builder_eval.py`: deterministic, timeout-bounded builder-task evaluation with isolated fixture copies, command exit checks, required-output checks and JSON reports. It is not an OS sandbox; run it inside a disposable container/VM for untrusted code.
 - `builder_gate.py`: checkpoint promotion gate for frozen builder suites, category-specific pass-rate floors and baseline regression checks.
 - `training/schemas/tool_trajectory.py` and `prepare_tool_trajectories.py`: provenance-gated multi-step tool-use trajectory contracts, approval metadata, dependency validation, command/path checks and curation audit reports.
+- `prepare_tool_sft.py`: converts accepted tool trajectories into assistant tool-call targets and masked tool observations for the existing SFT pipeline. It does not execute tools.
 - `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
   CUDA fused AdamW where available, optional `torch.compile`, evaluation,
   resumable checkpoints, and JSONL metrics.
@@ -64,6 +65,10 @@ review before promoting a builder model.
 ## Tool-use trajectory data
 
 See [TOOL_USE.md](TOOL_USE.md) for the reviewed JSONL format and curation command. Tool trajectories are not yet mixed into SFT; the schema/curator is the data foundation for a dedicated action-token and tool-use training stage. It is not a runtime executor or a security sandbox.
+
+## Tool-use SFT integration
+
+See [TOOL_USE.md](TOOL_USE.md) for the complete data workflow. The tokenizer now includes atomic `<|tool_call|>`, `<|tool_result|>` and `<|tool_summary|>` tokens. Retrain the tokenizer and random-initialized base model together before using this expanded vocabulary; older checkpoints have a different embedding size. The converter creates training examples only—it does not add a runtime executor or prove task competence.
 
 ## Architecture presets
 
