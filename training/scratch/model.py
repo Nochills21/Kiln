@@ -223,7 +223,7 @@ class KilnLanguageModel(nn.Module):
             raise ValueError(
                 f"sequence length {input_ids.size(1)} exceeds block_size {self.config.block_size}"
             )
-        # Token-id bounds are validated during dataset encoding. Avoid a per-step\n        # device synchronization here: it would serialize GPU training.\n        if targets is not None and targets.shape != input_ids.shape:
+        # Token-id bounds are validated during dataset encoding. Avoid per-step\n        # device synchronization here: it would serialize GPU training.\n        if targets is not None and targets.shape != input_ids.shape:
             raise ValueError("targets must have the same shape as input_ids")
         if targets is not None and input_ids.size(1) < 2:
             raise ValueError("at least two tokens are required to calculate next-token loss")
