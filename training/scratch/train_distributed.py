@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import random
 import shutil
@@ -146,6 +145,31 @@ class _FSDPTrainingState(Stateful):
         )
 
 
+def broadcast_data_hashes(
+    train_path: Path,
+    validation_path: Path,
+    *,
+    rank: int,
+) -> tuple[str, str]:
+    """Hash large shared datasets once on rank zero and broadcast the result."""
+    payload: list[Any] = [None]
+    if rank == 0:
+        try:
+            payload[0] = {
+                "ok": True,
+                "train_sha256": sha256_file(train_path),
+                "validation_sha256": sha256_file(validation_path),
+            }
+        except Exception as error:
+            payload[0] = {"ok": False, "error": f"{type(error).__name__}: {error}"}
+    dist.broadcast_object_list(payload, src=0)
+    result = payload[0]
+    if not isinstance(result, dict) or not result.get("ok"):
+        message = result.get("error", "unknown error") if isinstance(result, dict) else "invalid hash result"
+        raise RuntimeError(f"could not fingerprint Foundry datasets: {message}")
+    return str(result["train_sha256"]), str(result["validation_sha256"])
+
+
 def distributed_mean(local_total: float, local_count: int, device: torch.device) -> float:
     values = torch.tensor(
         [local_total, float(local_count)],
@@ -225,9 +249,18 @@ def save_distributed_checkpoint(
     name = f"{alias}-step-{step:08d}"
     target = output_dir / name
     temporary = output_dir / f".{name}.incomplete"
+    pointer_path = output_dir / f"{alias}_checkpoint.json"
+    previous_name: str | None = None
 
     if rank == 0:
         output_dir.mkdir(parents=True, exist_ok=True)
+        if pointer_path.is_file():
+            try:
+                previous_name = json.loads(
+                    pointer_path.read_text(encoding="utf-8")
+                ).get("checkpoint")
+            except (OSError, json.JSONDecodeError):
+                previous_name = None
         if temporary.exists():
             shutil.rmtree(temporary)
         temporary.mkdir(parents=True)
@@ -244,9 +277,19 @@ def save_distributed_checkpoint(
             shutil.rmtree(target)
         os.replace(temporary, target)
         _atomic_json_write(
-            output_dir / f"{alias}_checkpoint.json",
+            pointer_path,
             {"checkpoint": name, "step": step},
         )
+        # Keep only the active best and last checkpoints. A 6B optimizer
+        # checkpoint is large; silently retaining every interval is unsafe.
+        if (
+            isinstance(previous_name, str)
+            and previous_name != name
+            and Path(previous_name).name == previous_name
+        ):
+            previous_path = output_dir / previous_name
+            if previous_path.is_dir():
+                shutil.rmtree(previous_path)
     dist.barrier()
     return target
 
@@ -262,18 +305,34 @@ def load_distributed_checkpoint(
     rank: int,
 ) -> dict[str, Any]:
     """Load a DCP checkpoint and validate its training identity."""
-    metadata: dict[str, Any] | None = None
+    payload: list[Any] = [None]
     if rank == 0:
-        metadata_path = checkpoint_dir / "trainer_state.json"
-        if not metadata_path.is_file():
-            raise FileNotFoundError(
-                f"{checkpoint_dir} is missing trainer_state.json"
-            )
-        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        try:
+            metadata_path = checkpoint_dir / "trainer_state.json"
+            if not metadata_path.is_file():
+                raise FileNotFoundError(
+                    f"{checkpoint_dir} is missing trainer_state.json"
+                )
+            payload[0] = {
+                "ok": True,
+                "metadata": json.loads(
+                    metadata_path.read_text(encoding="utf-8")
+                ),
+            }
+        except Exception as error:
+            payload[0] = {
+                "ok": False,
+                "error": f"{type(error).__name__}: {error}",
+            }
 
-    objects: list[Any] = [metadata]
-    dist.broadcast_object_list(objects, src=0)
-    metadata = objects[0]
+    # Broadcast rank-zero read errors too, so peers raise instead of hanging
+    # while waiting for a metadata broadcast that will never happen.
+    dist.broadcast_object_list(payload, src=0)
+    result = payload[0]
+    if not isinstance(result, dict) or not result.get("ok"):
+        message = result.get("error", "unknown error") if isinstance(result, dict) else "invalid metadata result"
+        raise RuntimeError(f"could not read distributed checkpoint metadata: {message}")
+    metadata = result.get("metadata")
     if not isinstance(metadata, dict):
         raise RuntimeError("distributed checkpoint metadata is invalid")
     if metadata.get("model_config") != config.to_dict():
@@ -336,8 +395,11 @@ def main() -> int:
         config = load_config(args.config)
         train_data = load_tokens(args.train_bin, config.block_size)
         validation_data = load_tokens(args.val_bin, config.block_size)
-        train_sha256 = sha256_file(args.train_bin)
-        validation_sha256 = sha256_file(args.val_bin)
+        train_sha256, validation_sha256 = broadcast_data_hashes(
+            args.train_bin,
+            args.val_bin,
+            rank=rank,
+        )
 
         model = KilnLanguageModel(config)
         if args.gradient_checkpointing:
@@ -518,7 +580,13 @@ def main() -> int:
             )
             optimizer.step()
             torch.cuda.synchronize(device)
-            elapsed = max(1e-9, time.perf_counter() - started)
+            elapsed_tensor = torch.tensor(
+                [time.perf_counter() - started],
+                dtype=torch.float64,
+                device=device,
+            )
+            dist.all_reduce(elapsed_tensor, op=dist.ReduceOp.MAX)
+            elapsed = max(1e-9, float(elapsed_tensor.item()))
             step += 1
 
             last_loss = distributed_mean(step_loss, 1, device)
