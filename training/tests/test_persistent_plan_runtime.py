@@ -75,10 +75,10 @@ def test_resume_skips_completed_step_and_replays_only_interrupted_read(host):
     runtime, store, audit = host
     store.create_task(plan(), task_id="task-1")
     now = time.time()
-    store.claim("task-1", "worker-old", lease_seconds=1, now=now - 10)
-    store.start_step("task-1", "worker-old", "first", now=now - 9)
-    store.finish_step("task-1", "worker-old", "first", "completed", now=now - 8)
-    store.start_step("task-1", "worker-old", "second", now=now - 7)
+    store.claim("task-1", "worker-old", lease_seconds=5, now=now - 20)
+    store.start_step("task-1", "worker-old", "first", now=now - 19)
+    store.finish_step("task-1", "worker-old", "first", "completed", now=now - 18)
+    store.start_step("task-1", "worker-old", "second", now=now - 17)
     assert store.recover_expired(now=now) == ["task-1"]
 
     result = execute_persistent_plan(
