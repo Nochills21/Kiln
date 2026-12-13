@@ -249,10 +249,10 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
 - Active work: tool-use trajectory validation, assistant-action SFT data
   integration, non-executing action-plan evaluation, fail-closed runtime
   policy, typed read-only registry, host approval ledger, hash-chained audit
-  journal and audited read-only dispatcher. The previous complete CI run
-  passed Foundry CPU tests, repository typechecks/unit tests and browser
-  tests. Current envelope/registry and descriptor-pinned workspace-root changes require
-  their own CI verification.
+  journal and audited read-only dispatcher. The latest complete CI run for commit 43959b3081b96a876a4ac34776cb914016fdd102
+  passed Foundry CPU compilation/tests, repository typechecks/unit tests and
+  browser tests, including the envelope, registry, workspace-root pinning and
+  immutable-runtime additions.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
