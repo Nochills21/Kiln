@@ -129,10 +129,10 @@ with the expanded model configuration without an explicit migration strategy.
   required for the target.
 - No full-scale training run or multi-node/multi-GPU validation has completed.
 - No tool-use SFT run has been performed with real curated trajectories.
-- No live tool executor has been shipped. The current policy engine only
-  evaluates authorization; symlink/race-resistant filesystem operations,
-  isolated command execution, network-layer SSRF protection, one-time approval
-  storage, audit logging and cancellation remain unimplemented.
+- No mutating tool executor, command runner or browser executor has been
+  shipped. The read-only registry executes only file inspection/search. Durable
+  audit storage, host approval UI/store, isolated command execution,
+  network-layer SSRF protection and cancellation remain unimplemented.
 - No claim of autonomous website/app building competence is supported yet.
 - No broad, frozen, independently reviewed benchmark has established chat,
   reasoning, coding or builder quality.
@@ -163,15 +163,19 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
 1. **Implemented:** add a fail-closed policy decision layer with tool allowlists,
    read/write roots, exact command argv allowlists, HTTPS host allowlists,
    bounded plans and payload-bound approval hashes.
-2. Implement the host-owned typed tool registry and connect it to this policy
-   engine without allowing the model to grant itself permissions.
-3. Build race-resistant filesystem access that prevents symlink/mount escapes.
-4. Execute untrusted project code only in disposable isolated environments
+2. **Implemented:** add a host-owned typed registry with strict argument
+   schemas, duplicate-registration rejection, JSON-schema discovery and
+   policy-before-dispatch behavior. Only read-only tools are executable.
+3. **Implemented:** add bounded `inspect_file` and `search_files` workspace
+   adapters using descriptor-relative no-follow opens; reject symlinks and
+   non-regular files and hash returned results.
+4. Add a host-owned approval UI/store and append-only durable audit storage;
+   current result events are structured but not yet persisted.
+5. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
-5. Add network-layer browser redirect/DNS/IP controls, append-only audit
-   events, cancellation and human handoff.
-6. Capture every action/result as an auditable trajectory; add bounded retry
-   logic and stop conditions only after executor behavior is verified.
+6. Add network-layer browser redirect/DNS/IP controls, cancellation and human
+   handoff. Do not register write/patch/command/browser tools before these
+   independent enforcement layers are implemented and tested.
 
 ### Phase C — prove useful intelligence
 1. Build separate evaluations for chat, Arabic/English, coding, debugging,
@@ -208,11 +212,10 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
 - Product direction: scratch, local-first, performance-first, approximately
   6B long-term target.
 - Active work: tool-use trajectory validation, assistant-action SFT data
-  integration, non-executing action-plan evaluation and fail-closed runtime
-  policy decisions. The latest Foundry CPU run passed: 117 tests passed, including the held-out
-  split fixture correction and new runtime-policy tests. Python compilation
-  also passed. The repository-wide CI run is still in progress; check its final
-  result separately.
+  integration, non-executing action-plan evaluation, fail-closed runtime
+  policy and the first typed read-only tool registry. The last confirmed
+  Foundry run passed 117 tests; the new registry tests require a fresh CI run.
+  Repository-wide CI status must be checked separately.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
