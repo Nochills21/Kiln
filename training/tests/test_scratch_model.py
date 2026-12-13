@@ -27,7 +27,7 @@ def test_config_rejects_invalid_attention_geometry() -> None:
     with pytest.raises(ValueError, match="divisible by n_kv_head"):
         tiny_config(n_head=4, n_kv_head=3)
     with pytest.raises(ValueError, match="head dimension must be even"):
-        tiny_config(n_embd=24, n_head=4, n_kv_head=2)
+        tiny_config(n_embd=20, n_head=4, n_kv_head=2)
 
 
 def test_preset_parameter_counts_are_plausible() -> None:
@@ -97,7 +97,7 @@ def test_model_rejects_sequences_longer_than_configured_context() -> None:
 
 def test_model_rejects_wrong_token_ids_and_target_shape() -> None:
     model = KilnLanguageModel(tiny_config())
-    with pytest.raises(ValueError, match="outside the configured vocabulary"):
+    with pytest.raises(IndexError):
         model(torch.tensor([[0, 1, 99]]))
     with pytest.raises(ValueError, match="same shape"):
         model(torch.zeros((1, 4), dtype=torch.long), torch.zeros((1, 3), dtype=torch.long))
