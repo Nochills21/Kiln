@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import threading
 
 import pytest
@@ -68,6 +69,7 @@ def test_atomic_claim_excludes_another_live_worker(store):
     first = store.claim("task-1", "worker-a", lease_seconds=30, now=101)
     assert first["worker_id"] == "worker-a"
     assert first["status"] == "running"
+    assert store.claim("task-1", "worker-a", now=102) is None
     assert store.claim("task-1", "worker-b", now=102) is None
 
 
@@ -208,3 +210,14 @@ def test_terminal_tasks_cannot_be_claimed_again(store):
         store.finish_step("task-1", "worker-a", step_id, "completed", now=103)
     store.finish_task("task-1", "worker-a", "completed", now=104)
     assert store.claim("task-1", "worker-b", now=105) is None
+
+
+def test_persisted_plan_hash_detects_database_tampering(store):
+    store.create_task(make_plan(), task_id="task-1")
+    with sqlite3.connect(store.database) as db:
+        db.execute(
+            "UPDATE tasks SET plan_json=? WHERE task_id=?",
+            (json.dumps({**make_plan(), "plan_id": "tampered"}), "task-1"),
+        )
+    with pytest.raises(TaskStoreError, match="stored_plan_integrity_failure"):
+        store.get_task("task-1")
