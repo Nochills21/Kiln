@@ -149,8 +149,10 @@ state, architecture configuration, and training step.
 
 For multi-GPU CUDA workstations, Foundry includes a separate FSDP2 trainer.
 The single-device `train.py` path remains available and unchanged. FSDP2
-shards every decoder block and then the root module; its optimizer is created
-after sharding so it owns the sharded parameters.
+constructs the model on the meta device, shards every decoder block and then
+the root module, allocates local shards with `to_empty`, and initializes only
+after sharding. Its optimizer is created afterwards so it owns the sharded
+parameters without first creating a full 6B CPU copy on every rank.
 
 Launch from the repository root with `torchrun`:
 
