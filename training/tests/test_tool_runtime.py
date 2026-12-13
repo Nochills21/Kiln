@@ -137,3 +137,28 @@ def test_runtime_rejects_registry_with_mutating_tools():
 
     registry = ToolRegistry([ToolSpec("inspect_file", Args, lambda _args: {})])
     assert registry.names == ("inspect_file",)
+
+
+def test_handler_failure_is_reported_as_executed_and_audited(tmp_path):
+    class Args(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        path: str
+
+    def broken_handler(_args):
+        raise OSError("read failed")
+
+    registry = ToolRegistry([ToolSpec("inspect_file", Args, broken_handler)])
+    audit = AuditJournal(tmp_path / "audit.jsonl")
+    try:
+        result = ToolRuntime(registry, make_policy(), audit).execute({
+            "step_id": "failed-read",
+            "tool": "inspect_file",
+            "arguments": {"path": "src/app.py"},
+        })
+        assert result["status"] == "tool_error"
+        assert result["execution_performed"] is True
+        assert result["audit_status"] == "recorded"
+        rows = [json.loads(line) for line in audit.path.read_text(encoding="utf-8").splitlines()]
+        assert rows[-1]["event_type"] == "tool.failed"
+    finally:
+        audit.close()
