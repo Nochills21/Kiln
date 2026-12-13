@@ -23,12 +23,40 @@ infrastructure, not model dependencies.
 - `encode_corpus.py`: writes local `uint32` training/validation token streams.
 - `prepare_sft.py` and `train_sft.py`: rights-gated chat curation and assistant-only supervised fine-tuning from a Kiln scratch checkpoint.
 - `generate.py`: local autoregressive chat generation from a Kiln scratch/SFT checkpoint; no hosted inference service.
-- `train_distributed.py`: experimental CUDA/NCCL multi-GPU FSDP2 pretraining with per-block sharding and distributed checkpoints.\n- `builder_eval.py`: deterministic, timeout-bounded builder-task evaluation with isolated fixture copies, command exit checks, required-output checks and JSON reports. It is not an OS sandbox; run it inside a disposable container/VM for untrusted code.
+- `train_distributed.py`: experimental CUDA/NCCL multi-GPU FSDP2 pretraining with per-block sharding and distributed checkpoints.\n- `builder_eval.py`: deterministic, timeout-bounded builder-task evaluation with isolated fixture copies, command exit checks, required-output checks and JSON reports. It is not an OS sandbox; run it inside a disposable container/VM for untrusted code.\n- `builder_gate.py`: checkpoint promotion gate for frozen builder suites, category-specific pass-rate floors and baseline regression checks.
 - `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
   CUDA fused AdamW where available, optional `torch.compile`, evaluation,
   resumable checkpoints, and JSONL metrics.
 - `training/tests/test_scratch_*.py`: architecture, gradient, data-rights, and
   corpus-splitting tests.
+
+## Builder evaluation and checkpoint promotion
+
+Run builder evaluation only inside a disposable container/VM with network
+disabled, resource limits enabled, and no credentials mounted. The evaluator
+is not a security sandbox by itself.
+
+After producing a report with `training.scratch.builder_eval`, evaluate
+whether a candidate checkpoint is eligible for promotion:
+
+```bash
+python -m training.scratch.builder_gate \\
+  --candidate training/outputs/builder/candidate/report.json \\
+  --baseline training/outputs/builder/baseline/report.json \\
+  --policy training/eval/builder/promotion-policy.json \\
+  --output training/outputs/builder/candidate/promotion.json
+```
+
+The policy requires minimum overall and per-category pass rates, a minimum
+task count, identical task IDs for baseline comparisons, and a maximum
+permitted overall regression. The example policy under
+`training/eval/builder/promotion-policy.example.json` is illustrative; expand
+it to a reviewed, frozen benchmark suite before using it for real checkpoint
+promotion. The example task IDs are placeholders, not a benchmark dataset.
+
+A passing gate is necessary but not sufficient for release. Add human review,
+hidden tests, visual/responsive checks, accessibility checks and security
+review before promoting a builder model.
 
 ## Architecture presets
 
