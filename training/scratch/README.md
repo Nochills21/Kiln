@@ -23,6 +23,7 @@ infrastructure, not model dependencies.
 - `encode_corpus.py`: writes local `uint32` training/validation token streams.
 - `prepare_sft.py` and `train_sft.py`: rights-gated chat curation and assistant-only supervised fine-tuning from a Kiln scratch checkpoint.
 - `generate.py`: local autoregressive chat generation from a Kiln scratch/SFT checkpoint; no hosted inference service.
+- `train_distributed.py`: experimental CUDA/NCCL multi-GPU FSDP2 pretraining with per-block sharding and distributed checkpoints.
 - `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
   CUDA fused AdamW where available, optional `torch.compile`, evaluation,
   resumable checkpoints, and JSONL metrics.
@@ -41,8 +42,8 @@ infrastructure, not model dependencies.
 | `6b` | **6.09B** | 4,096 | **final product model target** |
 
 The 6B architecture is 33 layers, width 4096, 32 query heads and 8 KV heads.
-It is an experimental dense Transformer definition, not yet a production
-multi-GPU trainer or a claim that the model is already capable. See
+It now has an experimental FSDP2 training path, but it is not yet a
+production-validated distributed run or a claim that the model is capable. See
 [6B_ROADMAP.md](6B_ROADMAP.md) for the complete chatbot, website/app builder,
 coding, debugging, reasoning, data, systems and evaluation plan.
 
@@ -143,6 +144,53 @@ Use `--device cpu` with the `smoke` preset to validate correctness without a
 GPU. Use `--resume training/outputs/.../last.pt` to resume an interrupted run.
 The `best.pt` and `last.pt` files contain the model, optimizer, scaler, RNG
 state, architecture configuration, and training step.
+
+## Experimental multi-GPU pretraining (FSDP2)
+
+For multi-GPU CUDA workstations, Foundry includes a separate FSDP2 trainer.
+The single-device `train.py` path remains available and unchanged. FSDP2
+shards every decoder block and then the root module; its optimizer is created
+after sharding so it owns the sharded parameters.
+
+Launch from the repository root with `torchrun`:
+
+```bash
+torchrun --standalone --nproc_per_node=2 -m training.scratch.train_distributed \
+  --config training/outputs/foundry/tokenizer/model_config.json \
+  --train-bin training/data/foundry/tokens/train.bin \
+  --val-bin training/data/foundry/tokens/val.bin \
+  --output-dir training/outputs/foundry/fsdp2-run-001 \
+  --precision bf16 --batch-size 1 --grad-accum 8 \
+  --max-steps 10000 --gradient-checkpointing
+
+# Resume from the checkpoint directory recorded by last_checkpoint.json.
+torchrun --standalone --nproc_per_node=2 -m training.scratch.train_distributed \
+  --config training/outputs/foundry/tokenizer/model_config.json \
+  --train-bin training/data/foundry/tokens/train.bin \
+  --val-bin training/data/foundry/tokens/val.bin \
+  --output-dir training/outputs/foundry/fsdp2-run-001 \
+  --resume training/outputs/foundry/fsdp2-run-001/last-step-00000500 \
+  --precision bf16 --batch-size 1 --grad-accum 8 --max-steps 10000
+```
+
+`--batch-size` is per GPU. The effective sequence batch is
+`world_size × batch_size × grad_accum`; the run manifest also records the
+effective token batch. Use `--precision fp32` when BF16 is unsupported.
+This trainer requires at least two CUDA devices/ranks, NCCL, and the same
+dataset/checkpoint paths visible to every rank. For multi-node runs, use
+`torchrun` rendezvous settings for your cluster and a shared filesystem.
+
+Model and optimizer state are written with PyTorch Distributed Checkpoint.
+Each checkpoint directory contains rank-sharded files and a trainer metadata
+file with the architecture and exact input-data hashes. The resume path
+rejects a different architecture or changed dataset. The active `best` and
+`last` pointers are recorded as JSON; older checkpoints for the same alias
+are pruned after the replacement has been saved.
+
+**Validation status:** CPU CI can compile this code and test rank-seed and
+batch-size helpers, but the hosted test runner has no CUDA/NCCL devices. A
+real multi-GPU forward/backward, checkpoint-save, and checkpoint-resume smoke
+run is still required before using this as a production 6B training setup.
 
 ## Supervised chat fine-tuning (SFT)
 
@@ -262,9 +310,10 @@ substantial RAM/VRAM until dtype-aware and quantized loading is added.
 - Gradient checkpointing trades compute for activation memory.
 - `torch.compile` is opt-in because first-run compilation time and device
   compatibility need to be measured on the target workstation.
-- The initial trainer is single-process/single-device. Multi-GPU DDP/FSDP,
-  data-parallel sharding, multi-node training, and inference export are later
-  phases, not capabilities claimed by this first batch.
+- The original trainer remains single-process/single-device. The separate
+  FSDP2 path is experimental until GPU/NCCL smoke tests and scaling benchmarks
+  pass. Inference export, quantization, KV-cache decoding and batching remain
+  future runtime work.
 
 ## Data scale and realistic expectations
 
