@@ -12,13 +12,21 @@
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { createLocalRuntimePlan, detectNodeDeviceProfile } from '../src/core/local-ai/device-profile.mjs';
 
 const HOST = process.env.KILN_FALLBACK_HOST || '127.0.0.1';
 const PORT = Number(process.env.KILN_FALLBACK_PORT || 8791);
 const MODEL = process.env.KILN_FALLBACK_MODEL || '';
 const LLAMA_SERVER = process.env.KILN_LLAMA_SERVER || 'llama-server';
-const THREADS = Number(process.env.KILN_FALLBACK_THREADS || 6);
-const CONTEXT = Number(process.env.KILN_FALLBACK_CONTEXT || 4096);
+const deviceProfile = detectNodeDeviceProfile({
+  batterySaver: /^(?:1|true|yes|on)$/i.test(String(process.env.KILN_BATTERY_SAVER || '')),
+});
+const runtimePlan = createLocalRuntimePlan(deviceProfile, {
+  threads: process.env.KILN_FALLBACK_THREADS,
+  contextTokens: process.env.KILN_FALLBACK_CONTEXT,
+});
+const THREADS = runtimePlan.threads;
+const CONTEXT = runtimePlan.contextTokens;
 const HEALTH_TIMEOUT_MS = Number(process.env.KILN_FALLBACK_HEALTH_TIMEOUT_MS || 30_000);
 
 if (!['127.0.0.1', 'localhost', '::1'].includes(HOST)) {
@@ -46,6 +54,9 @@ const args = [
   '--reasoning-budget', '0',
 ];
 
+console.log(`Local runtime budget: tier=${runtimePlan.tier}, model=${runtimePlan.recommendedModel?.id || 'retrieval/tools only'}, modelBudgetMiB=${Math.round(runtimePlan.modelMemoryBudgetBytes / (1024 ** 2))}, context=${CONTEXT}, threads=${THREADS}`);
+if (runtimePlan.contextWasCapped) console.warn('KILN_FALLBACK_CONTEXT was capped to the device-safe context budget.');
+if (runtimePlan.threadsWereCapped) console.warn('KILN_FALLBACK_THREADS was capped to the device-safe CPU budget.');
 console.log(`Starting local fallback sidecar on http://${HOST}:${PORT}`);
 const child = spawn(LLAMA_SERVER, args, {
   stdio: ['ignore', 'inherit', 'inherit'],
