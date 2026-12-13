@@ -208,7 +208,7 @@ def test_audit_runtime_handles_invalid_envelope_without_leaking_payload(tmp_path
             "arguments": {"path": "src/app.py", "secret": "TOP-SECRET"},
         })
         assert result["ok"] is False
-        assert result["status"] == "tool_error"
+        assert result["status"] == "invalid_arguments"
         assert "TOP-SECRET" not in audit.path.read_text(encoding="utf-8")
     finally:
         audit.close()
