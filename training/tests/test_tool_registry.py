@@ -203,3 +203,50 @@ def test_registry_schema_rejection_does_not_echo_secret_values(workspace):
         assert "TOP-SECRET" not in str(result)
     finally:
         reader.close()
+
+
+@pytest.mark.parametrize("call", [
+    None,
+    [],
+    {"step_id": "x", "tool": ["inspect_file"], "arguments": {}},
+    {"step_id": "x", "tool": "inspect_file", "arguments": []},
+    {"step_id": "x", "tool": "inspect_file", "arguments": {}, "approval_required": "true"},
+    {"step_id": "x" * 129, "tool": "inspect_file", "arguments": {}},
+])
+def test_registry_rejects_invalid_call_envelopes_before_lookup(workspace, call):
+    registry, reader = create_read_only_registry(workspace, readable_roots=["src"])
+    try:
+        result = registry.execute(call, policy=runtime_policy())
+        assert result["status"] == "invalid_call"
+        assert result["execution_performed"] is False
+    finally:
+        reader.close()
+
+
+def test_registry_rejects_oversized_call_before_schema_validation(workspace):
+    registry, reader = create_read_only_registry(workspace, readable_roots=["src"])
+    try:
+        result = registry.execute({
+            "step_id": "large",
+            "tool": "inspect_file",
+            "arguments": {"path": "src/" + "a" * (256 * 1024)},
+        }, policy=runtime_policy())
+        assert result["status"] == "invalid_call"
+        assert result["output"]["error"] == "call exceeds size limit"
+    finally:
+        reader.close()
+
+
+def test_handler_exception_does_not_echo_host_exception_text():
+    def broken(_args):
+        raise OSError("credential=/private/secret/path")
+
+    registry = ToolRegistry([ToolSpec("inspect_file", InspectFileArguments, broken)])
+    result = registry.execute({
+        "step_id": "failure",
+        "tool": "inspect_file",
+        "arguments": {"path": "src/app.py"},
+    }, policy=runtime_policy())
+    assert result["status"] == "tool_error"
+    assert "credential" not in str(result)
+    assert "private/secret" not in str(result)
