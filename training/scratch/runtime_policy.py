@@ -111,8 +111,8 @@ def authorize_plan(
 ) -> dict[str, Any]:
     """Return a fail-closed decision for each action; execute nothing.
 
-    approved_action_ids must come from a trusted host consent flow. Never
-    populate it from model output or a user-editable plan payload.
+    approved_action_hashes must come from trusted host consent state. Never
+    populate them from model output or a user-editable plan payload.
     """
     if not isinstance(policy, RuntimePolicy):
         policy = RuntimePolicy.model_validate(policy)
