@@ -34,9 +34,18 @@ def test_preset_parameter_counts_are_plausible() -> None:
     smoke = get_preset("smoke")
     nano = get_preset("nano")
     desktop = get_preset("desktop")
+    one_b = get_preset("1b")
+    three_b = get_preset("3b")
+    six_b = get_preset("6b")
     assert 1_000_000 < smoke.estimated_parameters() < 10_000_000
     assert 50_000_000 < nano.estimated_parameters() < 150_000_000
     assert 250_000_000 < desktop.estimated_parameters() < 450_000_000
+    assert 1_000_000_000 < one_b.estimated_parameters() < 1_300_000_000
+    assert 2_700_000_000 < three_b.estimated_parameters() < 3_200_000_000
+    assert 6_000_000_000 < six_b.estimated_parameters() < 6_200_000_000
+    assert six_b.n_layer == 33
+    assert six_b.n_embd == 4096
+    assert six_b.n_kv_head == 8
     assert desktop.block_size > nano.block_size
 
 
