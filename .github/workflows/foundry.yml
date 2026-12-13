@@ -6,6 +6,8 @@ on:
       - "training/scratch/**"
       - "training/tests/test_scratch_*.py"
       - "training/tests/test_builder_*.py"
+      - "training/tests/test_tool_*.py"
+      - "training/schemas/tool_trajectory.py"
       - "training/requirements-scratch.txt"
       - ".github/workflows/foundry.yml"
   pull_request:
@@ -42,4 +44,4 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q training/scratch
       - name: Run CPU tests
-        run: python -m pytest training/tests/test_scratch_model.py training/tests/test_scratch_corpus.py training/tests/test_scratch_train.py training/tests/test_scratch_scale_plan.py training/tests/test_scratch_tokenizer.py training/tests/test_scratch_sft.py training/tests/test_scratch_generate.py training/tests/test_scratch_distributed.py training/tests/test_builder_eval.py training/tests/test_builder_gate.py -q
+        run: python -m pytest training/tests/test_scratch_model.py training/tests/test_scratch_corpus.py training/tests/test_scratch_train.py training/tests/test_scratch_scale_plan.py training/tests/test_scratch_tokenizer.py training/tests/test_scratch_sft.py training/tests/test_scratch_generate.py training/tests/test_scratch_distributed.py training/tests/test_builder_eval.py training/tests/test_builder_gate.py training/tests/test_tool_trajectory.py -q
