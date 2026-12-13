@@ -245,17 +245,29 @@ class ToolRegistry:
     ) -> dict[str, Any]:
         started = time.monotonic()
         handler_started = False
-        call_id = call.get("step_id", "") if isinstance(call, dict) else ""
-        tool_name = call.get("tool") if isinstance(call, dict) else None
+        if not isinstance(call, dict):
+            return self._result("", None, False, "invalid_call", {"error": "call must be an object"}, started)
+        call_id = call.get("step_id")
+        tool_name = call.get("tool")
+        if not isinstance(call_id, str) or not call_id.strip() or len(call_id) > 128:
+            return self._result("", tool_name if isinstance(tool_name, str) else None, False, "invalid_call", {"error": "step_id is invalid"}, started)
+        if not isinstance(tool_name, str) or not tool_name.strip() or len(tool_name) > 80:
+            return self._result(call_id, None, False, "invalid_call", {"error": "tool name is invalid"}, started)
+        if set(call) - {"step_id", "tool", "arguments", "approval_required"}:
+            return self._result(call_id, tool_name, False, "invalid_call", {"error": "call contains unknown top-level fields"}, started)
+        if not isinstance(call.get("arguments", {}), dict):
+            return self._result(call_id, tool_name, False, "invalid_call", {"error": "arguments must be an object"}, started)
+        if type(call.get("approval_required", False)) is not bool:
+            return self._result(call_id, tool_name, False, "invalid_call", {"error": "approval_required must be boolean"}, started)
+        try:
+            serialized = json.dumps(call, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        except (TypeError, ValueError, RecursionError):
+            return self._result(call_id, tool_name, False, "invalid_call", {"error": "call must contain finite JSON values"}, started)
+        if len(serialized) > 256 * 1024:
+            return self._result(call_id, tool_name, False, "invalid_call", {"error": "call exceeds size limit"}, started)
         spec = self._tools.get(tool_name)
         if spec is None:
             return self._result(call_id, tool_name, False, "tool_not_registered", {"error": "tool is not registered"}, started)
-        if not isinstance(call, dict):
-            return self._result(call_id, tool_name, False, "invalid_call", {"error": "call must be an object"}, started)
-        if set(call) - {"step_id", "tool", "arguments", "approval_required"}:
-            return self._result(call_id, tool_name, False, "invalid_call", {"error": "call contains unknown top-level fields"}, started)
-        if not isinstance(call_id, str) or not call_id.strip():
-            return self._result(call_id, tool_name, False, "invalid_call", {"error": "step_id must be a non-empty string"}, started)
         try:
             args = spec.arguments_model.model_validate(call.get("arguments", {}))
             canonical_call = {
