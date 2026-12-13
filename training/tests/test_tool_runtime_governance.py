@@ -169,3 +169,43 @@ def test_audit_rejects_non_object_json_record(governance):
     with AuditJournal(path) as reopened:
         with pytest.raises(AuditIntegrityError):
             reopened.verify()
+
+
+def test_audit_journal_can_reopen_append_and_verify(tmp_path):
+    path = tmp_path / "events.jsonl"
+    with AuditJournal(path) as first:
+        first.append("one", {"value": 1})
+    with AuditJournal(path) as reopened:
+        reopened.append("two", {"value": 2})
+        verified = reopened.verify()
+    assert verified["ok"] is True
+    assert verified["records"] == 2
+
+
+def test_audit_journal_rejects_missing_final_newline(tmp_path):
+    path = tmp_path / "events.jsonl"
+    with AuditJournal(path) as audit:
+        audit.append("one", {"value": 1})
+    path.write_bytes(path.read_bytes()[:-1])
+    with AuditJournal(path) as reopened:
+        with pytest.raises(AuditIntegrityError, match="incomplete record"):
+            reopened.verify()
+
+
+def test_audit_journal_serializes_concurrent_appends(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "concurrent.jsonl"
+    first = AuditJournal(path)
+    second = AuditJournal(path)
+    try:
+        def write(index):
+            journal = first if index % 2 == 0 else second
+            journal.append("concurrent.event", {"index": index})
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(write, range(24)))
+        assert first.verify()["records"] == 24
+    finally:
+        first.close()
+        second.close()
