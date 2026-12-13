@@ -22,6 +22,8 @@ MAX_CAPTURE_CHARS = 12000
 
 
 def _safe_relative_path(value: Any, field: str) -> Path:
+    if isinstance(value, Path):
+        value = value.as_posix()
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{field} entries must be non-empty relative paths")
     posix = PurePosixPath(value)
