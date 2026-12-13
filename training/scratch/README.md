@@ -388,3 +388,11 @@ See the original [NeurIPS paper](https://proceedings.neurips.cc/paper_files/pape
 Foundry is the model's training foundation. It is not yet wired into the
 public Worker, desktop shell, or Android app. Runtime integration follows
 after the first checkpoint is independently evaluated.
+
+
+## Tool-plan evaluation
+
+Use [TOOL_PLAN_EVAL.md](TOOL_PLAN_EVAL.md) for the non-executing evaluator
+that scores proposed action sequences against a versioned benchmark manifest.
+The small committed manifest is an example contract, not a model capability
+benchmark. The evaluator never runs proposed actions.
