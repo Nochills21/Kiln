@@ -250,3 +250,41 @@ def test_handler_exception_does_not_echo_host_exception_text():
     assert result["status"] == "tool_error"
     assert "credential" not in str(result)
     assert "private/secret" not in str(result)
+
+
+def test_workspace_root_rejects_symlinked_ancestor(tmp_path):
+    real_parent = tmp_path / "real-parent"
+    real_parent.mkdir()
+    workspace = real_parent / "workspace"
+    workspace.mkdir()
+    linked_parent = tmp_path / "linked-parent"
+    linked_parent.symlink_to(real_parent, target_is_directory=True)
+    with pytest.raises(OSError):
+        ReadOnlyWorkspace(linked_parent / "workspace", allowed_roots=["."])
+
+
+def test_workspace_root_rejects_final_symlink(tmp_path):
+    real = tmp_path / "real"
+    real.mkdir()
+    link = tmp_path / "workspace-link"
+    link.symlink_to(real, target_is_directory=True)
+    with pytest.raises(OSError):
+        ReadOnlyWorkspace(link, allowed_roots=["."])
+
+
+def test_workspace_root_is_pinned_after_open(tmp_path):
+    root = tmp_path / "workspace"
+    root.mkdir()
+    (root / "src").mkdir()
+    (root / "src" / "safe.txt").write_text("safe", encoding="utf-8")
+    reader = ReadOnlyWorkspace(root, allowed_roots=["src"])
+    moved = tmp_path / "workspace-moved"
+    root.rename(moved)
+    replacement = tmp_path / "workspace"
+    replacement.mkdir()
+    (replacement / "src").mkdir()
+    (replacement / "src" / "safe.txt").write_text("attacker", encoding="utf-8")
+    try:
+        assert reader.inspect_file("src/safe.txt")["content"] == "safe"
+    finally:
+        reader.close()
