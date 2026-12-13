@@ -274,9 +274,22 @@ class ToolRegistry:
             handler_started = True
             output = spec.handler(args)
             return self._result(call_id, tool_name, True, "ok", output, started, execution_performed=True)
-        except Exception as exc:
+        except ValidationError as exc:
+            issues = [
+                {
+                    "path": ".".join(str(part) for part in item.get("loc", ()))[:160],
+                    "code": str(item.get("type", "invalid"))[:80],
+                }
+                for item in exc.errors(include_input=False)[:20]
+            ]
             return self._result(
-                call_id, tool_name, False, "tool_error", {"error": str(exc)[:500]},
+                call_id, tool_name, False, "invalid_arguments",
+                {"error": "arguments do not match the registered tool schema", "issues": issues},
+                started, execution_performed=False,
+            )
+        except Exception:
+            return self._result(
+                call_id, tool_name, False, "tool_error", {"error": "tool execution failed"},
                 started, execution_performed=handler_started,
             )
 
