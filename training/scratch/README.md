@@ -396,3 +396,12 @@ Use [TOOL_PLAN_EVAL.md](TOOL_PLAN_EVAL.md) for the non-executing evaluator
 that scores proposed action sequences against a versioned benchmark manifest.
 The small committed manifest is an example contract, not a model capability
 benchmark. The evaluator never runs proposed actions.
+
+
+## Runtime policy decisions
+
+See [RUNTIME_POLICY.md](RUNTIME_POLICY.md). The fail-closed policy engine
+checks host-owned tool allowlists, read/write roots, exact command argv,
+HTTPS browser hosts, bounded plans and action-payload-bound approval grants.
+It only returns authorization decisions; it does not execute tools or replace
+a disposable command/browser sandbox or race-resistant filesystem layer.
