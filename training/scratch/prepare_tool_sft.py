@@ -38,6 +38,7 @@ def trajectory_to_sft_record(payload: dict[str, Any]) -> dict[str, Any]:
             "arguments": step.action.arguments,
             "approval_required": step.action.approval_required,
             "depends_on": step.depends_on,
+            "recovers": step.recovers,
         }
         messages.append({
             "role": "assistant",
@@ -83,7 +84,9 @@ def trajectory_to_sft_record(payload: dict[str, Any]) -> dict[str, Any]:
     validated, reasons = validate_conversation(record)
     if reasons or validated is None:
         raise ValueError("trajectory did not satisfy the SFT conversation contract: " + ", ".join(reasons))
-    return record
+    # Return the scrubbed/normalized record, not the raw payload, so secrets
+    # removed by the shared SFT validator cannot leak into the training file.
+    return validated
 
 
 def convert_jsonl(input_path: Path, output_path: Path) -> dict[str, Any]:
