@@ -131,11 +131,12 @@ with the expanded model configuration without an explicit migration strategy.
 - No tool-use SFT run has been performed with real curated trajectories.
 - No mutating tool executor, command runner or browser executor has been
   shipped. The read-only registry executes only file inspection/search.
-  Multi-step orchestration, structured traces and cooperative host cancellation
-  are implemented for read-only calls only. The host approval ledger,
-  hash-chained audit journal and read-only tool-event integration are
-  implemented, but no consent UI, isolated command execution, network-layer
-  SSRF protection, or durable resumable task state exists yet.
+  Multi-step orchestration and durable SQLite-backed task checkpoints are
+  implemented for read-only calls only. Tasks have idempotency keys, atomic
+  worker claims, expiring leases, heartbeats, step checkpoints and crash
+  recovery. The host approval ledger, hash-chained audit journal and read-only
+  tool-event integration are implemented, but no consent UI, isolated command
+  execution or production network-layer SSRF protection exists yet.
 - No claim of autonomous website/app building competence is supported yet.
 - No broad, frozen, independently reviewed benchmark has established chat,
   reasoning, coding or builder quality.
@@ -214,11 +215,21 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
    Every step still goes through ToolRuntime; plan admission and completion are
    journaled. Host cancellation is checked between calls and fails closed if
    its callback errors. No additional tool capabilities are enabled.
-13. Add durable, integrity-checked resumable task state and recovery semantics.
-14. Add a real host consent UI and externally anchor signed audit checkpoints.
-15. Add a dedicated isolated execution service for commands and generated code
+13. **Implemented:** add a durable SQLite task ledger with canonical plan
+   hashes, task idempotency, unique task IDs, atomic worker claims, expiring
+   leases, heartbeats, per-step checkpoints, result digests and recovery of
+   interrupted work. Completed steps remain checkpointed; only an in-flight
+   read may be replayed after a crash before its checkpoint commits.
+14. **Implemented:** connect persistent tasks to the audited read-only runtime.
+   The resume path verifies workspace/session/policy identity, skips completed
+   steps, renews leases, checkpoints failures/cancellation and never stores raw
+   tool result bodies. This is at-least-once for interrupted reads, not
+   exactly-once execution.
+15. Add a typed Node/desktop host adapter and a stable cross-language task API.
+16. Add a real host consent UI and externally anchor signed audit checkpoints.
+17. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
-16. Add network-layer browser redirect/DNS/IP controls and human handoff. Do
+18. Add network-layer browser redirect/DNS/IP controls and human handoff. Do
    not register write/patch/command/browser tools before these independent
    enforcement layers are implemented and tested.
 
@@ -259,10 +270,12 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
 - Active work: tool-use trajectory validation, assistant-action SFT data
   integration, non-executing action-plan evaluation, fail-closed runtime
   policy, typed read-only registry, host approval ledger, hash-chained audit
-  journal, audited read-only dispatcher and deterministic multi-step plan
-  orchestration. The previous tested head 43959b3081b96a876a4ac34776cb914016fdd102
-  passed Foundry CPU compilation/tests, repository typechecks/unit tests and
-  browser tests. The newer plan-runtime batch is awaiting CI on its exact head.
+  journal, audited read-only dispatcher, deterministic plan orchestration and
+  persistent task recovery. Foundry CPU tests and repository typechecks/unit
+  tests passed on the prior plan-runtime head; its browser suite failed one
+  pre-existing telemetry test due to a racy free-port probe. The test now uses
+  an OS-assigned port directly, and CI must be rerun on the current head before
+  claiming the browser suite is green.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
@@ -285,9 +298,44 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
 - Added `training/tests/test_plan_runtime.py` for ordering, failure/recovery
   semantics, identity binding, cancellation, invalid graphs, limits and audit
   admission.
-- This is not concurrent execution, a sandbox, or durable task persistence.
-  Cancellation cannot interrupt a currently running filesystem operation.
-  No writes, patches, shell commands, browser actions or generated code run.
+- This is not concurrent execution or a sandbox. Cancellation cannot interrupt
+  a currently running filesystem operation. No writes, patches, shell commands,
+  browser actions or generated code run.
+
+### Persistent task store and resume runtime
+
+- Added `training/scratch/task_store.py`: SQLite task ledger with strict
+  validated-plan admission, canonical plan hashes, idempotency keys, task IDs,
+  transactional claims, bounded worker leases, heartbeats and per-step states.
+- Task state records ordered steps, attempts, bounded error codes, execution
+  flags and result SHA-256 digests. Raw tool outputs/file contents are not
+  persisted. The plan and its proposed arguments are stored as local state.
+- Expired leases recover a task to queued and mark only in-flight steps as
+  interrupted; completed checkpoints remain completed.
+- Added `training/scratch/persistent_plan_runtime.py` to resume tasks through
+  the audited read-only ToolRuntime. It verifies workspace/session/policy
+  identity, skips completed steps, renews leases, checkpoints failures and
+  cancellation, and prevents terminal tasks from being claimed again.
+- Added `training/tests/test_task_store.py` and
+  `training/tests/test_persistent_plan_runtime.py` covering idempotency,
+  concurrent claims, lease ownership, recovery, result privacy, resume,
+  cancellation, dependency failure and terminal-task replay prevention.
+- Documentation: `TASK_STORE.md` and `PERSISTENT_PLAN_RUNTIME.md`.
+- Crash semantics are explicitly at-least-once for a read that executed but
+  whose checkpoint did not commit before process failure. The current
+  allowlist is read-only, so no mutating action is replayed. This is not a
+  distributed exactly-once guarantee or a sandbox.
+
+### Browser CI port-race correction
+
+- The telemetry integration test previously probed an ephemeral port, closed
+  the probe socket, and then started the service on that now-unreserved port.
+  Another process could acquire it in the gap, causing the test to hit the
+  wrong server.
+- The browser service now treats `KILN_BROWSER_PORT=0` as an OS-assigned
+  ephemeral port; the test reads the actual bound address from the server
+  instance. This removes the close-then-rebind race. The corrected browser
+  suite still requires a fresh CI result on the latest head.
 
 ## 7. Reporting rules for future batches
 
