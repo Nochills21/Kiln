@@ -427,3 +427,13 @@ This is governance infrastructure only: it does not provide a consent UI,
 execute tools, or make the journal resistant to a privileged attacker who can
 rewrite the entire file. Production must protect the host-owned state directory
 and externally anchor/sign audit checkpoints.
+
+
+## Audited read-only runtime
+
+See [TOOL_RUNTIME.md](TOOL_RUNTIME.md). The host dispatcher connects the typed
+read-only registry, fail-closed policy and hash-chained audit journal. It logs
+call admission and completion/failure metadata without copying file contents
+or raw arguments into the journal. If audit admission cannot be persisted,
+the tool is not dispatched. This runtime still has no write, command or
+browser executor.
