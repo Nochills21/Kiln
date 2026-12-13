@@ -76,7 +76,9 @@ is created with owner-only permissions.
 
 `verify()` detects changed records, reordered records, missing records and
 truncated final records. Approval issue, denial and consumption events are
-automatically recorded. The host can also append tool-started, tool-finished,
+automatically recorded. The `ToolRuntime` dispatcher also records call admission,
+policy denial, completion and failure events using hashes and status metadata;
+it never writes file contents or raw tool arguments into the journal. The host can also append tool-started, tool-finished,
 policy-denied and cancellation events; it should avoid writing secrets or
 entire file contents to the journal.
 
@@ -93,10 +95,29 @@ not a secure enclave or multi-user identity provider.
 - No consent UI is included.
 - No mutating tool is registered.
 - No command or browser executor exists.
-- The read-only registry is not yet automatically connected to this audit
-  journal; the host integration must log its calls.
+- The `ToolRuntime` host dispatcher connects the read-only registry, policy
+  and audit journal. It requires a durable admission event before dispatch and
+  records completion/failure metadata without logging file contents.
 - No container/VM sandbox, network isolation, resource quotas or cancellation
   service has been implemented.
 
 Do not enable writes, commands or browser interactions until those separate
 enforcement boundaries are implemented and tested.
+
+
+## Audited read-only runtime
+
+```python
+registry, workspace = create_read_only_registry(
+    workspace_path,
+    readable_roots=policy.readable_roots,
+)
+runtime = ToolRuntime(registry, policy, audit)
+result = runtime.execute(model_proposed_call)
+```
+
+The dispatcher is intentionally limited to the registry's two read-only
+tools. A failed admission write prevents execution. A completion-write failure
+is reported distinctly because the read already occurred. The dispatcher does
+not activate the approval ledger for mutations: no mutating tools are
+registered, and command/browser execution remains disabled.
