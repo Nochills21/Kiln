@@ -157,7 +157,7 @@ class PersistentPlanStore:
         idempotency_key: str | None = None,
         now: float | None = None,
     ) -> dict[str, Any]:
-        plan, plan_hash = _parse_plan(raw_plan)
+        plan, _ = _parse_plan(raw_plan)
         order = _topological_order(plan)
         timestamp = _now(now)
         identifier = task_id or str(uuid.uuid4())
@@ -168,6 +168,7 @@ class PersistentPlanStore:
         ):
             raise ValueError("invalid_idempotency_key")
         plan_json = _json_bytes(plan.model_dump(mode="json")).decode("utf-8")
+        plan_hash = hashlib.sha256(plan_json.encode("utf-8")).hexdigest()
 
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -222,15 +223,28 @@ class PersistentPlanStore:
             task = db.execute("SELECT * FROM tasks WHERE task_id=?", (task_id,)).fetchone()
             if task is None:
                 return None
+            try:
+                stored_plan = json.loads(task["plan_json"])
+                validated_plan, _ = _parse_plan(stored_plan)
+                normalized_plan = _json_bytes(validated_plan.model_dump(mode="json"))
+            except (ValueError, TypeError, json.JSONDecodeError):
+                raise TaskStoreError("stored_plan_integrity_failure") from None
+            if hashlib.sha256(normalized_plan).hexdigest() != task["plan_sha256"]:
+                raise TaskStoreError("stored_plan_integrity_failure")
             steps = db.execute(
                 "SELECT step_id,ordinal,tool,state,attempts,result_sha256,error_code,"
                 "execution_performed,updated_at FROM task_steps WHERE task_id=? ORDER BY ordinal",
                 (task_id,),
             ).fetchall()
+            expected_order = _topological_order(validated_plan)
+            expected_tools = {step.step_id: step.tool for step in validated_plan.steps}
+            if ([step["step_id"] for step in steps] != expected_order
+                    or any(step["tool"] != expected_tools[step["step_id"]] for step in steps)):
+                raise TaskStoreError("stored_step_integrity_failure")
             return {
                 "task_id": task["task_id"],
                 "plan_id": task["plan_id"],
-                "plan": json.loads(task["plan_json"]),
+                "plan": validated_plan.model_dump(mode="json"),
                 "plan_sha256": task["plan_sha256"],
                 "workspace_id": task["workspace_id"],
                 "session_id": task["session_id"],
