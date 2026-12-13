@@ -56,7 +56,7 @@ def effective_batch_tokens(
         "block_size": block_size,
     }
     for name, value in values.items():
-        if not isinstance(value, int) or value < 1:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise ValueError(f"{name} must be a positive integer")
     return world_size * batch_size * grad_accum * block_size
 
@@ -335,6 +335,14 @@ def load_distributed_checkpoint(
     metadata = result.get("metadata")
     if not isinstance(metadata, dict):
         raise RuntimeError("distributed checkpoint metadata is invalid")
+    if metadata.get("schema") != "kiln.foundry.fsdp2-run.v1":
+        raise ValueError("checkpoint is not a Kiln Foundry FSDP2 run")
+    if metadata.get("trained_from_scratch") is not True:
+        raise ValueError("checkpoint is not marked as trained from scratch")
+    if metadata.get("pretrained_weights_used") is not False:
+        raise ValueError("checkpoint does not explicitly rule out pretrained weights")
+    if metadata.get("external_teacher_used") is not False:
+        raise ValueError("checkpoint does not explicitly rule out external teachers")
     if metadata.get("model_config") != config.to_dict():
         raise ValueError("distributed checkpoint architecture does not match --config")
     if metadata.get("train_sha256") != train_sha256:
