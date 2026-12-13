@@ -197,9 +197,10 @@ Promotion rules:
 
 ### Phase 1 — runtime foundation (this branch)
 - [x] Add a pure, testable device profile and local runtime budget planner.
-- [ ] Wire adaptive context and CPU thread selection into the existing loopback-only llama.cpp sidecar, preserving explicit environment overrides within safe device limits.
-- [ ] Add tests for constrained, balanced, workstation, low-free-memory and battery-saver profiles.
-- [ ] Add a local-AI typecheck to the project gate.
+- [x] Wire adaptive context and CPU thread selection into the existing loopback-only llama.cpp sidecar, preserving explicit environment overrides within safe device limits.
+- [x] Add tests for constrained, balanced, workstation, low-free-memory and battery-saver profiles.
+- [x] Add a local-AI typecheck to the project gate.
+- [x] Add model-manifest validation, license/evaluation eligibility gates, and streaming SHA-256 artifact verification.
 - [ ] Run tests and inspect CI on the branch; no promotion without green results.
 
 ### Phase 2 — proper local inference runtime
