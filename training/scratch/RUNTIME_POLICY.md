@@ -59,7 +59,7 @@ host must additionally:
   DNS/IP checks to prevent loopback, link-local and private-network access.
 - Bind approvals to the exact action payload, workspace, user/session and
   expiry; invalidate approvals when the payload changes.
-- Record append-only audit events and provide cancellation and human handoff.
+- Record append-only audit events, bound request sizes before hashing/validation, and provide cancellation and human handoff.
 
 Do not treat this Python module as a sandbox or connect it directly to an
 untrusted model without the host enforcement described above.
