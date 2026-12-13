@@ -213,3 +213,87 @@ def test_audit_runtime_handles_invalid_envelope_without_leaking_payload(tmp_path
     finally:
         audit.close()
         reader.close()
+
+
+@pytest.mark.parametrize("call", [
+    None,
+    [],
+    {"step_id": "x", "tool": [], "arguments": {}},
+    {"step_id": "x", "tool": "inspect_file", "arguments": []},
+    {"step_id": "x", "tool": "inspect_file", "arguments": {}, "approval_required": "yes"},
+    {"step_id": "x" * 129, "tool": "inspect_file", "arguments": {}},
+    {"step_id": "x", "tool": "inspect_file", "arguments": {}, "unexpected": "secret"},
+])
+def test_runtime_rejects_invalid_envelopes_and_audits_without_echoing_payload(tmp_path, call):
+    audit = AuditJournal(tmp_path / "audit.jsonl")
+    registry, reader = create_read_only_registry(tmp_path, readable_roots=["src"])
+    try:
+        result = ToolRuntime(registry, make_policy(), audit).execute(call)
+        assert result["status"] == "invalid_call"
+        assert result["execution_performed"] is False
+        assert result["audit_status"] == "recorded"
+        journal = audit.path.read_text(encoding="utf-8")
+        assert "unexpected" not in journal
+        assert "secret" not in journal
+        assert audit.verify()["ok"] is True
+    finally:
+        audit.close()
+        reader.close()
+
+
+def test_runtime_rejects_oversized_call_before_dispatch(tmp_path):
+    class Args(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        path: str
+
+    calls = []
+    registry = ToolRegistry([ToolSpec("inspect_file", Args, lambda args: calls.append(args.path) or {})])
+    audit = AuditJournal(tmp_path / "audit.jsonl")
+    try:
+        runtime = ToolRuntime(registry, make_policy(), audit, max_call_bytes=1024)
+        result = runtime.execute({
+            "step_id": "large",
+            "tool": "inspect_file",
+            "arguments": {"path": "src/" + "a" * 2000},
+        })
+        assert result["status"] == "invalid_call"
+        assert result["output"]["error"] == "call_exceeds_size_limit"
+        assert calls == []
+        assert "a" * 100 not in audit.path.read_text(encoding="utf-8")
+    finally:
+        audit.close()
+
+
+def test_runtime_rejects_non_finite_or_non_json_payloads(tmp_path):
+    audit = AuditJournal(tmp_path / "audit.jsonl")
+    registry, reader = create_read_only_registry(tmp_path, readable_roots=["src"])
+    try:
+        runtime = ToolRuntime(registry, make_policy(), audit)
+        for invalid in (float("nan"), object()):
+            result = runtime.execute({
+                "step_id": "bad-json",
+                "tool": "inspect_file",
+                "arguments": {"path": "src/app.py", "unexpected": invalid},
+            })
+            assert result["status"] == "invalid_call"
+            assert result["output"]["error"] == "call_must_be_finite_json"
+        assert audit.verify()["ok"] is True
+    finally:
+        audit.close()
+        reader.close()
+
+
+def test_registry_validation_errors_never_echo_untrusted_argument_values(tmp_path):
+    class Args(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        path: str
+
+    registry = ToolRegistry([ToolSpec("inspect_file", Args, lambda _args: {})])
+    result = registry.execute({
+        "step_id": "bad-args",
+        "tool": "inspect_file",
+        "arguments": {"path": "src/app.py", "api_key": "TOP-SECRET"},
+    }, policy=make_policy())
+    assert result["status"] == "invalid_arguments"
+    assert "TOP-SECRET" not in json.dumps(result)
+    assert result["output"]["issues"][0]["code"] == "extra_forbidden"
