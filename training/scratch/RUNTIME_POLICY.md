@@ -18,8 +18,9 @@ trusted as authorization.
   allowed_argv. There is no shell-string mode.
 - Browser navigation is HTTPS-only by default and requires an exact
   allowed_browser_hosts match. HTTP can only be enabled explicitly.
-- Mutating actions and verification require both approval_required=true in
-  the proposal and a matching action ID in approved_action_ids.
+- Mutating actions and verification always require approval_required=true
+  plus a trusted host grant bound to the SHA-256 digest of the complete action
+  payload. Editing an approved action invalidates that grant.
 - Action count and serialized argument size are bounded.
 
 Example policy:
@@ -37,11 +38,11 @@ Example policy:
       "allow_http": false
     }
 
-Call authorize_plan(plan, policy, approved_action_ids=...) from a trusted
-host integration. The approval IDs must be minted/held by the host consent
-flow; never copy them from model output or the plan itself. The function
-returns per-action allow/deny reasons and always sets
-execution_performed=false.
+Call authorize_plan(plan, policy, approved_action_hashes=...) from a trusted
+host integration. Use action_approval_digest(action) to compute the digest
+that the host consent UI must display and approve. Store grants in trusted
+host state, never model output. The function returns per-action allow/deny
+reasons and always sets execution_performed=false.
 
 ## Security boundary still required
 
