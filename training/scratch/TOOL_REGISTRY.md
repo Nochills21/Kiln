@@ -74,3 +74,14 @@ finally:
 
 Do not expose the workspace path or registry construction to model-generated
 code. The host application creates and owns both.
+
+
+## Envelope and error hardening
+
+The registry independently enforces the call envelope even when invoked
+without ToolRuntime: object-only calls, known top-level fields, bounded
+step/tool identifiers, object arguments, a boolean approval flag, finite JSON
+values and a 256 KiB serialized-call limit are checked before tool lookup or
+schema validation. Schema errors return issue paths/codes without echoing
+untrusted values. Handler exceptions return a generic failure rather than
+reflecting host exception text into model-visible output.
