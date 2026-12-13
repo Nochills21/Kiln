@@ -181,6 +181,15 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
    requires durable admission logging before dispatch, logs policy denials and
    completion/failure metadata, and never places file contents/raw arguments in
    the journal. A post-execution audit failure is explicitly surfaced.
+   Registry results distinguish handler invocation from policy/validation
+   rejection; unexpected handler exceptions are contained and audited.
+7. **Implemented:** make audit journal operations safe across threads and
+   independently opened journal handles, including serialized appends,
+   reopen-and-append verification, incomplete-line detection and hash-chain
+   checks. The JSONL writer uses actual newline delimiters.
+8. **Implemented:** make bounded file-search truncation reporting precise when
+   the scan actually stops at a file/result cap; an exact complete result set
+   at the cap is not falsely labeled truncated.
 7. Add a real host consent UI and externally anchor signed audit checkpoints.
 8. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
@@ -225,9 +234,11 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
 - Active work: tool-use trajectory validation, assistant-action SFT data
   integration, non-executing action-plan evaluation, fail-closed runtime
   policy, typed read-only registry, host approval ledger, hash-chained audit journal and audited read-only
-  dispatcher. The governance batch initially exposed a JSONL newline-encoding
-  bug; it has been corrected and expanded with dispatcher tests. Latest CI
-  must be checked before claiming this batch passes.
+  dispatcher. The initial governance CI run exposed a JSONL newline-encoding
+  bug; it was corrected. Additional coverage now exercises concurrent journal
+  appends, reopen/append, handler failures, audit fail-closed behavior and
+  exact search-result truncation. Latest CI must be checked before claiming
+  this batch passes.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
