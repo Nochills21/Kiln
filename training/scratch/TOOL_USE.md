@@ -110,10 +110,42 @@ The report records accepted/rejected counts, duplicate counts, accepted IDs
 and line-level rejection reasons. Keep the original source and report with
 the dataset version.
 
-## Training integration
+## Convert reviewed trajectories into SFT
 
-This first batch does not silently mix tool traces into chat SFT. The next
-stage will add a dedicated action-token representation, loss masking for
-tool observations versus model actions, and a benchmark that checks whether
-a model selects valid tools and completes tasks. Only then should these
-trajectories become a training stream.
+The schema/curator and SFT converter are separate steps. First curate the raw
+source, then convert only the accepted JSONL:
+
+```bash
+python -m training.scratch.prepare_tool_trajectories \
+  --input training/data/tool-use/source.jsonl \
+  --output training/data/tool-use/accepted.jsonl \
+  --report training/data/tool-use/curation-report.json
+
+python -m training.scratch.prepare_tool_sft \
+  --input training/data/tool-use/accepted.jsonl \
+  --output training/data/tool-use/sft.jsonl \
+  --report training/data/tool-use/sft-conversion-report.json
+
+python -m training.scratch.prepare_sft \
+  --input training/data/tool-use/sft.jsonl \
+  --tokenizer outputs/foundry/tokenizer/tokenizer.json \
+  --config outputs/foundry/tokenizer/model_config.json \
+  --output-dir outputs/foundry/tool-sft-data
+```
+
+The converter represents model actions as assistant messages prefixed by
+`<|tool_call|>`, tool observations as tool messages prefixed by
+`<|tool_result|>`, and the recorded final outcome/evidence as an assistant
+`<|tool_summary|>`. Existing SFT masking therefore supervises assistant tool
+calls and summaries while keeping tool observations as context only.
+
+The tokenizer now registers these three markers as atomic special tokens.
+**Retrain the tokenizer and scratch base model together** before using this
+expanded vocabulary; an older checkpoint has a different embedding size and
+is not compatible. No model training has been run by this data-preparation
+implementation.
+
+This remains a data-format and training-pipeline integration, not a live
+tool executor. The next stage is runtime policy enforcement and a benchmark
+that measures whether the model can select tools, recover from failed steps,
+and complete tasks independently.
