@@ -55,10 +55,24 @@ def apply_rotary(
 class RotaryEmbedding(nn.Module):
     def __init__(self, head_dim: int, theta: float) -> None:
         super().__init__()
-        inverse_frequency = 1.0 / (
-            theta ** (torch.arange(0, head_dim, 2, dtype=torch.float32) / head_dim)
+        self.head_dim = head_dim
+        self.theta = theta
+        self.register_buffer(
+            "inverse_frequency",
+            torch.empty(head_dim // 2, dtype=torch.float32),
+            persistent=False,
         )
-        self.register_buffer("inverse_frequency", inverse_frequency, persistent=False)
+        self.reset_parameters()
+
+    def reset_parameters(self) -> None:
+        """Recreate RoPE frequencies after normal or meta-device allocation."""
+        device = self.inverse_frequency.device
+        frequencies = torch.arange(
+            0, self.head_dim, 2, dtype=torch.float32, device=device
+        )
+        self.inverse_frequency.copy_(
+            1.0 / (self.theta ** (frequencies / self.head_dim))
+        )
 
     def forward(
         self,
@@ -185,22 +199,40 @@ class KilnLanguageModel(nn.Module):
         else:
             self.lm_head = nn.Linear(config.n_embd, config.vocab_size, bias=False)
 
-        self.apply(self._initialize_weights)
-        if not config.tie_embeddings:
-            assert self.lm_head is not None
-            nn.init.normal_(self.lm_head.weight, mean=0.0, std=config.init_std)
-
-        # Scale residual output projections to stabilize deep scratch training.
-        residual_std = config.init_std / math.sqrt(2 * config.n_layer)
-        for block in self.blocks:
-            nn.init.normal_(block.attention.o_proj.weight, mean=0.0, std=residual_std)
-            nn.init.normal_(block.mlp.down_proj.weight, mean=0.0, std=residual_std)
+        self.reset_parameters()
 
     def _initialize_weights(self, module: nn.Module) -> None:
-        if isinstance(module, (nn.Linear, nn.Embedding)):
+        if isinstance(module, RMSNorm):
+            nn.init.ones_(module.weight)
+        elif isinstance(module, (nn.Linear, nn.Embedding)):
             nn.init.normal_(module.weight, mean=0.0, std=self.config.init_std)
             if isinstance(module, nn.Linear) and module.bias is not None:
                 nn.init.zeros_(module.bias)
+
+    def reset_parameters(self) -> None:
+        """Initialize all weights after construction, including meta allocation.
+
+        PyTorch FSDP2 can build the model on the meta device, shard it, and
+        allocate only local parameter shards before calling this method.
+        """
+        self.apply(self._initialize_weights)
+        for module in self.modules():
+            if isinstance(module, RotaryEmbedding):
+                module.reset_parameters()
+
+        # Scale residual output projections to stabilize deep scratch training.
+        residual_std = self.config.init_std / math.sqrt(2 * self.config.n_layer)
+        for block in self.blocks:
+            nn.init.normal_(
+                block.attention.o_proj.weight,
+                mean=0.0,
+                std=residual_std,
+            )
+            nn.init.normal_(
+                block.mlp.down_proj.weight,
+                mean=0.0,
+                std=residual_std,
+            )
 
     def enable_gradient_checkpointing(self, enabled: bool = True) -> None:
         self.gradient_checkpointing = enabled
