@@ -142,7 +142,7 @@ with the expanded model configuration without an explicit migration strategy.
 
 ## 5. Next implementation plan
 
-Work in small, reviewable batches on the Foundry branch. Do not merge to
+Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not merge to
 `main` automatically.
 
 ### Phase A — finish the tool-use training path
@@ -177,11 +177,14 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
    previous-hash links, fsync, restricted file permissions and integrity
    verification. This detects edits/truncation but is not tamper-proof against
    a privileged actor who can rewrite the complete journal.
-6. Add a real host consent UI, integrate tool start/result events into durable
-   audit storage, and protect/externally anchor signed audit checkpoints.
-7. Add a dedicated isolated execution service for commands and generated code
+6. **Implemented:** add an audited read-only `ToolRuntime` dispatcher. It
+   requires durable admission logging before dispatch, logs policy denials and
+   completion/failure metadata, and never places file contents/raw arguments in
+   the journal. A post-execution audit failure is explicitly surfaced.
+7. Add a real host consent UI and externally anchor signed audit checkpoints.
+8. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
-8. Add network-layer browser redirect/DNS/IP controls, cancellation and human
+9. Add network-layer browser redirect/DNS/IP controls, cancellation and human
    handoff. Do not register write/patch/command/browser tools before these
    independent enforcement layers are implemented and tested.
 
@@ -221,9 +224,10 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
   6B long-term target.
 - Active work: tool-use trajectory validation, assistant-action SFT data
   integration, non-executing action-plan evaluation, fail-closed runtime
-  policy, typed read-only registry, host approval ledger and hash-chained
-  audit journal. The previous registry batch passed both Foundry and repository
-  CI. Governance tests are newly added and require their own CI verification.
+  policy, typed read-only registry, host approval ledger, hash-chained audit journal and audited read-only
+  dispatcher. The governance batch initially exposed a JSONL newline-encoding
+  bug; it has been corrected and expanded with dispatcher tests. Latest CI
+  must be checked before claiming this batch passes.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
