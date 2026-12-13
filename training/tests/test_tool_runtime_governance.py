@@ -165,7 +165,7 @@ def test_audit_rejects_non_object_json_record(governance):
     _, audit = governance
     path = audit.path
     audit.close()
-    path.write_text("[]\\n", encoding="utf-8")
+    path.write_text("[]\n", encoding="utf-8")
     with AuditJournal(path) as reopened:
         with pytest.raises(AuditIntegrityError):
             reopened.verify()
