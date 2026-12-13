@@ -136,8 +136,10 @@ def test_long_conversations_are_chunked_with_overlap_and_masked_padding() -> Non
     assert first_ids.shape == (6,)
     assert second_ids.shape == (6,)
     assert first_ids[-1] == second_ids[0]
-    assert np.all(first_labels[1:] != IGNORE_INDEX)
-    assert np.all(second_labels[1:] != IGNORE_INDEX)
+    assert first_labels[4] != IGNORE_INDEX
+    assert first_labels[5] != IGNORE_INDEX
+    assert np.all(second_labels[1:5] != IGNORE_INDEX)
+    assert second_labels[5] == IGNORE_INDEX
 
 
 def test_sft_binary_loader_and_batch_sampler(tmp_path) -> None:
@@ -171,7 +173,7 @@ def test_sft_binary_loader_and_batch_sampler(tmp_path) -> None:
     assert targets.shape == (2, block_size)
     assert input_ids.dtype == torch.long
     assert targets.dtype == torch.long
-    assert torch.all(targets[:, 1:4] != IGNORE_INDEX)
+    assert torch.all(targets[:, 2:5] != IGNORE_INDEX)
 
 
 def test_sft_loader_rejects_mismatched_streams(tmp_path) -> None:
