@@ -51,6 +51,9 @@ REQUIRED_TOKENS = [
     "<|assistant|>",
     "<|tool|>",
     "<|im_end|>",
+    "<|tool_call|>",
+    "<|tool_result|>",
+    "<|tool_summary|>",
 ]
 
 
