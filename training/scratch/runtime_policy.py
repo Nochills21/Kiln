@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 from urllib.parse import urlsplit
+import hashlib
+import json
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -78,8 +80,13 @@ def _within(path: str, roots: list[str]) -> bool:
 
 
 def _serialized_size(value: Any) -> int:
-    import json
     return len(json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+
+
+def action_approval_digest(action: dict[str, Any]) -> str:
+    """Hash the complete proposed action for one-time host-side consent binding."""
+    canonical = json.dumps(action, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _browser_host_allowed(url: str, policy: RuntimePolicy) -> bool:
@@ -100,7 +107,7 @@ def authorize_plan(
     plan: Any,
     policy: RuntimePolicy | dict[str, Any],
     *,
-    approved_action_ids: set[str] | None = None,
+    approved_action_hashes: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Return a fail-closed decision for each action; execute nothing.
 
@@ -109,7 +116,7 @@ def authorize_plan(
     """
     if not isinstance(policy, RuntimePolicy):
         policy = RuntimePolicy.model_validate(policy)
-    grants = approved_action_ids or set()
+    grants = approved_action_hashes or {}
     if not isinstance(plan, dict) or not isinstance(plan.get("actions"), list):
         return {"policy_id": policy.policy_id, "allowed": False, "decisions": [], "errors": ["plan.actions must be an array"], "execution_performed": False}
     actions = plan["actions"]
@@ -163,8 +170,9 @@ def authorize_plan(
             if action.tool in policy.require_approval_for:
                 if action.approval_required is not True:
                     reasons.append("action must declare approval_required=true")
-                if raw.get("step_id") not in grants:
-                    reasons.append("no trusted host approval grant for this action")
+                expected_hash = action_approval_digest(raw)
+                if grants.get(raw.get("step_id")) != expected_hash:
+                    reasons.append("no trusted host approval bound to this exact action payload")
         except (ValidationError, ValueError, KeyError, TypeError) as exc:
             reasons.append(f"invalid action: {str(exc)[:400]}")
 
