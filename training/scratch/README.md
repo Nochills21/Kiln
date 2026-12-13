@@ -23,7 +23,9 @@ infrastructure, not model dependencies.
 - `encode_corpus.py`: writes local `uint32` training/validation token streams.
 - `prepare_sft.py` and `train_sft.py`: rights-gated chat curation and assistant-only supervised fine-tuning from a Kiln scratch checkpoint.
 - `generate.py`: local autoregressive chat generation from a Kiln scratch/SFT checkpoint; no hosted inference service.
-- `train_distributed.py`: experimental CUDA/NCCL multi-GPU FSDP2 pretraining with per-block sharding and distributed checkpoints.\n- `builder_eval.py`: deterministic, timeout-bounded builder-task evaluation with isolated fixture copies, command exit checks, required-output checks and JSON reports. It is not an OS sandbox; run it inside a disposable container/VM for untrusted code.\n- `builder_gate.py`: checkpoint promotion gate for frozen builder suites, category-specific pass-rate floors and baseline regression checks.
+- `train_distributed.py`: experimental CUDA/NCCL multi-GPU FSDP2 pretraining with per-block sharding and distributed checkpoints.
+- `builder_eval.py`: deterministic, timeout-bounded builder-task evaluation with isolated fixture copies, command exit checks, required-output checks and JSON reports. It is not an OS sandbox; run it inside a disposable container/VM for untrusted code.
+- `builder_gate.py`: checkpoint promotion gate for frozen builder suites, category-specific pass-rate floors and baseline regression checks.
 - `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
   CUDA fused AdamW where available, optional `torch.compile`, evaluation,
   resumable checkpoints, and JSONL metrics.
