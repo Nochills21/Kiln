@@ -302,6 +302,8 @@ def main() -> int:
         payload = {
             "format": "kiln.foundry.checkpoint.v1",
             "trained_from_scratch": True,
+            "pretrained_weights_used": False,
+            "external_teacher_used": False,
             "model_config": config.to_dict(),
             "model_parameters": model.parameter_count(),
             "step": step,
