@@ -30,6 +30,9 @@ class FakeTokenizer:
             "<|assistant|>": 5,
             "<|tool|>": 6,
             "<|im_end|>": 7,
+            "<|tool_call|>": 8,
+            "<|tool_result|>": 9,
+            "<|tool_summary|>": 10,
         }
 
     def token_to_id(self, token: str) -> int | None:
