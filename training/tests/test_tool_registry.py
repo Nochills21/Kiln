@@ -288,3 +288,10 @@ def test_workspace_root_is_pinned_after_open(tmp_path):
         assert reader.inspect_file("src/safe.txt")["content"] == "safe"
     finally:
         reader.close()
+
+
+def test_registry_can_be_frozen_against_late_registration():
+    registry = ToolRegistry()
+    registry.freeze()
+    with pytest.raises(ToolRegistryError, match="frozen"):
+        registry.register(ToolSpec("inspect_file", InspectFileArguments, lambda _args: {}))
