@@ -22,6 +22,7 @@ infrastructure, not model dependencies.
   training split only.
 - `encode_corpus.py`: writes local `uint32` training/validation token streams.
 - `prepare_sft.py` and `train_sft.py`: rights-gated chat curation and assistant-only supervised fine-tuning from a Kiln scratch checkpoint.
+- `generate.py`: local autoregressive chat generation from a Kiln scratch/SFT checkpoint; no hosted inference service.
 - `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
   CUDA fused AdamW where available, optional `torch.compile`, evaluation,
   resumable checkpoints, and JSONL metrics.
@@ -223,6 +224,33 @@ claim. Tool-use, builder-specific SFT, preference optimization, reward
 modeling, and task-suite promotion gates remain future stages. A checkpoint
 must pass held-out English/Arabic, coding, reasoning, refusal, and real
 builder verification before being treated as a useful Kiln release.
+
+## Local generation
+
+Once you have a pretraining or SFT checkpoint, generate a response directly
+on the machine that has the checkpoint and tokenizer:
+
+```bash
+python -m training.scratch.generate \
+  --checkpoint training/outputs/foundry/sft-run-001/best.pt \
+  --config training/outputs/foundry/tokenizer/model_config.json \
+  --tokenizer training/outputs/foundry/tokenizer/tokenizer.json \
+  --prompt "Explain how a web server handles a request." \
+  --device cuda --max-new-tokens 256 \
+  --temperature 0.7 --top-k 50 --top-p 0.95
+```
+
+The decoder loads local Kiln weights and the locally trained tokenizer. It
+does not contact a model API or inference server. Checkpoints must be marked
+as Kiln scratch-trained, and the architecture config must match exactly.
+
+This first decoder is correctness-first: it recomputes the context for every
+generated token and has no KV cache yet. It is suitable for verifying the
+prompt format, checkpoint loading and generation behavior, but is not yet a
+fast 6B production runtime. KV-cache decoding, memory-mapped/quantized weight
+loading, batching, and throughput benchmarks are follow-up runtime work.
+The current CLI uses full-precision model weights; large models will require
+substantial RAM/VRAM until dtype-aware and quantized loading is added.
 
 ## Performance strategy
 
