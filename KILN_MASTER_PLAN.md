@@ -93,6 +93,12 @@ The following code has been added on the active Foundry development branch:
   trajectory. This is training metadata, not runtime authorization.
 - The curation CLI rejects invalid/unreviewed records and emits a rejection
   audit.
+- A non-executing tool-plan evaluator checks proposed action sequences against
+  a versioned task manifest. It validates action schemas, dependency order,
+  task-specific allowlists, required ordered tool sequences, approval metadata
+  and final verification; missing proposals fail and each report hashes its
+  benchmark manifest. The committed benchmark is a tiny public format example,
+  not evidence of model capability.
 - A converter maps reviewed trajectories into Kiln SFT conversations:
   assistant tool actions use `<|tool_call|>`, observations use
   `<|tool_result|>`, and final outcome/evidence uses `<|tool_summary|>`.
@@ -131,12 +137,17 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
 `main` automatically.
 
 ### Phase A — finish the tool-use training path
-1. Validate the new tokenizer/SFT token contract in CI.
-2. Build a frozen, human-authored tool-use task set with hidden/held-out
-   examples and category labels.
-3. Add a non-executing action-sequence evaluator for schema validity,
-   dependency correctness, approval compliance and recovery behavior.
-4. Add a dedicated tool-SFT training/evaluation recipe and compare against
+1. Validate the tokenizer/SFT token contract in CI.
+2. **Implemented:** add a non-executing action-plan evaluator for schema
+   validity, dependency ordering, task-specific tool allowlists, required
+   ordered tool sequences, mutation approval metadata and final verification.
+3. **Implemented:** add a versioned benchmark manifest format with public,
+   validation and held-out split support, manifest SHA-256 reporting,
+   per-category metrics and explicit missing-proposal failures.
+4. Grow the example manifest into a sufficiently large, human-authored,
+   independently reviewed frozen benchmark. Keep real held-out tasks private
+   and do not tune against them.
+5. Add a dedicated tool-SFT training/evaluation recipe and compare against
    chat-only baselines. Do not train until the dataset is reviewed and large
    enough to justify a run.
 
@@ -185,8 +196,11 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
 
 - Product direction: scratch, local-first, performance-first, approximately
   6B long-term target.
-- Active work: tool-use trajectory validation, explicit failure recovery and
-  assistant-action SFT data integration.
+- Active work: tool-use trajectory validation, assistant-action SFT data
+  integration, and non-executing action-plan evaluation. The current Foundry
+  CI run exposed four pre-existing failures (builder fixture Path revalidation,
+  destructive executable checks for rm/dd, and requiring an explicit shell=false
+  field); these were corrected on the branch and must be rechecked in the next CI run.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
