@@ -318,14 +318,17 @@ def prepare_sft_dataset(
     seen: set[str] = set()
     rejected: Counter[str] = Counter()
     duplicates = 0
+    rejected_records = 0
 
     for line_number, payload in read_jsonl(input_path):
         if payload is None:
             rejected["invalid_json_or_record"] += 1
+            rejected_records += 1
             continue
         record, reasons = validate_conversation(payload)
         if reasons:
             rejected.update(reasons)
+            rejected_records += 1
             continue
         assert record is not None
         digest = record["conversation_sha256"]
@@ -375,7 +378,7 @@ def prepare_sft_dataset(
         "config_path": str(config_path),
         "block_size": config.block_size,
         "accepted_conversations": len(accepted),
-        "rejected_records": int(sum(rejected.values())),
+        "rejected_records": rejected_records,
         "rejection_reasons": dict(sorted(rejected.items())),
         "exact_duplicates_dropped": duplicates,
         "license_distribution": dict(
