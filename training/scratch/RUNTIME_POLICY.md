@@ -49,9 +49,12 @@ reasons and always sets execution_performed=false.
 This is policy evaluation, not the executor. Before enabling live tools, the
 host must additionally:
 
-- Resolve and pin the workspace root, then use race-resistant filesystem
-  operations that prevent symlink and mount escapes (for example, directory
-  handles/openat-style APIs with no-follow semantics).
+- For read-only access, the current POSIX workspace adapter pins the absolute
+  workspace root by opening every path component relative to a directory
+  descriptor with no-follow semantics; it rejects symlinked ancestors and
+  survives later path replacement. Future write adapters must independently
+  implement equivalent race-resistant operations. Mount manipulation remains
+  outside this adapter's security boundary.
 - Execute commands only in disposable containers/VMs with network policy,
   CPU/memory/process/time limits, no host credentials, and a minimal
   environment. Exact argv allowlists are necessary but not sufficient.
@@ -81,6 +84,8 @@ truncation. This is tamper-evident, not tamper-proof: a privileged actor able
 to rewrite the complete journal can recompute the chain. Production needs
 host-owned directory protection and signed/remote checkpoint anchoring.
 
-The approval ledger is not a user-facing consent UI and is not yet wired into
-a live mutating tool executor. No write, patch, command or browser tools have
-been enabled.
+The approval ledger is not a user-facing consent UI and is not wired into a
+live mutating tool executor. The audited dispatcher currently executes only
+read-only inspection/search. No write, patch, command or browser tools have
+been enabled. See [TOOL_RUNTIME.md](TOOL_RUNTIME.md) for the bounded request
+contract and audit lifecycle.
