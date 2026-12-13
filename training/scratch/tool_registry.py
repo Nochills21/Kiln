@@ -145,13 +145,19 @@ class ReadOnlyWorkspace:
         root_fd = self._open_directory(normalized_root)
         matches: list[dict[str, Any]] = []
         visited = 0
+        file_limit_reached = False
+        result_limit_reached = False
         stack: list[tuple[int, str]] = [(root_fd, normalized_root)]
         try:
             while stack and visited < max_files and len(matches) < max_results:
                 directory_fd, relative_dir = stack.pop()
                 try:
                     for name in sorted(os.listdir(directory_fd)):
-                        if visited >= max_files or len(matches) >= max_results:
+                        if visited >= max_files:
+                            file_limit_reached = True
+                            break
+                        if len(matches) >= max_results:
+                            result_limit_reached = True
                             break
                         if name in {".", ".."}:
                             continue
@@ -183,7 +189,7 @@ class ReadOnlyWorkspace:
                     os.close(directory_fd)
                 except OSError:
                     pass
-        return {"query": query, "root": normalized_root, "matches": matches, "files_scanned": visited, "truncated": bool(stack) or visited >= max_files or len(matches) >= max_results}
+        return {"query": query, "root": normalized_root, "matches": matches, "files_scanned": visited, "truncated": bool(stack) or file_limit_reached or result_limit_reached}
 
     def _open_directory(self, relative: str) -> int:
         if self._root_fd is None:
