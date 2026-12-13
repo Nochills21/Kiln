@@ -78,9 +78,7 @@ is created with owner-only permissions.
 truncated final records. Approval issue, denial and consumption events are
 automatically recorded. The `ToolRuntime` dispatcher also records call admission,
 policy denial, completion and failure events using hashes and status metadata;
-it never writes file contents or raw tool arguments into the journal. The host can also append tool-started, tool-finished,
-policy-denied and cancellation events; it should avoid writing secrets or
-entire file contents to the journal.
+it never writes file contents or raw tool arguments into the journal. The host can also append additional lifecycle events; it should avoid writing secrets or entire file contents to the journal. The dispatcher uses bounded event metadata and records rejected call envelopes without copying their payloads.
 
 ### Security limitation
 
