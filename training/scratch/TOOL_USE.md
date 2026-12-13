@@ -12,8 +12,9 @@ human review, provenance/license metadata and final verification evidence.
 - Requires command arguments as argv arrays; shell interpreters and shell
   strings are rejected.
 - Rejects unsafe relative paths, invalid dependencies and duplicate steps.
-- A trajectory labelled successful must contain passing, hashed verification
-  evidence and no failed intermediate observations.
+- Supports explicit recovery links from later actions to earlier failed steps.
+  A successful trajectory must recover every failed step, end on a successful
+  observation and include passing, hashed verification evidence.
 - Curates JSONL records with duplicate detection and a rejection audit.
 
 **This is a training-data contract, not a live tool runner or security
@@ -133,11 +134,20 @@ python -m training.scratch.prepare_sft \
   --output-dir outputs/foundry/tool-sft-data
 ```
 
+The schema records `recovers` links when a later action repairs an earlier
+failed action. Successful traces must account for every failed step and finish
+with a successful tool observation plus passing final verification. This gives
+training examples a concrete failure-to-recovery sequence instead of filtering
+all failed attempts out of successful work.
+
 The converter represents model actions as assistant messages prefixed by
 `<|tool_call|>`, tool observations as tool messages prefixed by
 `<|tool_result|>`, and the recorded final outcome/evidence as an assistant
 `<|tool_summary|>`. Existing SFT masking therefore supervises assistant tool
 calls and summaries while keeping tool observations as context only.
+
+The converter passes messages through the shared SFT validator and writes its
+scrubbed output, so secret redaction is retained in the converted dataset.
 
 The tokenizer now registers these three markers as atomic special tokens.
 **Retrain the tokenizer and scratch base model together** before using this
