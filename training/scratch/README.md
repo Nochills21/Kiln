@@ -26,6 +26,7 @@ infrastructure, not model dependencies.
 - `train_distributed.py`: experimental CUDA/NCCL multi-GPU FSDP2 pretraining with per-block sharding and distributed checkpoints.
 - `builder_eval.py`: deterministic, timeout-bounded builder-task evaluation with isolated fixture copies, command exit checks, required-output checks and JSON reports. It is not an OS sandbox; run it inside a disposable container/VM for untrusted code.
 - `builder_gate.py`: checkpoint promotion gate for frozen builder suites, category-specific pass-rate floors and baseline regression checks.
+- `training/schemas/tool_trajectory.py` and `prepare_tool_trajectories.py`: provenance-gated multi-step tool-use trajectory contracts, approval metadata, dependency validation, command/path checks and curation audit reports.
 - `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
   CUDA fused AdamW where available, optional `torch.compile`, evaluation,
   resumable checkpoints, and JSONL metrics.
@@ -59,6 +60,10 @@ promotion. The example task IDs are placeholders, not a benchmark dataset.
 A passing gate is necessary but not sufficient for release. Add human review,
 hidden tests, visual/responsive checks, accessibility checks and security
 review before promoting a builder model.
+
+## Tool-use trajectory data
+
+See [TOOL_USE.md](TOOL_USE.md) for the reviewed JSONL format and curation command. Tool trajectories are not yet mixed into SFT; the schema/curator is the data foundation for a dedicated action-token and tool-use training stage. It is not a runtime executor or a security sandbox.
 
 ## Architecture presets
 
