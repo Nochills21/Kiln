@@ -67,7 +67,7 @@ class AuditJournal:
             raise AuditIntegrityError("could not read complete audit journal")
         previous = "0" * 64
         count = 0
-        if raw and not raw.endswith(b"\\n"):
+        if raw and not raw.endswith(b"\n"):
             raise AuditIntegrityError("audit journal ends with an incomplete record")
         for line_number, line in enumerate(raw.splitlines(), start=1):
             try:
@@ -112,7 +112,7 @@ class AuditJournal:
                 "previous_hash": previous,
             }
             record["record_hash"] = hashlib.sha256(_canonical(record)).hexdigest()
-            payload = _canonical(record) + b"\\n"
+            payload = _canonical(record) + b"\n"
             view = memoryview(payload)
             while view:
                 written = os.write(self._fd, view)
