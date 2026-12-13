@@ -85,3 +85,10 @@ values and a 256 KiB serialized-call limit are checked before tool lookup or
 schema validation. Schema errors return issue paths/codes without echoing
 untrusted values. Handler exceptions return a generic failure rather than
 reflecting host exception text into model-visible output.
+
+
+The workspace root is opened from the filesystem root one component at a
+time with no-follow semantics. This rejects symlinked ancestors and pins the
+opened directory descriptor, so replacing the original path after runtime
+initialization does not silently redirect reads. This does not by itself
+prevent privileged mount manipulation or provide a container boundary.
