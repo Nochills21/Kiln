@@ -78,10 +78,36 @@ def test_success_requires_final_verification() -> None:
         validate_trajectory(payload)
 
 
-def test_success_rejects_failed_intermediate_tool_step() -> None:
+def test_success_requires_explicit_recovery_for_failed_intermediate_step() -> None:
     payload = valid_payload()
     payload["steps"][1]["observation"] = observation(False)
-    with pytest.raises(ValidationError, match="failed tool observations"):
+    with pytest.raises(ValidationError, match="explicitly recover"):
+        validate_trajectory(payload)
+
+
+def test_success_accepts_failed_step_followed_by_recorded_recovery() -> None:
+    payload = valid_payload()
+    payload["steps"][1]["observation"] = observation(False)
+    payload["steps"].insert(2, {
+        "step_id": "repair",
+        "action": action("write_file", {
+            "path": "src/App.tsx",
+            "content": "export default function App() { return null; }",
+            "overwrite": True,
+        }, approval=True),
+        "observation": observation(),
+        "depends_on": ["edit"],
+        "recovers": ["edit"],
+    })
+    payload["steps"][3]["depends_on"] = ["repair"]
+    record = validate_trajectory(payload)
+    assert record.steps[2].recovers == ["edit"]
+
+
+def test_recovery_cannot_claim_to_recover_a_successful_or_future_step() -> None:
+    payload = valid_payload()
+    payload["steps"][1]["recovers"] = ["inspect"]
+    with pytest.raises(ValidationError, match="only recover a failed"):
         validate_trajectory(payload)
 
 
