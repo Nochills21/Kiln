@@ -297,3 +297,29 @@ def test_registry_validation_errors_never_echo_untrusted_argument_values(tmp_pat
     assert result["status"] == "invalid_arguments"
     assert "TOP-SECRET" not in json.dumps(result)
     assert result["output"]["issues"][0]["code"] == "extra_forbidden"
+
+
+def test_runtime_freezes_registry_and_snapshots_host_policy(tmp_path):
+    from training.scratch.tool_registry import InspectFileArguments, ToolRegistryError, ToolSpec
+
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "app.py").write_text("stable", encoding="utf-8")
+    registry, reader = create_read_only_registry(tmp_path, readable_roots=["src"])
+    policy = make_policy()
+    audit = AuditJournal(tmp_path / "audit.jsonl")
+    try:
+        runtime = ToolRuntime(registry, policy, audit)
+        assert registry.frozen is True
+        policy.allowed_tools.clear()
+        policy.readable_roots.clear()
+        result = runtime.execute({
+            "step_id": "snapshot",
+            "tool": "inspect_file",
+            "arguments": {"path": "src/app.py"},
+        })
+        assert result["ok"] is True
+        with pytest.raises(ToolRegistryError, match="frozen"):
+            registry.register(ToolSpec("inspect_file", InspectFileArguments, lambda _args: {}))
+    finally:
+        audit.close()
+        reader.close()
