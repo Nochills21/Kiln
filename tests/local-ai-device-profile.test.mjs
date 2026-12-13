@@ -119,7 +119,7 @@ test('invalid measurements fall back conservatively', () => {
   });
 
   assert.equal(profile.memoryEstimated, true);
-  assert.equal(profile.tier, 'balanced');
+  assert.equal(profile.tier, 'constrained');
   assert.equal(profile.availableMemoryBytes, null);
   assert.equal(profile.cpuCores, 1);
 });
