@@ -139,3 +139,33 @@ def test_approval_events_are_written_to_audit_journal(governance):
         "approval.issued", "approval.consumed"
     ]
     assert all("action_sha256" in row["details"] for row in records)
+
+
+def test_consumed_grant_is_accepted_by_runtime_policy(governance):
+    from training.scratch.runtime_policy import RuntimePolicy, authorize_plan
+    store, _ = governance
+    action = sample_action()
+    grant = issue(store, action)
+    approved_hashes = consume(store, grant, action)
+    policy = RuntimePolicy(
+        policy_id="policy-A",
+        allowed_tools=["write_file"],
+        writable_roots=["src"],
+    )
+    decision = authorize_plan(
+        {"actions": [action]},
+        policy,
+        approved_action_hashes=approved_hashes,
+    )
+    assert decision["allowed"] is True
+    assert decision["execution_performed"] is False
+
+
+def test_audit_rejects_non_object_json_record(governance):
+    _, audit = governance
+    path = audit.path
+    audit.close()
+    path.write_text("[]\\n", encoding="utf-8")
+    with AuditJournal(path) as reopened:
+        with pytest.raises(AuditIntegrityError):
+            reopened.verify()
