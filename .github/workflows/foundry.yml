@@ -38,4 +38,4 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q training/scratch
       - name: Run CPU tests
-        run: python -m pytest training/tests/test_scratch_model.py training/tests/test_scratch_corpus.py training/tests/test_scratch_train.py -q
+        run: python -m pytest training/tests/test_scratch_model.py training/tests/test_scratch_corpus.py training/tests/test_scratch_train.py training/tests/test_scratch_scale_plan.py training/tests/test_scratch_tokenizer.py -q
