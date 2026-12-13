@@ -130,10 +130,12 @@ with the expanded model configuration without an explicit migration strategy.
 - No full-scale training run or multi-node/multi-GPU validation has completed.
 - No tool-use SFT run has been performed with real curated trajectories.
 - No mutating tool executor, command runner or browser executor has been
-  shipped. The read-only registry executes only file inspection/search. The
-  host approval ledger, hash-chained audit journal and read-only tool-event
-  integration are implemented, but no consent UI, isolated command execution,
-  network-layer SSRF protection or cancellation exists yet.
+  shipped. The read-only registry executes only file inspection/search.
+  Multi-step orchestration, structured traces and cooperative host cancellation
+  are implemented for read-only calls only. The host approval ledger,
+  hash-chained audit journal and read-only tool-event integration are
+  implemented, but no consent UI, isolated command execution, network-layer
+  SSRF protection, or durable resumable task state exists yet.
 - No claim of autonomous website/app building competence is supported yet.
 - No broad, frozen, independently reviewed benchmark has established chat,
   reasoning, coding or builder quality.
@@ -205,12 +207,20 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
    runtime and deep-copy the validated host policy at construction, preventing
    accidental late handler registration or caller-side policy mutation from
    changing a live runtime.
-12. Add a real host consent UI and externally anchor signed audit checkpoints.
-13. Add a dedicated isolated execution service for commands and generated code
+12. **Implemented:** add deterministic multi-step orchestration over the
+   audited read-only runtime. Plans are strict, bounded DAGs with stable
+   topological ordering, unique IDs, dependency/cycle checks, workspace/session/
+   policy binding, stop-on-failure and explicit independent-branch continuation.
+   Every step still goes through ToolRuntime; plan admission and completion are
+   journaled. Host cancellation is checked between calls and fails closed if
+   its callback errors. No additional tool capabilities are enabled.
+13. Add durable, integrity-checked resumable task state and recovery semantics.
+14. Add a real host consent UI and externally anchor signed audit checkpoints.
+15. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
-14. Add network-layer browser redirect/DNS/IP controls, cancellation and human
-   handoff. Do not register write/patch/command/browser tools before these
-   independent enforcement layers are implemented and tested.
+16. Add network-layer browser redirect/DNS/IP controls and human handoff. Do
+   not register write/patch/command/browser tools before these independent
+   enforcement layers are implemented and tested.
 
 ### Phase C — prove useful intelligence
 1. Build separate evaluations for chat, Arabic/English, coding, debugging,
@@ -249,15 +259,35 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
 - Active work: tool-use trajectory validation, assistant-action SFT data
   integration, non-executing action-plan evaluation, fail-closed runtime
   policy, typed read-only registry, host approval ledger, hash-chained audit
-  journal and audited read-only dispatcher. The latest complete CI run for commit 43959b3081b96a876a4ac34776cb914016fdd102
+  journal, audited read-only dispatcher and deterministic multi-step plan
+  orchestration. The previous tested head 43959b3081b96a876a4ac34776cb914016fdd102
   passed Foundry CPU compilation/tests, repository typechecks/unit tests and
-  browser tests, including the envelope, registry, workspace-root pinning and
-  immutable-runtime additions.
+  browser tests. The newer plan-runtime batch is awaiting CI on its exact head.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
 - CI: check the latest GitHub Actions run before reporting a pass/failure;
   never infer success from a queued or in-progress run.
+
+### Multi-step plan runtime
+
+- Added `training/scratch/plan_runtime.py` with strict versioned plan models,
+  finite-JSON and 256 KiB payload checks, a 12-step ceiling, unique step IDs,
+  fixed read-only tool allowlist, dependency validation and stable topological
+  ordering.
+- Plans are bound to host-supplied workspace/session identity and the runtime's
+  policy ID. Plan audit admission must succeed before any step runs.
+- Every step is dispatched through `ToolRuntime.execute`; the orchestrator
+  cannot bypass policy, schema checks, read-only handlers or per-call audit.
+- Added stop-on-failure and explicit continue-on-error behavior, dependency
+  blocking, cooperative host cancellation between calls, fail-closed behavior
+  if cancellation callback errors, and structured per-step result traces.
+- Added `training/tests/test_plan_runtime.py` for ordering, failure/recovery
+  semantics, identity binding, cancellation, invalid graphs, limits and audit
+  admission.
+- This is not concurrent execution, a sandbox, or durable task persistence.
+  Cancellation cannot interrupt a currently running filesystem operation.
+  No writes, patches, shell commands, browser actions or generated code run.
 
 ## 7. Reporting rules for future batches
 
