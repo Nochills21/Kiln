@@ -224,10 +224,21 @@ class ReadOnlyWorkspace:
 class ToolRegistry:
     def __init__(self, tools: list[ToolSpec] | None = None):
         self._tools: dict[str, ToolSpec] = {}
+        self._frozen = False
         for spec in tools or []:
             self.register(spec)
 
+    def freeze(self) -> None:
+        """Prevent registry mutation after it is bound to a runtime."""
+        self._frozen = True
+
+    @property
+    def frozen(self) -> bool:
+        return self._frozen
+
     def register(self, spec: ToolSpec) -> None:
+        if self._frozen:
+            raise ToolRegistryError("tool registry is frozen")
         if not spec.name or spec.name in self._tools:
             raise ToolRegistryError(f"duplicate or empty tool name: {spec.name!r}")
         if not spec.read_only or spec.name not in {"inspect_file", "search_files"}:
