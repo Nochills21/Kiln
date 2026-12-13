@@ -12,6 +12,7 @@ import json
 import os
 import sqlite3
 import stat
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -43,6 +44,7 @@ class AuditJournal:
             raise ValueError("audit journal cannot be a symlink")
         flags = os.O_CREAT | os.O_RDWR | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
         self._fd = os.open(self.path, flags, 0o600)
+        self._thread_lock = threading.RLock()
         info = os.fstat(self._fd)
         if not stat.S_ISREG(info.st_mode):
             os.close(self._fd)
@@ -50,9 +52,10 @@ class AuditJournal:
         os.fchmod(self._fd, 0o600)
 
     def close(self) -> None:
-        if self._fd is not None:
-            os.close(self._fd)
-            self._fd = None
+        with self._thread_lock:
+            if self._fd is not None:
+                os.close(self._fd)
+                self._fd = None
 
     def __enter__(self) -> "AuditJournal":
         return self
@@ -89,40 +92,42 @@ class AuditJournal:
     def verify(self) -> dict[str, Any]:
         if self._fd is None:
             raise RuntimeError("audit journal is closed")
-        fcntl.flock(self._fd, fcntl.LOCK_EX)
-        try:
-            count, head = self._read_and_verify_locked()
-            return {"ok": True, "records": count, "head_hash": head}
-        finally:
-            fcntl.flock(self._fd, fcntl.LOCK_UN)
+        with self._thread_lock:
+            fcntl.flock(self._fd, fcntl.LOCK_EX)
+            try:
+                count, head = self._read_and_verify_locked()
+                return {"ok": True, "records": count, "head_hash": head}
+            finally:
+                fcntl.flock(self._fd, fcntl.LOCK_UN)
 
     def append(self, event_type: str, details: dict[str, Any]) -> dict[str, Any]:
         if self._fd is None:
             raise RuntimeError("audit journal is closed")
         if not event_type or len(event_type) > 80 or not isinstance(details, dict):
             raise ValueError("event_type and details are invalid")
-        fcntl.flock(self._fd, fcntl.LOCK_EX)
-        try:
-            count, previous = self._read_and_verify_locked()
-            record = {
-                "sequence": count + 1,
-                "timestamp_unix": time.time(),
-                "event_type": event_type,
-                "details": details,
-                "previous_hash": previous,
-            }
-            record["record_hash"] = hashlib.sha256(_canonical(record)).hexdigest()
-            payload = _canonical(record) + b"\n"
-            view = memoryview(payload)
-            while view:
-                written = os.write(self._fd, view)
-                if written <= 0:
-                    raise OSError("audit journal append made no progress")
-                view = view[written:]
-            os.fsync(self._fd)
-            return record
-        finally:
-            fcntl.flock(self._fd, fcntl.LOCK_UN)
+        with self._thread_lock:
+            fcntl.flock(self._fd, fcntl.LOCK_EX)
+            try:
+                count, previous = self._read_and_verify_locked()
+                record = {
+                    "sequence": count + 1,
+                    "timestamp_unix": time.time(),
+                    "event_type": event_type,
+                    "details": details,
+                    "previous_hash": previous,
+                }
+                record["record_hash"] = hashlib.sha256(_canonical(record)).hexdigest()
+                payload = _canonical(record) + b"\n"
+                view = memoryview(payload)
+                while view:
+                    written = os.write(self._fd, view)
+                    if written <= 0:
+                        raise OSError("audit journal append made no progress")
+                    view = view[written:]
+                os.fsync(self._fd)
+                return record
+            finally:
+                fcntl.flock(self._fd, fcntl.LOCK_UN)
 
 
 class ApprovalStore:
