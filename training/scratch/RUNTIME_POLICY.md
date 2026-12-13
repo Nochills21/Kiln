@@ -63,3 +63,24 @@ host must additionally:
 
 Do not treat this Python module as a sandbox or connect it directly to an
 untrusted model without the host enforcement described above.
+
+
+## Implemented host approval ledger and audit journal
+
+See [RUNTIME_GOVERNANCE.md](RUNTIME_GOVERNANCE.md). The host can issue a
+one-time approval only after its own consent UI reports explicit confirmation.
+A grant is bound to the complete action digest, workspace, session, policy and
+an expiry of at most ten minutes. Consumption is atomic and one-time; a
+successful consume returns the digest mapping expected by
+`authorize_plan(..., approved_action_hashes=...)`.
+
+The append-only JSONL journal records approval issue/denial/consumption events
+with a SHA-256 hash chain, sequence numbers, previous hashes, fsync and
+restricted file permissions. Verification detects edits, reordering and
+truncation. This is tamper-evident, not tamper-proof: a privileged actor able
+to rewrite the complete journal can recompute the chain. Production needs
+host-owned directory protection and signed/remote checkpoint anchoring.
+
+The approval ledger is not a user-facing consent UI and is not yet wired into
+a live mutating tool executor. No write, patch, command or browser tools have
+been enabled.
