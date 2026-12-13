@@ -151,3 +151,20 @@ def test_registry_rejects_mutating_tool_specs():
     spec = ToolSpec("write_file", InspectFileArguments, lambda args: {}, read_only=False)
     with pytest.raises(ToolRegistryError):
         ToolRegistry([spec])
+
+
+def test_registry_rejects_unknown_call_fields_and_empty_step_ids(workspace):
+    registry, reader = create_read_only_registry(workspace, readable_roots=["src"])
+    try:
+        unknown = registry.execute(
+            {"step_id": "x", "tool": "inspect_file", "arguments": {"path": "src/main.py"}, "extra": "ignored"},
+            policy=runtime_policy(readable_roots=["src"]),
+        )
+        empty_id = registry.execute(
+            {"step_id": " ", "tool": "inspect_file", "arguments": {"path": "src/main.py"}},
+            policy=runtime_policy(readable_roots=["src"]),
+        )
+        assert unknown["status"] == "invalid_call"
+        assert empty_id["status"] == "invalid_call"
+    finally:
+        reader.close()
