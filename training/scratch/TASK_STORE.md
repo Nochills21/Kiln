@@ -24,12 +24,13 @@ protect the parent directory from untrusted writers.
 
 ## Idempotency and claims
 
-- Repeating `create_task` with the same idempotency key and identical plan
-  returns the original task.
+- Repeating `create_task` with the same idempotency key and identical normalized
+  plan returns the original task.
 - Reusing that key for a different plan is rejected.
 - Task IDs cannot be reused for different plan content.
 - `claim` uses an immediate SQLite transaction so only one worker can own a
-  live lease at a time.
+  live lease at a time. Even the same worker ID cannot claim its active lease
+  again; `heartbeat` is the only renewal path.
 - Workers can extend a live lease with `heartbeat`.
 - Every step transition and task completion checks the current worker and
   unexpired lease.
