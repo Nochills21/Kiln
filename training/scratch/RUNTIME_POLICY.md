@@ -1,0 +1,64 @@
+# Kiln Runtime Policy Decisions
+
+## Scope
+
+runtime_policy.py is the first runtime-safety layer: a pure, fail-closed
+authorization decision engine for proposed tool actions. It does not execute
+anything and does not itself provide a security sandbox.
+
+The host application owns the policy and consent UI. Model output is never
+trusted as authorization.
+
+## Policy controls
+
+- Tools are denied unless explicitly listed in allowed_tools.
+- File inspection is limited to readable_roots; writes and patches are
+  limited to writable_roots.
+- Commands are denied unless their complete argv exactly matches an entry in
+  allowed_argv. There is no shell-string mode.
+- Browser navigation is HTTPS-only by default and requires an exact
+  allowed_browser_hosts match. HTTP can only be enabled explicitly.
+- Mutating actions and verification require both approval_required=true in
+  the proposal and a matching action ID in approved_action_ids.
+- Action count and serialized argument size are bounded.
+
+Example policy:
+
+    {
+      "policy_id": "local-project",
+      "allowed_tools": ["inspect_file", "write_file", "verify"],
+      "readable_roots": ["src", "docs"],
+      "writable_roots": ["src"],
+      "allowed_argv": [],
+      "allowed_browser_hosts": [],
+      "require_approval_for": ["write_file", "patch_file", "run_command", "browser_click", "browser_type", "verify"],
+      "max_actions": 16,
+      "max_argument_chars": 200000,
+      "allow_http": false
+    }
+
+Call authorize_plan(plan, policy, approved_action_ids=...) from a trusted
+host integration. The approval IDs must be minted/held by the host consent
+flow; never copy them from model output or the plan itself. The function
+returns per-action allow/deny reasons and always sets
+execution_performed=false.
+
+## Security boundary still required
+
+This is policy evaluation, not the executor. Before enabling live tools, the
+host must additionally:
+
+- Resolve and pin the workspace root, then use race-resistant filesystem
+  operations that prevent symlink and mount escapes (for example, directory
+  handles/openat-style APIs with no-follow semantics).
+- Execute commands only in disposable containers/VMs with network policy,
+  CPU/memory/process/time limits, no host credentials, and a minimal
+  environment. Exact argv allowlists are necessary but not sufficient.
+- Enforce browser navigation and redirects at the network layer, including
+  DNS/IP checks to prevent loopback, link-local and private-network access.
+- Bind approvals to the exact action payload, workspace, user/session and
+  expiry; invalidate approvals when the payload changes.
+- Record append-only audit events and provide cancellation and human handoff.
+
+Do not treat this Python module as a sandbox or connect it directly to an
+untrusted model without the host enforcement described above.
