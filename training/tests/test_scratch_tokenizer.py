@@ -38,7 +38,9 @@ def test_tokenizer_is_trained_from_local_training_split(tmp_path) -> None:
 
     tokenizer = Tokenizer.from_file(str(output_dir / "tokenizer.json"))
     for token in SPECIAL_TOKENS:
-        assert tokenizer.token_to_id(token) is not None
+        token_id = tokenizer.token_to_id(token)
+        assert token_id is not None
+        assert tokenizer.encode(token, add_special_tokens=False).ids == [token_id]
 
     encoded = tokenizer.encode("Kiln website builder — مرحبا")
     assert encoded.ids
