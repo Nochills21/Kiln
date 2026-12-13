@@ -179,3 +179,13 @@ def test_search_marks_result_cap_as_truncated(tmp_path):
         result = reader.search_files("needle", "src", max_results=1, max_files=10)
     assert len(result["matches"]) == 1
     assert result["truncated"] is True
+
+
+def test_search_at_exact_result_limit_is_not_marked_truncated(tmp_path):
+    from training.scratch.tool_registry import ReadOnlyWorkspace
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "only.txt").write_text("needle", encoding="utf-8")
+    with ReadOnlyWorkspace(tmp_path, allowed_roots=["src"]) as reader:
+        result = reader.search_files("needle", "src", max_results=1, max_files=10)
+    assert len(result["matches"]) == 1
+    assert result["truncated"] is False
