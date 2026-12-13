@@ -229,7 +229,11 @@ class PersistentPlanStore:
                 normalized_plan = _json_bytes(validated_plan.model_dump(mode="json"))
             except (ValueError, TypeError, json.JSONDecodeError):
                 raise TaskStoreError("stored_plan_integrity_failure") from None
-            if hashlib.sha256(normalized_plan).hexdigest() != task["plan_sha256"]:
+            if (hashlib.sha256(normalized_plan).hexdigest() != task["plan_sha256"]
+                    or validated_plan.plan_id != task["plan_id"]
+                    or validated_plan.workspace_id != task["workspace_id"]
+                    or validated_plan.session_id != task["session_id"]
+                    or validated_plan.policy_id != task["policy_id"]):
                 raise TaskStoreError("stored_plan_integrity_failure")
             steps = db.execute(
                 "SELECT step_id,ordinal,tool,state,attempts,result_sha256,error_code,"
