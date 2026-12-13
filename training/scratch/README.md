@@ -405,3 +405,13 @@ checks host-owned tool allowlists, read/write roots, exact command argv,
 HTTPS browser hosts, bounded plans and action-payload-bound approval grants.
 It only returns authorization decisions; it does not execute tools or replace
 a disposable command/browser sandbox or race-resistant filesystem layer.
+
+
+## Typed read-only tool registry
+
+See [TOOL_REGISTRY.md](TOOL_REGISTRY.md). The first host-owned registry
+registers only strict-schema `inspect_file` and `search_files` tools. Calls
+are authorized through runtime policy before dispatch. The POSIX workspace
+reader uses descriptor-relative no-follow opens, bounded reads/searches and
+rejects symlinks and non-regular files. No write, command or browser executor
+is registered.
