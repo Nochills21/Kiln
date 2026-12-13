@@ -1,0 +1,41 @@
+name: Kiln Foundry tests
+
+on:
+  push:
+    paths:
+      - "training/scratch/**"
+      - "training/tests/test_scratch_*.py"
+      - "training/requirements-scratch.txt"
+      - ".github/workflows/foundry.yml"
+  pull_request:
+    paths:
+      - "training/scratch/**"
+      - "training/tests/test_scratch_*.py"
+      - "training/requirements-scratch.txt"
+      - ".github/workflows/foundry.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpu-tests:
+    name: Scratch architecture and data gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: training/requirements-scratch.txt
+      - name: Install Foundry test dependencies
+        run: python -m pip install -r training/requirements-scratch.txt
+      - name: Compile Python sources
+        run: python -m compileall -q training/scratch
+      - name: Run CPU tests
+        run: python -m pytest training/tests/test_scratch_model.py training/tests/test_scratch_corpus.py training/tests/test_scratch_train.py -q
