@@ -183,7 +183,7 @@ class ReadOnlyWorkspace:
                     os.close(directory_fd)
                 except OSError:
                     pass
-        return {"query": query, "root": normalized_root, "matches": matches, "files_scanned": visited, "truncated": bool(stack) or visited >= max_files}
+        return {"query": query, "root": normalized_root, "matches": matches, "files_scanned": visited, "truncated": bool(stack) or visited >= max_files or len(matches) >= max_results}
 
     def _open_directory(self, relative: str) -> int:
         if self._root_fd is None:
