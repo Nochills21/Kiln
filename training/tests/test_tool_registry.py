@@ -168,3 +168,14 @@ def test_registry_rejects_unknown_call_fields_and_empty_step_ids(workspace):
         assert empty_id["status"] == "invalid_call"
     finally:
         reader.close()
+
+
+def test_search_marks_result_cap_as_truncated(tmp_path):
+    from training.scratch.tool_registry import ReadOnlyWorkspace
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.txt").write_text("needle one", encoding="utf-8")
+    (tmp_path / "src" / "b.txt").write_text("needle two", encoding="utf-8")
+    with ReadOnlyWorkspace(tmp_path, allowed_roots=["src"]) as reader:
+        result = reader.search_files("needle", "src", max_results=1, max_files=10)
+    assert len(result["matches"]) == 1
+    assert result["truncated"] is True
