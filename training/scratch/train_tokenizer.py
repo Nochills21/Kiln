@@ -142,7 +142,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, default=Path("outputs/foundry/tokenizer"))
     parser.add_argument("--vocab-size", type=int, default=32_768)
     parser.add_argument("--min-frequency", type=int, default=2)
-    parser.add_argument("--preset", choices=["smoke", "nano", "desktop"], default="desktop")
+    parser.add_argument("--preset", choices=["smoke", "nano", "desktop", "1b", "3b", "6b"], default="desktop")
     parser.add_argument("--block-size", type=int, default=None)
     return parser.parse_args()
 
