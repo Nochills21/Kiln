@@ -132,6 +132,17 @@ def test_run_command_requires_argv_not_shell_string() -> None:
         ToolAction.model_validate(action("run_command", {"argv": "npm test", "shell": True}, approval=True))
 
 
+@pytest.mark.parametrize("executable", ["rm", "sudo", "mkfs", "shutdown", "dd"])
+def test_run_command_rejects_destructive_executables(executable: str) -> None:
+    with pytest.raises(ValidationError, match="prohibited"):
+        ToolAction.model_validate(action("run_command", {"argv": [executable, "target"], "shell": False}, approval=True))
+
+
+def test_run_command_requires_explicit_shell_false() -> None:
+    with pytest.raises(ValidationError, match="explicitly declare shell=false"):
+        ToolAction.model_validate(action("run_command", {"argv": ["npm", "test"]}, approval=True))
+
+
 def test_dependency_must_reference_prior_step() -> None:
     payload = valid_payload()
     payload["steps"][0]["depends_on"] = ["edit"]
