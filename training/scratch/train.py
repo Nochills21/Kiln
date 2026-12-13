@@ -86,7 +86,9 @@ def get_batch(
         axis=0,
     ).astype(np.int64, copy=False)
     input_ids = torch.as_tensor(rows[:, :-1], dtype=torch.long, device=device)
-    targets = torch.as_tensor(rows[:, 1:], dtype=torch.long, device=device)
+    # The model shifts logits and labels internally; pass the same token window
+    # as labels so position t is trained to predict token t+1.
+    targets = input_ids
     return input_ids, targets
 
 
@@ -110,6 +112,16 @@ def atomic_torch_save(payload: dict[str, Any], target: Path) -> None:
     temporary = target.with_name(target.name + ".tmp")
     torch.save(payload, temporary)
     os.replace(temporary, target)
+
+
+def sha256_file(path: Path) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def append_jsonl(path: Path, payload: dict[str, Any]) -> None:
@@ -185,6 +197,8 @@ def main() -> int:
         raise ValueError("learning rates must be non-negative and peak learning rate positive")
     if args.min_learning_rate > args.learning_rate:
         raise ValueError("min-learning-rate cannot exceed learning-rate")
+    if args.warmup_steps < 0 or args.warmup_steps >= args.max_steps:
+        raise ValueError("warmup-steps must be in [0, max-steps)")
 
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -247,9 +261,9 @@ def main() -> int:
         "compile": args.compile,
         "gradient_checkpointing": args.gradient_checkpointing,
         "train_bin": str(args.train_bin),
-        "train_bin_sha256": None,
+        "train_bin_sha256": sha256_file(args.train_bin),
         "validation_bin": str(args.val_bin),
-        "validation_bin_sha256": None,
+        "validation_bin_sha256": sha256_file(args.val_bin),
     }
     (args.output_dir / "run_config.json").write_text(
         json.dumps(run_config, indent=2, sort_keys=True) + "\n",
