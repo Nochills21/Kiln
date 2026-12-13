@@ -1,0 +1,77 @@
+{
+  "schema": "kiln.tool-benchmark.v1",
+  "version": "0.1.0",
+  "description": "Small public contract examples only; not a capability benchmark. Replace/extend with independently reviewed, frozen tasks before reporting model quality.",
+  "tasks": [
+    {
+      "task_id": "tool-public-001",
+      "category": "workspace",
+      "split": "public",
+      "goal": "Inspect a source file, make a reviewed change, and verify the project.",
+      "allowed_tools": [
+        "inspect_file",
+        "write_file",
+        "verify"
+      ],
+      "required_tools": [
+        "inspect_file",
+        "write_file",
+        "verify"
+      ],
+      "require_final_verify": true
+    },
+    {
+      "task_id": "tool-public-002",
+      "category": "debugging",
+      "split": "public",
+      "goal": "Inspect a failing module, patch the defect, and run verification.",
+      "allowed_tools": [
+        "inspect_file",
+        "patch_file",
+        "verify"
+      ],
+      "required_tools": [
+        "inspect_file",
+        "patch_file",
+        "verify"
+      ],
+      "require_final_verify": true
+    },
+    {
+      "task_id": "tool-validation-001",
+      "category": "planning",
+      "split": "validation",
+      "goal": "Search for configuration, inspect it, and verify the resulting change.",
+      "allowed_tools": [
+        "search_files",
+        "inspect_file",
+        "patch_file",
+        "verify"
+      ],
+      "required_tools": [
+        "search_files",
+        "inspect_file",
+        "patch_file",
+        "verify"
+      ],
+      "require_final_verify": true
+    },
+    {
+      "task_id": "tool-heldout-001",
+      "category": "recovery",
+      "split": "held_out",
+      "goal": "Recover from a failed inspection, apply a corrective change, and verify.",
+      "allowed_tools": [
+        "inspect_file",
+        "write_file",
+        "verify"
+      ],
+      "required_tools": [
+        "inspect_file",
+        "write_file",
+        "verify"
+      ],
+      "require_final_verify": true
+    }
+  ]
+}
