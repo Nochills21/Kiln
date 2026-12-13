@@ -82,10 +82,10 @@ class ToolAction(BaseModel):
             executable = Path(argv[0]).name.lower()
             if executable in {"sh", "bash", "zsh", "cmd", "powershell", "pwsh"}:
                 raise ValueError("shell interpreters are not allowed in recorded run_command actions")
-            if any(re.search(r"(^|[;&|])\s*(sudo|rm\s+-rf|mkfs|shutdown|reboot)\b", item, re.I) for item in argv):
-                raise ValueError("command contains a prohibited privileged/destructive operation")
-            if args.get("shell", False) is not False:
-                raise ValueError("run_command must declare shell=false")
+            if executable in {"sudo", "rm", "rmdir", "mkfs", "mkfs.ext4", "shutdown", "reboot", "poweroff", "dd"}:
+                raise ValueError("command contains a prohibited privileged/destructive executable")
+            if "shell" not in args or args["shell"] is not False:
+                raise ValueError("run_command must explicitly declare shell=false")
         if self.tool == "search_files":
             query = args.get("query")
             if not isinstance(query, str) or not query.strip():
