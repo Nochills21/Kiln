@@ -47,6 +47,7 @@ def test_read_only_call_is_dispatched_and_audited_without_file_contents(runtime)
     assert "print('hello')" not in serialized
     assert '"content"' not in serialized
     assert all("action_sha256" in row["details"] for row in rows)
+    assert audit.verify()["ok"] is True
 
 
 def test_policy_denial_is_audited_and_never_claims_execution(runtime):
@@ -162,3 +163,53 @@ def test_handler_failure_is_reported_as_executed_and_audited(tmp_path):
         assert rows[-1]["event_type"] == "tool.failed"
     finally:
         audit.close()
+
+
+def test_completion_audit_failure_after_policy_denial_does_not_claim_execution(tmp_path):
+    class FailsOnSecondAppend:
+        def __init__(self):
+            self.count = 0
+
+        def append(self, *_args, **_kwargs):
+            self.count += 1
+            if self.count == 2:
+                raise OSError("disk full")
+
+    class Args(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        path: str
+
+    registry = ToolRegistry([ToolSpec("inspect_file", Args, lambda _args: {"content": "never called"})])
+    result = ToolRuntime(registry, make_policy(), FailsOnSecondAppend()).execute({
+        "step_id": "denied-2",
+        "tool": "inspect_file",
+        "arguments": {"path": "private/key.txt"},
+    })
+    assert result["status"] == "policy_denied"
+    assert result["execution_performed"] is False
+    assert result["audit_status"] == "completion_write_failed"
+
+
+def test_registry_refuses_mutating_tool_registration():
+    class Args(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+    with pytest.raises(Exception, match="only accepts the built-in read-only"):
+        ToolRegistry([ToolSpec("write_file", Args, lambda _args: {}, read_only=False)])
+
+
+def test_audit_runtime_handles_invalid_envelope_without_leaking_payload(tmp_path):
+    audit = AuditJournal(tmp_path / "audit.jsonl")
+    registry, reader = create_read_only_registry(tmp_path, readable_roots=["src"])
+    try:
+        result = ToolRuntime(registry, make_policy(), audit).execute({
+            "step_id": "bad-call",
+            "tool": "inspect_file",
+            "arguments": {"path": "src/app.py", "secret": "TOP-SECRET"},
+        })
+        assert result["ok"] is False
+        assert result["status"] == "tool_error"
+        assert "TOP-SECRET" not in audit.path.read_text(encoding="utf-8")
+    finally:
+        audit.close()
+        reader.close()
