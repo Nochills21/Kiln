@@ -1,18 +1,6 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import net from 'node:net';
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const probe = net.createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const port = probe.address().port;
-      probe.close(() => resolve(port));
-    });
-  });
-}
 
 function listen(handler) {
   const server = http.createServer(handler);
@@ -27,14 +15,21 @@ const app = await listen((_request, response) => {
   response.writeHead(200, { 'content-type': 'text/html' });
   response.end('<!doctype html><title>telemetry fixture</title>');
 });
-const port = await freePort();
-process.env.KILN_BROWSER_PORT = String(port);
+process.env.KILN_BROWSER_PORT = '0';
 process.env.KILN_BROWSER_HOST = '127.0.0.1';
 process.env.KILN_APP_ORIGINS = app.origin;
 process.env.KILN_PREVIEW_ORIGINS = app.origin;
 
-const { shutdown } = await import('../dist/server.js');
-const base = `http://127.0.0.1:${port}`;
+const { server, shutdown } = await import('../dist/server.js');
+if (!server.listening) {
+  await new Promise((resolve, reject) => {
+    server.once('listening', resolve);
+    server.once('error', reject);
+  });
+}
+const address = server.address();
+assert.ok(address && typeof address === 'object', 'browser service has a TCP address');
+const base = `http://127.0.0.1:${address.port}`;
 
 after(async () => {
   await shutdown();
