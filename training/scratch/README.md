@@ -1,0 +1,181 @@
+# Kiln Foundry — Train the model we own
+
+Kiln Foundry is the independent, from-scratch language-model track. It is kept
+separate from the legacy coding-agent QLoRA/DPO experiments in
+`training/train/`.
+
+**Foundry starts with random weights.** It does not load a base checkpoint,
+adapter, pretrained tokenizer, teacher completion, or hosted inference API.
+The tokenizer is also trained from the curated corpus. PyTorch, the Rust
+Tokenizers library, and optimized attention kernels are implementation
+infrastructure, not model dependencies.
+
+## What exists in this first implementation
+
+- `config.py`: validated architecture presets and parameter estimates.
+- `model.py`: original decoder-only Transformer with RMSNorm, RoPE,
+  grouped-query causal attention, SwiGLU, tied embeddings, and optional
+  gradient checkpointing.
+- `prepare_corpus.py`: local-only corpus curation; requires reviewed licenses
+  and traceable source/provenance; rejects teacher/model-generated samples.
+- `train_tokenizer.py`: trains a new byte-level BPE tokenizer from the
+  training split only.
+- `encode_corpus.py`: writes local `uint32` training/validation token streams.
+- `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
+  CUDA fused AdamW where available, optional `torch.compile`, evaluation,
+  resumable checkpoints, and JSONL metrics.
+- `training/tests/test_scratch_*.py`: architecture, gradient, data-rights, and
+  corpus-splitting tests.
+
+## Architecture presets
+
+| Preset | Approx. parameters | Context | Intended use |
+|---|---:|---:|---|
+| `smoke` | 4M | 512 | CPU correctness / pipeline smoke tests |
+| `nano` | 90M | 2,048 | first research checkpoint |
+| `desktop` | 350M | 4,096 | performance-first desktop research target |
+
+Counts are estimates from the architecture configuration. The target model is
+not a quality promise. The first goal is to prove a stable, reproducible
+training run and establish a measurable learning curve.
+
+## Environment
+
+Use Python 3.11 or 3.12 and select a PyTorch wheel that matches the training
+GPU/CUDA driver. The Foundry requirements are separate from the existing
+agent-training environment:
+
+```bash
+python -m venv .venv-foundry
+# Windows PowerShell:
+.venv-foundry\\Scripts\\Activate.ps1
+# macOS/Linux:
+source .venv-foundry/bin/activate
+
+python -m pip install --upgrade pip
+python -m pip install -r training/requirements-scratch.txt
+```
+
+For NVIDIA GPUs, install the appropriate PyTorch CUDA wheel using the official
+PyTorch selector before or instead of the generic PyPI PyTorch package. Do not
+install a wheel for a CUDA version that does not match the host.
+
+## Data contract — no teachers
+
+Create a local JSONL file. Every record is one document:
+
+```json
+{
+  "id": "doc-0001",
+  "text": "The full text of a source document...",
+  "source": "Kiln first-party documentation",
+  "source_ref": "project://docs/architecture",
+  "license": "first-party",
+  "license_reviewed": true,
+  "provenance": "first_party_authored",
+  "language": "en"
+}
+```
+
+Required provenance values:
+
+- `first_party_authored`
+- `human_authored`
+- `public_domain`
+- `open_licensed`
+
+Each source must be reviewed for its actual license and redistribution/usage
+rights. The pipeline rejects missing/unknown licenses, unreviewed licenses,
+untraceable sources, and any provenance outside the accepted list. It never
+downloads source data. It also rejects teacher/model-generated provenance;
+there is no teacher distillation stage in Foundry.
+
+The initial 20,120-pair Kiln retrieval corpus is not automatically treated as
+pretraining data. It has a different schema and mixed provenance. A future
+import must explicitly audit each source/license and convert it into this
+document contract; do not bypass the gate or infer rights from availability.
+
+## Reproducible workflow
+
+Run from the repository root:
+
+```bash
+# 1. Curate reviewed, local documents and split by whole document.
+python -m training.scratch.prepare_corpus \\
+  --input training/data/foundry/source.jsonl \\
+  --output-dir training/data/foundry/curated \\
+  --validation-fraction 0.02 --seed 1337
+
+# 2. Train the tokenizer from raw_train only. No pretrained tokenizer.
+python -m training.scratch.train_tokenizer \\
+  --train-jsonl training/data/foundry/curated/raw_train.jsonl \\
+  --output-dir training/outputs/foundry/tokenizer \\
+  --preset desktop --vocab-size 32768
+
+# 3. Encode train/validation splits using the new tokenizer.
+python -m training.scratch.encode_corpus \\
+  --train-jsonl training/data/foundry/curated/raw_train.jsonl \\
+  --validation-jsonl training/data/foundry/curated/raw_val.jsonl \\
+  --tokenizer training/outputs/foundry/tokenizer/tokenizer.json \\
+  --output-dir training/data/foundry/tokens
+
+# 4. Train the randomly initialized model on the local device.
+python -m training.scratch.train \\
+  --config training/outputs/foundry/tokenizer/model_config.json \\
+  --train-bin training/data/foundry/tokens/train.bin \\
+  --val-bin training/data/foundry/tokens/val.bin \\
+  --output-dir training/outputs/foundry/desktop-run-001 \\
+  --device cuda --batch-size 1 --grad-accum 16 \\
+  --max-steps 10000 --compile --gradient-checkpointing
+```
+
+Use `--device cpu` with the `smoke` preset to validate correctness without a
+GPU. Use `--resume training/outputs/.../last.pt` to resume an interrupted run.
+The `best.pt` and `last.pt` files contain the model, optimizer, scaler, RNG
+state, architecture configuration, and training step.
+
+## Performance strategy
+
+- PyTorch SDPA automatically dispatches to a supported fused attention kernel.
+- Grouped-query attention reduces KV head count.
+- CUDA uses BF16 when supported, otherwise FP16 with gradient scaling.
+- CUDA AdamW uses fused mode when supported, then safely falls back.
+- Gradient accumulation allows an effective batch larger than device memory.
+- Gradient checkpointing trades compute for activation memory.
+- `torch.compile` is opt-in because first-run compilation time and device
+  compatibility need to be measured on the target workstation.
+- The initial trainer is single-process/single-device. Multi-GPU DDP/FSDP,
+  data-parallel sharding, multi-node training, and inference export are later
+  phases, not capabilities claimed by this first batch.
+
+## Data scale and realistic expectations
+
+A 350M model trained from random initialization on a few thousand Q&A pairs
+will not become a ChatGPT-class general assistant. Scratch pretraining requires
+a large, diverse and legally usable corpus, careful deduplication, held-out
+evaluation, and substantial compute.
+
+The Chinchilla research found that model size and training-token count should
+scale together for a fixed compute budget; its 70B model used 1.4T tokens.
+A rough 20-token-per-parameter planning heuristic would put a 350M dense model
+near 7B tokens, but this is not a universal law or a guaranteed optimum. It is
+a warning that data scale, not just model code, is a major part of the project.
+See the original [NeurIPS paper](https://proceedings.neurips.cc/paper_files/paper/2022/hash/c1e2faff6f588870935f114ebe04a3e5-Abstract.html).
+
+## Gates before calling a checkpoint useful
+
+1. Architecture/unit tests pass and training is deterministic under a fixed
+   seed on the same software/hardware stack.
+2. Tiny smoke training decreases held-out loss and can resume exactly.
+3. Tokenizer, dataset, license manifest, config, and checkpoint hashes are
+   recorded.
+4. A meaningful held-out text set shows improving perplexity and no
+   train/validation divergence.
+5. Separate blind evaluations cover English, Arabic, code, reasoning,
+   mathematical operations, instruction following, and refusal/uncertainty.
+6. No checkpoint is promoted based only on training loss or fluent sample
+   generations.
+
+Foundry is the model's training foundation. It is not yet wired into the
+public Worker, desktop shell, or Android app. Runtime integration follows
+after the first checkpoint is independently evaluated.
