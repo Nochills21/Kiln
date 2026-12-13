@@ -415,3 +415,15 @@ are authorized through runtime policy before dispatch. The POSIX workspace
 reader uses descriptor-relative no-follow opens, bounded reads/searches and
 rejects symlinks and non-regular files. No write, command or browser executor
 is registered.
+
+
+## Host approvals and audit journal
+
+See [RUNTIME_GOVERNANCE.md](RUNTIME_GOVERNANCE.md). Kiln now has a host-owned
+SQLite approval ledger for one-time grants bound to the exact action digest,
+workspace, session, policy and short expiry. A separate append-only JSONL
+journal hash-chains events and detects edits, reordering and truncation.
+This is governance infrastructure only: it does not provide a consent UI,
+execute tools, or make the journal resistant to a privileged attacker who can
+rewrite the entire file. Production must protect the host-owned state directory
+and externally anchor/sign audit checkpoints.
