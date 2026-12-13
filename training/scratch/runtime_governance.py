@@ -139,6 +139,7 @@ class ApprovalStore:
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database, timeout=10, isolation_level=None)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA synchronous=FULL")
         return connection
 
     def _initialize(self) -> None:
@@ -184,7 +185,7 @@ class ApprovalStore:
         grant_id = str(uuid.uuid4())
         now = time.time()
         expires = now + ttl_seconds
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
                 connection.execute(
@@ -216,7 +217,7 @@ class ApprovalStore:
             raise PermissionError("missing approval grant")
         digest = action_approval_digest(action)
         now = time.time()
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
                 row = connection.execute("SELECT * FROM approvals WHERE grant_id = ?", (grant_id,)).fetchone()
