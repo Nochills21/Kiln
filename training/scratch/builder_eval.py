@@ -91,7 +91,10 @@ def run_task(case: Any, fixture_root: Path) -> dict[str, Any]:
     """Copy a trusted fixture, execute its argv checks, and return an audit record."""
     task = validate_case(case)
     fixture_root = fixture_root.resolve(strict=True)
-    fixture = (fixture_root / task["fixture"]).resolve(strict=True)
+    fixture_candidate = fixture_root / task["fixture"]
+    if fixture_candidate.is_symlink():
+        raise ValueError(f"{task['id']}: fixture root entry must not be a symlink")
+    fixture = fixture_candidate.resolve(strict=True)
     try:
         fixture.relative_to(fixture_root)
     except ValueError as exc:
