@@ -131,6 +131,7 @@ class ToolStep(BaseModel):
     action: ToolAction
     observation: ToolObservation
     depends_on: list[str] = Field(default_factory=list)
+    recovers: list[str] = Field(default_factory=list)
 
 
 class VerificationEvidence(BaseModel):
@@ -183,19 +184,32 @@ class ToolTrajectory(BaseModel):
     @model_validator(mode="after")
     def validate_sequence_and_outcome(self) -> "ToolTrajectory":
         seen: set[str] = set()
+        prior_steps: dict[str, ToolStep] = {}
+        recovered_failures: set[str] = set()
         for step in self.steps:
             if step.step_id in seen:
                 raise ValueError(f"duplicate step_id: {step.step_id}")
             missing = set(step.depends_on) - seen
             if missing:
                 raise ValueError(f"step {step.step_id} depends on unknown or future steps: {sorted(missing)}")
+            for failed_id in step.recovers:
+                if failed_id not in prior_steps:
+                    raise ValueError(f"step {step.step_id} recovers unknown or future step {failed_id}")
+                if prior_steps[failed_id].observation.ok:
+                    raise ValueError(f"step {step.step_id} can only recover a failed prior step: {failed_id}")
+                recovered_failures.add(failed_id)
             seen.add(step.step_id)
+            prior_steps[step.step_id] = step
 
         if self.outcome == "success":
             if self.verification is None or not self.verification.passed:
                 raise ValueError("successful trajectories require passing verification evidence")
-            if any(not step.observation.ok for step in self.steps):
-                raise ValueError("successful trajectories cannot contain failed tool observations")
+            failed_steps = {step.step_id for step in self.steps if not step.observation.ok}
+            unrecovered = failed_steps - recovered_failures
+            if unrecovered:
+                raise ValueError(f"successful trajectories must explicitly recover failed steps: {sorted(unrecovered)}")
+            if not self.steps[-1].observation.ok:
+                raise ValueError("successful trajectories must end with a successful tool observation")
         elif self.verification is not None and self.verification.passed:
             raise ValueError("failure/partial trajectories cannot carry passing final verification")
         return self
