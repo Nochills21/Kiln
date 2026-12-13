@@ -33,11 +33,19 @@ infrastructure, not model dependencies.
 |---|---:|---:|---|
 | `smoke` | 4M | 512 | CPU correctness / pipeline smoke tests |
 | `nano` | 90M | 2,048 | first research checkpoint |
-| `desktop` | 350M | 4,096 | performance-first desktop research target |
+| `desktop` | 349M | 4,096 | first desktop architecture experiments |
+| `1b` | 1.13B | 4,096 | intermediate scale experiment |
+| `3b` | 2.92B | 4,096 | large-scale systems and quality experiment |
+| `6b` | **6.09B** | 4,096 | **final product model target** |
 
-Counts are estimates from the architecture configuration. The target model is
-not a quality promise. The first goal is to prove a stable, reproducible
-training run and establish a measurable learning curve.
+The 6B architecture is 33 layers, width 4096, 32 query heads and 8 KV heads.
+It is an experimental dense Transformer definition, not yet a production
+multi-GPU trainer or a claim that the model is already capable. See
+[6B_ROADMAP.md](6B_ROADMAP.md) for the complete chatbot, website/app builder,
+coding, debugging, reasoning, data, systems and evaluation plan.
+
+Counts are estimates from the architecture configuration. A larger model is
+not automatically better; each scale must pass the same held-out task suites.
 
 ## Environment
 
