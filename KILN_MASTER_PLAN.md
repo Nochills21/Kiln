@@ -225,7 +225,7 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
    steps, renews leases, checkpoints failures/cancellation and never stores raw
    tool result bodies. This is at-least-once for interrupted reads, not
    exactly-once execution.
-15. Add a typed Node/desktop host adapter and a stable cross-language task API.
+15. **Implemented:** add a versioned JSONL Node/Python host protocol and a shell-free desktop process adapter. V1 supports plan validation, durable task creation, task reads and event reads; it deliberately exposes no plan execution or arbitrary Python dispatch.
 16. Add a real host consent UI and externally anchor signed audit checkpoints.
 17. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
@@ -271,11 +271,10 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
   integration, non-executing action-plan evaluation, fail-closed runtime
   policy, typed read-only registry, host approval ledger, hash-chained audit
   journal, audited read-only dispatcher, deterministic plan orchestration and
-  persistent task recovery. Foundry CPU tests and repository typechecks/unit
-  tests passed on the prior plan-runtime head; its browser suite failed one
-  pre-existing telemetry test due to a racy free-port probe. The test now uses
-  an OS-assigned port directly, and CI must be rerun on the current head before
-  claiming the browser suite is green.
+  persistent task recovery. Foundry CPU tests and repository CI (typechecks, unit tests and browser tests)
+  passed on head `e4927ceb99fff4ee938987d049a3de4fb0bf252b`. The latest
+  Node/Python host-protocol batch is newer than that verified head and must
+  complete CI before it is called green.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
@@ -349,3 +348,15 @@ For each batch, update this file and report:
 Never describe planned behavior as shipped, test coverage as model capability,
 a configuration preset as trained weights, or a fixture evaluator as a
 security boundary.
+
+
+### Versioned Node ↔ Foundry host protocol
+
+- Added `training/scratch/host_protocol.py`, a strict JSONL protocol endpoint with duplicate-key rejection, finite-JSON checks, exact request envelopes, request/frame limits, safe error codes and a versioned response envelope.
+- Added `desktop/foundry-host.mjs`, a Node host client that launches the Python module with an argument array and `shell: false`, uses request IDs for response correlation, caps pending calls, validates response envelopes, applies timeouts and fails closed on malformed child output.
+- V1 exposes only `protocol.describe`, `plan.validate`, `task.create`, `task.get` and `task.events`. It does not expose `task.run`, arbitrary Python dispatch, shell commands, file mutation, browser automation or generated-code execution.
+- The task store remains the durable task-state authority. The Node host owns the process boundary and supplies the absolute repository/database paths; the database belongs in an application-controlled state directory outside editable workspaces.
+- Added Python protocol tests for validation, task round trips, duplicate keys, non-finite JSON, frame limits and error redaction; added Node adapter tests for spawn safety, typed method mapping, request bounds, concurrent response correlation, malformed output, timeouts and shutdown.
+- Documentation: `training/scratch/HOST_PROTOCOL.md`.
+- This is a task admission/metadata bridge, not the execution bridge. Runtime construction still requires host-owned policy, workspace, registry and audit objects. Next: add a cancellation-aware execution RPC that cannot bypass the existing audited read-only ToolRuntime, then add host consent UI and isolated execution only after independent security review.
+- CI for this new commit is pending; do not infer its result from the prior green head.
