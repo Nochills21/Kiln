@@ -247,8 +247,8 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
   policy, typed read-only registry, host approval ledger, hash-chained audit
   journal and audited read-only dispatcher. The previous complete CI run
   passed Foundry CPU tests, repository typechecks/unit tests and browser
-  tests. Current envelope/registry hardening changes require their own CI
-  verification.
+  tests. Current envelope/registry and descriptor-pinned workspace-root changes require
+  their own CI verification.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
