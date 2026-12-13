@@ -93,6 +93,11 @@ The following code has been added on the active Foundry development branch:
   trajectory. This is training metadata, not runtime authorization.
 - The curation CLI rejects invalid/unreviewed records and emits a rejection
   audit.
+- A fail-closed runtime policy decision engine checks host-owned tool
+  allowlists, readable/writable roots, exact argv command allowlists, HTTPS
+  browser hosts, action/argument limits and approval grants bound to the exact
+  action-payload SHA-256. Mutation and verification approvals cannot be disabled
+  by weakening the policy list. It returns decisions only; it executes nothing.
 - A non-executing tool-plan evaluator checks proposed action sequences against
   a versioned task manifest. It validates action schemas, dependency order,
   task-specific allowlists, required ordered tool sequences, approval metadata
@@ -124,7 +129,10 @@ with the expanded model configuration without an explicit migration strategy.
   required for the target.
 - No full-scale training run or multi-node/multi-GPU validation has completed.
 - No tool-use SFT run has been performed with real curated trajectories.
-- No live tool executor with runtime permission enforcement has been shipped.
+- No live tool executor has been shipped. The current policy engine only
+  evaluates authorization; symlink/race-resistant filesystem operations,
+  isolated command execution, network-layer SSRF protection, one-time approval
+  storage, audit logging and cancellation remain unimplemented.
 - No claim of autonomous website/app building competence is supported yet.
 - No broad, frozen, independently reviewed benchmark has established chat,
   reasoning, coding or builder quality.
@@ -152,15 +160,18 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
    enough to justify a run.
 
 ### Phase B — runtime agent safety and execution
-1. Implement a narrow tool registry with typed JSON schemas.
-2. Enforce permissions outside the model: read/write boundaries, explicit
-   user approval for mutations and external side effects, command allowlists,
-   network policy, timeouts and resource limits.
-3. Execute untrusted project code only in disposable isolated environments.
-4. Capture every action/result as an auditable trajectory.
-5. Add bounded retry logic, stop conditions and human handoff on unsafe or
-   ambiguous actions.
-6. Connect browser and filesystem workflows only after their safety tests pass.
+1. **Implemented:** add a fail-closed policy decision layer with tool allowlists,
+   read/write roots, exact command argv allowlists, HTTPS host allowlists,
+   bounded plans and payload-bound approval hashes.
+2. Implement the host-owned typed tool registry and connect it to this policy
+   engine without allowing the model to grant itself permissions.
+3. Build race-resistant filesystem access that prevents symlink/mount escapes.
+4. Execute untrusted project code only in disposable isolated environments
+   with network, CPU, memory, process and time limits.
+5. Add network-layer browser redirect/DNS/IP controls, append-only audit
+   events, cancellation and human handoff.
+6. Capture every action/result as an auditable trajectory; add bounded retry
+   logic and stop conditions only after executor behavior is verified.
 
 ### Phase C — prove useful intelligence
 1. Build separate evaluations for chat, Arabic/English, coding, debugging,
@@ -197,10 +208,12 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
 - Product direction: scratch, local-first, performance-first, approximately
   6B long-term target.
 - Active work: tool-use trajectory validation, assistant-action SFT data
-  integration, and non-executing action-plan evaluation. The current Foundry
-  CI run exposed four pre-existing failures (builder fixture Path revalidation,
-  destructive executable checks for rm/dd, and requiring an explicit shell=false
-  field); these were corrected on the branch and must be rechecked in the next CI run.
+  integration, non-executing action-plan evaluation and fail-closed runtime
+  policy decisions. The latest completed Foundry run had 103 passing tests and
+  one failing held-out-split test fixture (it supplied a public-split proposal
+  while evaluating held-out tasks). The fixture was corrected to test a truly
+  missing held-out proposal; runtime policy tests were added after that run.
+  Recheck the next CI run before reporting a pass.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
