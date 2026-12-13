@@ -366,7 +366,7 @@ class PersistentPlanStore:
         if not isinstance(execution_performed, bool):
             raise ValueError("execution_performed_must_be_boolean")
         result_hash = hashlib.sha256(_json_bytes(result)).hexdigest() if result is not None else None
-        safe_error = error_code[:100] if isinstance(error_code, str) else None
+        safe_error = (\n            __import__("re").sub(r"[^A-Za-z0-9_.:-]", "_", error_code[:100])\n            if isinstance(error_code, str) and error_code else None\n        )
         timestamp = _now(now)
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
