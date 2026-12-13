@@ -21,7 +21,7 @@ infrastructure, not model dependencies.
 - `train_tokenizer.py`: trains a new byte-level BPE tokenizer from the
   training split only.
 - `encode_corpus.py`: writes local `uint32` training/validation token streams.
-- `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
+- `prepare_sft.py` and `train_sft.py`: rights-gated chat curation and assistant-only supervised fine-tuning from a Kiln scratch checkpoint.\n- `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
   CUDA fused AdamW where available, optional `torch.compile`, evaluation,
   resumable checkpoints, and JSONL metrics.
 - `training/tests/test_scratch_*.py`: architecture, gradient, data-rights, and
@@ -141,6 +141,87 @@ Use `--device cpu` with the `smoke` preset to validate correctness without a
 GPU. Use `--resume training/outputs/.../last.pt` to resume an interrupted run.
 The `best.pt` and `last.pt` files contain the model, optimizer, scaler, RNG
 state, architecture configuration, and training step.
+
+## Supervised chat fine-tuning (SFT)
+
+Foundry now includes a separate assistant-only SFT stage. It starts from a
+checkpoint produced by `training.scratch.train`; it does not initialize from
+Qwen, Llama, DeepSeek, another model, or a teacher-generated dataset.
+
+Create one JSONL record per complete conversation:
+
+```json
+{
+  "id": "chat-0001",
+  "messages": [
+    {"role": "system", "content": "Be accurate and concise."},
+    {"role": "user", "content": "Explain what a variable is."},
+    {"role": "assistant", "content": "A variable is a named place to store a value."}
+  ],
+  "source": "Kiln first-party human-reviewed examples",
+  "source_ref": "project://datasets/chat-0001",
+  "license": "first-party",
+  "license_reviewed": true,
+  "provenance": "first_party_authored",
+  "language": "en"
+}
+```
+
+Every conversation needs traceable source metadata, an explicitly reviewed
+license, at least one user message and one assistant message. The accepted
+provenance values are the same human/first-party/public-domain/open-license
+classes used by pretraining. Model-generated and teacher-generated examples
+are not accepted. Review actual rights before marking a license as reviewed.
+
+Run from the repository root, using the same tokenizer and model config used
+for pretraining:
+
+```bash
+# 1. Validate the conversation data and create assistant-only token labels.
+python -m training.scratch.prepare_sft \
+  --input training/data/foundry/sft/conversations.jsonl \
+  --tokenizer training/outputs/foundry/tokenizer/tokenizer.json \
+  --config training/outputs/foundry/tokenizer/model_config.json \
+  --output-dir training/data/foundry/sft/packed
+
+# 2. Fine-tune the best checkpoint from Kiln's own scratch pretraining run.
+python -m training.scratch.train_sft \
+  --config training/outputs/foundry/tokenizer/model_config.json \
+  --base-checkpoint training/outputs/foundry/desktop-run-001/best.pt \
+  --train-ids training/data/foundry/sft/packed/train_ids.bin \
+  --train-labels training/data/foundry/sft/packed/train_labels.bin \
+  --val-ids training/data/foundry/sft/packed/val_ids.bin \
+  --val-labels training/data/foundry/sft/packed/val_labels.bin \
+  --output-dir training/outputs/foundry/sft-run-001 \
+  --device cuda --batch-size 1 --grad-accum 16 \
+  --max-steps 2000 --gradient-checkpointing
+
+# Resume an interrupted SFT run from its own last checkpoint.
+python -m training.scratch.train_sft \
+  --config training/outputs/foundry/tokenizer/model_config.json \
+  --base-checkpoint training/outputs/foundry/desktop-run-001/best.pt \
+  --train-ids training/data/foundry/sft/packed/train_ids.bin \
+  --train-labels training/data/foundry/sft/packed/train_labels.bin \
+  --val-ids training/data/foundry/sft/packed/val_ids.bin \
+  --val-labels training/data/foundry/sft/packed/val_labels.bin \
+  --output-dir training/outputs/foundry/sft-run-001 \
+  --resume training/outputs/foundry/sft-run-001/last.pt \
+  --device cuda --max-steps 2000
+```
+
+Only assistant content and assistant turn-ending tokens contribute to the
+cross-entropy loss. System, user, tool, role-marker and padding positions are
+masked with `-100`. Conversations are split into train/validation before
+tokenization to prevent turn leakage across splits. Long conversations are
+chunked with a one-token overlap; fixed-width padding is masked from loss.
+The SFT checkpoint records the hash of its exact scratch base checkpoint and
+refuses to resume against a different base.
+
+This is conversational SFT infrastructure, not a completed chat-quality
+claim. Tool-use, builder-specific SFT, preference optimization, reward
+modeling, and task-suite promotion gates remain future stages. A checkpoint
+must pass held-out English/Arabic, coding, reasoning, refusal, and real
+builder verification before being treated as a useful Kiln release.
 
 ## Performance strategy
 
