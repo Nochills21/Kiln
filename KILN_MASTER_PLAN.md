@@ -209,11 +209,10 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
   6B long-term target.
 - Active work: tool-use trajectory validation, assistant-action SFT data
   integration, non-executing action-plan evaluation and fail-closed runtime
-  policy decisions. The latest completed Foundry run had 103 passing tests and
-  one failing held-out-split test fixture (it supplied a public-split proposal
-  while evaluating held-out tasks). The fixture was corrected to test a truly
-  missing held-out proposal; runtime policy tests were added after that run.
-  Recheck the next CI run before reporting a pass.
+  policy decisions. The latest Foundry CPU run passed: 117 tests passed, including the held-out
+  split fixture correction and new runtime-policy tests. Python compilation
+  also passed. The repository-wide CI run is still in progress; check its final
+  result separately.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
