@@ -169,7 +169,10 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
    policy-before-dispatch behavior. Only read-only tools are executable.
 3. **Implemented:** add bounded `inspect_file` and `search_files` workspace
    adapters using descriptor-relative no-follow opens; reject symlinks and
-   non-regular files and hash returned results.
+   non-regular files and hash returned results. The workspace root itself is
+   pinned by opening every absolute path component with no-follow semantics,
+   rejecting symlinked ancestors and preventing later path replacement from
+   redirecting the reader.
 4. **Implemented:** add a host-owned SQLite approval ledger. Grants require
    host-confirmed consent and are one-time, expiry-bound, and tied to exact
    action digest, workspace, session and policy.
