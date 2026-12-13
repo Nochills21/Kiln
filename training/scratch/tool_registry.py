@@ -57,14 +57,26 @@ class ReadOnlyWorkspace:
     def __init__(self, workspace: str | Path, *, allowed_roots: list[str]):
         if not hasattr(os, "O_NOFOLLOW") or os.open not in os.supports_dir_fd:
             raise RuntimeError("secure descriptor-relative no-follow file access is unavailable")
-        raw_root = Path(workspace)
-        if raw_root.is_symlink():
-            raise ValueError("workspace root cannot be a symlink")
-        self.workspace = raw_root.resolve(strict=True)
-        if not self.workspace.is_dir():
-            raise ValueError("workspace must be an existing directory")
+        absolute_root = Path(os.path.abspath(os.fspath(workspace)))
         self.allowed_roots = tuple(validate_relative_path(item) for item in allowed_roots)
-        self._root_fd = os.open(self.workspace, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        # Pin the workspace from the filesystem root one component at a time.
+        # O_NOFOLLOW on every descriptor-relative open rejects symlinked
+        # ancestors too, and the resulting root fd survives path replacement.
+        directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        current_fd = os.open(absolute_root.anchor, directory_flags)
+        try:
+            for component in absolute_root.parts[1:]:
+                next_fd = os.open(component, directory_flags, dir_fd=current_fd)
+                os.close(current_fd)
+                current_fd = next_fd
+            if not stat.S_ISDIR(os.fstat(current_fd).st_mode):
+                raise ValueError("workspace must be an existing directory")
+            self.workspace = absolute_root
+            self._root_fd = current_fd
+            current_fd = -1
+        finally:
+            if current_fd >= 0:
+                os.close(current_fd)
 
     def close(self) -> None:
         if self._root_fd is not None:
