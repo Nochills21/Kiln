@@ -107,6 +107,35 @@ PRESETS: dict[str, ModelConfig] = {
         n_embd=1024,
         intermediate_size=2816,
     ),
+    # Desktop-scale research targets; these are architecture definitions,
+    # not claims that a single consumer GPU can train or serve them.
+    "1b": ModelConfig(
+        vocab_size=32_768,
+        block_size=4096,
+        n_layer=24,
+        n_head=16,
+        n_kv_head=4,
+        n_embd=2048,
+        intermediate_size=5504,
+    ),
+    "3b": ModelConfig(
+        vocab_size=32_768,
+        block_size=4096,
+        n_layer=28,
+        n_head=24,
+        n_kv_head=8,
+        n_embd=3072,
+        intermediate_size=8192,
+    ),
+    "6b": ModelConfig(
+        vocab_size=32_768,
+        block_size=4096,
+        n_layer=33,
+        n_head=32,
+        n_kv_head=8,
+        n_embd=4096,
+        intermediate_size=11264,
+    ),
 }
 
 
