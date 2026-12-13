@@ -21,7 +21,8 @@ infrastructure, not model dependencies.
 - `train_tokenizer.py`: trains a new byte-level BPE tokenizer from the
   training split only.
 - `encode_corpus.py`: writes local `uint32` training/validation token streams.
-- `prepare_sft.py` and `train_sft.py`: rights-gated chat curation and assistant-only supervised fine-tuning from a Kiln scratch checkpoint.\n- `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
+- `prepare_sft.py` and `train_sft.py`: rights-gated chat curation and assistant-only supervised fine-tuning from a Kiln scratch checkpoint.
+- `train.py`: mixed-precision, gradient-accumulated pretraining with SDPA,
   CUDA fused AdamW where available, optional `torch.compile`, evaluation,
   resumable checkpoints, and JSONL metrics.
 - `training/tests/test_scratch_*.py`: architecture, gradient, data-rights, and
