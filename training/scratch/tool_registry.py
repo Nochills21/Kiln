@@ -245,6 +245,10 @@ class ToolRegistry:
             return self._result(call_id, tool_name, False, "tool_not_registered", {"error": "tool is not registered"}, started)
         if not isinstance(call, dict):
             return self._result(call_id, tool_name, False, "invalid_call", {"error": "call must be an object"}, started)
+        if set(call) - {"step_id", "tool", "arguments", "approval_required"}:
+            return self._result(call_id, tool_name, False, "invalid_call", {"error": "call contains unknown top-level fields"}, started)
+        if not isinstance(call_id, str) or not call_id.strip():
+            return self._result(call_id, tool_name, False, "invalid_call", {"error": "step_id must be a non-empty string"}, started)
         try:
             args = spec.arguments_model.model_validate(call.get("arguments", {}))
             canonical_call = {
