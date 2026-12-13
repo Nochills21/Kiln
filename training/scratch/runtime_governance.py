@@ -6,6 +6,7 @@ The caller must invoke issue() only after a real host UI/user-consent event.
 from __future__ import annotations
 
 import fcntl
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -71,6 +72,8 @@ class AuditJournal:
         for line_number, line in enumerate(raw.splitlines(), start=1):
             try:
                 record = json.loads(line)
+                if not isinstance(record, dict):
+                    raise ValueError("record must be a JSON object")
                 supplied_hash = record.pop("record_hash")
                 if record.get("sequence") != line_number or record.get("previous_hash") != previous:
                     raise ValueError("sequence or previous hash mismatch")
@@ -139,7 +142,7 @@ class ApprovalStore:
         return connection
 
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("PRAGMA journal_mode=DELETE")
             connection.execute("PRAGMA synchronous=FULL")
             connection.execute("""
