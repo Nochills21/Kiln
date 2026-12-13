@@ -70,6 +70,19 @@ def execute_persistent_plan(
                 "resumed_from_checkpoint": True, "execution_performed": False,
             })
             continue
+        if cancelled and state in {"pending", "interrupted"}:
+            try:
+                store.heartbeat(task_id, worker_id, lease_seconds=lease_seconds)
+                store.start_step(task_id, worker_id, step_id)
+                store.finish_step(task_id, worker_id, step_id, "cancelled",
+                                  error_code="host_cancellation")
+            except (TaskLeaseError, TaskStoreError):
+                return {"ok": False, "status": "lease_lost", "task_id": task_id,
+                        "execution_performed": executed, "steps": trace}
+            states[step_id] = "cancelled"
+            trace.append({"step_id": step_id, "status": "cancelled",
+                          "execution_performed": False})
+            continue
         if state in {"failed", "blocked", "cancelled"}:
             trace.append({
                 "step_id": step_id, "status": state,
