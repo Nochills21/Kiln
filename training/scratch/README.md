@@ -445,3 +445,13 @@ The dispatcher and registry independently reject malformed or oversized call
 envelopes before dispatch. The 256 KiB limit, strict JSON checks, bounded
 identifiers and redacted schema/handler errors are documented in
 [TOOL_REGISTRY.md](TOOL_REGISTRY.md) and [TOOL_RUNTIME.md](TOOL_RUNTIME.md).
+
+
+## Multi-step read-only agent plans
+
+See [PLAN_RUNTIME.md](PLAN_RUNTIME.md). The deterministic plan runtime
+validates bounded DAGs, topologically orders dependencies, binds plans to
+workspace/session/policy identity, and executes each action only through the
+audited read-only `ToolRuntime`. It supports stop-on-failure, explicit
+independent-branch continuation, cooperative host cancellation and structured
+per-step traces. It adds no write, shell, browser, or generated-code executor.
