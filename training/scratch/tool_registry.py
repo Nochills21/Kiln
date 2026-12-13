@@ -84,6 +84,8 @@ class ReadOnlyWorkspace:
         return normalized
 
     def _open_file(self, relative: str) -> int:
+        if self._root_fd is None:
+            raise RuntimeError("workspace reader is closed")
         normalized = self._allowed(relative)
         parts = normalized.split("/")
         current = os.dup(self._root_fd)
@@ -184,6 +186,8 @@ class ReadOnlyWorkspace:
         return {"query": query, "root": normalized_root, "matches": matches, "files_scanned": visited, "truncated": bool(stack) or visited >= max_files}
 
     def _open_directory(self, relative: str) -> int:
+        if self._root_fd is None:
+            raise RuntimeError("workspace reader is closed")
         normalized = self._allowed(relative)
         current = os.dup(self._root_fd)
         try:
@@ -208,8 +212,8 @@ class ToolRegistry:
     def register(self, spec: ToolSpec) -> None:
         if not spec.name or spec.name in self._tools:
             raise ToolRegistryError(f"duplicate or empty tool name: {spec.name!r}")
-        if not spec.read_only:
-            raise ToolRegistryError("this registry version only accepts read-only tools")
+        if not spec.read_only or spec.name not in {"inspect_file", "search_files"}:
+            raise ToolRegistryError("this registry version only accepts the built-in read-only tool names")
         self._tools[spec.name] = spec
 
     @property
