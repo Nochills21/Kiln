@@ -100,8 +100,8 @@ class ToolRuntime:
             result["audit_status"] = "recorded"
         except Exception:
             result["audit_status"] = "completion_write_failed"
-            result["execution_performed"] = True
+            result["execution_performed"] = result.get("execution_performed") is True
             result["audit_warning"] = "tool ran, but its completion event could not be persisted"
         else:
-            result["execution_performed"] = result.get("ok") is True
+            result["execution_performed"] = result.get("execution_performed") is True
         return result
