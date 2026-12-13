@@ -22,3 +22,10 @@ studio/dist/
 public/vendor/transformers.min.js
 # Local Cloudflare deploy token (never commit)
 .cf-token
+
+# Kiln Foundry local datasets, model checkpoints and Python environments
+training/data/
+training/outputs/
+training/.venv*/
+__pycache__/
+*.py[cod]
