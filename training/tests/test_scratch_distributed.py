@@ -25,6 +25,7 @@ def test_effective_batch_tokens_accounts_for_all_data_parallel_axes() -> None:
         {"world_size": 2, "batch_size": 1, "grad_accum": 0, "block_size": 8},
         {"world_size": 2, "batch_size": 1, "grad_accum": 1, "block_size": 0},
         {"world_size": 2.0, "batch_size": 1, "grad_accum": 1, "block_size": 8},
+        {"world_size": True, "batch_size": 1, "grad_accum": 1, "block_size": 8},
     ],
 )
 def test_effective_batch_tokens_rejects_invalid_dimensions(values: dict) -> None:
