@@ -268,7 +268,7 @@ class ToolRegistry:
             handler_started = True
             output = spec.handler(args)
             return self._result(call_id, tool_name, True, "ok", output, started, execution_performed=True)
-        except (ValidationError, ValueError, TypeError, OSError, PermissionError, KeyError) as exc:
+        except Exception as exc:
             return self._result(
                 call_id, tool_name, False, "tool_error", {"error": str(exc)[:500]},
                 started, execution_performed=handler_started,
