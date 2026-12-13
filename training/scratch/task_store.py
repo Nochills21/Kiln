@@ -259,7 +259,10 @@ class PersistentPlanStore:
                     db.commit()
                     return None
                 active = task["status"] == "running" and (task["lease_expires_at"] or 0) > timestamp
-                if active and task["worker_id"] != worker_id:
+                # A live lease is never re-claimed, even by the same worker ID.
+                # Heartbeat is the only lease-renewal path; this prevents two
+                # concurrent coroutines sharing an ID from starting the same task.
+                if active:
                     db.commit()
                     return None
                 if task["status"] == "running" and not active:
