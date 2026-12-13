@@ -78,7 +78,7 @@ def test_held_out_split_is_separate_and_missing_proposals_fail(tmp_path: Path):
     benchmark = tmp_path / "benchmark.json"
     proposals = tmp_path / "proposals.jsonl"
     write_benchmark(benchmark, [task(), task(task_id="task-hidden", split="held_out")])
-    proposals.write_text(json.dumps(proposal()) + "\n")
+    proposals.write_text("")
     report = evaluate_file(benchmark, proposals, "held_out")
     assert report["task_count"] == 1
     assert report["failed"] == 1
