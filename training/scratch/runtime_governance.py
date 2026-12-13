@@ -90,9 +90,9 @@ class AuditJournal:
         return count, previous
 
     def verify(self) -> dict[str, Any]:
-        if self._fd is None:
-            raise RuntimeError("audit journal is closed")
         with self._thread_lock:
+            if self._fd is None:
+                raise RuntimeError("audit journal is closed")
             fcntl.flock(self._fd, fcntl.LOCK_EX)
             try:
                 count, head = self._read_and_verify_locked()
@@ -101,11 +101,11 @@ class AuditJournal:
                 fcntl.flock(self._fd, fcntl.LOCK_UN)
 
     def append(self, event_type: str, details: dict[str, Any]) -> dict[str, Any]:
-        if self._fd is None:
-            raise RuntimeError("audit journal is closed")
         if not event_type or len(event_type) > 80 or not isinstance(details, dict):
             raise ValueError("event_type and details are invalid")
         with self._thread_lock:
+            if self._fd is None:
+                raise RuntimeError("audit journal is closed")
             fcntl.flock(self._fd, fcntl.LOCK_EX)
             try:
                 count, previous = self._read_and_verify_locked()
