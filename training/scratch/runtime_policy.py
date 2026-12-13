@@ -167,7 +167,7 @@ def authorize_plan(
                 if not _browser_host_allowed(args["url"], policy):
                     reasons.append("browser URL scheme/host/port is not allowed by policy")
 
-            if action.tool in policy.require_approval_for:
+            if action.tool in (set(policy.require_approval_for) | MUTATING_TOOLS | {"verify"}):
                 if action.approval_required is not True:
                     reasons.append("action must declare approval_required=true")
                 expected_hash = action_approval_digest(raw)
