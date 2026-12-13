@@ -238,6 +238,7 @@ class ToolRegistry:
         approved_action_hashes: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         started = time.monotonic()
+        handler_started = False
         call_id = call.get("step_id", "") if isinstance(call, dict) else ""
         tool_name = call.get("tool") if isinstance(call, dict) else None
         spec = self._tools.get(tool_name)
@@ -264,13 +265,26 @@ class ToolRegistry:
             )
             if not decision["allowed"]:
                 return self._result(call_id, tool_name, False, "policy_denied", {"decision": decision}, started)
+            handler_started = True
             output = spec.handler(args)
-            return self._result(call_id, tool_name, True, "ok", output, started)
+            return self._result(call_id, tool_name, True, "ok", output, started, execution_performed=True)
         except (ValidationError, ValueError, TypeError, OSError, PermissionError, KeyError) as exc:
-            return self._result(call_id, tool_name, False, "tool_error", {"error": str(exc)[:500]}, started)
+            return self._result(
+                call_id, tool_name, False, "tool_error", {"error": str(exc)[:500]},
+                started, execution_performed=handler_started,
+            )
 
     @staticmethod
-    def _result(call_id: str, tool: str | None, ok: bool, status: str, output: dict[str, Any], started: float) -> dict[str, Any]:
+    def _result(
+        call_id: str,
+        tool: str | None,
+        ok: bool,
+        status: str,
+        output: dict[str, Any],
+        started: float,
+        *,
+        execution_performed: bool = False,
+    ) -> dict[str, Any]:
         canonical = json.dumps(output, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
         return {
             "schema": "kiln.tool-result.v1",
@@ -278,6 +292,7 @@ class ToolRegistry:
             "tool": tool,
             "ok": ok,
             "status": status,
+            "execution_performed": execution_performed,
             "output": output,
             "result_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
             "duration_ms": max(0, int((time.monotonic() - started) * 1000)),
