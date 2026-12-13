@@ -92,3 +92,11 @@ time with no-follow semantics. This rejects symlinked ancestors and pins the
 opened directory descriptor, so replacing the original path after runtime
 initialization does not silently redirect reads. This does not by itself
 prevent privileged mount manipulation or provide a container boundary.
+
+
+## Runtime binding is immutable after construction
+
+When a registry is attached to ToolRuntime, the runtime freezes registration so
+handlers cannot be added later. The runtime also deep-copies its validated
+host policy; mutating the caller's original policy object does not silently
+change the active runtime authorization configuration.
