@@ -48,7 +48,7 @@ def test_model_supplied_approval_flag_is_not_a_grant():
 
 def test_write_outside_writable_root_is_denied_even_with_approval():
     plan = {"actions": [action("edit", "write_file", {"path": "docs/readme.md", "content": "x", "overwrite": True}, True)]}
-    result = authorize_plan(plan, policy(), approved_action_ids={"edit"})
+    result = authorize_plan(plan, policy(), approved_action_hashes={"edit": action_approval_digest(plan["actions"][0])})
     assert result["allowed"] is False
 
 
@@ -56,7 +56,7 @@ def test_command_requires_exact_host_allowlist_match():
     safe = {"actions": [action("test", "run_command", {"argv": ["npm", "test"], "shell": False}, True)]}
     unsafe = {"actions": [action("test", "run_command", {"argv": ["npm", "test", "--", "&&", "rm", "-rf", "/"], "shell": False}, True)]}
     assert authorize_plan(safe, policy(), approved_action_hashes={"test": action_approval_digest(safe["actions"][0])})["allowed"] is True
-    assert authorize_plan(unsafe, policy(), approved_action_ids={"test"})["allowed"] is False
+    assert authorize_plan(unsafe, policy(), approved_action_hashes={"test": action_approval_digest(unsafe["actions"][0])})["allowed"] is False
 
 
 def test_browser_requires_https_and_exact_allowlisted_host():
