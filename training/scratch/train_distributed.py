@@ -397,9 +397,6 @@ def main() -> int:
 
     rank, local_rank, world_size, device = initialize_distributed()
     try:
-        # Identical seed on every rank gives identical scratch initialization.
-        # Per-rank, per-step seeds are introduced only after the model is sharded.
-        torch.manual_seed(args.seed)
         config = load_config(args.config)
         train_data = load_tokens(args.train_bin, config.block_size)
         validation_data = load_tokens(args.val_bin, config.block_size)
@@ -409,7 +406,10 @@ def main() -> int:
             rank=rank,
         )
 
-        model = KilnLanguageModel(config)
+        # Build an empty meta model on every rank to avoid allocating a full
+        # 6B CPU copy in every process before parameters are sharded.
+        with torch.device("meta"):
+            model = KilnLanguageModel(config)
         if args.gradient_checkpointing:
             model.enable_gradient_checkpointing(True)
         model, mesh = wrap_model_fsdp2(
@@ -417,6 +417,12 @@ def main() -> int:
             world_size=world_size,
             precision=args.precision,
         )
+
+        # FSDP2 materializes local shards after wrapping. Initialize only those
+        # shards, using rank-specific seeds so each shard has independent values.
+        seed_process(args.seed, rank, step=0, stream=999)
+        model.to_empty(device=device)
+        model.reset_parameters()
 
         # FSDP2 parameters become DTensors; build the optimizer only afterwards.
         optimizer = torch.optim.AdamW(
