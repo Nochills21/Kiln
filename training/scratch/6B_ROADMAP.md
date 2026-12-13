@@ -218,22 +218,29 @@ and user intent.
 
 ## 6. Performance-first training infrastructure
 
-The current trainer is a single-process foundation for architecture smoke tests
-and small experiments. It is **not yet a production 6B distributed trainer**.
+The original `train.py` remains a single-process/single-device research path.
+A separate experimental `train_distributed.py` now implements PyTorch FSDP2
+(`fully_shard`) with per-decoder-block sharding, rank-aware sampling,
+BF16/FP32 modes, gradient accumulation, distributed metrics, and sharded
+model/optimizer checkpoints through Distributed Checkpoint. The model is
+constructed on the meta device, sharded before storage allocation, then
+materialized and initialized locally to avoid a full 6B CPU model copy in each
+rank. This is meaningful infrastructure, but it is not yet production
+validated: there has not been a real multi-GPU/NCCL run in this environment.
 
-The next systems batch must implement and test:
+The next systems batch must validate and improve:
 
-- multi-GPU training using PyTorch FSDP2 / `fully_shard` or another justified
-  sharded strategy;
-- distributed data loading and deterministic rank-aware sampling;
-- sharded optimizer/checkpoint save and resume;
-- BF16 on compatible accelerators, with measured fallback precision;
-- efficient fused attention through PyTorch SDPA or a validated specialized
-  kernel;
-- activation checkpointing and sequence packing;
-- checkpoint retention and preemption-safe recovery;
-- throughput profiling at multiple sequence lengths and batch token counts;
-- experiment tracking and hardware utilization.
+- two-GPU smoke training with finite loss and matching model/optimizer updates;
+- DCP save/resume smoke test, including interrupted writes and changed-data
+  rejection;
+- checkpoint resharding when resuming with a different world size;
+- BF16 and FP32 numerical stability on the actual target GPUs;
+- correct activation checkpointing and memory use at increasing context;
+- rank-aware input throughput and global tokens/second under load;
+- checkpoint retention, preemption recovery, and failure handling;
+- multi-node rendezvous/shared storage if multi-node training is required;
+- profiling across sequence lengths and global batch-token counts.
+
 
 PyTorch's current FSDP documentation recommends FSDP2's `fully_shard` path
 for new code; it shards model parameters and gathers them around module forward
@@ -319,7 +326,7 @@ held out from training/tuning.
 | 01 | Foundry scratch architecture, CPU smoke tests | Forward/backward and deterministic initialization pass |
 | 02 | Licensed corpus pipeline and Kiln tokenizer | Provenance, dedupe, train/validation isolation |
 | 03 | Reliable single-GPU pretrainer and resume | Loss improves, checkpoint resumes exactly |
-| 04 | FSDP2 multi-GPU trainer | Equivalent loss, correct sharding and recovery |
+| 04 | Experimental FSDP2 trainer; next gate is hardware validation | Two-GPU forward/backward, DCP save/resume and measured scaling |
 | 05 | 1B/3B architecture and training experiments | Same-data ablation comparison |
 | 06 | 6B full pretraining plan and run | Compute/data budget approved and run stable |
 | 07 | Conversation post-training | Chat evaluations improve |
