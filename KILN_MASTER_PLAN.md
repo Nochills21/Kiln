@@ -1,0 +1,205 @@
+# Kiln — Master Goal, Engineering Record & Next Plan
+
+Last updated: 2026-12-13
+
+This is the canonical, factual project-status document for the Kiln Foundry
+scratch-model effort. Update it whenever a meaningful implementation batch
+lands. Distinguish implemented code from tested behavior, trained weights,
+and future plans.
+
+## 1. Main goal
+
+Build **Kiln**, an independently developed, from-scratch language model and
+agent that can serve as a genuinely capable chatbot and software builder.
+
+The long-term target is a roughly **6-billion-parameter** model that can:
+
+- Hold natural, coherent multi-turn conversations and follow context.
+- Understand and generate English and Arabic, with broader multilingual
+  capability as data and evaluation justify it.
+- Plan, write, explain, debug and refactor code across multiple files.
+- Build complete websites, web applications and software projects.
+- Use approved tools to inspect files, edit projects, run checks and recover
+  from failures.
+- Reason through technical, mathematical and complex tasks with evidence,
+  calibrated uncertainty and reliable verification.
+- Run locally on user-controlled hardware, with a performance-first desktop
+  and workstation development path and no dependency on a hosted inference
+  API for core model inference.
+
+The 6B target is an engineering destination, **not a claim that a 6B model
+already exists or is trained**.
+
+## 2. Non-negotiable project decisions
+
+- **Scratch development:** initialize Kiln's model weights randomly and train
+  Kiln's own tokenizer. Do not quietly substitute Qwen, Llama, DeepSeek or
+  another pretrained model as the base.
+- **No teacher-generated shortcut:** training data must have traceable
+  provenance and reviewed licensing. Teacher/model-generated completions are
+  excluded from the Foundry data path.
+- **Local-first inference:** no hosted inference API as a required component.
+- **Performance-first engineering:** desktop/workstation training and
+  inference are the first optimization targets; mobile comes later.
+- **Safety by architecture:** model-produced actions are proposals, never
+  permissions. Runtime policy must enforce tool allowlists, path boundaries,
+  approvals, resource limits and sandboxing independently.
+- **Evidence over claims:** tests, training runs, model quality and benchmark
+  results must be reported separately. A passing unit test is not proof of
+  useful model intelligence.
+- **Keep legacy experiments separate:** the older QLoRA/DPO and pretrained
+  model experiments are not the Foundry scratch-model path.
+
+## 3. Implemented engineering foundation
+
+The following code has been added on the active Foundry development branch:
+
+### Scratch model and pretraining
+- A configurable decoder-only Transformer with RMSNorm, RoPE,
+  grouped-query attention, SwiGLU, tied embeddings and optional gradient
+  checkpointing.
+- Architecture presets through a 6B configuration and parameter estimator.
+- A local corpus curator with source/license/provenance gates, secret
+  scrubbing, deduplication and document-level train/validation splits.
+- A byte-level BPE tokenizer trained from the curated training split.
+- Token-stream encoding and a single-device mixed-precision pretraining loop
+  with evaluation, checkpointing and resume support.
+- An experimental CUDA/NCCL FSDP2 multi-GPU training path. It remains
+  experimental until exercised on real multi-GPU hardware.
+
+### Chat SFT and local generation
+- Human-reviewed, license-gated conversation curation.
+- Assistant-only loss masking; system, user and tool observations remain
+  context rather than supervised response targets.
+- SFT training from a verified Kiln scratch checkpoint.
+- Local autoregressive generation from Kiln checkpoints.
+
+### Builder evaluation
+- A deterministic fixture-based evaluator checks command results and required
+  outputs with timeouts.
+- A promotion gate checks minimum task counts, overall/category pass rates
+  and regressions against a baseline.
+- The evaluator is **not** a security sandbox. Untrusted code must run inside
+  a disposable, network-restricted container or VM with resource limits and no
+  credentials.
+
+### Tool-use intelligence — current implementation
+- A strict trajectory schema records ordered actions, tool observations,
+  step dependencies, source/license provenance, human review and verification
+  evidence.
+- Action contracts cover file inspection/search, writes/patches, command
+  requests, browser interactions and verification.
+- Mutating actions require explicit approval metadata in the recorded
+  trajectory. This is training metadata, not runtime authorization.
+- The curation CLI rejects invalid/unreviewed records and emits a rejection
+  audit.
+- A converter maps reviewed trajectories into Kiln SFT conversations:
+  assistant tool actions use `<|tool_call|>`, observations use
+  `<|tool_result|>`, and final outcome/evidence uses `<|tool_summary|>`.
+- The tokenizer registers those markers as atomic special tokens. Existing
+  assistant-only SFT masking supervises model actions/summaries and masks tool
+  observations.
+- Automated tests cover trajectory validation, approval metadata, path safety,
+  dependencies, conversion and observation loss masking.
+
+**Important compatibility note:** the expanded tokenizer vocabulary changes
+the model embedding size. Retrain the tokenizer and scratch model together
+before using the new tool-use tokens. Older checkpoints are not compatible
+with the expanded model configuration without an explicit migration strategy.
+
+## 4. What has NOT happened yet
+
+- No 6B model has been trained.
+- No pretraining corpus has been assembled, audited and approved at the scale
+  required for the target.
+- No full-scale training run or multi-node/multi-GPU validation has completed.
+- No tool-use SFT run has been performed with real curated trajectories.
+- No live tool executor with runtime permission enforcement has been shipped.
+- No claim of autonomous website/app building competence is supported yet.
+- No broad, frozen, independently reviewed benchmark has established chat,
+  reasoning, coding or builder quality.
+- No production local inference runtime or quantized 6B deployment has been
+  completed.
+
+## 5. Next implementation plan
+
+Work in small, reviewable batches on the Foundry branch. Do not merge to
+`main` automatically.
+
+### Phase A — finish the tool-use training path
+1. Validate the new tokenizer/SFT token contract in CI.
+2. Add retry and recovery trajectory conventions: failed observations,
+   corrective follow-up actions, bounded attempts and explicit final
+   verification.
+3. Build a frozen, human-authored tool-use task set with hidden/held-out
+   examples and category labels.
+4. Add a non-executing action-sequence evaluator for schema validity,
+   dependency correctness, approval compliance and recovery behavior.
+5. Add a dedicated tool-SFT training/evaluation recipe and compare against
+   chat-only baselines. Do not train until the dataset is reviewed and large
+   enough to justify a run.
+
+### Phase B — runtime agent safety and execution
+1. Implement a narrow tool registry with typed JSON schemas.
+2. Enforce permissions outside the model: read/write boundaries, explicit
+   user approval for mutations and external side effects, command allowlists,
+   network policy, timeouts and resource limits.
+3. Execute untrusted project code only in disposable isolated environments.
+4. Capture every action/result as an auditable trajectory.
+5. Add bounded retry logic, stop conditions and human handoff on unsafe or
+   ambiguous actions.
+6. Connect browser and filesystem workflows only after their safety tests pass.
+
+### Phase C — prove useful intelligence
+1. Build separate evaluations for chat, Arabic/English, coding, debugging,
+   multi-file editing, web application generation, tool use and reasoning.
+2. Use frozen tasks, hidden tests, build/typecheck/lint/unit/integration tests,
+   browser checks, visual/responsive review, accessibility and security checks.
+3. Compare every candidate against a baseline; reject regressions even if a
+   narrow score improves.
+4. Have humans review quality and failure modes. Do not optimize only for
+   automated pass rates.
+
+### Phase D — scale the scratch model
+1. Audit and license a large, high-quality, deduplicated training corpus.
+2. Validate tokenizer coverage and language/code balance.
+3. Run repeatable small-scale experiments before increasing parameter count.
+4. Profile memory, throughput, optimizer state, activation memory and
+   checkpointing on actual hardware.
+5. Mature distributed training, fault recovery, data loading and checkpoint
+   integrity before 6B-scale training.
+6. Train from random initialization, then perform rights-cleared SFT and
+   preference/reward work based on human-reviewed or independently verified
+   outcomes—not teacher-generated shortcuts.
+
+### Phase E — local deployment
+1. Build a reliable local inference engine and serving interface.
+2. Add tested quantization and memory/latency profiles.
+3. Integrate the shared Kiln core into the standalone experience and, when
+   mature, the Developer space of Aethor OS.
+4. Treat mobile as a later optimization target after desktop/workstation
+   performance and correctness are established.
+
+## 6. Current status snapshot
+
+- Product direction: scratch, local-first, performance-first, approximately
+  6B long-term target.
+- Active work: tool-use trajectory validation and SFT data integration.
+- Development branch: `work/kiln-foundry-scratch`.
+- Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
+- Main branch: not merged by this work.
+- CI: check the latest GitHub Actions run before reporting a pass/failure;
+  never infer success from a queued or in-progress run.
+
+## 7. Reporting rules for future batches
+
+For each batch, update this file and report:
+- Exact files and behaviors implemented.
+- Tests added and actual CI result (queued/running/passed/failed).
+- What remains unimplemented.
+- The next concrete batch.
+- Whether any model training actually ran and which checkpoint/data it used.
+
+Never describe planned behavior as shipped, test coverage as model capability,
+a configuration preset as trained weights, or a fixture evaluator as a
+security boundary.
