@@ -455,3 +455,12 @@ workspace/session/policy identity, and executes each action only through the
 audited read-only `ToolRuntime`. It supports stop-on-failure, explicit
 independent-branch continuation, cooperative host cancellation and structured
 per-step traces. It adds no write, shell, browser, or generated-code executor.
+
+
+## Persistent read-only agent tasks
+
+- `task_store.py`: SQLite-backed durable task and per-step checkpoints, unique idempotency keys, atomic worker claims, expiring leases, heartbeats and crash recovery.
+- `persistent_plan_runtime.py`: resumes validated plans through the existing audited read-only `ToolRuntime`, skips completed steps, records per-step result hashes, and checkpoints cancellation/failure states.
+- See [TASK_STORE.md](TASK_STORE.md) and [PERSISTENT_PLAN_RUNTIME.md](PERSISTENT_PLAN_RUNTIME.md) for storage, lease and recovery semantics.
+
+The store does not persist file contents or raw tool results. A crash between a read completing and its checkpoint committing can replay that in-flight read after recovery; this is at-least-once behavior for read-only operations, not exactly-once execution. No mutating executor is enabled.
