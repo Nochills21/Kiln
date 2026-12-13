@@ -201,10 +201,14 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
    itself, so callers cannot bypass the dispatcher and reach unbounded lookup,
    validation or handler paths. Invalid tool-name types, IDs, arguments,
    approval flags, non-finite JSON and oversized calls fail before lookup.
-11. Add a real host consent UI and externally anchor signed audit checkpoints.
-12. Add a dedicated isolated execution service for commands and generated code
+11. **Implemented:** freeze tool registration when a registry is bound to the
+   runtime and deep-copy the validated host policy at construction, preventing
+   accidental late handler registration or caller-side policy mutation from
+   changing a live runtime.
+12. Add a real host consent UI and externally anchor signed audit checkpoints.
+13. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
-13. Add network-layer browser redirect/DNS/IP controls, cancellation and human
+14. Add network-layer browser redirect/DNS/IP controls, cancellation and human
    handoff. Do not register write/patch/command/browser tools before these
    independent enforcement layers are implemented and tested.
 
