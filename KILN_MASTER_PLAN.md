@@ -194,10 +194,14 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
    non-JSON/non-finite, oversized and overlong calls before dispatch, records
    bounded rejection metadata, and avoids echoing untrusted argument values
    from schema or handler exceptions. The maximum serialized call size is 256 KiB.
-9. Add a real host consent UI and externally anchor signed audit checkpoints.
-10. Add a dedicated isolated execution service for commands and generated code
+10. **Implemented:** enforce the same envelope invariants in the typed registry
+   itself, so callers cannot bypass the dispatcher and reach unbounded lookup,
+   validation or handler paths. Invalid tool-name types, IDs, arguments,
+   approval flags, non-finite JSON and oversized calls fail before lookup.
+10. Add a real host consent UI and externally anchor signed audit checkpoints.
+11. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
-11. Add network-layer browser redirect/DNS/IP controls, cancellation and human
+12. Add network-layer browser redirect/DNS/IP controls, cancellation and human
    handoff. Do not register write/patch/command/browser tools before these
    independent enforcement layers are implemented and tested.
 
@@ -238,10 +242,10 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
 - Active work: tool-use trajectory validation, assistant-action SFT data
   integration, non-executing action-plan evaluation, fail-closed runtime
   policy, typed read-only registry, host approval ledger, hash-chained audit
-  journal and audited read-only dispatcher. The JSONL newline bug was fixed.
-  The latest complete CI run passed Foundry CPU tests, repository typechecks
-  and unit tests, and browser tests. New envelope-hardening changes require
-  their own CI verification.
+  journal and audited read-only dispatcher. The previous complete CI run
+  passed Foundry CPU tests, repository typechecks/unit tests and browser
+  tests. Current envelope/registry hardening changes require their own CI
+  verification.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
