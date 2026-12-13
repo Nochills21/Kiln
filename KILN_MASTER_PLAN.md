@@ -99,8 +99,12 @@ The following code has been added on the active Foundry development branch:
 - The tokenizer registers those markers as atomic special tokens. Existing
   assistant-only SFT masking supervises model actions/summaries and masks tool
   observations.
+- Recovery links connect corrective actions to earlier failed steps; a
+  successful trajectory must recover every failure and end with a successful
+  observation plus passing final verification.
+- The converter uses the shared SFT sanitizer before writing records.
 - Automated tests cover trajectory validation, approval metadata, path safety,
-  dependencies, conversion and observation loss masking.
+  dependencies, recovery, conversion and observation loss masking.
 
 **Important compatibility note:** the expanded tokenizer vocabulary changes
 the model embedding size. Retrain the tokenizer and scratch model together
@@ -128,14 +132,11 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
 
 ### Phase A — finish the tool-use training path
 1. Validate the new tokenizer/SFT token contract in CI.
-2. Add retry and recovery trajectory conventions: failed observations,
-   corrective follow-up actions, bounded attempts and explicit final
-   verification.
-3. Build a frozen, human-authored tool-use task set with hidden/held-out
+2. Build a frozen, human-authored tool-use task set with hidden/held-out
    examples and category labels.
-4. Add a non-executing action-sequence evaluator for schema validity,
+3. Add a non-executing action-sequence evaluator for schema validity,
    dependency correctness, approval compliance and recovery behavior.
-5. Add a dedicated tool-SFT training/evaluation recipe and compare against
+4. Add a dedicated tool-SFT training/evaluation recipe and compare against
    chat-only baselines. Do not train until the dataset is reviewed and large
    enough to justify a run.
 
@@ -184,7 +185,8 @@ Work in small, reviewable batches on the Foundry branch. Do not merge to
 
 - Product direction: scratch, local-first, performance-first, approximately
   6B long-term target.
-- Active work: tool-use trajectory validation and SFT data integration.
+- Active work: tool-use trajectory validation, explicit failure recovery and
+  assistant-action SFT data integration.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
