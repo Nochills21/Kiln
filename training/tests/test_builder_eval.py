@@ -96,3 +96,26 @@ def test_duplicate_task_ids_are_rejected(tmp_path: Path) -> None:
     manifest.write_text(row + "\n" + row + "\n")
     with pytest.raises(ValueError, match="duplicate task id"):
         load_cases(manifest)
+
+
+def test_required_output_symlink_cannot_escape_workspace(tmp_path: Path) -> None:
+    fixture_root = tmp_path / "fixtures"
+    (fixture_root / "starter").mkdir(parents=True)
+    case = make_case()
+    case["commands"] = [[
+        sys.executable, "-c",
+        "from pathlib import Path; Path('answer.txt').symlink_to('/etc/passwd')",
+    ]]
+    result = run_task(case, fixture_root)
+    assert result["passed"] is False
+    assert result["required_outputs_passed"] is False
+
+
+def test_fixture_entry_symlink_is_rejected(tmp_path: Path) -> None:
+    fixture_root = tmp_path / "fixtures"
+    fixture_root.mkdir()
+    actual = tmp_path / "actual"
+    actual.mkdir()
+    (fixture_root / "starter").symlink_to(actual, target_is_directory=True)
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        run_task(make_case(), fixture_root)
