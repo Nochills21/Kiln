@@ -189,3 +189,17 @@ def test_search_at_exact_result_limit_is_not_marked_truncated(tmp_path):
         result = reader.search_files("needle", "src", max_results=1, max_files=10)
     assert len(result["matches"]) == 1
     assert result["truncated"] is False
+
+
+def test_registry_schema_rejection_does_not_echo_secret_values(workspace):
+    registry, reader = create_read_only_registry(workspace, readable_roots=["src"])
+    try:
+        result = registry.execute({
+            "step_id": "secret-test",
+            "tool": "inspect_file",
+            "arguments": {"path": "src/main.py", "token": "TOP-SECRET"},
+        }, policy=runtime_policy())
+        assert result["status"] == "invalid_arguments"
+        assert "TOP-SECRET" not in str(result)
+    finally:
+        reader.close()
