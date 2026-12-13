@@ -130,3 +130,35 @@ def test_rmsnorm_preserves_shape_and_stays_finite() -> None:
     output = norm(values)
     assert output.shape == values.shape
     assert torch.isfinite(output).all()
+
+def test_meta_device_model_can_allocate_and_reset_all_parameters() -> None:
+    config = tiny_config()
+    with torch.device("meta"):
+        model = KilnLanguageModel(config)
+
+    assert all(parameter.is_meta for parameter in model.parameters())
+    model.to_empty(device="cpu")
+    torch.manual_seed(1234)
+    model.reset_parameters()
+
+    assert all(not parameter.is_meta for parameter in model.parameters())
+    assert torch.equal(
+        model.blocks[0].attention_norm.weight,
+        torch.ones_like(model.blocks[0].attention_norm.weight),
+    )
+
+    expected = 1.0 / (
+        config.rope_theta
+        ** (
+            torch.arange(0, config.head_dim, 2, dtype=torch.float32)
+            / config.head_dim
+        )
+    )
+    actual = model.blocks[0].attention.rope.inverse_frequency
+    assert torch.allclose(actual, expected)
+
+    token_ids = torch.randint(0, config.vocab_size, (2, 8))
+    logits, loss = model(token_ids, token_ids)
+    assert torch.isfinite(logits).all()
+    assert loss is not None and torch.isfinite(loss)
+
