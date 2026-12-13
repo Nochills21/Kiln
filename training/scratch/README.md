@@ -437,3 +437,11 @@ call admission and completion/failure metadata without copying file contents
 or raw arguments into the journal. If audit admission cannot be persisted,
 the tool is not dispatched. This runtime still has no write, command or
 browser executor.
+
+
+## Runtime envelope hardening
+
+The dispatcher and registry independently reject malformed or oversized call
+envelopes before dispatch. The 256 KiB limit, strict JSON checks, bounded
+identifiers and redacted schema/handler errors are documented in
+[TOOL_REGISTRY.md](TOOL_REGISTRY.md) and [TOOL_RUNTIME.md](TOOL_RUNTIME.md).
