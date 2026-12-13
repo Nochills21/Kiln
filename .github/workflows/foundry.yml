@@ -4,13 +4,15 @@ on:
   push:
     paths:
       - "training/scratch/**"
-      - "training/tests/test_scratch_*.py"\n      - "training/tests/test_builder_*.py"
+      - "training/tests/test_scratch_*.py"
+      - "training/tests/test_builder_*.py"
       - "training/requirements-scratch.txt"
       - ".github/workflows/foundry.yml"
   pull_request:
     paths:
       - "training/scratch/**"
       - "training/tests/test_scratch_*.py"
+      - "training/tests/test_builder_*.py"
       - "training/requirements-scratch.txt"
       - ".github/workflows/foundry.yml"
 
