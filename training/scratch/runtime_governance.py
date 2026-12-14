@@ -5,7 +5,6 @@ The caller must invoke issue() only after a real host UI/user-consent event.
 """
 from __future__ import annotations
 
-import fcntl
 from contextlib import closing
 import hashlib
 import json
@@ -18,7 +17,30 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
+
+_WINDOWS = os.name == "nt"
+
 from training.scratch.runtime_policy import action_approval_digest
+
+
+def _lock_file(fd: int) -> None:
+    if _WINDOWS:
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+    else:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+
+
+def _unlock_file(fd: int) -> None:
+    if _WINDOWS:
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    else:
+        fcntl.flock(fd, fcntl.LOCK_UN)
 
 
 def _canonical(value: Any) -> bytes:
@@ -65,7 +87,19 @@ class AuditJournal:
 
     def _read_and_verify_locked(self) -> tuple[int, str]:
         size = os.fstat(self._fd).st_size
-        raw = os.pread(self._fd, size, 0)
+        if hasattr(os, "pread"):
+            raw = os.pread(self._fd, size, 0)
+        else:
+            os.lseek(self._fd, 0, os.SEEK_SET)
+            chunks = []
+            remaining = size
+            while remaining:
+                chunk = os.read(self._fd, min(remaining, 1024 * 1024))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            raw = b"".join(chunks)
         if len(raw) != size:
             raise AuditIntegrityError("could not read complete audit journal")
         previous = "0" * 64
@@ -93,12 +127,12 @@ class AuditJournal:
         with self._thread_lock:
             if self._fd is None:
                 raise RuntimeError("audit journal is closed")
-            fcntl.flock(self._fd, fcntl.LOCK_EX)
+            _lock_file(self._fd)
             try:
                 count, head = self._read_and_verify_locked()
                 return {"ok": True, "records": count, "head_hash": head}
             finally:
-                fcntl.flock(self._fd, fcntl.LOCK_UN)
+                _unlock_file(self._fd)
 
     def append(self, event_type: str, details: dict[str, Any]) -> dict[str, Any]:
         if not event_type or len(event_type) > 80 or not isinstance(details, dict):
@@ -106,7 +140,7 @@ class AuditJournal:
         with self._thread_lock:
             if self._fd is None:
                 raise RuntimeError("audit journal is closed")
-            fcntl.flock(self._fd, fcntl.LOCK_EX)
+            _lock_file(self._fd)
             try:
                 count, previous = self._read_and_verify_locked()
                 record = {
@@ -127,7 +161,7 @@ class AuditJournal:
                 os.fsync(self._fd)
                 return record
             finally:
-                fcntl.flock(self._fd, fcntl.LOCK_UN)
+                _unlock_file(self._fd)
 
 
 class ApprovalStore:

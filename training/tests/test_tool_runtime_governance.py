@@ -209,3 +209,36 @@ def test_audit_journal_serializes_concurrent_appends(tmp_path):
     finally:
         first.close()
         second.close()
+
+
+
+def test_audit_journal_uses_seek_read_fallback_without_pread(tmp_path, monkeypatch):
+    monkeypatch.delattr(os, "pread")
+    path = tmp_path / "fallback.jsonl"
+    with AuditJournal(path) as audit:
+        audit.append("fallback.test", {"ok": True})
+        assert audit.verify()["records"] == 1
+
+
+def test_windows_audit_lock_adapter_uses_byte_range_lock(monkeypatch):
+    import training.scratch.runtime_governance as module
+
+    calls = []
+
+    class FakeMsvcrt:
+        LK_LOCK = 1
+        LK_UNLCK = 2
+
+        @staticmethod
+        def locking(fd, mode, count):
+            calls.append(("locking", fd, mode, count))
+
+    monkeypatch.setattr(module, "_WINDOWS", True)
+    monkeypatch.setattr(module, "msvcrt", FakeMsvcrt, raising=False)
+    monkeypatch.setattr(module.os, "lseek",
+                        lambda fd, offset, whence: calls.append(("seek", fd, offset, whence)))
+    module._lock_file(17)
+    module._unlock_file(17)
+    assert [item[0] for item in calls] == ["seek", "locking", "seek", "locking"]
+    assert calls[1] == ("locking", 17, FakeMsvcrt.LK_LOCK, 1)
+    assert calls[3] == ("locking", 17, FakeMsvcrt.LK_UNLCK, 1)

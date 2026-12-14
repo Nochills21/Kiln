@@ -1,65 +1,48 @@
 # Node ↔ Foundry host protocol
 
-Kiln now has a versioned, local JSON Lines protocol between the Node desktop
-host and the Python Foundry task store.
+The Node desktop host and Python Foundry runtime communicate through a
+versioned, local JSON Lines protocol. The Node application owns workspace,
+session and policy identity. Python constructs a fixed read-only runtime from
+those host-supplied startup settings; model proposals cannot change them.
 
-## Components
+## Process boundary
 
-- `training/scratch/host_protocol.py` is the Python protocol endpoint.
-- `desktop/foundry-host.mjs` owns the child process and exposes a typed,
-  narrow JavaScript client.
-- `training/scratch/task_store.py` remains the durable task-state authority.
+The host launches Python directly with an argument array and `shell: false`.
+It supplies absolute paths for the repository, task database, workspace and
+audit journal, plus host-owned workspace/session/policy identifiers and
+readable workspace-relative roots. Keep the database and audit journal in a
+protected application state directory outside user-editable workspaces.
+The workspace reader pins its root and rejects symlink traversal.
 
-The host launches Python directly with `spawn`, an argument array and
-`shell: false`. It supplies an absolute repository root and host-owned SQLite
-database path. Standard output is reserved for protocol frames; diagnostic
-startup messages go to standard error.
-
-## Version 1 envelope
-
-Requests are one UTF-8 JSON object per line:
-
-```json
-{
-  "schema": "kiln.host-request.v1",
-  "request_id": "unique-host-generated-id",
-  "method": "task.create",
-  "params": { "plan": {} }
-}
-```
-
-Responses echo the request ID and use either `result` or a bounded error code:
-
-```json
-{
-  "schema": "kiln.host-response.v1",
-  "request_id": "unique-host-generated-id",
-  "ok": true,
-  "result": {}
-}
-```
-
+Standard output is reserved for protocol frames; startup diagnostics go to
+standard error. Requests are bounded to 256 KiB and responses to 4 MiB.
 The Python side rejects duplicate JSON keys, non-finite values, malformed
-envelopes, unknown fields, unsupported methods, invalid UTF-8 and oversized
-frames. The Node side validates plain finite JSON, method allowlists, response
-schemas, request correlation, timeouts and bounded in-flight request count.
-A malformed response terminates the child session rather than being trusted.
+envelopes, invalid UTF-8 and unknown fields. The Node side validates finite
+plain JSON, method allowlists, response schemas, request correlation, timeouts
+and the maximum in-flight request count. Malformed protocol output terminates
+the child session.
 
-## Supported methods
+## Version 1 methods
 
-- `protocol.describe`: protocol version, method list and size limits.
-- `plan.validate`: validate a plan and return its canonical hash and stable
-  topological step order. It does not execute anything.
-- `task.create`: validate and persist a task with optional idempotency key.
-- `task.get`: retrieve validated task state and step metadata.
-- `task.events`: retrieve ordered task lifecycle metadata.
+- `protocol.describe`: protocol version, limits and enabled execution tools.
+- `plan.validate`: validate a bounded plan and return its canonical hash and
+  stable topological order. Executes nothing.
+- `task.create`: persist a plan only when its workspace/session/policy
+  identities match the host configuration.
+- `task.get` and `task.events`: retrieve durable task state and lifecycle
+  metadata.
+- `task.run`: claim and resume one task using the host-created
+  `ToolRuntime`; every call passes through the audited policy/registry
+  dispatcher and durable task checkpoints.
+- `task.cancel`: request cooperative cancellation for an active task. The
+  host protocol dispatches requests concurrently so cancellation can be
+  delivered while a run is in progress. Cancellation is checked between tool
+  calls; it cannot interrupt a filesystem read already in progress.
 
-There is deliberately no `task.run`, arbitrary Python dispatch, shell command,
-file mutation, browser automation or generated-code execution method. The
-existing Python persistent runtime still requires a host-created
-`ToolRuntime`, workspace, policy and audit journal; v1 does not invent or
-weaken those dependencies. This adapter is the stable process boundary and
-task admission/read API, not yet the execution bridge.
+The only executable tools are `inspect_file` and `search_files`. There is no
+arbitrary Python dispatch, shell command, write/patch tool, browser automation
+or generated-code execution. A crash between a read and its checkpoint can
+replay that read after lease recovery; this is at-least-once read behavior.
 
 ## JavaScript use
 
@@ -68,20 +51,35 @@ import { FoundryHostClient } from './foundry-host.mjs';
 
 const foundry = new FoundryHostClient({
   repositoryRoot: process.cwd(),
-  databasePath: '/absolute/path/owned/by/the/desktop-host/tasks.sqlite',
+  databasePath: '/protected/app-state/tasks.sqlite',
+  auditPath: '/protected/app-state/audit.jsonl',
+  workspacePath: '/projects/my-app',
+  workspaceId: 'host-created-workspace-id',
+  sessionId: 'host-created-session-id',
+  policyId: 'desktop-readonly-v1',
+  readableRoots: ['src', 'docs'],
 });
 
 try {
-  const task = await foundry.createTask(plan, { idempotencyKey: 'session-42-plan-1' });
-  const current = await foundry.getTask(task.task.task_id);
-  console.log(current.task.status);
+  const created = await foundry.createTask(plan, { idempotencyKey: 'session-plan-1' });
+  const running = foundry.runTask(created.task.task_id);
+  // A host UI cancellation event can call this while runTask is pending.
+  // await foundry.cancelTask(created.task.task_id);
+  const result = await running;
 } finally {
   foundry.close();
 }
 ```
 
-Use an application-controlled state directory for the database and keep it
-outside user-editable project workspaces. The adapter does not create a consent
-UI or grant permissions. The next integration step is host-owned runtime
-construction and a cancellation-aware execution RPC that continues to route
-every tool call through the audited read-only dispatcher.
+Do not expose raw protocol access or host configuration to model-generated
+code. The adapter does not implement a consent UI. Read-only access is the
+entire current execution surface; command/write/browser capabilities require
+separate consent, isolation, resource limits and security review.
+
+## Cross-platform audit journal
+
+The audit journal uses POSIX advisory locks on Unix and byte-range file locks
+on Windows, with a seek/read fallback where `pread` is unavailable. This
+removes the unconditional Unix-only import from the desktop runtime path.
+The journal remains tamper-evident, not tamper-proof; protect its parent
+directory and externally anchor signed checkpoints for production.

@@ -131,12 +131,11 @@ with the expanded model configuration without an explicit migration strategy.
 - No tool-use SFT run has been performed with real curated trajectories.
 - No mutating tool executor, command runner or browser executor has been
   shipped. The read-only registry executes only file inspection/search.
-  Multi-step orchestration and durable SQLite-backed task checkpoints are
-  implemented for read-only calls only. Tasks have idempotency keys, atomic
-  worker claims, expiring leases, heartbeats, step checkpoints and crash
-  recovery. The host approval ledger, hash-chained audit journal and read-only
-  tool-event integration are implemented, but no consent UI, isolated command
-  execution or production network-layer SSRF protection exists yet.
+  The Node desktop host can now admit, run, cancel and inspect persistent
+  read-only tasks through a bounded JSONL bridge. Each action still passes
+  through the audited ToolRuntime and durable checkpoints. The host approval
+  ledger and hash-chained audit journal exist, but no consent UI, isolated
+  command execution or production network-layer SSRF protection exists yet.
 - No claim of autonomous website/app building competence is supported yet.
 - No broad, frozen, independently reviewed benchmark has established chat,
   reasoning, coding or builder quality.
@@ -225,7 +224,7 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
    steps, renews leases, checkpoints failures/cancellation and never stores raw
    tool result bodies. This is at-least-once for interrupted reads, not
    exactly-once execution.
-15. **Implemented:** add a versioned JSONL Node/Python host protocol and a shell-free desktop process adapter. V1 supports plan validation, durable task creation, task reads and event reads; it deliberately exposes no plan execution or arbitrary Python dispatch.
+15. **Implemented:** add a versioned JSONL Node/Python host protocol and shell-free desktop adapter. V1 now supports plan validation, durable task creation, read-only task execution, cooperative cancellation, task reads and event reads. Runtime policy, workspace roots, audit path and workspace/session identity are constructed from trusted host startup configuration; no arbitrary Python dispatch is exposed.
 16. Add a real host consent UI and externally anchor signed audit checkpoints.
 17. Add a dedicated isolated execution service for commands and generated code
    with network, CPU, memory, process and time limits.
@@ -271,10 +270,11 @@ Work in substantial, cohesive, reviewable batches on the Foundry branch. Do not 
   integration, non-executing action-plan evaluation, fail-closed runtime
   policy, typed read-only registry, host approval ledger, hash-chained audit
   journal, audited read-only dispatcher, deterministic plan orchestration and
-  persistent task recovery. Foundry CPU tests and repository CI (typechecks, unit tests and browser tests)
-  passed on head `e4927ceb99fff4ee938987d049a3de4fb0bf252b`. The latest
-  Node/Python host-protocol batch is newer than that verified head and must
-  complete CI before it is called green.
+  persistent task recovery and the Node/Python host bridge. The host protocol
+  commit `1143d7f9e324a12bd22598ab65e33f01e96fa36a` passed Foundry tests,
+  repository typechecks/unit tests, browser tests and Windows/macOS desktop
+  packaging. The current execution-bridge batch is newer and must complete CI
+  before it is called green.
 - Development branch: `work/kiln-foundry-scratch`.
 - Review: draft PR #7 — https://github.com/Nochills21/Kiln/pull/7.
 - Main branch: not merged by this work.
@@ -360,3 +360,33 @@ security boundary.
 - Documentation: `training/scratch/HOST_PROTOCOL.md`.
 - This is a task admission/metadata bridge, not the execution bridge. Runtime construction still requires host-owned policy, workspace, registry and audit objects. Next: add a cancellation-aware execution RPC that cannot bypass the existing audited read-only ToolRuntime, then add host consent UI and isolated execution only after independent security review.
 - CI for this new commit is pending; do not infer its result from the prior green head.
+
+
+### Read-only execution through the Node host
+
+- Extended the Python protocol with `task.run` and `task.cancel`. The host
+  constructs `RuntimePolicy`, `ReadOnlyWorkspace`, `ToolRegistry`,
+  `AuditJournal` and `ToolRuntime` from startup configuration rather than
+  accepting policy or workspace permissions in model-supplied requests.
+- The only executable tools remain `inspect_file` and `search_files`.
+  Persistent plans are identity-bound to the configured workspace, session
+  and policy. Task admission rejects mismatched workspace/session/policy IDs.
+- Protocol dispatch now uses a bounded worker pool so a cancellation request
+  can be handled while a task is running. Cancellation is cooperative between
+  tool calls; it cannot interrupt an active filesystem read.
+- Before a run, expired task leases are recovered. Completed steps remain
+  checkpointed and only an interrupted read can be replayed.
+- The Node adapter now requires absolute host paths, host-generated identity
+  fields and explicit readable roots; it exposes `runTask` and `cancelTask`
+  methods and allows bounded long-running request timeouts. It still launches
+  Python with `shell: false`.
+- The response frame ceiling is 4 MiB to accommodate bounded multi-step read
+  results; request frames remain capped at 256 KiB.
+- Made the audit journal importable on Windows: use Windows byte-range locking
+  and a seek/read fallback where `os.pread` is unavailable. Added tests for
+  the fallback and Windows lock adapter.
+- Added host tests for real read-only task execution, host identity rejection,
+  cooperative cancellation and Node API method mapping.
+- No write, patch, shell, browser or generated-code execution was added.
+  This bridge is not a sandbox; task outputs may include bounded file contents
+  returned to the trusted desktop UI, while persisted task state stores hashes.

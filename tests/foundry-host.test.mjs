@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { PassThrough, Writable } from 'node:stream';
 import test from 'node:test';
 
-import { FoundryHostClient, FoundryHostError } from '../desktop/foundry-host.mjs';
+import { FoundryHostClient } from '../desktop/foundry-host.mjs';
 
 class FakeChild extends EventEmitter {
   constructor({ respond = true, malformed = false } = {}) {
@@ -47,6 +47,12 @@ function makeClient(options = {}) {
   const client = new FoundryHostClient({
     repositoryRoot: '/repo',
     databasePath: '/state/tasks.sqlite',
+    workspacePath: '/projects/demo',
+    auditPath: '/state/audit.jsonl',
+    workspaceId: 'workspace-a',
+    sessionId: 'session-a',
+    policyId: 'policy-a',
+    readableRoots: ['src', 'docs'],
     requestTimeoutMs: options.requestTimeoutMs ?? 1000,
     maxPending: options.maxPending ?? 4,
     spawnProcess: (...args) => {
@@ -58,19 +64,27 @@ function makeClient(options = {}) {
   return { client, child, getInvocation: () => invocation };
 }
 
-test('spawns the Foundry module with an absolute database path and no shell', async () => {
+test('spawns a configured Foundry host without a shell', async () => {
   const { client, getInvocation } = makeClient();
   const result = await client.describe();
   const [executable, args, options] = getInvocation();
   assert.equal(executable, 'python3');
-  assert.deepEqual(args, ['-m', 'training.scratch.host_protocol', '--database', '/state/tasks.sqlite']);
+  assert.deepEqual(args.slice(0, 6), [
+    '-m', 'training.scratch.host_protocol', '--database', '/state/tasks.sqlite',
+    '--workspace', '/projects/demo',
+  ]);
+  assert.ok(args.includes('--audit'));
+  assert.ok(args.includes('/state/audit.jsonl'));
+  assert.ok(args.includes('--workspace-id'));
+  assert.ok(args.includes('workspace-a'));
+  assert.equal(args.filter((arg) => arg === '--readable-root').length, 2);
   assert.equal(options.shell, false);
   assert.equal(options.cwd, '/repo');
   assert.equal(result.method, 'protocol.describe');
   client.close();
 });
 
-test('typed convenience methods map to the narrow v1 method set', async () => {
+test('typed convenience methods map to supported v1 methods', async () => {
   const { client } = makeClient();
   const plan = { plan_id: 'p' };
   assert.equal((await client.validatePlan(plan)).method, 'plan.validate');
@@ -78,12 +92,14 @@ test('typed convenience methods map to the narrow v1 method set', async () => {
     { plan, task_id: 'task-1', idempotency_key: 'idem-1' });
   assert.equal((await client.getTask('task-1')).params.task_id, 'task-1');
   assert.equal((await client.getTaskEvents('task-1')).method, 'task.events');
+  assert.equal((await client.runTask('task-1')).method, 'task.run');
+  assert.equal((await client.cancelTask('task-1')).method, 'task.cancel');
   client.close();
 });
 
 test('rejects arbitrary methods, non-object params and non-finite JSON locally', async () => {
   const { client, child } = makeClient();
-  await assert.rejects(client.request('task.run'), (error) => error.code === 'method_not_supported');
+  await assert.rejects(client.request('task.shell'), (error) => error.code === 'method_not_supported');
   await assert.rejects(client.request('task.get', []), (error) => error.code === 'params_must_be_object');
   await assert.rejects(client.request('task.get', { task_id: NaN }),
     (error) => error.code === 'request_must_be_finite_json');
@@ -131,9 +147,11 @@ test('rejects pending work when the host client closes', async () => {
   assert.equal(child.killed, true);
 });
 
-test('constructor requires absolute host-owned paths', () => {
+test('constructor requires absolute host-owned paths and trusted identity', () => {
   assert.throws(() => new FoundryHostClient({ repositoryRoot: '.', databasePath: '/state/db' }),
     /repositoryRoot must be an absolute path/);
-  assert.throws(() => new FoundryHostClient({ repositoryRoot: '/repo', databasePath: 'db.sqlite' }),
-    /databasePath must be an absolute path/);
+  assert.throws(() => new FoundryHostClient({
+    repositoryRoot: '/repo', databasePath: '/state/db', workspacePath: '/ws', auditPath: '/audit',
+    workspaceId: 'w', sessionId: 's', policyId: 'p', readableRoots: ['../outside'],
+  }), /readableRoots must be non-empty safe workspace-relative paths/);
 });

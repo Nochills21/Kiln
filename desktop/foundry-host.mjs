@@ -5,10 +5,11 @@ import path from 'node:path';
 const REQUEST_SCHEMA = 'kiln.host-request.v1';
 const RESPONSE_SCHEMA = 'kiln.host-response.v1';
 const MAX_REQUEST_BYTES = 256 * 1024;
-const MAX_RESPONSE_BYTES = 1024 * 1024;
+const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const MAX_PENDING = 32;
 const ALLOWED_METHODS = new Set([
-  'protocol.describe', 'plan.validate', 'task.create', 'task.get', 'task.events',
+  'protocol.describe', 'plan.validate', 'task.create', 'task.get',
+  'task.events', 'task.run', 'task.cancel',
 ]);
 
 export class FoundryHostError extends Error {
@@ -40,28 +41,58 @@ function assertFiniteJson(value, depth = 0) {
   for (const item of Object.values(value)) assertFiniteJson(item, depth + 1);
 }
 
-/** Owns a private, shell-free Python Foundry subprocess. */
+function requiredText(value, name, max = 128) {
+  if (typeof value !== 'string' || !value.trim() || value.length > max) {
+    throw new TypeError(`${name} must be a non-empty string of at most ${max} characters`);
+  }
+  return value;
+}
+
+/**
+ * Owns a private Python Foundry process configured by trusted desktop code.
+ * The public API only admits and runs bounded plans; model output never sets
+ * workspace paths, session identity, policy or readable roots.
+ */
 export class FoundryHostClient {
   constructor({
     repositoryRoot,
     databasePath,
+    workspacePath,
+    auditPath,
+    workspaceId,
+    sessionId,
+    policyId,
+    readableRoots,
     pythonExecutable = process.env.KILN_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
-    requestTimeoutMs = 30_000,
+    requestTimeoutMs = 300_000,
     maxPending = MAX_PENDING,
     spawnProcess = spawn,
     env = process.env,
   } = {}) {
-    if (typeof repositoryRoot !== 'string' || !path.isAbsolute(repositoryRoot)) {
-      throw new TypeError('repositoryRoot must be an absolute path');
+    for (const [value, name] of [
+      [repositoryRoot, 'repositoryRoot'], [databasePath, 'databasePath'],
+      [workspacePath, 'workspacePath'], [auditPath, 'auditPath'],
+    ]) {
+      if (typeof value !== 'string' || !path.isAbsolute(value)) {
+        throw new TypeError(`${name} must be an absolute path`);
+      }
     }
-    if (typeof databasePath !== 'string' || !path.isAbsolute(databasePath)) {
-      throw new TypeError('databasePath must be an absolute path');
+    requiredText(workspaceId, 'workspaceId');
+    requiredText(sessionId, 'sessionId');
+    requiredText(policyId, 'policyId', 120);
+    if (!Array.isArray(readableRoots) || readableRoots.length === 0
+        || readableRoots.some((root) => typeof root !== 'string' || !root.trim()
+          || root.startsWith('/') || root.includes('\\') || root.split('/').includes('..'))) {
+      throw new TypeError('readableRoots must be non-empty safe workspace-relative paths');
+    }
+    if (new Set(readableRoots).size !== readableRoots.length) {
+      throw new TypeError('readableRoots must be unique');
     }
     if (typeof pythonExecutable !== 'string' || !pythonExecutable.trim()) {
       throw new TypeError('pythonExecutable must be a non-empty executable name');
     }
-    if (!Number.isInteger(requestTimeoutMs) || requestTimeoutMs < 100 || requestTimeoutMs > 300_000) {
-      throw new RangeError('requestTimeoutMs must be between 100 and 300000');
+    if (!Number.isInteger(requestTimeoutMs) || requestTimeoutMs < 100 || requestTimeoutMs > 900_000) {
+      throw new RangeError('requestTimeoutMs must be between 100 and 900000');
     }
     if (!Number.isInteger(maxPending) || maxPending < 1 || maxPending > MAX_PENDING) {
       throw new RangeError(`maxPending must be between 1 and ${MAX_PENDING}`);
@@ -69,11 +100,16 @@ export class FoundryHostClient {
 
     this.repositoryRoot = path.resolve(repositoryRoot);
     this.databasePath = path.resolve(databasePath);
+    this.workspacePath = path.resolve(workspacePath);
+    this.auditPath = path.resolve(auditPath);
+    this.workspaceId = workspaceId;
+    this.sessionId = sessionId;
+    this.policyId = policyId;
+    this.readableRoots = [...readableRoots];
     this.requestTimeoutMs = requestTimeoutMs;
     this.maxPending = maxPending;
     this.pending = new Map();
     this.buffer = Buffer.alloc(0);
-    this.stderrTail = '';
     this.closed = false;
 
     const childEnv = {
@@ -82,15 +118,24 @@ export class FoundryHostClient {
       PYTHONUNBUFFERED: '1',
       PYTHONUTF8: '1',
     };
-    this.child = spawnProcess(
-      pythonExecutable,
-      ['-m', 'training.scratch.host_protocol', '--database', this.databasePath],
-      { cwd: this.repositoryRoot, env: childEnv, shell: false, windowsHide: true,
-        stdio: ['pipe', 'pipe', 'pipe'] },
-    );
+    const args = [
+      '-m', 'training.scratch.host_protocol',
+      '--database', this.databasePath,
+      '--workspace', this.workspacePath,
+      '--audit', this.auditPath,
+      '--workspace-id', workspaceId,
+      '--session-id', sessionId,
+      '--policy-id', policyId,
+    ];
+    for (const root of readableRoots) args.push('--readable-root', root);
+
+    this.child = spawnProcess(pythonExecutable, args, {
+      cwd: this.repositoryRoot, env: childEnv, shell: false,
+      windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
+    });
     this.child.stdout.on('data', (chunk) => this.#onStdout(chunk));
-    this.child.stderr.on('data', (chunk) => {
-      this.stderrTail = (this.stderrTail + chunk.toString('utf8')).slice(-16_384);
+    this.child.stderr.on('data', () => {
+      // Diagnostics are intentionally not surfaced to model-visible responses.
     });
     this.child.on('error', () => this.#protocolFailure('host_process_error'));
     this.child.on('close', () => {
@@ -156,7 +201,7 @@ export class FoundryHostClient {
     }
   }
 
-  request(method, params = {}) {
+  request(method, params = {}, { timeoutMs = this.requestTimeoutMs } = {}) {
     if (this.closed) return Promise.reject(new FoundryHostError('host_client_closed'));
     if (!ALLOWED_METHODS.has(method)) return Promise.reject(new FoundryHostError('method_not_supported'));
     if (!isPlainObject(params)) return Promise.reject(new FoundryHostError('params_must_be_object'));
@@ -175,8 +220,7 @@ export class FoundryHostClient {
     }
 
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => this.#protocolFailure('host_request_timeout'),
-        this.requestTimeoutMs);
+      const timer = setTimeout(() => this.#protocolFailure('host_request_timeout'), timeoutMs);
       this.pending.set(requestId, { resolve, reject, timer });
       try {
         this.child.stdin.write(frame, (error) => {
@@ -207,6 +251,12 @@ export class FoundryHostClient {
 
   getTask(taskId) { return this.request('task.get', { task_id: taskId }); }
   getTaskEvents(taskId) { return this.request('task.events', { task_id: taskId }); }
+
+  runTask(taskId, { timeoutMs = this.requestTimeoutMs } = {}) {
+    return this.request('task.run', { task_id: taskId }, { timeoutMs });
+  }
+
+  cancelTask(taskId) { return this.request('task.cancel', { task_id: taskId }); }
 
   close({ force = false } = {}) {
     if (this.closed) return;
