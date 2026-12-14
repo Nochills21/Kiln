@@ -1,6 +1,6 @@
 # Kiln — Master Goal, Engineering Record & Next Plan
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 This is the canonical, factual project-status document for the Kiln Foundry
 scratch-model effort. Update it whenever a meaningful implementation batch
@@ -390,3 +390,15 @@ security boundary.
 - No write, patch, shell, browser or generated-code execution was added.
   This bridge is not a sandbox; task outputs may include bounded file contents
   returned to the trusted desktop UI, while persisted task state stores hashes.
+
+
+### Platform boundary — secure workspace adapter
+
+The Python read-only workspace adapter intentionally requires POSIX
+`O_NOFOLLOW` plus descriptor-relative directory/file opens. It fails closed
+on Windows rather than using path-only checks that could race symlink or
+reparse-point changes. The audit journal has Windows lock/read fallbacks, but
+that does not make the full Python execution host Windows-compatible. Desktop
+installer CI proves packaging only. A Win32 handle-based no-reparse-point
+workspace adapter and Windows-specific integration tests are required before
+enabling task execution on Windows.

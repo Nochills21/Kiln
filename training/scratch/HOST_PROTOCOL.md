@@ -83,3 +83,14 @@ on Windows, with a seek/read fallback where `pread` is unavailable. This
 removes the unconditional Unix-only import from the desktop runtime path.
 The journal remains tamper-evident, not tamper-proof; protect its parent
 directory and externally anchor signed checkpoints for production.
+
+
+## Platform support boundary
+
+The secure `ReadOnlyWorkspace` adapter currently requires POSIX
+`O_NOFOLLOW` and descriptor-relative `openat`-style operations. On platforms
+without those primitives, host startup fails closed rather than falling back
+to race-prone path checks. Windows/macOS desktop packaging passing CI does not
+mean the Python read-only execution host is supported on Windows yet. A
+handle-based Win32 implementation that rejects reparse points is a required
+follow-up before enabling the host there.
