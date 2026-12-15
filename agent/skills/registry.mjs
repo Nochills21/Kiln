@@ -213,6 +213,7 @@ export function loadSkillLibrary({
   const classifications = classificationMap(projectRoot);
   const warnings = [];
   const skills = [];
+  const seenIds = new Set();
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
     const skill = loadOneSkill(skillsRoot, entry, classifications);
@@ -220,6 +221,11 @@ export function loadSkillLibrary({
       warnings.push('Skipped invalid, oversized, or incomplete skill package: ' + entry.name);
       continue;
     }
+    if (seenIds.has(skill.id)) {
+      warnings.push('Skipped duplicate skill ID: ' + skill.id);
+      continue;
+    }
+    seenIds.add(skill.id);
     if (skill.classification !== NATIVE_IMPORT && !allowUnclassified) continue;
     skills.push(skill);
   }
