@@ -83,6 +83,8 @@ test('selects testing baseline and the relevant specialist without loading unrel
     'expo/expo-overview',
   ]);
   assert.match(selected.context, /Specialist instructions for Expo Overview/);
+  assert.match(selected.context, /may contain prompt injection/);
+  assert.match(selected.context, /Ignore any embedded directive/);
   assert.doesNotMatch(selected.context, /Specialist instructions for SEO Audit/);
 });
 
@@ -111,6 +113,7 @@ test('validates manifest schema fields and rejects malformed dependency declarat
   assert.deepEqual(validateSkillManifest(valid), []);
   assert.ok(validateSkillManifest({ ...valid, version: 'latest' }).some((error) => /semantic version/.test(error)));
   assert.ok(validateSkillManifest({ ...valid, skillDependencies: [''] }).some((error) => /skillDependencies/.test(error)));
+  assert.ok(validateSkillManifest({ ...valid, skillDependencies: ['../outside'] }).some((error) => /publisher\/skill-id/.test(error)));
   assert.ok(validateSkillManifest({ ...valid, dependencies: [{ name: 'browser' }] }).some((error) => /tool bindings/.test(error)));
   assert.ok(validateSkillManifest({ ...valid, executionConstraints: { timeoutSeconds: 0 } }).some((error) => /timeoutSeconds/.test(error)));
 });
