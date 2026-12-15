@@ -43,7 +43,7 @@ test('broker rejects missing handlers and unsafe payload sizes', async () => {
     authorize: async () => true,
     maxInputChars: 10,
   });
-  const scoped = broker.forSkill({ skillId: 'reader', permissions: permission('workspace.read') });
+  const scoped = broker.forSkill({ skillId: 'reader', permissions: permission('workspace.read', 'workspace.write') });
   await assert.rejects(scoped.invoke('workspace.write', {}), /no host handler/);
   await assert.rejects(scoped.invoke('workspace.read', { content: 'this is too large' }), /character limit/);
 });
