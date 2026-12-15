@@ -363,7 +363,7 @@ export function createOrchestrator(options) {
                   omitted: [],
                   blocked: [],
                 },
-            context: typeof selected.context === 'string' ? selected.context : '',
+            context: typeof selected.context === 'string' ? selected.context.slice(0, 18_000) : '',
             warnings: Array.isArray(selected.warnings) ? selected.warnings : [],
           };
         }
