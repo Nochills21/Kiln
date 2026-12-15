@@ -34,6 +34,9 @@ function validateMetadata(metadata, folder) {
   if (metadata.dependencies !== undefined && (!Array.isArray(metadata.dependencies) || metadata.dependencies.some((id) => typeof id !== 'string' || !ID_RE.test(id)))) {
     errors.push('dependencies must be an array of skill IDs');
   }
+  if (metadata.permissions !== undefined && (!Array.isArray(metadata.permissions) || metadata.permissions.some((permission) => typeof permission !== 'string' || !/^[a-z][a-z0-9]*(?:[.:_-][a-z0-9]+)*$/.test(permission) || permission.includes('*')))) {
+    errors.push('permissions must be exact capability identifiers; wildcards are not supported');
+  }
   return { ok: errors.length === 0, errors };
 }
 
