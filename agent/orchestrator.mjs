@@ -31,6 +31,7 @@ import {
   uiDefectsToDiagnostics,
 } from './brain/ui-defects.mjs';
 import { selectionFromTelemetry } from './brain/preview-telemetry.mjs';
+import { createSkillRegistry } from './skills/registry.mjs';
 
 /**
  * The cognitive runtime: perceive -> route -> recall -> plan -> execute ->
@@ -215,6 +216,7 @@ export function createOrchestrator(options) {
     checks,
     buildDag = null,
     buildConcurrency,
+    skillRegistry: skillRegistryOption = null,
   } = options;
 
   if (typeof planner !== 'function') throw new Error('planner is required');
@@ -311,6 +313,33 @@ export function createOrchestrator(options) {
       telemetry: basePerception.telemetry || previewTelemetry?.summary?.() || null,
       ui: basePerception.ui || { isUi: false, greenfield: false, polish: false, visualBug: false, target: null },
     };
+    // Skills are selected from local metadata first; only the small, relevant
+    // instruction set is loaded. Skill text is advisory and is never executed.
+    let skillSelection = { skills: [], chars: 0, candidates: 0 };
+    try {
+      const registry = skillRegistryOption || createSkillRegistry({ root });
+      skillSelection = registry.select(brief, { limit: 5, maxTotalChars: 12_000 });
+    } catch (error) {
+      trace.record('skills-unavailable', { message: error instanceof Error ? error.message : String(error) });
+    }
+    const skillGuidance = skillSelection.skills.map((skill) =>
+      [
+        `### ${skill.metadata.name} (${skill.id})`,
+        `Description: ${skill.metadata.description}`,
+        skill.instructions,
+      ].join('\\n'),
+    ).join('\\n\\n');
+    emit('skills', {
+      selected: skillSelection.skills.map((skill) => ({ id: skill.id, score: skill.score })),
+      candidates: skillSelection.candidates,
+      chars: skillSelection.chars,
+    });
+    trace.record('skills', {
+      selected: skillSelection.skills.map((skill) => skill.id),
+      candidates: skillSelection.candidates,
+      chars: skillSelection.chars,
+    });
+
     const perceptionEvent = {
       intent: perception.intent,
       scope: perception.scope,
@@ -532,6 +561,7 @@ export function createOrchestrator(options) {
         dag: dagRun,
         perception,
         policy,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata })),
         design: designBrief,
         projectRules,
         ui: { report: uiReport, defects: uiDefects, static: staticUi },
@@ -628,6 +658,8 @@ export function createOrchestrator(options) {
             uiDefects,
             focusFiles,
             repoMap,
+            skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata })),
+            skillGuidance,
             isReplan,
           }),
         );
@@ -660,6 +692,8 @@ export function createOrchestrator(options) {
               uiDefects,
               focusFiles,
               repoMap,
+              skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata })),
+              skillGuidance,
               directives: [
                 directives,
                 'The previous plan named paths that do not match the workspace. Return a plan whose actions are possible against the repository map.',
