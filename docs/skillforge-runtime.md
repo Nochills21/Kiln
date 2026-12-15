@@ -17,7 +17,7 @@ This is an initial integration, not a general-purpose skill execution sandbox.
 
 ## Selection behaviour
 
-The selector currently loads only complete packages classified as `NATIVE_IMPORT`. A package must have a valid `skill.json` and `SKILL.md`; incomplete, malformed, unclassified, adapter-dependent, or MCP-dependent packages are not activated by default.
+The selector resolves its bundled library relative to `agent/skills/registry.mjs`, not the target project being built. `skillLibraryRoot` can override that location for custom installations. It loads only complete packages classified as `NATIVE_IMPORT`. A package must have a valid `skill.json` and `SKILL.md`; incomplete, malformed, unclassified, adapter-dependent, or MCP-dependent packages are not activated by default.
 
 Selection is local and deterministic:
 
@@ -44,6 +44,7 @@ The orchestrator accepts:
 
 - `skillsEnabled` — defaults to `true`; set to `false` to disable selection for a run.
 - `maxSkills` — defaults to `3`; the selector caps this at eight.
+- `skillLibraryRoot` — optional override for the directory containing `kiln-convio-research/`.
 - `skillSelector` — optional injected selector for tests or controlled integrations.
 
 The local selector is also available directly through `loadSkillLibrary()`, `selectSkillContext()`, and `skillLibrarySummary()` from `agent/skills/registry.mjs`.
