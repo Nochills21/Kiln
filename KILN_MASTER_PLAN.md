@@ -428,3 +428,25 @@ audited read-only host, identity-bound task admission, task execution,
 cancellation, bounded concurrent dispatch and a cancellation-priority path.
 The corrective commit must pass fresh Foundry, repository and browser CI
 before this bridge is called verified. No training run has occurred.
+
+
+### Real Node ↔ Python process integration
+
+- Added `tests/foundry-host.integration.test.mjs`, which launches the real
+  Python Foundry process through `FoundryHostClient` on supported POSIX hosts.
+- The test covers protocol discovery, task creation, read-only file inspection,
+  audited execution, durable task state, lifecycle event retrieval and
+  cancellation requests after task completion.
+- It asserts that returned file content is available to the trusted host
+  response but is not copied into the audit journal.
+- The integration test is gated by `KILN_FOUNDRY_E2E=1` and is run from the
+  Foundry workflow after Python dependencies are installed. The ordinary Node
+  test suite skips it, avoiding an undeclared Python dependency.
+- This closes the previous testing gap where Node IPC tests used a simulated
+  child process and Python protocol tests invoked the server in-process.
+- This does not validate Windows workspace execution, mutating tools,
+  cancellation of an in-flight filesystem read, or model capability.
+- Commit `71dcf6a83875f2e1463529582f709b2d70b6512d` passed both Foundry and
+  repository CI workflows. The real-process integration batch is newer;
+  its own CI result must be checked before calling it verified.
+- No model training was performed.
