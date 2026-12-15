@@ -56,3 +56,12 @@ Trusted host code may create a `createSkillCapabilityBroker({ handlers, authoriz
 A call requires all of the following: the skill's immutable permission context includes the exact capability, a trusted host handler is registered for that capability, and the host's per-invocation `authorize` callback returns `true`. Approval defaults to denial. Inputs and outputs are JSON-object-only and size-bounded; invocations have an abort signal and timeout; requested, denied, completed, and failed outcomes can be audited.
 
 This is an application-level capability gate, not an OS sandbox. A registered host handler is trusted code and must independently enforce filesystem roots, command allowlists, network destinations, and other resource boundaries. Do not register a general-purpose shell, unrestricted filesystem, or unrestricted network handler. No default handlers are registered by Kiln.
+
+
+## Workspace adapters (phase 5 foundation)
+
+`createWorkspaceCapabilityHandlers({ root, maxReadBytes, maxWriteBytes, maxListEntries })` provides two explicit host-owned handlers: `workspace.read` (read a UTF-8 file or list a directory) and `workspace.write` (create or atomically replace a regular file). The handlers are returned to the caller and are **not** registered automatically. To expose them, trusted host code must explicitly pass them into the capability broker, grant the exact permission, and approve each invocation.
+
+Paths are relative to a configured, existing workspace root. Absolute paths, traversal segments, backslashes, symbolic links, non-regular file reads/writes, missing write parents, and oversized payloads are rejected. Reads use a no-follow file open where supported; writes use a unique same-directory temporary file and rename. List results omit symbolic links and special files. Operations honor broker abort signals and enforce byte/entry limits.
+
+These checks reduce accidental and straightforward path escapes, but Node's path-based filesystem APIs cannot eliminate every time-of-check/time-of-use race against a concurrently hostile process. This adapter is not an OS sandbox and must not be treated as one. Run the agent with OS-level least privilege and isolate untrusted workloads separately where required. No shell, network, package-install, browser, or MCP handlers are provided.
