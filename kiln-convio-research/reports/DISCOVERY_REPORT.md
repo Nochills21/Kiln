@@ -13,7 +13,7 @@ This audit inspected the live Convio MCP server (`remote:08da74d4-83a4-44ec-b34b
 ## Accounting (one set of numbers everywhere)
 - Live total (per `list_packs`): **4171**
 - Discovered: **634** distinct IDs listed in `catalog/SKILL_INDEX.md` and `catalog/catalog.json` (same deduplicated set, 0 duplicates)
-- Retrieved on disk (full folders): **7** (part of the discovered set)
+- Retrieved on disk (full folders): **8** (part of the discovered set)
 - Discovered but not retrieved: **626** (634 − 8)
 - Undiscovered (blocked by the MCP limit): **3537** (4171 − 634)
 - Unretrieved total (not on disk, not classified): **4163** (626 + 3537)
