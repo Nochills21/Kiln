@@ -94,6 +94,9 @@ sub-second subprocess startup.
   maps keep planner context structural rather than replaying file bodies.
 - Shadow-git checkpointing makes each turn reversible without touching the
   user’s repository.
+- SkillForge discovers locally imported native skills and passes bounded, relevant
+  specialist guidance to planning, building, and repair; it never executes skill
+  scripts or bypasses the existing verification pipeline. See `docs/skillforge-runtime.md`.
 
 ### 3. Browser/QA service
 
