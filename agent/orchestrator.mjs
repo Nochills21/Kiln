@@ -326,17 +326,17 @@ export function createOrchestrator(options) {
     } catch (error) {
       trace.record('skills-unavailable', { message: error instanceof Error ? error.message : String(error) });
     }
-    const skillContexts = skillSelection.skills.map((skill) => {
+    const skillContexts = Object.freeze(skillSelection.skills.map((skill) => {
       const context = createSkillExecutionContext(skill, {
         grants: skillPermissionGrants,
         denied: skillPermissionDenials,
       });
-      return {
+      return Object.freeze({
         id: skill.id,
         context,
         broker: skillCapabilityBrokerOption?.forSkill?.({ skillId: skill.id, permissions: context }) || null,
-      };
-    });
+      });
+    }));
     const skillContextById = new Map(skillContexts.map((entry) => [entry.id, entry.context]));
     const skillGuidance = skillSelection.skills.map((skill) =>
       [
