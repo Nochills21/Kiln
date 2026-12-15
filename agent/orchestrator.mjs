@@ -325,7 +325,9 @@ export function createOrchestrator(options) {
           skillSelection = {
             enabled: true,
             available: Number.isFinite(selected.available) ? selected.available : 0,
-            selected: Array.isArray(selected.selected) ? selected.selected : [],
+            selected: Array.isArray(selected.selected)
+              ? selected.selected.filter((entry) => entry && typeof entry.id === 'string').slice(0, 8)
+              : [],
             context: typeof selected.context === 'string' ? selected.context : '',
             warnings: Array.isArray(selected.warnings) ? selected.warnings : [],
           };
@@ -342,8 +344,6 @@ export function createOrchestrator(options) {
       selected: skillSelection.selected.map(({ id, name, version, category, score }) => ({ id, name, version, category, score })),
       warnings: skillSelection.warnings,
     };
-    emit('skills-selected', skillEvent);
-    trace.record('skills-selected', skillEvent);
     const perceptionEvent = {
       intent: perception.intent,
       scope: perception.scope,
@@ -363,6 +363,8 @@ export function createOrchestrator(options) {
     };
     trace.record('perception', perceptionEvent);
     emit('perception', perceptionEvent);
+    emit('skills-selected', skillEvent);
+    trace.record('skills-selected', skillEvent);
 
     enterPhase('route');
     try {
