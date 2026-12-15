@@ -218,6 +218,7 @@ export function createOrchestrator(options) {
     buildConcurrency,
     skillsEnabled = true,
     skillSelector = null,
+    skillLibraryRoot = null,
     maxSkills = 3,
   } = options;
 
@@ -320,7 +321,12 @@ export function createOrchestrator(options) {
       try {
         const selected = typeof skillSelector === 'function'
           ? await skillSelector({ root, brief, perception, maxSkills })
-          : selectSkillContext({ root, brief, perception, maxSkills });
+          : selectSkillContext({
+              ...(typeof skillLibraryRoot === 'string' && skillLibraryRoot.trim() ? { root: skillLibraryRoot } : {}),
+              brief,
+              perception,
+              maxSkills,
+            });
         if (selected && typeof selected === 'object') {
           skillSelection = {
             enabled: true,
