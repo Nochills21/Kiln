@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { loadSkillLibrary, selectSkillContext, skillLibrarySummary } from '../agent/skills/registry.mjs';
+import { composeSkillWorkflow, loadSkillLibrary, selectSkillContext, skillLibrarySummary, validateSkillManifest } from '../agent/skills/registry.mjs';
 
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-skillforge-'));
@@ -100,6 +100,61 @@ test('selection obeys skill-count and context budgets', (t) => {
   assert.equal(selected.selected.length, 1);
   assert.ok(selected.context.length <= 1600);
   assert.equal(skillLibrarySummary({ root: project.root }).available, 1);
+});
+
+test('validates manifest schema fields and rejects malformed dependency declarations', () => {
+  const valid = native('publisher/example', 'Example Skill', 'testing', {
+    skillDependencies: ['publisher/base'],
+    dependencies: [{ name: 'browser', server: 'remote:browser', capabilities: ['search'] }],
+    executionConstraints: { allowedRuntimes: ['node'], requiresNetwork: false, timeoutSeconds: 30 },
+  });
+  assert.deepEqual(validateSkillManifest(valid), []);
+  assert.ok(validateSkillManifest({ ...valid, version: 'latest' }).some((error) => /semantic version/.test(error)));
+  assert.ok(validateSkillManifest({ ...valid, skillDependencies: [''] }).some((error) => /skillDependencies/.test(error)));
+  assert.ok(validateSkillManifest({ ...valid, dependencies: [{ name: 'browser' }] }).some((error) => /tool bindings/.test(error)));
+  assert.ok(validateSkillManifest({ ...valid, executionConstraints: { timeoutSeconds: 0 } }).some((error) => /timeoutSeconds/.test(error)));
+});
+
+test('composes skill prerequisites in dependency-first order', () => {
+  const base = { id: 'publisher/base', name: 'Base', classification: 'NATIVE_IMPORT', skillDependencies: [] };
+  const middle = { id: 'publisher/middle', name: 'Middle', classification: 'NATIVE_IMPORT', skillDependencies: [base.id] };
+  const top = { id: 'publisher/top', name: 'Top', classification: 'NATIVE_IMPORT', skillDependencies: [middle.id] };
+  const result = composeSkillWorkflow({ skills: [top, middle, base], selectedIds: [top.id] });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.ordered.map((skill) => skill.id), [base.id, middle.id, top.id]);
+  assert.deepEqual(result.steps.map((step) => step.order), [1, 2, 3]);
+});
+
+test('blocks a selected skill when a prerequisite is missing or not native', () => {
+  const needsMissing = {
+    id: 'publisher/needs-missing', name: 'Needs Missing',
+    classification: 'NATIVE_IMPORT', skillDependencies: ['publisher/not-installed'],
+  };
+  const needsRestricted = {
+    id: 'publisher/needs-restricted', name: 'Needs Restricted',
+    classification: 'NATIVE_IMPORT', skillDependencies: ['publisher/external'],
+  };
+  const external = {
+    id: 'publisher/external', name: 'External',
+    classification: 'MCP_DEPENDENCY', skillDependencies: [],
+  };
+  const result = composeSkillWorkflow({
+    skills: [needsMissing, needsRestricted, external],
+    selectedIds: [needsMissing.id, needsRestricted.id],
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.ordered, []);
+  assert.ok(result.blocked.some((entry) => entry.id === 'publisher/not-installed'));
+  assert.ok(result.blocked.some((entry) => entry.id === needsRestricted.id));
+});
+
+test('detects circular skill prerequisites instead of producing a partial order', () => {
+  const a = { id: 'publisher/a', name: 'A', classification: 'NATIVE_IMPORT', skillDependencies: ['publisher/b'] };
+  const b = { id: 'publisher/b', name: 'B', classification: 'NATIVE_IMPORT', skillDependencies: ['publisher/a'] };
+  const result = composeSkillWorkflow({ skills: [a, b], selectedIds: [a.id] });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.ordered, []);
+  assert.ok(result.blocked.some((entry) => /cycle/.test(entry.reason)));
 });
 
 test('the audited repository exposes exactly the six native Convio imports', () => {
