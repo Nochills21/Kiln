@@ -42,9 +42,10 @@ Selection is local and deterministic:
 5. Resolve declared `skillDependencies` recursively.
 6. Order compatible skills dependency-first.
 7. Block missing, non-native, or cyclic prerequisites instead of pretending the workflow is complete.
-8. Load only the selected instructions that fit the total prompt-context budget.
+8. Load only the selected instructions that fit the total prompt-context budget. Full skill documents are included whole or omitted with an explicit reason; instructions are never silently truncated.
+9. Resolve at most 16 skill nodes and 16 dependency levels in one workflow.
 
-The workflow is a plan for how specialist guidance should be considered. It does not pipe executable outputs between skills or run their scripts.
+The workflow is a plan for how specialist guidance should be considered. It does not pipe executable outputs between skills or run their scripts. The current defaults are three selected roots, up to 16 composed nodes, a dependency depth of 16, an 18,000-character total context budget, and a 14,000-character per-skill limit.
 
 The selection is exposed as a `skills-selected` event and `run.skills` metadata, including matched skills, selected skills, ordered workflow steps, omitted steps, and blocked dependencies.
 
@@ -77,6 +78,7 @@ The audit reports 4,171 skills across 19 packs, but only eight skill folders wer
 
 The repository includes:
 - `tests/skill-registry.test.mjs` for manifest validation, package loading, compatibility filtering, selection, path boundaries, prompt limits, duplicate protection, and dependency composition.
+- `tests/skill-selection-benchmark.test.mjs` for specialist routing across charting, SEO, dataset profiling, statistical analysis, Expo, and a generic maintenance distractor.
 - `tests/skillforge-orchestrator.test.mjs` for propagation into planner/builder contexts, external workspaces, and the disable switch.
 - `npm run typecheck` includes a syntax check for the registry module.
 - `npm test` includes the SkillForge tests through the existing test collector.
