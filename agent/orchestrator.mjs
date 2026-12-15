@@ -32,6 +32,7 @@ import {
 } from './brain/ui-defects.mjs';
 import { selectionFromTelemetry } from './brain/preview-telemetry.mjs';
 import { createSkillRegistry } from './skills/registry.mjs';
+import { createSkillExecutionContext } from './skills/execution-context.mjs';
 
 /**
  * The cognitive runtime: perceive -> route -> recall -> plan -> execute ->
@@ -217,6 +218,8 @@ export function createOrchestrator(options) {
     buildDag = null,
     buildConcurrency,
     skillRegistry: skillRegistryOption = null,
+    skillPermissionGrants = [],
+    skillPermissionDenials = [],
   } = options;
 
   if (typeof planner !== 'function') throw new Error('planner is required');
@@ -322,10 +325,16 @@ export function createOrchestrator(options) {
     } catch (error) {
       trace.record('skills-unavailable', { message: error instanceof Error ? error.message : String(error) });
     }
+    const skillContexts = skillSelection.skills.map((skill) => ({
+      id: skill.id,
+      context: createSkillExecutionContext(skill, { grants: skillPermissionGrants, denied: skillPermissionDenials }),
+    }));
+    const skillContextById = new Map(skillContexts.map((entry) => [entry.id, entry.context]));
     const skillGuidance = skillSelection.skills.map((skill) =>
       [
         `### ${skill.metadata.name} (${skill.id})`,
         `Description: ${skill.metadata.description}`,
+        `Capability policy: ${JSON.stringify(skillContextById.get(skill.id))}`,
         skill.instructions,
       ].join('\n'),
     ).join('\n\n');
@@ -333,11 +342,13 @@ export function createOrchestrator(options) {
       selected: skillSelection.skills.map((skill) => ({ id: skill.id, score: skill.score })),
       candidates: skillSelection.candidates,
       chars: skillSelection.chars,
+      permissions: skillContexts.map(({ id, context }) => ({ id, allowed: context.allowedCapabilities, denied: context.deniedCapabilities })),
     });
     trace.record('skills', {
       selected: skillSelection.skills.map((skill) => skill.id),
       candidates: skillSelection.candidates,
       chars: skillSelection.chars,
+      permissions: skillContexts.map(({ id, context }) => ({ id, allowed: context.allowedCapabilities, denied: context.deniedCapabilities })),
     });
 
     const perceptionEvent = {
@@ -658,7 +669,8 @@ export function createOrchestrator(options) {
             uiDefects,
             focusFiles,
             repoMap,
-            skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata })),
+            skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+            skillContexts,
             skillGuidance,
             isReplan,
           }),
@@ -692,7 +704,8 @@ export function createOrchestrator(options) {
               uiDefects,
               focusFiles,
               repoMap,
-              skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata })),
+              skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+              skillContexts,
               skillGuidance,
               directives: [
                 directives,
