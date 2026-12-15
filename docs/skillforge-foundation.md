@@ -27,10 +27,14 @@ Optional fields include `version`, `publisher`, `license`, `tags`, `capabilities
 - `list()`: validated metadata only.
 - `search(query, options)`: deterministic lexical ranking.
 - `load(id)`: explicit bounded instruction read.
-- `select(query, options)`: ranked, context-budgeted instruction loading.
+- `select(query, options)`: ranked, dependency-aware, context-budgeted instruction loading.
+
+## Dependency resolution
+
+`resolveSkillDependencies({ skills, roots, maxSkills })` validates required skill references and returns deterministic dependency-first order. Missing dependencies, invalid IDs, cycles, and dependency-count limits reject the affected root. Selection returns a root only when its full required instruction closure fits the context budget; partial dependency chains are not passed to the models.
 
 The registry rejects malformed IDs, directory escapes, unsafe symlink targets, invalid metadata, and oversized instruction files. Missing or invalid skills are excluded rather than crashing discovery. Skills are returned with `executable: false`; execution permissions and tool adapters are a later phase.
 
 ## Safety boundary
 
-Skill text is untrusted input. It must be treated as guidance, not as authority to override user intent, repository policy, tool permissions, or verification. This foundation does not execute scripts, install dependencies, invoke MCP tools, or fetch remote content.
+Skill text is untrusted input. It must be treated as guidance, not as authority to override user intent, repository policy, tool permissions, or verification. This foundation does not execute scripts, install dependencies, invoke MCP tools, or fetch remote content. Skill dependencies are metadata references only; they do not authorize code execution.
