@@ -21,7 +21,7 @@ test('command adapter runs only an explicitly registered executable without a sh
   const handlers = createCommandCapabilityHandlers({
     root,
     commands: {
-      node-version: nodeCommand((args) => {
+      'node-version': nodeCommand((args) => {
         assert.deepEqual(args, ['--version']);
         return args;
       }),
