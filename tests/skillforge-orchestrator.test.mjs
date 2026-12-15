@@ -73,6 +73,35 @@ test('orchestrator selects specialist references and passes them to planning and
   assert.ok(run.events.some((event) => event.type === 'skills-selected'));
 });
 
+test('caps context supplied by an injected selector', async (t) => {
+  const root = project({ 'src/index.ts': 'export const ready = true;\n' });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  let plannerContext;
+  const run = await createOrchestrator({
+    root,
+    skillSelector: () => ({
+      available: 1,
+      selected: [{ id: 'publisher/test-skill', name: 'Test Skill' }],
+      context: 'x'.repeat(30_000),
+      warnings: [],
+    }),
+    planner: (context) => {
+      plannerContext = context;
+      return blueprint();
+    },
+    builder: () => '<file_write path="src/skillforge-demo.ts">export const skillforge = true;</file_write>',
+    debugger: () => '',
+    verify: () => ({
+      ok: true,
+      stages: [{ name: 'typecheck', ok: true, skipped: false, diagnostics: [] }],
+    }),
+  }).run('Build a small module');
+
+  assert.equal(run.ok, true, run.synthesis?.text);
+  assert.equal(plannerContext.skillContext.length, 18_000);
+  assert.equal(run.skills.selected.length, 1);
+});
+
 test('default selection loads Kiln-bundled skills when the build workspace is external', async (t) => {
   const root = project({ 'src/index.ts': 'export const ready = true;\n' });
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
