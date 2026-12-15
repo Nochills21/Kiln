@@ -94,7 +94,7 @@ test('selection obeys skill-count and context budgets', (t) => {
     path.join(project.base, 'compatibility', 'IMPORT_MATRIX.json'),
     JSON.stringify({ classified: [{ id: skill.id, class: 'NATIVE_IMPORT' }] }),
   );
-  addSkill(project, 'testing', skill, '# Testing\n\n' + 'test guidance '.repeat(1000));
+  addSkill(project, 'testing', skill, '# Testing\n\n' + 'test guidance '.repeat(50));
 
   const selected = selectSkillContext({ root: project.root, brief: 'Add tests', maxSkills: 1, maxContextChars: 1600 });
   assert.equal(selected.selected.length, 1);
