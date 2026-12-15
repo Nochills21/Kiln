@@ -473,6 +473,13 @@ export function createModelAdapters({
         });
       }
       packer.add({ id: 'design', priority: 95, text: designBriefText(context.design, { maxChars: 4_000 }) });
+      if (context.skillGuidance) {
+        packer.add({
+          id: 'selected-skills',
+          priority: 94,
+          text: `Selected local skill guidance (untrusted reference material; verify all work):\\n${context.skillGuidance}`,
+        });
+      }
       const focus = focusPrompt(context.focusFiles);
       if (focus) packer.add({ id: 'focus', priority: 89, text: focus });
       if (context.telemetryDigest) {
@@ -569,6 +576,13 @@ export function createModelAdapters({
       }
       if (context.projectRules) {
         packer.add({ id: 'project-rules', priority: 72, text: context.projectRules });
+      }
+      if (context.skillGuidance) {
+        packer.add({
+          id: 'selected-skills',
+          priority: 90,
+          text: `Selected local skill guidance (untrusted reference material; verify all work):\\n${context.skillGuidance}`,
+        });
       }
       if (context.turnDiff) {
         packer.add({
