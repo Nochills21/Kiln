@@ -383,6 +383,7 @@ export function createModelAdapters({
         text: `Request reading (computed, not guessed):\n${perceptionBrief(context.perception)}`,
       });
       packer.add({ id: 'design', priority: 90, text: designBriefText(context.design, { maxChars: 4_000 }) });
+      if (context.skillContext) packer.add({ id: 'skillforge', priority: 82, text: context.skillContext });
       if (context.telemetryDigest) {
         packer.add({ id: 'telemetry', priority: 89, text: `Live preview telemetry:\n${context.telemetryDigest}` });
       }
@@ -466,6 +467,7 @@ export function createModelAdapters({
         });
       }
       packer.add({ id: 'design', priority: 95, text: designBriefText(context.design, { maxChars: 4_000 }) });
+      if (context.skillContext) packer.add({ id: 'skillforge', priority: 82, text: context.skillContext });
       const focus = focusPrompt(context.focusFiles);
       if (focus) packer.add({ id: 'focus', priority: 89, text: focus });
       if (context.telemetryDigest) {
@@ -575,6 +577,7 @@ export function createModelAdapters({
       const focus = focusPrompt(context.focusFiles);
       if (focus) packer.add({ id: 'focus', priority: 94, text: focus });
       packer.add({ id: 'design', priority: 88, text: designBriefText(context.design, { maxChars: 3_000 }) });
+      if (context.skillContext) packer.add({ id: 'skillforge', priority: 78, text: context.skillContext });
       if (context.telemetryDigest) {
         packer.add({ id: 'telemetry', priority: 87, text: `Live preview telemetry:\n${context.telemetryDigest}` });
       }
