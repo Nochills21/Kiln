@@ -53,7 +53,7 @@ For each selected skill:
 - Require each dependency to exist in the local library and be classified `NATIVE_IMPORT`.
 - Detect cycles.
 - Block the dependent skill if any prerequisite is unavailable or incompatible.
-- Preserve a stable order among independent skills.
+- Preserve a stable order among independent skills. The current safety ceilings are 16 composed nodes and 16 dependency levels; the selector defaults to three direct matches.
 
 The runtime does not currently pipe outputs between skills. A future workflow executor must define compatible input/output contracts and validate them before any handoff.
 
