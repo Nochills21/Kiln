@@ -8,7 +8,10 @@ const DEFAULT_MATRIX_PATH = path.join('kiln-convio-research', 'compatibility', '
 const BASELINE_SKILL_IDS = new Set(['anthropics/testing-strategy']);
 const MAX_SKILL_FILE_BYTES = 64 * 1024;
 const MAX_MANIFEST_FILE_BYTES = 64 * 1024;
-const DEFAULT_CONTEXT_CHARS = 12_000;
+const DEFAULT_CONTEXT_CHARS = 18_000;
+const MAX_SKILL_CONTEXT_CHARS = 14_000;
+const MAX_COMPOSED_SKILLS = 16;
+const MAX_SKILL_DEPTH = 16;
 const NATIVE_IMPORT = 'NATIVE_IMPORT';
 const STOP_WORDS = new Set([
   'about', 'after', 'also', 'and', 'are', 'build', 'can', 'create', 'for', 'from',
@@ -147,12 +150,12 @@ function loadOneSkill(skillsRoot, directory, classifications) {
     const instructionsPath = path.join(realDirectory, 'SKILL.md');
     if (!isInside(realDirectory, manifestPath) || !isInside(realDirectory, instructionsPath)) return null;
 
-    const manifest = readJson(manifestPath);
-    if (validateSkillManifest(manifest).length) return null;
-
     const realManifest = fs.realpathSync(manifestPath);
     const realInstructions = fs.realpathSync(instructionsPath);
     if (!isInside(realDirectory, realManifest) || !isInside(realDirectory, realInstructions)) return null;
+
+    const manifest = readJson(realManifest);
+    if (validateSkillManifest(manifest).length) return null;
     const instructionStat = fs.statSync(realInstructions);
     if (!instructionStat.isFile() || instructionStat.size > MAX_SKILL_FILE_BYTES) return null;
 
@@ -271,8 +274,15 @@ function skillReference(skill) {
  * Resolve skill-to-skill prerequisites without running anything. Dependencies
  * must be present, classified as native imports, and form an acyclic graph.
  */
-export function composeSkillWorkflow({ skills = [], selectedIds = [] } = {}) {
-  const byId = new Map(skills.map((skill) => [skill.id, skill]));
+export function composeSkillWorkflow({
+  skills = [],
+  selectedIds = [],
+  maxNodes = MAX_COMPOSED_SKILLS,
+  maxDepth = MAX_SKILL_DEPTH,
+} = {}) {
+  const byId = new Map(skills.filter((skill) => typeof skill?.id === 'string').map((skill) => [skill.id, skill]));
+  const nodeLimit = Math.max(1, Math.min(MAX_COMPOSED_SKILLS, Math.trunc(Number(maxNodes) || MAX_COMPOSED_SKILLS)));
+  const depthLimit = Math.max(1, Math.min(MAX_SKILL_DEPTH, Math.trunc(Number(maxDepth) || MAX_SKILL_DEPTH)));
   const roots = [...new Set(selectedIds.map((entry) => typeof entry === 'string' ? entry : entry?.id).filter(Boolean))];
   const visiting = new Set();
   const visited = new Set();
@@ -286,6 +296,14 @@ export function composeSkillWorkflow({ skills = [], selectedIds = [] } = {}) {
       for (const member of cycle) blocked.set(member, 'dependency cycle: ' + cycle.join(' -> '));
       return false;
     }
+    if (chain.length >= depthLimit) {
+      blocked.set(id, 'maximum skill dependency depth exceeded');
+      return false;
+    }
+    if (visited.size + visiting.size >= nodeLimit) {
+      blocked.set(id, 'maximum composed skill count exceeded');
+      return false;
+    }
     const skill = byId.get(id);
     if (!skill) {
       blocked.set(id, 'required skill is not installed or is not approved for import');
@@ -296,9 +314,20 @@ export function composeSkillWorkflow({ skills = [], selectedIds = [] } = {}) {
       return false;
     }
 
+    const dependencies = skill.skillDependencies === undefined ? [] : skill.skillDependencies;
+    if (!Array.isArray(dependencies) ||
+        !dependencies.every((dependencyId) =>
+          typeof dependencyId === 'string' &&
+          /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i.test(dependencyId),
+        )) {
+      blocked.set(id, 'skillDependencies contains an invalid skill ID');
+      visited.add(id);
+      return false;
+    }
+
     visiting.add(id);
     let dependenciesOk = true;
-    for (const dependencyId of skill.skillDependencies || []) {
+    for (const dependencyId of [...new Set(dependencies)]) {
       if (!visit(dependencyId, [...chain, id])) {
         dependenciesOk = false;
         blocked.set(id, 'blocked by dependency: ' + dependencyId);
@@ -369,6 +398,7 @@ export function selectSkillContext({
     : DEFAULT_CONTEXT_CHARS;
   let context = '';
   const included = [];
+  const omitted = [];
   if (selected.length && contextBudget > 0) {
     const intro = [
       '## SkillForge-selected specialist references',
@@ -387,9 +417,15 @@ export function selectSkillContext({
         skillReference(skill),
       ].join('\n\n');
       const remaining = contextBudget - context.length;
-      if (remaining < 500) break;
-      const bounded = block.slice(0, Math.min(remaining, 5_500));
-      context += bounded + '\n\n';
+      if (block.length > MAX_SKILL_CONTEXT_CHARS) {
+        omitted.push({ id: skill.id, reason: 'skill instructions exceed the per-skill context limit' });
+        break;
+      }
+      if (block.length + 2 > remaining) {
+        omitted.push({ id: skill.id, reason: 'skill instructions do not fit the remaining context budget' });
+        break;
+      }
+      context += block + '\n\n';
       included.push({
         id: skill.id,
         name: skill.name,
@@ -410,11 +446,18 @@ export function selectSkillContext({
     workflow: {
       ok: workflow.ok,
       steps: workflow.steps.filter((step) => included.some((entry) => entry.id === step.id)),
-      omitted: workflow.steps.filter((step) => !included.some((entry) => entry.id === step.id)).map((step) => step.id),
+      omitted: [
+        ...workflow.steps.filter((step) => !included.some((entry) => entry.id === step.id)).map((step) => step.id),
+      ],
+      omittedReasons: omitted,
       blocked: workflow.blocked,
     },
     context: context.trim(),
-    warnings: [...library.warnings, ...workflow.blocked.map((entry) => entry.id + ': ' + entry.reason)],
+    warnings: [
+      ...library.warnings,
+      ...workflow.blocked.map((entry) => entry.id + ': ' + entry.reason),
+      ...omitted.map((entry) => entry.id + ': ' + entry.reason),
+    ],
   };
 }
 
