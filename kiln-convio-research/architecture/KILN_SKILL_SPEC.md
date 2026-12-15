@@ -1,143 +1,111 @@
 # Kiln SkillSpec — Architecture
 
-## 1. Metadata surface
+## 1. Package contract
 
-A Kiln skill package is a directory with a `skill.json` at its root. The schema is:
+A skill is a directory containing:
+- `skill.json`: identity, provenance, compatibility, dependency and permission metadata.
+- `SKILL.md`: human-readable specialist instructions.
+- Optional references, examples, templates, and scripts. Optional files are data until a separately approved adapter handles them.
 
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema#",
-  "title": "Kiln Skill",
-  "type": "object",
-  "required": ["name", "id", "version", "license", "compatiblePacks"],
-  "properties": {
-    "name": {"type": "string", "description": "Human‑readable skill name."},
-    "id": {"type": "string", "description": "Reverse‑domain skill identifier, e.g. stripe/stripe-best-practices."},
-    "version": {"type": "string", "description": "SemVer 2.0.0, e.g. 1.2.0."},
-    "license": {"type": "string", "enum": ["MIT", "Apache-2.0", "GPL-3.0", "Proprietary"], "description": "SPDX license identifier."},
-    "author": {"type": "string", "description": "Publisher or author name."},
-    "description": {"type": "string", "description": "One‑sentence skill purpose."},
-    "trigger_hints": {
-      "type": "array",
-      "items": {"type": "string"},
-      "description": "Common phrases that activate the skill."
-    },
-    "compatiblePacks": {
-      "type": "array",
-      "items": {"type": "string"},
-      "description": "Convio pack names the skill belongs to or was adapted from."
-    },
-    "tags": {
-      "type": "array",
-      "items": {"type": "string"},
-      "description": "Free‑form tags for discovery (OWASP, category, platform)."
-    },
-    "nist_csf": {
-      "type": "array",
-      "items": {"type": "string"},
-      "description": "NIST CSF subcategories the skill maps to."
-    },
-    "mitre_attack": {
-      "type": "array",
-      "items": {"type": "string"},
-      "description": "MITRE ATT&CK techniques the skill addresses."
-    },
-    "dependencies": {
-      "type": "array",
-      "items": {"$ref": "#/$defs/tool-binding"},
-      "description": "External tools or MCP servers the skill depends on."
-    },
-    "permissions": {
-      "type": "array",
-      "items": {"type": "string"},
-      "description": "Required env vars, API keys, or approvals."
-    },
-    "executionConstraints": {
-      "type": "object",
-      "properties": {
-        "allowedRuntimes": {"type": "array", "items": {"type": "string"}, "description": "e.g. node, python, bash."},
-        "allowedOS": {"type": "array", "items": {"type": "string"}, "description": "e.g. Linux, macOS, Windows."},
-        "requiresNetwork": {"type": "boolean"},
-        "timeoutSeconds": {"type": "integer", "minimum": 1}
-      },
-      "description": "Hard limits for safe execution in Kiln."
-    },
-    "inputSchema": {
-      "type": "object",
-      "description": "JSON Schema for the skill's input parameters."
-    },
-    "outputSchema": {
-      "type": "object",
-      "description": "JSON Schema for the skill's output payload."
-    }
-  },
-  "definitions": {
-    "tool-binding": {
-      "type": "object",
-      "required": ["name", "server"],
-      "properties": {
-        "name": {"type": "string", "description": "Human‑readable tool name, e.g. browserbase/browser."},
-        "server": {"type": "string", "description": "MCP server id: remote:xxx or device:xxx:yyy."},
-        "capabilities": {"type": "array", "items": {"type": "string"}, "description": "What the tool can do."}
-      }
-    }
-  }
-}
-```
+The machine-readable source of truth is `SKILL_SCHEMA.json` in this directory. Do not duplicate or hand-maintain a second JSON Schema in this document.
 
-## 2. Automatic orchestration flow
+Important manifest fields:
 
-The orchestration runtime (built into Kiln) runs these steps each time a user asks you to build, fix, or research something:
-
-### Step 1 — Understand the task
-- Parse the user's request into intent, required expertise, and any named tools or domains.
-- Look up the last project's `BRAIN.md` for contextual memory (previously chosen skills, constraints, decisions).
-
-### Step 2 — Inspect the project
-- `run_terminal_command` `git status` / `git log --oneline -5` to see current state.
-- Read `package.json`, `BRAIN.md`, and any `skills/` the project already loads.
-- If the project is a GitHub repo, `gh api repo` to list top-level files and recent commits.
-
-### Step 3 — Identify required expertise
-- Match intent keywords against the `catalog/catalog.json` pack → skill index.
-- Rank matching skills by: (a) pack relevance, (b) tag overlap (OWASP, MITRE, NIST), (c) classification (NATIVE_IMPORT > ADAPTER_REQUIRED > others).
-- If multiple skills match, prefer the one with fewest dependencies and a NATIVE_IMPORT classification.
-
-### Step 4 — Select relevant skills
-- Load the top‑ranked skill via `get_skill(id)`.
-- If the skill has `download:true`, fetch the folder and unpack it.
-- If the skill requires MCP tools, register the tool bindings from `executionConstraints.dependencies` into the runtime.
-- If the skill is `REFERENCE_ONLY`, surface its guidance as a markdown sidebar; do not execute.
-
-### Step 5 — Load only necessary instructions
-- Read only the `SKILL.md` portion of the skill; skip supporting files unless explicitly needed.
-- Extract `trigger_hints`, `inputSchema`, `outputSchema`, and `executionConstraints`.
-- Cache the skill metadata so subsequent calls in the same project reuse it.
-
-### Step 6 — Build a dependency‑aware plan
-- Enumerate all tools, env vars, and external services the skill needs.
-- If any dependency is unavailable, flag the skill as `MCP_DEPENDENCY` and ask the user to provision it, or fall back to the next‑best skill.
-- If the skill has scripts, verify the runtime (node/python/bash) is on `PATH`.
-- Build a step list: `setup → run → verify → teardown`.
-
-### Step 7 — Execute, test, and verify
-- Run the skill's script(s) in the sandbox.
-- Capture exit code, stdout, and stderr.
-- If the skill has an `outputSchema`, validate the output against it.
-- If verification passes, surface the result to the user and record the skill usage in `BRAIN.md`.
-- If verification fails, report the failure, suggest the next‑best skill, and offer to adapt the plan.
-
-## 3. Compatibility mapping (from the import matrix)
-
-| Convio classification | Kiln handling |
+| Field | Meaning |
 |---|---|
-| `NATIVE_IMPORT` | Import SKILL.md verbatim; register any non‑script dependencies as tool bindings. |
-| `ADAPTER_REQUIRED` | Wrap the skill's scripts in a Kiln‑compatible shim; convert trigger phrases to Kiln‑native prompts. |
-| `MCP_DEPENDENCY` | Register the required MCP server/tool; the orchestration runtime will spin up the external tool if reachable. |
-| `REFERENCE_ONLY` | Render the SKILL.md as a read‑only reference panel; do not invoke scripts. |
-| `INCOMPATIBLE` | Decline — the skill targets a platform or hardware Kiln cannot emulate. |
-| `RESTRICTED` | Import only with explicit user consent and attribution; license terms are embedded in the skill's `license` field. |
+| `id` | Stable publisher/skill identifier |
+| `version` | Semantic version |
+| `license` | Original licence identifier |
+| `author` | Publisher/author attribution |
+| `compatiblePacks` | Skill categories/packs |
+| `trigger_hints` | Phrases useful for selection |
+| `tags` | Search and ranking metadata |
+| `skillDependencies` | Other Kiln skill IDs that must be resolved first |
+| `dependencies` | External tool/MCP bindings; metadata only until an adapter exists |
+| `permissions` | Declared credentials, approvals, or capabilities; declarations do not grant access |
+| `executionConstraints` | Intended runtimes, operating systems, network requirement, and timeout |
+| `inputSchema` / `outputSchema` | Optional task contract for a future adapter |
 
-## 4. Composition
+Skill prerequisites and tool dependencies are deliberately separate. A skill depending on another skill creates an ordering constraint; a tool dependency describes an external capability and must not be interpreted as a skill ID.
 
-Skills may be composed by listing multiple `id` values in a parent skill's `dependencies`. The orchestration runtime runs them in order, piping the output of one as input to the next (if the downstream skill's `inputSchema` accepts the upstream's `outputSchema`). Circular dependencies are rejected at load time.
+## 2. Current runtime
+
+The current implementation lives in `agent/skills/registry.mjs` and is called by `agent/orchestrator.mjs`.
+
+Its phases are:
+
+1. **Discover locally** — scan the bundled skill directory, not the target project.
+2. **Validate** — check manifest fields, version, dependency declarations, package paths, file sizes, and compatibility classification.
+3. **Rank** — compare the brief/perception with IDs, descriptions, packs, tags, and trigger hints.
+4. **Choose** — apply the configured skill-count limit and include the testing-strategy baseline when available.
+5. **Compose** — recursively resolve `skillDependencies`, reject missing/non-native dependencies and cycles, then order prerequisites before dependents.
+6. **Load** — include only the selected `SKILL.md` guidance within a bounded context budget.
+7. **Report** — emit `skills-selected` and expose selection/workflow metadata on the run.
+
+The selected references are passed to planner, builder, and debugger through the existing model adapter prompt packer. The existing model-call budget, execution loop, BuildDAG, checkpointing, circuit breaker, and verifier remain in control.
+
+## 3. Dependency composition
+
+A workflow is a dependency-aware ordered set of references, not a claim that skill code was executed.
+
+For each selected skill:
+- Resolve all `skillDependencies` recursively.
+- Require each dependency to exist in the local library and be classified `NATIVE_IMPORT`.
+- Detect cycles.
+- Block the dependent skill if any prerequisite is unavailable or incompatible.
+- Preserve a stable order among independent skills.
+
+The runtime does not currently pipe outputs between skills. A future workflow executor must define compatible input/output contracts and validate them before any handoff.
+
+## 4. Trust and execution model
+
+Skill content is third-party input. Instructions can guide model reasoning but cannot override system policy, the user's request, repository rules, or security controls.
+
+The current runtime:
+- Never runs scripts included in a skill.
+- Never installs dependencies.
+- Never reads credentials or provisions permissions from skill metadata.
+- Never calls MCP tools declared by a skill.
+- Never treats an instruction in a skill as authorization for a side effect.
+
+A child process is not a sufficient sandbox. Before enabling execution, Kiln needs an OS-enforced isolation boundary, deny-by-default network access, explicit read/write mounts, resource and time ceilings, process-tree termination, credential brokering, user approval for side effects, and an auditable input/output record.
+
+## 5. Compatibility handling
+
+| Classification | Current handling |
+|---|---|
+| `NATIVE_IMPORT` | Eligible for local instruction loading after manifest validation |
+| `ADAPTER_REQUIRED` | Not selected by default; needs a reviewed adapter |
+| `MCP_DEPENDENCY` | Not selected by default; requires a separately approved MCP integration |
+| `REFERENCE_ONLY` | Not selected as an executable capability; could later be exposed as read-only material |
+| `INCOMPATIBLE` | Excluded |
+| `RESTRICTED` | Excluded unless licence/permission scope is resolved and re-reviewed |
+
+The Convio compatibility matrix is partial. Only eight skills have full retrieved content and classification evidence; the remaining catalogue entries must not be treated as compatible by assumption.
+
+## 6. Future adapter contract
+
+A future adapter should declare:
+- A stable adapter ID and version.
+- The exact skill IDs and hashes it supports.
+- Required capabilities and least-privilege grants.
+- Allowed runtimes, mounts, environment variables, network destinations, and timeout.
+- Input/output JSON Schemas.
+- Setup, execute, verify, and teardown handlers.
+- Cancellation and cleanup behaviour.
+- Human approval points for destructive, external, or cost-incurring actions.
+
+Adapters must fail closed when requirements are absent. A skill's own text cannot grant these permissions.
+
+## 7. Evaluation
+
+Before increasing automatic usage, test the selector against a frozen set of build briefs with expected skills and forbidden distractors. Track:
+- Precision@k and recall@k.
+- False activation rate.
+- Missing prerequisite detection.
+- Cycle detection.
+- Prompt-context size.
+- Stability across repeated runs.
+- Build regression rate with SkillForge enabled vs disabled.
+
+Do not optimize only for the number of skills loaded. The objective is to provide the smallest useful set of specialist guidance for a task without increasing regressions.
