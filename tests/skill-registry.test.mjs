@@ -103,7 +103,7 @@ test('selection obeys skill-count and context budgets', (t) => {
 });
 
 test('the audited repository exposes exactly the six native Convio imports', () => {
-  const summary = skillLibrarySummary({ root: process.cwd() });
+  const summary = skillLibrarySummary();
   assert.equal(summary.available, 6);
   assert.deepEqual(
     summary.skills.map((skill) => skill.id).sort(),
