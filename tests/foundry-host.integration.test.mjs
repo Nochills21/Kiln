@@ -10,8 +10,8 @@ import { FoundryHostClient } from '../desktop/foundry-host.mjs';
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('real Node client executes an audited read-only task through the Python host', {
-  skip: process.platform === 'win32'
-    ? 'secure workspace adapter intentionally fails closed on Windows until the Win32 handle adapter exists'
+  skip: process.platform === 'win32' || process.env.KILN_FOUNDRY_E2E !== '1'
+    ? 'enabled only in the Foundry integration-test job on supported POSIX hosts'
     : false,
 }, async (t) => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'kiln-foundry-e2e-'));
