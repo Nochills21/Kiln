@@ -72,6 +72,30 @@ test('orchestrator selects specialist references and passes them to planning and
   assert.ok(run.events.some((event) => event.type === 'skills-selected'));
 });
 
+test('default selection loads Kiln-bundled skills when the build workspace is external', async (t) => {
+  const root = project({ 'src/index.ts': 'export const ready = true;\n' });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  let plannerContext;
+  const run = await createOrchestrator({
+    root,
+    planner: (context) => {
+      plannerContext = context;
+      return blueprint();
+    },
+    builder: () => '<file_write path="src/skillforge-demo.ts">export const skillforge = true;</file_write>',
+    debugger: () => '',
+    verify: () => ({
+      ok: true,
+      stages: [{ name: 'typecheck', ok: true, skipped: false, diagnostics: [] }],
+    }),
+  }).run('Build a small module');
+
+  assert.equal(run.ok, true, run.synthesis?.text);
+  assert.equal(run.skills.available, 6);
+  assert.ok(run.skills.selected.some((entry) => entry.id === 'anthropics/testing-strategy'));
+  assert.match(plannerContext.skillContext, /Testing Strategy/);
+});
+
 test('skill selection can be disabled without changing the normal build flow', async (t) => {
   const root = project({ 'src/index.ts': 'export const ready = true;\n' });
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
