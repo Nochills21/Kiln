@@ -9,6 +9,7 @@ export function resolveSkillDependencies({ skills = [], roots = [], maxSkills = 
   const invalidNodes = new Set();
   const invalidRoots = new Set();
   const included = new Set();
+  let visitedCount = 0;
 
   function visit(id, chain, root) {
     if (typeof id !== 'string' || !ID_RE.test(id)) {
@@ -33,13 +34,14 @@ export function resolveSkillDependencies({ skills = [], roots = [], maxSkills = 
       invalidRoots.add(root);
       return false;
     }
-    if (ordered.length >= maxSkills && !included.has(id)) {
+    if (visitedCount >= maxSkills && !included.has(id)) {
       errors.push({ code: 'DEPENDENCY_LIMIT', skill: root, limit: maxSkills });
       invalidRoots.add(root);
       invalidNodes.add(id);
       return false;
     }
 
+    visitedCount += 1;
     state.set(id, 'visiting');
     let valid = true;
     const dependencies = [...(skill.metadata?.dependencies || [])].sort();
