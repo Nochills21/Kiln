@@ -69,6 +69,7 @@ test('orchestrator selects specialist references and passes them to planning and
   assert.match(builtContext.skillContext, /focused unit and integration tests/);
   assert.deepEqual(plannedContext.selectedSkills.map((entry) => entry.id), [skill.id]);
   assert.deepEqual(run.skills.selected.map((entry) => entry.id), [skill.id]);
+  assert.deepEqual(run.skills.workflow.steps.map((step) => step.id), [skill.id]);
   assert.ok(run.events.some((event) => event.type === 'skills-selected'));
 });
 
@@ -93,6 +94,7 @@ test('default selection loads Kiln-bundled skills when the build workspace is ex
   assert.equal(run.ok, true, run.synthesis?.text);
   assert.equal(run.skills.available, 6);
   assert.ok(run.skills.selected.some((entry) => entry.id === 'anthropics/testing-strategy'));
+  assert.ok(run.skills.workflow.steps.some((step) => step.id === 'anthropics/testing-strategy'));
   assert.match(plannerContext.skillContext, /Testing Strategy/);
 });
 
