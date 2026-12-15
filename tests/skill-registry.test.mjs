@@ -102,6 +102,22 @@ test('selection obeys skill-count and context budgets', (t) => {
   assert.equal(skillLibrarySummary({ root: project.root }).available, 1);
 });
 
+test('the audited repository exposes exactly the six native Convio imports', () => {
+  const summary = skillLibrarySummary({ root: process.cwd() });
+  assert.equal(summary.available, 6);
+  assert.deepEqual(
+    summary.skills.map((skill) => skill.id).sort(),
+    [
+      'anthropics/create-viz',
+      'anthropics/explore-data',
+      'anthropics/seo-audit',
+      'anthropics/statistical-analysis',
+      'anthropics/testing-strategy',
+      'expo/expo-overview',
+    ].sort(),
+  );
+});
+
 test('does not resolve a skill directory outside the configured project root', (t) => {
   const project = fixture();
   t.after(() => fs.rmSync(project.root, { recursive: true, force: true }));
