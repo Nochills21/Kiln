@@ -31,6 +31,7 @@ import {
   uiDefectsToDiagnostics,
 } from './brain/ui-defects.mjs';
 import { selectionFromTelemetry } from './brain/preview-telemetry.mjs';
+import { selectSkillContext } from './skills/registry.mjs';
 
 /**
  * The cognitive runtime: perceive -> route -> recall -> plan -> execute ->
@@ -215,6 +216,9 @@ export function createOrchestrator(options) {
     checks,
     buildDag = null,
     buildConcurrency,
+    skillsEnabled = true,
+    skillSelector = null,
+    maxSkills = 3,
   } = options;
 
   if (typeof planner !== 'function') throw new Error('planner is required');
@@ -295,6 +299,7 @@ export function createOrchestrator(options) {
     let staticVerification = null;
     let lastTurnDiff = null;
     const builtBy = new Set();
+    let skillSelection = { enabled: skillsEnabled !== false, available: 0, selected: [], context: '', warnings: [] };
     const checkpointState = () => ({ before, after: lastAfter, entries: checkpointLog });
 
     startPhase('perceive');
@@ -311,6 +316,34 @@ export function createOrchestrator(options) {
       telemetry: basePerception.telemetry || previewTelemetry?.summary?.() || null,
       ui: basePerception.ui || { isUi: false, greenfield: false, polish: false, visualBug: false, target: null },
     };
+    if (skillsEnabled !== false) {
+      try {
+        const selected = typeof skillSelector === 'function'
+          ? await skillSelector({ root, brief, perception, maxSkills })
+          : selectSkillContext({ root, brief, perception, maxSkills });
+        if (selected && typeof selected === 'object') {
+          skillSelection = {
+            enabled: true,
+            available: Number.isFinite(selected.available) ? selected.available : 0,
+            selected: Array.isArray(selected.selected) ? selected.selected : [],
+            context: typeof selected.context === 'string' ? selected.context : '',
+            warnings: Array.isArray(selected.warnings) ? selected.warnings : [],
+          };
+        }
+      } catch (error) {
+        skillSelection.warnings = [error instanceof Error ? error.message : String(error)];
+      }
+    } else {
+      skillSelection.enabled = false;
+    }
+    const skillEvent = {
+      enabled: skillSelection.enabled,
+      available: skillSelection.available,
+      selected: skillSelection.selected.map(({ id, name, version, category, score }) => ({ id, name, version, category, score })),
+      warnings: skillSelection.warnings,
+    };
+    emit('skills-selected', skillEvent);
+    trace.record('skills-selected', skillEvent);
     const perceptionEvent = {
       intent: perception.intent,
       scope: perception.scope,
@@ -538,6 +571,7 @@ export function createOrchestrator(options) {
         synthesis,
         trace: { id: trace.id, file: trace.file, events: trace.events, summary: trace.summary() },
         acceptance,
+        skills: skillEvent,
       };
     };
 
@@ -628,6 +662,8 @@ export function createOrchestrator(options) {
             uiDefects,
             focusFiles,
             repoMap,
+            skillContext: skillSelection.context,
+            selectedSkills: skillSelection.selected,
             isReplan,
           }),
         );
@@ -660,6 +696,8 @@ export function createOrchestrator(options) {
               uiDefects,
               focusFiles,
               repoMap,
+              skillContext: skillSelection.context,
+              selectedSkills: skillSelection.selected,
               directives: [
                 directives,
                 'The previous plan named paths that do not match the workspace. Return a plan whose actions are possible against the repository map.',
@@ -824,6 +862,8 @@ export function createOrchestrator(options) {
                       lessons: recalled.lessons,
                       steps: orderSteps(blueprint.files),
                       repoMap: repoMapSkeleton,
+                      skillContext: skillSelection.context,
+                      selectedSkills: skillSelection.selected,
                       node,
                       dag: dagSpec,
                     }),
@@ -900,6 +940,8 @@ export function createOrchestrator(options) {
                 lessons: recalled.lessons,
                 steps: orderSteps(blueprint.files),
                 repoMap: repoMapSkeleton,
+                skillContext: skillSelection.context,
+                selectedSkills: skillSelection.selected,
               }),
             );
           } catch (error) {
@@ -1510,6 +1552,8 @@ export function createOrchestrator(options) {
                 turnDiff: lastTurnDiff?.unifiedDiff || '',
                 staticFeedback: staticVerification?.formattedPromptBlock || '',
                 repoMap: repoMapSkeleton,
+                skillContext: skillSelection.context,
+                selectedSkills: skillSelection.selected,
                 memory: recalled.matches,
                 lessons: recalled.lessons,
                 directive: guardResult.directive,
