@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { resolveSkillDependencies } from './dependency-resolver.mjs';
 
 const ID_RE = /^[a-z0-9][a-z0-9._-]{0,79}$/;
 const DEFAULT_MAX_SKILLS = 500;
@@ -138,23 +139,55 @@ export function createSkillRegistry({
     return { id, metadata, instructions, source: 'local', executable: false };
   }
 
-  function select(query, { limit = 5, maxTotalChars = 36_000 } = {}) {
+  function select(query, { limit = 5, maxTotalChars = 36_000, maxDependencySkills = 30 } = {}) {
     const candidates = search(query, { limit });
+    const discovered = list();
+    const resolution = resolveSkillDependencies({
+      skills: discovered,
+      roots: candidates.map((candidate) => candidate.id),
+      maxSkills: maxDependencySkills,
+    });
+    const candidateScores = new Map(candidates.map((candidate) => [candidate.id, candidate.score]));
     const selected = [];
+    const loaded = new Set();
     let used = 0;
-    for (const candidate of candidates) {
-      if (!candidate.hasInstructions) continue;
+    for (const entry of resolution.skills) {
       try {
-        const skill = load(candidate.id);
+        const skill = load(entry.id);
         const block = skill.instructions.slice(0, maxInstructions);
-        if (used + block.length > maxTotalChars) continue;
-        selected.push({ ...skill, instructions: block, score: candidate.score });
+        if (used + block.length > maxTotalChars) {
+          resolution.errors.push({ code: 'CONTEXT_BUDGET', skill: entry.id, maxTotalChars });
+          continue;
+        }
+        selected.push({ ...skill, instructions: block, score: candidateScores.get(entry.id) ?? 0,
+          dependency: !candidateScores.has(entry.id) });
+        loaded.add(entry.id);
         used += block.length;
-      } catch {
-        // A malformed skill must not prevent other candidates from loading.
+      } catch (error) {
+        resolution.errors.push({ code: 'SKILL_LOAD_FAILED', skill: entry.id,
+          message: error instanceof Error ? error.message : String(error) });
       }
     }
-    return { skills: selected, chars: used, candidates: candidates.length };
+    const selectedIds = new Set(selected.map((skill) => skill.id));
+    const completeRoots = resolution.acceptedRoots.filter((root) => {
+      const visit = (id, seen = new Set()) => {
+        if (seen.has(id)) return true;
+        seen.add(id);
+        if (!selectedIds.has(id)) return false;
+        const metadata = discovered.find((skill) => skill.id === id)?.metadata;
+        return (metadata?.dependencies || []).every((dependency) => visit(dependency, seen));
+      };
+      return visit(root);
+    });
+    return {
+      skills: selected,
+      chars: used,
+      candidates: candidates.length,
+      acceptedRoots: completeRoots,
+      rejectedRoots: [...new Set([...resolution.rejectedRoots,
+        ...resolution.acceptedRoots.filter((root) => !completeRoots.includes(root))])],
+      errors: resolution.errors,
+    };
   }
 
   return Object.freeze({ root: registryRoot, list, search, load, select });
