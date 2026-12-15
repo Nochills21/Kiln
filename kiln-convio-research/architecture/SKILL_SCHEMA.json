@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema#",
+  "title": "Kiln Skill",
+  "type": "object",
+  "required": ["name", "id", "version", "license", "compatiblePacks"],
+  "properties": {
+    "name": {"type": "string", "description": "Human-readable skill name."},
+    "id": {"type": "string", "description": "Reverse-domain skill identifier, e.g. stripe/stripe-best-practices."},
+    "version": {"type": "string", "description": "SemVer 2.0.0, e.g. 1.2.0."},
+    "license": {"type": "string", "enum": ["MIT", "Apache-2.0", "GPL-3.0", "Proprietary"], "description": "SPDX license identifier."},
+    "author": {"type": "string", "description": "Publisher or author name."},
+    "description": {"type": "string", "description": "One-sentence skill purpose."},
+    "trigger_hints": {"type": "array", "items": {"type": "string"}, "description": "Common phrases that activate the skill."},
+    "compatiblePacks": {"type": "array", "items": {"type": "string"}, "description": "Convio pack names the skill belongs to or was adapted from."},
+    "tags": {"type": "array", "items": {"type": "string"}, "description": "Free-form tags for discovery (OWASP, category, platform)."},
+    "nist_csf": {"type": "array", "items": {"type": "string"}, "description": "NIST CSF subcategories the skill maps to."},
+    "mitre_attack": {"type": "array", "items": {"type": "string"}, "description": "MITRE ATT&CK techniques the skill addresses."},
+    "dependencies": {"type": "array", "items": {"$ref": "#/$defs/tool-binding"}, "description": "External tools or MCP servers the skill depends on."},
+    "permissions": {"type": "array", "items": {"type": "string"}, "description": "Required env vars, API keys, or approvals."},
+    "executionConstraints": {
+      "type": "object",
+      "properties": {
+        "allowedRuntimes": {"type": "array", "items": {"type": "string"}, "description": "e.g. node, python, bash."},
+        "allowedOS": {"type": "array", "items": {"type": "string"}, "description": "e.g. Linux, macOS, Windows."},
+        "requiresNetwork": {"type": "boolean"},
+        "timeoutSeconds": {"type": "integer", "minimum": 1}
+      },
+      "description": "Hard limits for safe execution in Kiln."
+    },
+    "inputSchema": {"type": "object", "description": "JSON Schema for the skill's input parameters."},
+    "outputSchema": {"type": "object", "description": "JSON Schema for the skill's output payload."}
+  },
+  "definitions": {
+    "tool-binding": {
+      "type": "object",
+      "required": ["name", "server"],
+      "properties": {
+        "name": {"type": "string", "description": "Human-readable tool name, e.g. browserbase/browser."},
+        "server": {"type": "string", "description": "MCP server id: remote:xxx or device:xxx:yyy."},
+        "capabilities": {"type": "array", "items": {"type": "string"}, "description": "What the tool can do."}
+      }
+    }
+  }
+}

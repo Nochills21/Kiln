@@ -1,0 +1,11 @@
+{
+  "name": "Expo Overview",
+  "id": "expo/expo-overview",
+  "version": "1.2.0",
+  "license": "MIT",
+  "author": "expo",
+  "compatiblePacks": [
+    "mobile"
+  ],
+  "retrievedVia": "get_skill download:true tarball from mcp.convio.dev"
+}

@@ -1,0 +1,75 @@
+{
+  "convo": {
+    "server": "remote:08da74d4-83a4-44ec-b34b-81065ea33781",
+    "host": "mcp.convio.dev",
+    "tools": {
+      "find_skills": {
+        "required": ["query"],
+        "properties": {
+          "query": {"type": "string", "maxLength": 300, "minLength": 2, "description": "What you are trying to do, in plain words."},
+          "pack": {"type": "string", "maxLength": 40, "description": "Restrict to one speciality pack (see list_packs)."},
+          "limit": {"type": "integer", "maximum": 25, "minimum": 1, "description": "How many skills to return (default 8)."}
+        }
+      },
+      "list_packs": {
+        "properties": {
+          "pack": {"type": "string", "maxLength": 40, "description": "Show the best skills inside one pack instead of listing them all."}
+        }
+      },
+      "search_capabilities": {
+        "properties": {
+          "query": {"type": "string", "maxLength": 200, "description": "What you need to do."}
+        }
+      },
+      "get_skill": {
+        "required": ["id"],
+        "properties": {
+          "id": {"type": "string", "maxLength": 140, "description": "Skill id from find_skills, for example stripe/stripe-best-practices."},
+          "file": {"type": "string", "maxLength": 200, "description": "A supporting file listed in the skill, for example references/checklist.md."},
+          "offset": {"type": "integer", "maximum": 9007199254740991, "minimum": 0, "description": "For long files: the character to continue from, as the previous part said."},
+          "download": {"type": "boolean", "description": "True to get a one-command download of the whole skill folder instead, for skills whose scripts you need to run (linters, scaffolders). Read SKILL.md first."}
+        }
+      },
+      "install_pack": {
+        "required": ["pack"],
+        "properties": {
+          "pack": {"type": "string", "maxLength": 40, "description": "Pack id from list_packs, for example web-design."},
+          "remove": {"type": "boolean", "description": "True to uninstall it instead."}
+        }
+      },
+      "start_project": {
+        "required": ["goal"],
+        "properties": {
+          "goal": {"type": "string", "maxLength": 500, "minLength": 3, "description": "What the user wants, in their words. For example: build an online commerce website selling candles."},
+          "mode": {"enum": ["recommended", "ask"], "description": "\"recommended\" if the user wants you to just get on with it (decide sensibly, ask almost nothing); \"ask\" to interview them. Leave out to use their last choice, or to ask them once."},
+          "fresh": {"type": "boolean", "description": "True to start a new project even if an unfinished one has the same goal."},
+          "pipeline": {"type": "string", "maxLength": 40, "description": "Force a pipeline instead of letting Convio choose: website, ecommerce, web-app, api, mobile-app, ai-app, game, security-audit, feature, bugfix, redesign, 3d-asset."}
+        }
+      },
+      "project_status": {
+        "properties": {
+          "run_id": {"type": "string", "maxLength": 40, "description": "Project id. Defaults to your most recent unfinished project."}
+        }
+      },
+      "next_stage": {
+        "properties": {
+          "mode": {"enum": ["recommended", "ask"], "description": "Set how the rest of the project runs: \"recommended\" (decide sensibly, ask almost nothing) or \"ask\" (interview the user). Use with stay: true to get the current stage again in that mode."},
+          "stay": {"type": "boolean", "description": "True to save answers and a summary without moving on yet."},
+          "run_id": {"type": "string", "maxLength": 40, "description": "Project id from start_project. Defaults to your most recent unfinished project."},
+          "answers": {"type": "object", "description": "The user's answers, keyed by the 'Record as' id the stage listed.", "propertyNames": {"type": "string"}, "additionalProperties": {"type": "string"}},
+          "summary": {"type": "string", "maxLength": 1000, "description": "One or two lines on what you completed in this stage."},
+          "evidence": {"type": "array", "items": {"type": "string", "maxLength": 300}, "maxItems": 12, "description": "Optional: what you ran and what it reported, one line each (for example \"vitest run: 48 passed\"). Kept with the stage and shown in project_status."}
+        }
+      },
+      "find_references": {
+        "required": ["query"],
+        "properties": {
+          "query": {"type": "string", "maxLength": 300, "minLength": 2, "description": "What you're making and the feel, e.g. 'dark premium SaaS landing page' or 'calm, warm skincare online store'."},
+          "kind": {"type": "string", "maxLength": 40, "description": "Narrow to a kind: saas, landing, ecommerce, portfolio, docs, dashboard, fintech, marketplace, agency, hardware, devtool."},
+          "limit": {"type": "integer", "maximum": 8, "minimum": 1, "description": "How many references (default 4)."},
+          "screenshots": {"type": "integer", "maximum": 3, "minimum": 0, "description": "How many of the top matches to screenshot live, 0 to 3 (default 0)."}
+        }
+      }
+    }
+  }
+}
