@@ -76,7 +76,8 @@ test('real Node client executes an audited read-only task through the Python hos
   assert.equal(persisted.task.steps[0].state, 'completed');
 
   const events = await client.getTaskEvents(created.task.task_id);
-  assert.ok(events.events.some((event) => event.event_type === 'task.completed'));
+  assert.ok(events.events.some((event) => event.event_type === 'task.finished'
+    && event.details.status === 'completed'));
 
   const audit = readFileSync(path.join(state, 'audit.jsonl'), 'utf8');
   assert.match(audit, /tool.completed/);
