@@ -70,6 +70,13 @@ The orchestrator accepts:
 
 The module exports `validateSkillManifest()`, `loadSkillLibrary()`, `composeSkillWorkflow()`, `selectSkillContext()`, and `skillLibrarySummary()`.
 
+The operator CLI is available through `npm run skills -- <command>`:
+- `npm run skills -- list` — list approved native imports.
+- `npm run skills -- validate` — inspect all local packages and report compatibility counts.
+- `npm run skills -- select "Build an Expo mobile app"` — preview selection and dependency order for a brief.
+
+The CLI is read-only. It does not execute scripts, install packages, or invoke MCP tools.
+
 ## Current Convio coverage
 
 The audit reports 4,171 skills across 19 packs, but only eight skill folders were retrieved in full. Six are classified as native imports; one requires an adapter and one requires an external MCP dependency. The remaining 4,163 are not classified from full skill contents because discovery and retrieval are limited by the Convio MCP interface. See `reports/FINAL_SUMMARY.md`. The runtime uses the six imported native skills, not the whole Convio catalogue.
