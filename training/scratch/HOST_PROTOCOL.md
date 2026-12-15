@@ -94,3 +94,18 @@ to race-prone path checks. Windows/macOS desktop packaging passing CI does not
 mean the Python read-only execution host is supported on Windows yet. A
 handle-based Win32 implementation that rejects reparse points is a required
 follow-up before enabling the host there.
+
+
+## Real process integration coverage
+
+`tests/foundry-host.integration.test.mjs` launches the actual Python host via
+`FoundryHostClient` on supported POSIX CI hosts. It exercises protocol
+discovery, task creation, read-only file inspection, audited execution,
+persistent task state, lifecycle events, and cancellation after completion.
+It also verifies that file contents are not copied into the audit journal.
+The test is enabled only in the Foundry workflow with
+`KILN_FOUNDRY_E2E=1`; ordinary Node unit tests skip it so they do not depend
+on a locally installed Python Foundry environment.
+
+This is a real process-boundary integration test, not a Windows compatibility
+test, not a mutating-tool test, and not evidence of model capability.
