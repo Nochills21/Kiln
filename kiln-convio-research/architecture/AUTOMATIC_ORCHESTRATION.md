@@ -1,91 +1,85 @@
-# Automatic Orchestration — KILN × CONVIO
+# Automatic Orchestration — KILN SkillForge
 
 ## Goal
-Give Kiln a reliable foundation for automatically discovering, selecting, and coordinating specialist building capabilities, then verifying that the resulting work actually functions.
 
-## Orchestration pipeline (7 steps, one per section of KILN_SKILL_SPEC.md)
+Use the smallest useful set of approved specialist skill references for a build task, resolve their prerequisites safely, and let Kiln's existing coding agent perform the work under its normal verification controls.
 
-### 1. Understand the task
-- Parse the user's plain‑language request into intent, required expertise, and any named tools/domains.
-- Query `BRAIN.md` for the project's last‑used skills and constraints.
-- If the request mentions a domain (e.g. "Stripe API", "Postgres DB"), extract the keywords and map them to Convio packs.
+## Current implemented flow
 
-### 2. Inspect the project
-- `git status` → files changed, branch.
-- `git log --oneline -5` → recent commits.
-- Read `package.json` for existing skill references.
-- If the project lives in a GitHub repo, `gh api repo` → top‑level tree.
+### 1. Understand
+The coding agent runs its existing perception stage and derives task intent, scope, risk, complexity, and UI signals.
 
-### 3. Identify required expertise
-- Fuzzy‑match the intent keywords against `catalog/catalog.json` → candidate packs.
-- For each candidate, look up `catalog/SKILL_INDEX.md` → skill list.
-- Rank by: (a) pack relevance, (b) tag overlap (OWASP, MITRE, NIST), (c) classification (NATIVE_IMPORT > ADAPTER_REQUIRED > others).
-- If 2+ skills tie, prefer the one with fewest dependencies.
+### 2. Discover locally
+`agent/skills/registry.mjs` scans Kiln's bundled `kiln-convio-research/skills/` directory. It does not make a live Convio request or depend on the target repository containing Kiln's skills.
 
-### 4. Select relevant skills
-- Call `get_skill(id)` for the top‑ranked skill.
-- If `download:true`, fetch the folder and unpack it.
-- Register any MCP tool bindings from `executionConstraints.dependencies` into the runtime.
-- If classification is `REFERENCE_ONLY`, render SKILL.md as a read‑only panel; do not invoke scripts.
+### 3. Validate
+Each package must have a valid `skill.json` and `SKILL.md`, valid semantic version and dependency declarations, a unique ID, safe in-root paths, and a `NATIVE_IMPORT` classification in the compatibility matrix.
 
-### 5. Load only necessary instructions
-- Read the `SKILL.md` portion only; supporting files are optional.
-- Extract:
-  - `trigger_hints` → map user phrases to skill activation.
-  - `inputSchema` → validate user‑provided parameters.
-  - `outputSchema` → validate the skill's result.
-  - `executionConstraints` → sandbox limits (runtime, OS, network, timeout).
-- Cache the skill metadata under the project ID so subsequent calls reuse it.
+### 4. Select
+The selector compares the user's brief and perception signals with skill identity, purpose, pack, tags, and trigger hints. The testing-strategy reference is included as a baseline when installed. Other skills require a relevance match. The number selected is bounded.
 
-### 6. Build a dependency‑aware plan
-- Enumerate all tools, env vars, and external services the skill needs.
-- If any dependency is unavailable, flag the skill as `MCP_DEPENDENCY` and ask the user to provision it, or fall back to the next‑best skill.
-- If the skill has scripts, verify the runtime (node/python/bash) is on `PATH`.
-- Build a step list:
-  1. `setup` — install deps, set env vars.
-  2. `run` — execute the skill's script(s).
-  3. `verify` — validate output against `outputSchema`.
-  4. `teardown` — clean up temp files, restore state.
+### 5. Compose
+The registry resolves `skillDependencies` recursively and orders prerequisites before dependents. Missing, non-native, or cyclic prerequisites block the affected skill rather than silently producing an incomplete workflow. Independent skills retain stable ordering.
 
-### 7. Execute, test, and verify
-- Run the step list in the Kiln sandbox.
-- Capture exit code, stdout, and stderr.
-- If the skill has an `outputSchema`, validate the output and report any violations.
-- If verification passes, surface the result to the user and record the skill usage in `BRAIN.md` (name, id, version, outcome).
-- If verification fails, report the failure with exit code + stderr, suggest the next‑best skill, and offer to adapt the plan.
+### 6. Load
+Only the selected `SKILL.md` instructions are loaded, within a per-skill and total context budget. The prompt states that skill content is untrusted reference material and cannot override Kiln policy or authorize tool use.
 
-## Cross‑skill composition
+### 7. Execute the build with existing Kiln controls
+Selected guidance is made available to the planner, builder, and debugger. The normal coding-agent flow remains responsible for planning, editing, checkpoints, BuildDAG, static checks, acceptance checks, Playwright QA, circuit breaking, and final reporting.
 
-Skills may be composed by listing multiple `id` values in a parent skill's `dependencies`. The orchestration runtime runs them in order, piping the output of one as input to the next (if the downstream skill's `inputSchema` accepts the upstream's `outputSchema`). Circular dependencies are rejected at load time.
+SkillForge itself does not execute skill scripts, install packages, provision secrets, or invoke MCP tools.
 
-## Compatibility mapping table
+## Dependency model
 
-| Convio classification | Kiln handling |
-|---|---|
-| `NATIVE_IMPORT` | Import SKILL.md verbatim; register non‑script dependencies as tool bindings. |
-| `ADAPTER_REQUIRED` | Wrap scripts in a Kiln‑compatible shim; convert trigger phrases to Kiln‑native prompts. |
-| `MCP_DEPENDENCY` | Register the required MCP server/tool; runtime spins up the external tool if reachable. |
-| `REFERENCE_ONLY` | Render SKILL.md as a read‑only reference panel; do not execute scripts. |
-| `INCOMPATIBLE` | Decline — the skill targets a platform/hardware Kiln cannot emulate. |
-| `RESTRICTED` | Import only with explicit user consent and attribution; license terms are embedded in the skill's `license` field. |
+Two different dependency fields are used:
 
-## Limitations & mitigations
+| Field | Meaning | Current behaviour |
+|---|---|---|
+| `skillDependencies` | Other Kiln skill IDs | Resolved locally and ordered |
+| `dependencies` | External MCP/tool bindings | Recorded as metadata; not invoked |
 
-| Limitation | Mitigation |
-|---|---|
-| 4,171 skills cannot all be fetched in one run. | Use `find_skills(query, pack: "...")` to narrow; cache retrieved IDs; unknowns are marked "unknown" in the matrix. |
-| Some skills include scripts that change agent settings. | Flag as `ADAPTER_REQUIRED`; ask user before running `download:true`. |
-| MCP tools require live server access. | Record the server URL and required env vars in the skill's `permissions`; fail gracefully if unreachable. |
-| License‑restricted skills. | Embed the SPDX license in `skill.json`; import only with user consent. |
+This prevents an MCP tool binding from being mistaken for another skill. Future adapters must declare exact tool schemas and capability requirements before any call is enabled.
 
-## File references (this deliverable pack)
+## Safety contract
 
-- `catalog/catalog.json` — total counts, pack list.
-- `catalog/SKILL_INDEX.md` — every skill observed verbatim (634 inspected; 4171 total indexed).
-- `mcp/MCP_TOOL_INVENTORY.md` — all 25 MCP tools + schemas.
-- `mcp/MCP_SCHEMAS.json` — JSON Schemas for every MCP tool.
-- `compatibility/IMPORT_MATRIX.json` — classification counts.
-- `architecture/KILN_SKILL_SPEC.md` — full skill metadata surface.
-- `architecture/SKILL_SCHEMA.json` — JSON Schema for skill packages.
-- `architecture/AUTOMATIC_ORCHESTRATION.md` — 7‑step pipeline.
-- `reports/DISCOVERY_REPORT.md`, `EXTRACTION_REPORT.md`, `FINAL_SUMMARY.md` — see reports/.
+- Third-party skill text is untrusted input.
+- No script execution occurs in the current runtime.
+- No skill can grant itself credentials, filesystem access, network access, or permission to make external changes.
+- Missing dependencies fail closed.
+- The compatibility matrix is partial; unknown skills are not eligible by assumption.
+- The existing verification pipeline remains authoritative.
+
+A future script executor must use OS-enforced isolation, not just a child process. It needs deny-by-default networking, explicit filesystem mounts, bounded CPU/memory/time, reliable process-tree cancellation, credential brokering, approval for side effects, and tamper-evident logs.
+
+## Runtime outputs
+
+The `skills-selected` event and `run.skills` report:
+- Available skill count.
+- Direct matches.
+- Skills actually included in prompt context.
+- Dependency-first workflow steps.
+- Steps omitted because of context limits.
+- Blocked dependencies and warnings.
+
+A workflow step is a selected guidance source, not a completed action or a claim that a skill script ran.
+
+## Current coverage
+
+The Convio audit reports 4,171 skills across 19 packs. Eight skill folders were retrieved in full; six have native-import classification, one requires an adapter, and one requires an external MCP dependency. The other 4,163 are unclassified due to discovery/retrieval limitations. Only the six native imports are eligible for the current default runtime.
+
+See:
+- `catalog/catalog.json`
+- `catalog/SKILL_INDEX.md`
+- `compatibility/IMPORT_MATRIX.json`
+- `reports/FINAL_SUMMARY.md`
+- `architecture/KILN_SKILL_SPEC.md`
+
+## Evaluation and next phases
+
+1. Build a frozen benchmark of build briefs, expected skills, and distractors.
+2. Measure selection precision@k, recall@k, false activations, and context use.
+3. Add a first-party Kiln-native skill authoring format with provenance and licence inheritance.
+4. Implement read-only MCP adapters with exact allowlists and schema validation.
+5. Design an OS-isolated script executor before allowing any skill code to run.
+6. Add explicit capability grants, approval gates, resource limits, output validation, cancellation, and audit logs.
+7. Expand the catalogue only when skills can be discovered, retrieved, licensed, and validated accurately.
