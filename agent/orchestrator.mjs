@@ -339,13 +339,30 @@ export function createOrchestrator(options) {
           skillSelection = {
             enabled: true,
             available: Number.isFinite(selected.available) ? selected.available : 0,
-            matched: Array.isArray(selected.matched) ? selected.matched : [],
+            matched: Array.isArray(selected.matched)
+              ? selected.matched
+              : Array.isArray(selected.selected)
+                ? selected.selected.filter((entry) => entry && typeof entry.id === 'string').slice(0, 8)
+                : [],
             selected: Array.isArray(selected.selected)
               ? selected.selected.filter((entry) => entry && typeof entry.id === 'string').slice(0, 8)
               : [],
             workflow: selected.workflow && typeof selected.workflow === 'object'
               ? selected.workflow
-              : { ok: true, steps: [], omitted: [], blocked: [] },
+              : {
+                  ok: true,
+                  steps: (Array.isArray(selected.selected) ? selected.selected : [])
+                    .filter((entry) => entry && typeof entry.id === 'string')
+                    .slice(0, 8)
+                    .map((entry, index) => ({
+                      order: index + 1,
+                      id: entry.id,
+                      name: typeof entry.name === 'string' ? entry.name : entry.id,
+                      dependsOn: Array.isArray(entry.dependsOn) ? entry.dependsOn : [],
+                    })),
+                  omitted: [],
+                  blocked: [],
+                },
             context: typeof selected.context === 'string' ? selected.context : '',
             warnings: Array.isArray(selected.warnings) ? selected.warnings : [],
           };
