@@ -470,8 +470,8 @@ export function skillLibrarySummary(options = {}) {
   return {
     available: library.skills.length,
     warnings: library.warnings,
-    skills: library.skills.map(({ id, name, version, category, license, skillDependencies }) => ({
-      id, name, version, category, license, skillDependencies,
+    skills: library.skills.map(({ id, name, version, category, license, classification, skillDependencies }) => ({
+      id, name, version, category, license, classification, skillDependencies,
     })),
   };
 }
