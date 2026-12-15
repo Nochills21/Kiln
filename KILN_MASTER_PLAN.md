@@ -1,6 +1,6 @@
 # Kiln — Master Goal, Engineering Record & Next Plan
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 This is the canonical, factual project-status document for the Kiln Foundry
 scratch-model effort. Update it whenever a meaningful implementation batch
@@ -350,17 +350,29 @@ a configuration preset as trained weights, or a fixture evaluator as a
 security boundary.
 
 
-### Versioned Node ↔ Foundry host protocol
+### Node ↔ Foundry host execution bridge
 
-- Added `training/scratch/host_protocol.py`, a strict JSONL protocol endpoint with duplicate-key rejection, finite-JSON checks, exact request envelopes, request/frame limits, safe error codes and a versioned response envelope.
-- Added `desktop/foundry-host.mjs`, a Node host client that launches the Python module with an argument array and `shell: false`, uses request IDs for response correlation, caps pending calls, validates response envelopes, applies timeouts and fails closed on malformed child output.
-- V1 exposes only `protocol.describe`, `plan.validate`, `task.create`, `task.get` and `task.events`. It does not expose `task.run`, arbitrary Python dispatch, shell commands, file mutation, browser automation or generated-code execution.
-- The task store remains the durable task-state authority. The Node host owns the process boundary and supplies the absolute repository/database paths; the database belongs in an application-controlled state directory outside editable workspaces.
-- Added Python protocol tests for validation, task round trips, duplicate keys, non-finite JSON, frame limits and error redaction; added Node adapter tests for spawn safety, typed method mapping, request bounds, concurrent response correlation, malformed output, timeouts and shutdown.
-- Documentation: `training/scratch/HOST_PROTOCOL.md`.
-- This is a task admission/metadata bridge, not the execution bridge. Runtime construction still requires host-owned policy, workspace, registry and audit objects. Next: add a cancellation-aware execution RPC that cannot bypass the existing audited read-only ToolRuntime, then add host consent UI and isolated execution only after independent security review.
-- CI for this new commit is pending; do not infer its result from the prior green head.
-
+- The Node client launches the Python host with an argument array and
+  `shell: false`; host-owned absolute paths, workspace/session/policy IDs and
+  readable roots are passed as startup configuration.
+- The Python protocol supports `protocol.describe`, `plan.validate`,
+  `task.create`, `task.get`, `task.events`, `task.run` and `task.cancel`.
+- The host constructs a fixed policy, read-only registry, workspace reader,
+  audit journal and ToolRuntime. Only `inspect_file` and `search_files`
+  are executable; model requests cannot supply paths outside configured
+  roots, tool handlers, permissions, commands or browser capabilities.
+- Task creation checks workspace, session and policy identity. Task execution
+  uses a host-generated worker ID, recovers expired leases and resumes through
+  the audited persistent runtime. Cancellation is cooperative between tool
+  calls; a running filesystem read cannot be interrupted.
+- Protocol work is dispatched concurrently, with cancellation handled outside
+  the task worker queue so a busy pool cannot starve stop requests. Request
+  frames are capped at 256 KiB and response frames at 4 MiB.
+- The protocol is not a sandbox and exposes no write, patch, shell, browser or
+  generated-code executor. The POSIX workspace adapter intentionally fails
+  closed on Windows until a handle-based Win32 no-reparse-point implementation
+  and integration tests exist.
+- No model training was performed by this host/runtime engineering work.
 
 ### Read-only execution through the Node host
 
@@ -402,3 +414,17 @@ that does not make the full Python execution host Windows-compatible. Desktop
 installer CI proves packaging only. A Win32 handle-based no-reparse-point
 workspace adapter and Windows-specific integration tests are required before
 enabling task execution on Windows.
+
+
+### CI failure and corrective follow-up — 2026-12-15
+
+The Foundry run for the previous head `d784893e740e92eec02d40262acda1d48ee6445f`
+failed in four `test_host_protocol.py` cases. The Python host file had remained
+on the earlier metadata-only implementation even though the Node client,
+tests and documentation expected `task.run` and `task.cancel`. The repository
+CI workflow passed on that head; Foundry reported 230 passing tests and four
+failures. The protocol implementation has now been replaced with the configured
+audited read-only host, identity-bound task admission, task execution,
+cancellation, bounded concurrent dispatch and a cancellation-priority path.
+The corrective commit must pass fresh Foundry, repository and browser CI
+before this bridge is called verified. No training run has occurred.
