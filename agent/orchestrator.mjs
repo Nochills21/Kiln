@@ -220,6 +220,7 @@ export function createOrchestrator(options) {
     skillRegistry: skillRegistryOption = null,
     skillPermissionGrants = [],
     skillPermissionDenials = [],
+    skillCapabilityBroker: skillCapabilityBrokerOption = null,
   } = options;
 
   if (typeof planner !== 'function') throw new Error('planner is required');
@@ -328,6 +329,10 @@ export function createOrchestrator(options) {
     const skillContexts = skillSelection.skills.map((skill) => ({
       id: skill.id,
       context: createSkillExecutionContext(skill, { grants: skillPermissionGrants, denied: skillPermissionDenials }),
+      broker: skillCapabilityBrokerOption?.forSkill?.({
+        skillId: skill.id,
+        permissions: createSkillExecutionContext(skill, { grants: skillPermissionGrants, denied: skillPermissionDenials }),
+      }) || null,
     }));
     const skillContextById = new Map(skillContexts.map((entry) => [entry.id, entry.context]));
     const skillGuidance = skillSelection.skills.map((skill) =>
@@ -864,7 +869,8 @@ export function createOrchestrator(options) {
                       policy,
                       design: designBrief,
                       projectRules,
-                      skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata })),
+                      skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+                      skillContexts,
                       skillGuidance,
                       telemetryDigest,
                       uiDefects,
@@ -1551,7 +1557,8 @@ export function createOrchestrator(options) {
                 policy,
                 design: designBrief,
                 projectRules,
-                skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata })),
+                skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+                skillContexts,
                 skillGuidance,
                 escalation: lastEscalation,
                 escalationPacket: lastEscalation,
