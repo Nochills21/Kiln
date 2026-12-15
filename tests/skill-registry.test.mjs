@@ -115,7 +115,7 @@ test('context budget never returns a root without its required dependency', () =
       dependencies: ['budget-base'],
     }, 'abcdefghij');
     const registry = createSkillRegistry({ root: f.root });
-    const result = registry.select('Budget target', { maxTotalChars: 15 });
+    const result = registry.select('target', { maxTotalChars: 15 });
     assert.deepEqual(result.acceptedRoots, []);
     assert.deepEqual(result.skills, []);
     assert.ok(result.rejectedRoots.includes('budget-root'));
