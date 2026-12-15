@@ -149,7 +149,6 @@ export function createSkillRegistry({
     });
     const candidateScores = new Map(candidates.map((candidate) => [candidate.id, candidate.score]));
     const selected = [];
-    const loaded = new Set();
     let used = 0;
     for (const entry of resolution.skills) {
       try {
@@ -161,7 +160,6 @@ export function createSkillRegistry({
         }
         selected.push({ ...skill, instructions: block, score: candidateScores.get(entry.id) ?? 0,
           dependency: !candidateScores.has(entry.id) });
-        loaded.add(entry.id);
         used += block.length;
       } catch (error) {
         resolution.errors.push({ code: 'SKILL_LOAD_FAILED', skill: entry.id,
@@ -169,19 +167,27 @@ export function createSkillRegistry({
       }
     }
     const selectedIds = new Set(selected.map((skill) => skill.id));
+    const metadataById = new Map(discovered.map((skill) => [skill.id, skill.metadata]));
     const completeRoots = resolution.acceptedRoots.filter((root) => {
       const visit = (id, seen = new Set()) => {
         if (seen.has(id)) return true;
         seen.add(id);
         if (!selectedIds.has(id)) return false;
-        const metadata = discovered.find((skill) => skill.id === id)?.metadata;
-        return (metadata?.dependencies || []).every((dependency) => visit(dependency, seen));
+        return (metadataById.get(id)?.dependencies || []).every((dependency) => visit(dependency, seen));
       };
       return visit(root);
     });
+    const retained = new Set();
+    const retainClosure = (id) => {
+      if (retained.has(id)) return;
+      retained.add(id);
+      for (const dependency of metadataById.get(id)?.dependencies || []) retainClosure(dependency);
+    };
+    for (const root of completeRoots) retainClosure(root);
+    const completeSkills = selected.filter((skill) => retained.has(skill.id));
     return {
-      skills: selected,
-      chars: used,
+      skills: completeSkills,
+      chars: completeSkills.reduce((total, skill) => total + skill.instructions.length, 0),
       candidates: candidates.length,
       acceptedRoots: completeRoots,
       rejectedRoots: [...new Set([...resolution.rejectedRoots,
