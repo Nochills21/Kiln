@@ -157,6 +157,57 @@ test('detects circular skill prerequisites instead of producing a partial order'
   assert.ok(result.blocked.some((entry) => /cycle/.test(entry.reason)));
 });
 
+test('registry manifest validator matches the checked-in JSON Schema contract', () => {
+  const schemaPath = path.join(
+    process.cwd(),
+    'kiln-convio-research',
+    'architecture',
+    'SKILL_SCHEMA.json',
+  );
+  const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+  assert.ok(schema.$defs['tool-binding']);
+  assert.equal(schema.properties.dependencies.items.$ref, '#/$defs/tool-binding');
+  assert.equal(schema.properties.skillDependencies.type, 'array');
+  assert.notEqual(schema.properties.dependencies, schema.properties.skillDependencies);
+  assert.equal(schema.properties.executionConstraints.properties.timeoutSeconds.maximum, 3600);
+});
+
+test('reports steps omitted by the context budget instead of claiming they were loaded', (t) => {
+  const project = fixture();
+  t.after(() => fs.rmSync(project.root, { recursive: true, force: true }));
+  const skill = native('anthropics/testing-strategy', 'Testing Strategy', 'testing');
+  fs.writeFileSync(
+    path.join(project.base, 'compatibility', 'IMPORT_MATRIX.json'),
+    JSON.stringify({ classified: [{ id: skill.id, class: 'NATIVE_IMPORT' }] }),
+  );
+  addSkill(project, 'testing', skill, '# Testing Strategy\n\n' + 'test guidance '.repeat(100));
+  const result = selectSkillContext({
+    root: project.root,
+    brief: 'Build a feature',
+    maxSkills: 1,
+    maxContextChars: 600,
+  });
+  assert.ok(result.context.length <= 600);
+  assert.deepEqual(result.selected, []);
+  assert.deepEqual(result.workflow.steps, []);
+  assert.deepEqual(result.workflow.omitted, [skill.id]);
+});
+
+test('deduplicates package IDs and reports the duplicate', (t) => {
+  const project = fixture();
+  t.after(() => fs.rmSync(project.root, { recursive: true, force: true }));
+  const skill = native('publisher/same-id', 'Same Skill', 'testing');
+  fs.writeFileSync(
+    path.join(project.base, 'compatibility', 'IMPORT_MATRIX.json'),
+    JSON.stringify({ classified: [{ id: skill.id, class: 'NATIVE_IMPORT' }] }),
+  );
+  addSkill(project, 'first', skill, '# Same Skill\n\nInstructions.');
+  addSkill(project, 'second', skill, '# Same Skill duplicate\n\nOther instructions.');
+  const result = loadSkillLibrary({ root: project.root });
+  assert.equal(result.skills.length, 1);
+  assert.ok(result.warnings.some((warning) => warning.includes('duplicate skill ID')));
+});
+
 test('the audited repository exposes exactly the six native Convio imports', () => {
   const summary = skillLibrarySummary();
   assert.equal(summary.available, 6);
