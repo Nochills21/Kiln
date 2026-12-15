@@ -327,8 +327,8 @@ export function createOrchestrator(options) {
         `### ${skill.metadata.name} (${skill.id})`,
         `Description: ${skill.metadata.description}`,
         skill.instructions,
-      ].join('\\n'),
-    ).join('\\n\\n');
+      ].join('\n'),
+    ).join('\n\n');
     emit('skills', {
       selected: skillSelection.skills.map((skill) => ({ id: skill.id, score: skill.score })),
       candidates: skillSelection.candidates,
