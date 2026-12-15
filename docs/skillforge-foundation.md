@@ -47,3 +47,12 @@ Skills may declare exact capability names in the optional `permissions` array, f
 The host may pass explicit `skillPermissionGrants` and `skillPermissionDenials` to the orchestrator. Permissions are default-deny, exact-match only, and an explicit host denial wins over a grant. A skill cannot grant itself access, dependencies do not inherit grants, and no grant overrides user intent or host/tool policy.
 
 The orchestrator creates an immutable execution-context descriptor and includes its decision in trace/event data and model context. This descriptor is **not an executor**: `canExecute` remains false, no invocation function is exposed, and no skill scripts, terminal commands, network requests, browser actions, package installs, or MCP calls run. Real capability brokers, isolation, timeouts, and output validation remain future work; this phase does not claim OS-level sandboxing.
+
+
+## Host capability broker (phase 4 foundation)
+
+Trusted host code may create a `createSkillCapabilityBroker({ handlers, authorize, onAudit })` instance and pass it to `createOrchestrator` as `skillCapabilityBroker`. Each selected skill receives a scoped broker facade in the adapter context; model prompt construction deliberately does not serialize or expose that facade to skill instructions.
+
+A call requires all of the following: the skill's immutable permission context includes the exact capability, a trusted host handler is registered for that capability, and the host's per-invocation `authorize` callback returns `true`. Approval defaults to denial. Inputs and outputs are JSON-object-only and size-bounded; invocations have an abort signal and timeout; requested, denied, completed, and failed outcomes can be audited.
+
+This is an application-level capability gate, not an OS sandbox. A registered host handler is trusted code and must independently enforce filesystem roots, command allowlists, network destinations, and other resource boundaries. Do not register a general-purpose shell, unrestricted filesystem, or unrestricted network handler. No default handlers are registered by Kiln.
