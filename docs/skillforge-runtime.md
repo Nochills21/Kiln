@@ -2,73 +2,92 @@
 
 ## Status
 
-The first local SkillForge runtime is integrated into the Node coding agent. It discovers the skill packages already present in this repository and supplies selected specialist guidance to the planner, builder, and debugger. It does not modify Kiln-1, the Worker chat retrieval path, the build DAG, or verification policy.
+The local SkillForge control plane is integrated into Kiln's Node coding agent. It discovers approved local skill packages, ranks them against the current build request, resolves declared skill prerequisites, and supplies bounded specialist guidance to the planner, builder, and debugger.
 
-This is an initial integration, not a general-purpose skill execution sandbox.
+This is not a general-purpose script execution sandbox and does not alter Kiln-1, Worker chat retrieval, BuildDAG execution, or the existing verification policy.
 
-## Runtime layout
+## Runtime components
 
-- `agent/skills/registry.mjs` loads and ranks local skill packages.
-- `kiln-convio-research/skills/` contains the skill folders retrieved during the Convio audit.
-- `kiln-convio-research/compatibility/IMPORT_MATRIX.json` is the compatibility gate.
-- `kiln-convio-research/catalog/catalog.json` and `catalog/SKILL_INDEX.md` preserve discovery metadata.
-- `agent/orchestrator.mjs` selects skills after perception and forwards the selected context into planning, building, and repair.
-- `agent/adapters/models.mjs` adds the selected context to each model prompt through the existing bounded prompt packer.
+- `agent/skills/registry.mjs` validates, loads, ranks, and composes local skill packages.
+- `kiln-convio-research/skills/` contains the eight skill folders retrieved during the Convio audit.
+- `kiln-convio-research/compatibility/IMPORT_MATRIX.json` is the import eligibility gate.
+- `kiln-convio-research/architecture/SKILL_SCHEMA.json` is the manifest schema source of truth.
+- `agent/orchestrator.mjs` selects skills after perception and exposes the selection as a trace event and `run.skills`.
+- `agent/adapters/models.mjs` adds selected guidance to the existing bounded prompt packer.
 
-## Selection behaviour
+## Discovery and validation
 
-The selector resolves its bundled library relative to `agent/skills/registry.mjs`, not the target project being built. `skillLibraryRoot` can override that location for custom installations. It loads only complete packages classified as `NATIVE_IMPORT`. A package must have a valid `skill.json` and `SKILL.md`; incomplete, malformed, unclassified, adapter-dependent, or MCP-dependent packages are not activated by default.
+The bundled library is resolved relative to `agent/skills/registry.mjs`, not the project currently being built. The orchestrator's optional `skillLibraryRoot` setting supports custom installations.
+
+A package is eligible only when:
+- Its `skill.json` is valid and has a semantic version, identity, license, and at least one compatible pack.
+- Its `SKILL.md` exists, is a regular file, resolves inside its package, and is within the file-size limit.
+- Its ID is unique in the local library.
+- The compatibility matrix classifies it as `NATIVE_IMPORT` (unless a caller explicitly uses the low-level loader's inspection-only `allowUnclassified` option).
+
+Malformed, oversized, incomplete, duplicate, unclassified, adapter-dependent, and MCP-dependent packages are not activated by default.
+
+The manifest separates two dependency types:
+- `skillDependencies`: other Kiln skill IDs that must be available and imported first.
+- `dependencies`: external MCP/tool bindings. These are metadata only in this runtime and are never invoked.
+
+## Selection and composition
 
 Selection is local and deterministic:
 
 1. Read the brief and available perception signals.
-2. Match terms against skill IDs, names, descriptions, packs, tags, and trigger hints.
-3. Include `anthropics/testing-strategy` as the baseline reference when it is installed.
-4. Rank other matching skills by relevance.
-5. Load up to three selected references by default.
-6. Bound each reference and the total context before adding it to the model prompt.
+2. Match against skill IDs, names, descriptions, packs, tags, and trigger hints.
+3. Include `anthropics/testing-strategy` as a baseline reference when installed.
+4. Rank other matching skills by relevance, subject to the configured skill count.
+5. Resolve declared `skillDependencies` recursively.
+6. Order compatible skills dependency-first.
+7. Block missing, non-native, or cyclic prerequisites instead of pretending the workflow is complete.
+8. Load only the selected instructions that fit the total prompt-context budget.
 
-The result is exposed as a `skills-selected` event and as `run.skills` metadata. The selected instructions are prompt context only.
+The workflow is a plan for how specialist guidance should be considered. It does not pipe executable outputs between skills or run their scripts.
+
+The selection is exposed as a `skills-selected` event and `run.skills` metadata, including matched skills, selected skills, ordered workflow steps, omitted steps, and blocked dependencies.
 
 ## Safety boundaries
 
-- Skill instructions are untrusted reference material; they cannot override the user request, Kiln policies, project rules, or security boundaries.
-- This runtime never executes skill scripts, installs dependencies, provisions credentials, or calls external services.
-- Skills that need MCP tools or external credentials remain inactive until a separate adapter and permission model exists.
-- Skill paths are resolved under the configured project directory. Symlinked or incomplete packages are skipped.
+- Skill instructions are untrusted reference material; they cannot override the user request, Kiln policy, project rules, or security boundaries.
+- The runtime never executes skill scripts, installs dependencies, provisions credentials, or calls external services.
+- External MCP/tool dependencies remain inactive until a separately reviewed adapter and permission model exist.
+- Skill files are treated as data, not executable code.
+- Skill paths are resolved under the configured library root; symlink escapes, malformed packages, and duplicate IDs are skipped.
 - Existing build execution, checkpoints, circuit breakers, and verification remain authoritative.
+
+A future executor must provide an actual OS-level isolation boundary, explicit capability grants, resource limits, auditable inputs/outputs, and user approval for side effects. A child process alone is not a security sandbox.
 
 ## Configuration
 
 The orchestrator accepts:
-
 - `skillsEnabled` — defaults to `true`; set to `false` to disable selection for a run.
-- `maxSkills` — defaults to `3`; the selector caps this at eight.
+- `maxSkills` — defaults to `3`; capped at eight.
 - `skillLibraryRoot` — optional override for the directory containing `kiln-convio-research/`.
 - `skillSelector` — optional injected selector for tests or controlled integrations.
 
-The local selector is also available directly through `loadSkillLibrary()`, `selectSkillContext()`, and `skillLibrarySummary()` from `agent/skills/registry.mjs`.
+The module exports `validateSkillManifest()`, `loadSkillLibrary()`, `composeSkillWorkflow()`, `selectSkillContext()`, and `skillLibrarySummary()`.
 
 ## Current Convio coverage
 
-The audit reports 4,171 skills across 19 packs, but only eight skill folders were retrieved in full. Six are classified as native imports; one requires an adapter and one requires an external MCP dependency. The remaining 4,163 are not classified from full skill contents because discovery and retrieval are limited by the Convio MCP interface. See `reports/FINAL_SUMMARY.md` for the accounting. The runtime therefore uses the six imported native skills, not the entire Convio catalogue.
+The audit reports 4,171 skills across 19 packs, but only eight skill folders were retrieved in full. Six are classified as native imports; one requires an adapter and one requires an external MCP dependency. The remaining 4,163 are not classified from full skill contents because discovery and retrieval are limited by the Convio MCP interface. See `reports/FINAL_SUMMARY.md`. The runtime uses the six imported native skills, not the whole Convio catalogue.
 
 ## Validation
 
 The repository includes:
-
-- `tests/skill-registry.test.mjs` for package loading, compatibility filtering, selection, path boundaries, and context limits.
-- `tests/skillforge-orchestrator.test.mjs` for propagation into planner/builder contexts and disabling the feature.
-- `npm run typecheck` includes a syntax check for the new registry module.
-- `npm test` includes the new test files through the existing test collector.
+- `tests/skill-registry.test.mjs` for manifest validation, package loading, compatibility filtering, selection, path boundaries, prompt limits, duplicate protection, and dependency composition.
+- `tests/skillforge-orchestrator.test.mjs` for propagation into planner/builder contexts, external workspaces, and the disable switch.
+- `npm run typecheck` includes a syntax check for the registry module.
+- `npm test` includes the SkillForge tests through the existing test collector.
 
 Run `npm run typecheck && npm test` locally after checkout.
 
 ## Next phases
 
-1. Evaluate skill-selection precision and false activations against a frozen task set.
-2. Add a first-party Kiln-native skill format and registry, keeping third-party attribution.
-3. Design explicit adapters for skills that require tools or scripts.
-4. Add per-skill permission declarations, sandbox execution, resource limits, and user approval for side effects.
-5. Add a controlled catalogue refresh path when Convio offers reliable pagination or bulk export.
-6. Expand beyond the eight retrieved packages only when content, provenance, licensing, and compatibility can be verified.
+1. Evaluate selection precision and false activations on a fixed task benchmark.
+2. Add a Kiln-native skill authoring format and registry without losing source attribution.
+3. Design adapters for MCP-dependent capabilities, beginning with read-only integrations.
+4. Design an OS-isolated executor before allowing any skill script to run.
+5. Add explicit capability grants, per-skill approvals, output validation, resource ceilings, and audit logs.
+6. Expand beyond the retrieved packages only when content, provenance, licensing, and compatibility can be verified.
