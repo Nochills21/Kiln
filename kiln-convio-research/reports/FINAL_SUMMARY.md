@@ -43,7 +43,7 @@ Classified: `anthropics/seo-audit`, `anthropics/testing-strategy`, `anthropics/s
 | `catalog/SKILL_INDEX.md` | Every skill observed verbatim (634 unique IDs) + retrieved-skills table + accounting. |
 | `mcp/MCP_TOOL_INVENTORY.md` | MCP tools + input schemas. |
 | `mcp/MCP_SCHEMAS.json` | JSON Schemas for MCP tools. |
-| `skills/[skill-slug]/` | 7 full skill folders (SKILL.md, supporting files, LICENSE.txt, skill.json). |
+| `skills/[skill-slug]/` | 8 full skill folders (SKILL.md, supporting files, LICENSE.txt, skill.json). |
 | `compatibility/IMPORT_MATRIX.json` / `.md` | Classification of the 8 retrieved skills + explicit unclassified remainder (626 discovered-not-retrieved + 3537 undiscovered). |
 | `architecture/KILN_SKILL_SPEC.md` | Skill metadata surface. |
 | `architecture/SKILL_SCHEMA.json` | JSON Schema for skill packages. |
