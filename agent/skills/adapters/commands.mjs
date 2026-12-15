@@ -108,12 +108,17 @@ export function createCommandCapabilityHandlers({
         clearTimeout(killTimer);
         signal?.removeEventListener('abort', onAbort);
       };
+      const sendSignal = (name) => {
+        if (!child?.pid) return;
+        try {
+          if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, name);
+          else child.kill(name);
+        } catch {}
+      };
       const terminate = () => {
-        if (!child || child.killed) return;
-        try { child.kill('SIGTERM'); } catch {}
-        killTimer = setTimeout(() => {
-          try { child.kill('SIGKILL'); } catch {}
-        }, killGraceMs);
+        if (!child || child.exitCode !== null || child.signalCode !== null) return;
+        sendSignal('SIGTERM');
+        killTimer = setTimeout(() => sendSignal('SIGKILL'), killGraceMs);
         killTimer.unref?.();
       };
       const fail = (error) => {
