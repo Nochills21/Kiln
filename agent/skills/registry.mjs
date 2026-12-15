@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const MODULE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DEFAULT_SKILLS_PATH = path.join('kiln-convio-research', 'skills');
 const DEFAULT_MATRIX_PATH = path.join('kiln-convio-research', 'compatibility', 'IMPORT_MATRIX.json');
 const BASELINE_SKILL_IDS = new Set(['anthropics/testing-strategy']);
@@ -114,7 +116,7 @@ function loadOneSkill(root, skillsRoot, directory, classifications) {
  * scripts, installs dependencies, or makes network requests.
  */
 export function loadSkillLibrary({
-  root = process.cwd(),
+  root = MODULE_ROOT,
   skillsPath = DEFAULT_SKILLS_PATH,
   allowUnclassified = false,
 } = {}) {
@@ -193,7 +195,7 @@ function skillReference(skill) {
  * match. The result is prompt context only, never executable code.
  */
 export function selectSkillContext({
-  root = process.cwd(),
+  root = MODULE_ROOT,
   brief = '',
   perception = null,
   maxSkills = 3,
