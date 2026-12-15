@@ -37,4 +37,6 @@ test('execution context is descriptive only and exposes no invocation function',
   assert.equal(context.invoke, undefined);
   assert.deepEqual(context.allowedCapabilities, ['workspace.read']);
   assert.ok(Object.isFrozen(context));
+  assert.ok(Object.isFrozen(context.allowedCapabilities));
+  assert.ok(Object.isFrozen(context.permissions));
 });
