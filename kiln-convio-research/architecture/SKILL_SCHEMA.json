@@ -30,7 +30,7 @@
     "inputSchema": {"type": "object", "description": "JSON Schema for the skill's input parameters."},
     "outputSchema": {"type": "object", "description": "JSON Schema for the skill's output payload."}
   },
-  "definitions": {
+  "$defs": {
     "tool-binding": {
       "type": "object",
       "required": ["name", "server"],
