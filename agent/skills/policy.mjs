@@ -32,9 +32,9 @@ export function evaluateSkillPermissions(skill, { grants = [], denied = [] } = {
   });
   return Object.freeze({
     skillId: skill?.id || skill?.metadata?.id || null,
-    allowed: permissions.filter((item) => item.status === 'allowed').map((item) => item.capability),
-    denied: permissions.filter((item) => item.status === 'denied').map((item) => item.capability),
-    permissions,
+    allowed: Object.freeze(permissions.filter((item) => item.status === 'allowed').map((item) => item.capability)),
+    denied: Object.freeze(permissions.filter((item) => item.status === 'denied').map((item) => item.capability)),
+    permissions: Object.freeze(permissions),
     executable: false,
   });
 }
