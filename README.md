@@ -97,6 +97,8 @@ sub-second subprocess startup.
 - SkillForge discovers locally imported native skills and passes bounded, relevant
   specialist guidance to planning, building, and repair; it never executes skill
   scripts or bypasses the existing verification pipeline. See `docs/skillforge-runtime.md`.
+- Inspect the local library with `npm run skills -- list`, audit packages with
+  `npm run skills -- validate`, or preview routing with `npm run skills -- select "Build an Expo app"`.
 
 ### 3. Browser/QA service
 
