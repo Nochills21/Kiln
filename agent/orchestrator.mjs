@@ -300,7 +300,15 @@ export function createOrchestrator(options) {
     let staticVerification = null;
     let lastTurnDiff = null;
     const builtBy = new Set();
-    let skillSelection = { enabled: skillsEnabled !== false, available: 0, selected: [], context: '', warnings: [] };
+    let skillSelection = {
+      enabled: skillsEnabled !== false,
+      available: 0,
+      matched: [],
+      selected: [],
+      workflow: { ok: true, steps: [], omitted: [], blocked: [] },
+      context: '',
+      warnings: [],
+    };
     const checkpointState = () => ({ before, after: lastAfter, entries: checkpointLog });
 
     startPhase('perceive');
@@ -331,9 +339,13 @@ export function createOrchestrator(options) {
           skillSelection = {
             enabled: true,
             available: Number.isFinite(selected.available) ? selected.available : 0,
+            matched: Array.isArray(selected.matched) ? selected.matched : [],
             selected: Array.isArray(selected.selected)
               ? selected.selected.filter((entry) => entry && typeof entry.id === 'string').slice(0, 8)
               : [],
+            workflow: selected.workflow && typeof selected.workflow === 'object'
+              ? selected.workflow
+              : { ok: true, steps: [], omitted: [], blocked: [] },
             context: typeof selected.context === 'string' ? selected.context : '',
             warnings: Array.isArray(selected.warnings) ? selected.warnings : [],
           };
@@ -347,7 +359,9 @@ export function createOrchestrator(options) {
     const skillEvent = {
       enabled: skillSelection.enabled,
       available: skillSelection.available,
-      selected: skillSelection.selected.map(({ id, name, version, category, score }) => ({ id, name, version, category, score })),
+      matched: skillSelection.matched,
+      selected: skillSelection.selected.map(({ id, name, version, category, score, dependsOn }) => ({ id, name, version, category, score, dependsOn })),
+      workflow: skillSelection.workflow,
       warnings: skillSelection.warnings,
     };
     const perceptionEvent = {
