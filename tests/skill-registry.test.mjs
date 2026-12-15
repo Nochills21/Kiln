@@ -148,6 +148,51 @@ test('blocks a selected skill when a prerequisite is missing or not native', () 
   assert.ok(result.blocked.some((entry) => entry.id === needsRestricted.id));
 });
 
+test('caps dependency graph size and depth', () => {
+  const skills = Array.from({ length: 4 }, (_, index) => ({
+    id: 'publisher/skill-' + index,
+    name: 'Skill ' + index,
+    classification: 'NATIVE_IMPORT',
+    skillDependencies: index === 3 ? [] : ['publisher/skill-' + (index + 1)],
+  }));
+  const sizeLimited = composeSkillWorkflow({
+    skills,
+    selectedIds: ['publisher/skill-0'],
+    maxNodes: 2,
+  });
+  assert.equal(sizeLimited.ok, false);
+  assert.ok(sizeLimited.blocked.some((entry) => /maximum composed skill count/.test(entry.reason)));
+
+  const depthLimited = composeSkillWorkflow({
+    skills,
+    selectedIds: ['publisher/skill-0'],
+    maxDepth: 2,
+  });
+  assert.equal(depthLimited.ok, false);
+  assert.ok(depthLimited.blocked.some((entry) => /maximum skill dependency depth/.test(entry.reason)));
+});
+
+test('does not silently truncate a skill instruction document to fit prompt context', (t) => {
+  const project = fixture();
+  t.after(() => fs.rmSync(project.root, { recursive: true, force: true }));
+  const skill = native('publisher/long-skill', 'Long Skill', 'testing');
+  fs.writeFileSync(
+    path.join(project.base, 'compatibility', 'IMPORT_MATRIX.json'),
+    JSON.stringify({ classified: [{ id: skill.id, class: 'NATIVE_IMPORT' }] }),
+  );
+  addSkill(project, 'long', skill, '# Long Skill\n\n' + 'long instructions '.repeat(900));
+  const result = selectSkillContext({
+    root: project.root,
+    brief: 'Use the long skill',
+    maxSkills: 1,
+    maxContextChars: 18_000,
+  });
+  assert.deepEqual(result.selected, []);
+  assert.deepEqual(result.workflow.steps, []);
+  assert.ok(result.workflow.omittedReasons.some((entry) => entry.id === skill.id));
+  assert.ok(result.warnings.some((warning) => warning.includes('per-skill context limit')));
+});
+
 test('detects circular skill prerequisites instead of producing a partial order', () => {
   const a = { id: 'publisher/a', name: 'A', classification: 'NATIVE_IMPORT', skillDependencies: ['publisher/b'] };
   const b = { id: 'publisher/b', name: 'B', classification: 'NATIVE_IMPORT', skillDependencies: ['publisher/a'] };
