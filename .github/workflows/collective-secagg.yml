@@ -22,9 +22,29 @@ concurrency:
 
 jobs:
   synthetic-secagg-round:
-    name: Flower 1.46.0 synthetic SecAgg+ round
+    name: Flower 1.46.0 SecAgg+ dropout (${{ matrix.stage }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - stage: setup
+            count: 1
+            expected: aggregate
+          - stage: share_keys
+            count: 1
+            expected: aggregate
+          - stage: collect_masked_vectors
+            count: 1
+            expected: aggregate
+          - stage: unmask
+            count: 1
+            expected: aggregate
+          - stage: setup
+            count: 50
+            expected: abort
     defaults:
       run:
         working-directory: experiments/collective-secagg
@@ -41,9 +61,17 @@ jobs:
           python -m pip install -e .
       - name: Run local contract tests
         run: python -m unittest discover -s tests -v
-      - name: Execute actual Flower SecAgg+ simulation
+      - name: Execute actual Flower SecAgg+ dropout scenario
         shell: bash
+        env:
+          DROPOUT_STAGE: ${{ matrix.stage }}
+          DROPOUT_COUNT: ${{ matrix.count }}
+          EXPECTED_RESULT: ${{ matrix.expected }}
         run: |
           set -o pipefail
-          flwr run . --stream --federation-config="num-supernodes=50 client-resources-num-cpus=1 init-args-num-cpus=2 init-args-num-gpus=0" 2>&1 | tee "$RUNNER_TEMP/kiln-secagg.log"
-          grep -q '^KILN_SECAGG_RESULT ' "$RUNNER_TEMP/kiln-secagg.log"
+          flwr run . --stream --run-config="dropout-stage='$DROPOUT_STAGE' dropout-client-count=$DROPOUT_COUNT" --federation-config="num-supernodes=50 client-resources-num-cpus=1 init-args-num-cpus=2 init-args-num-gpus=0" 2>&1 | tee "$RUNNER_TEMP/kiln-secagg.log"
+          if [ "$EXPECTED_RESULT" = "aggregate" ]; then
+            grep -q '^KILN_SECAGG_RESULT ' "$RUNNER_TEMP/kiln-secagg.log"
+          else
+            grep -q '^KILN_SECAGG_ABORT ' "$RUNNER_TEMP/kiln-secagg.log"
+          fi
