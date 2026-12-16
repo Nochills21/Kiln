@@ -5,7 +5,7 @@ Run the answer-level suite with:
     npm run eval:answer-quality
 
 The suite exercises the composed reply after retrieval. It is separate from the
-the retrieval benchmark and covers direct answers, relevance, multipart
+retrieval benchmark and covers direct answers, relevance, multipart
 requests, length constraints, formatting, follow-ups, context switches,
 abstention, attribution, partial answers, grounded tables/examples,
 unsatisfiable requests, contradictions and clarification.
