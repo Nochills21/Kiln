@@ -24,7 +24,7 @@ export function summarizeRunOutcomes(traces = []) {
     const regressed = Boolean(finalCheck && !finalCheck.passed && checks.some((check) => check.passed));
     runs.push({
       runId: String(outcomeEvent.data.runId || outcomeEvent.data.id || ''),
-      ok: outcomeEvent.data.ok,
+      ok: outcomeEvent.data.ok === true,
       reason: String(outcomeEvent.data.reason || ''),
       attempts: finiteCount(outcomeEvent.data.attempts),
       replans: finiteCount(outcomeEvent.data.replans),
@@ -37,7 +37,7 @@ export function summarizeRunOutcomes(traces = []) {
     });
   }
   const total = runs.length;
-  const successful = runs.filter((run) => run.ok).length;
+  const successful = runs.reduce((count, run) => count + (run.ok === true ? 1 : 0), 0);
   const verified = runs.filter((run) => run.finalVerificationPassed === true).length;
   const repaired = runs.filter((run) => run.repairedAfterFailure).length;
   const regressed = runs.filter((run) => run.regressedAfterPass).length;
