@@ -8,6 +8,7 @@ import { policyBrief } from '../brain/router.mjs';
 import { lessonPrompt } from '../brain/memory.mjs';
 import { designBriefText } from '../brain/design.mjs';
 import { uiDefectsPrompt } from '../brain/ui-defects.mjs';
+import { reasoningFramePrompt } from '../brain/reasoning.mjs';
 
 /**
  * Live model adapters for the agent runtime.
@@ -529,6 +530,7 @@ export function createModelAdapters({
       const packer = createPacker({ maxChars: limits.promptChars });
       packer.add({ id: 'brief', priority: 100, text: `Brief:\n${context.brief || ''}` });
       packer.add({ id: 'blueprint', priority: 96, text: `Blueprint:\n${blueprintContext(context.blueprint)}` });
+      packer.add({ id: 'reasoning-contract', priority: 86, text: reasoningFramePrompt(context.reasoningFrame) });
       if (context.node) {
         const node = context.node;
         packer.add({
@@ -614,6 +616,7 @@ export function createModelAdapters({
       const limits = policy.context;
       const strong = policy.debugger === 'strong' || context.escalated === true;
       const packer = createPacker({ maxChars: limits.promptChars });
+      packer.add({ id: 'reasoning-contract', priority: 86, text: reasoningFramePrompt(context.reasoningFrame) });
       const diagnostics = compactDiagnostics(context.diagnostics || []);
       if (diagnostics.length) {
         packer.add({
