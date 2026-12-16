@@ -101,3 +101,14 @@ test('privacy ledger persists across instances and fails closed on corrupted sta
   fs.writeFileSync(file, '{"schemaVersion":1,"entries":"corrupt"}');
   assert.throws(() => restarted.status(), /invalid/);
 });
+
+test('privacy ledger refuses concurrent reservation while a lock is held', (t) => {
+  const root = rootFor(t);
+  const directory = path.join(root, '.kiln');
+  fs.mkdirSync(directory, { recursive: true });
+  const lock = path.join(directory, 'collective-privacy-ledger.json.lock');
+  fs.writeFileSync(lock, 'held');
+  const ledger = createCollectivePrivacyLedger({ root });
+  assert.throws(() => ledger.reserve('release-a', 1), /locked/);
+  assert.equal(fs.existsSync(path.join(directory, 'collective-privacy-ledger.json')), false);
+});
