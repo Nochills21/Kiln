@@ -38,6 +38,9 @@ jobs:
       - name: Run answer-quality benchmark
         run: npm run eval:answer-quality
 
+      - name: Run reasoning holdout
+        run: npm run eval:reasoning:holdout
+
       # A failure inside 468 tests is hard to find in a long TAP log; lift the
       # failing test names into annotations on the run.
       - name: Name the failing tests
