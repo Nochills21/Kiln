@@ -59,7 +59,7 @@ test('observed reuse feedback adjusts ranking and is persisted separately', () =
     const lesson = store.record(lessonFromRun({
       diagnostics: [diagnostic], files: ['src/cart.ts'], runId: 'run-a', verification: attestation,
     }));
-    const query = signatureTokens([diagnostic]);
+    const query = signatureTokens([diagnostic]).slice(0, 2);
     const before = store.recall({ tokens: query })[0];
     store.feedback(lesson.id, { outcome: 'helpful', reason: 'Fix worked again' });
     const afterHelpful = store.recall({ tokens: query })[0];
