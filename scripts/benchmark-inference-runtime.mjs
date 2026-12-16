@@ -118,6 +118,7 @@ async function main() {
   console.log('CPU time:  ' + (report.serverProcess.measured
     ? (report.serverProcess.cpuSeconds + ' s; ' + report.serverProcess.averageCpuPercentOfOneCore + '% of one core')
     : 'not measured'));
+  console.log('CPU/1k:    ' + display(report.serverProcess.cpuSecondsPer1kOutputTokens, ' CPU seconds / 1,000 tokens'));
   console.log('Report:    ' + outPath);
   if (report.summary.exactTokenRateSamples !== report.summary.requests) {
     console.log('Note:      ' + report.summary.note);
