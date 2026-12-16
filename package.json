@@ -64,7 +64,8 @@
     "test:all": "npm test && npm run test:browser",
     "db:local": "wrangler d1 execute kiln-shared-learning --local --file=worker/schema.sql",
     "benchmark:local-agent": "node --env-file-if-exists=.env scripts/benchmark-local-agent.mjs",
-    "eval:lessons": "node scripts/eval-lessons.mjs",\n    "eval:runs": "node scripts/eval-run-outcomes.mjs"
+    "eval:lessons": "node scripts/eval-lessons.mjs",
+    "eval:runs": "node scripts/eval-run-outcomes.mjs"
   },
   "devDependencies": {
     "@mozilla/readability": "^0.6.0",
