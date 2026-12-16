@@ -154,3 +154,14 @@ test('persisted grants cannot override an explicit host denial or unknown capabi
   await assert.rejects(scope.invoke('workspace.read'), /not granted/);
   await assert.rejects(scope.invoke('custom.unknown'), /not granted/);
 });
+
+
+test('failed durable permission writes do not publish uncommitted grants', async (t) => {
+  const root = temporaryRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const store = createSkillSecurityStore({ root });
+  fs.unlinkSync(store.filePath);
+  fs.mkdirSync(store.filePath);
+  await assert.rejects(store.grant('reader', 'workspace.read'));
+  assert.equal(store.hasGrant('reader', 'workspace.read'), false);
+});
