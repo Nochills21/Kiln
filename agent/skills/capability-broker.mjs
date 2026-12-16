@@ -47,7 +47,8 @@ export function createSkillCapabilityBroker({
   if (typeof authorize !== 'function') throw new TypeError('authorize must be a function');
   if (securityStore && (typeof securityStore.hasGrant !== 'function'
     || typeof securityStore.grant !== 'function' || typeof securityStore.revoke !== 'function'
-    || typeof securityStore.recordAudit !== 'function' || typeof securityStore.listAudit !== 'function')) {
+    || typeof securityStore.recordAudit !== 'function' || typeof securityStore.listAudit !== 'function'
+    || typeof securityStore.listPermissions !== 'function')) {
     throw new TypeError('securityStore does not implement the SkillForge security-store contract');
   }
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new TypeError('timeoutMs must be positive');
