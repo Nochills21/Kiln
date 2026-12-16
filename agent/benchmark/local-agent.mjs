@@ -131,13 +131,10 @@ export function summarizeBenchmarkRows(rows = []) {
       - (right.medianDurationMs ?? Number.MAX_SAFE_INTEGER));
 }
 
-function testCounts(verification) {
-  const newline = String.fromCharCode(10);
-  const output = (verification?.stages || [])
-    .map((stage) => stage.output || '')
-    .join(newline);
+export function parseBenchmarkTestCounts(outputText) {
+  const output = String(outputText || '');
   const read = (label) => {
-    const line = output.split(newline).find((entry) => {
+    const line = output.split(String.fromCharCode(10)).find((entry) => {
       const fields = entry.trim().split(' ').filter(Boolean);
       const index = fields.findIndex((field) => field.toLowerCase() === label);
       return index >= 0 && fields[index + 1] !== undefined
@@ -149,6 +146,13 @@ function testCounts(verification) {
     return Number(fields[index + 1]);
   };
   return { tests: read('tests'), passed: read('pass'), failed: read('fail') };
+}
+
+function testCounts(verification) {
+  const output = (verification?.stages || [])
+    .map((stage) => stage.output || '')
+    .join(String.fromCharCode(10));
+  return parseBenchmarkTestCounts(output);
 }
 
 function writeFixture(root, files) {
