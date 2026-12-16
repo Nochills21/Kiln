@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { isCollectiveLearningEnabled } from './collective-preferences.mjs';
 
 const OUTCOMES = Object.freeze([
   'verified-success',
@@ -22,17 +23,20 @@ function laplaceNoise(scale, randomBytesFn) {
 }
 
 /**
- * Create a content-free contribution draft. Contributions default on for new
- * installs; callers must consult the persisted local preference before use.
- * This function performs no network access and writes no files.
+ * Create a content-free contribution draft. New installs default on, while
+ * the persisted local preference is always enforced. An explicit enabled=false
+ * can further disable drafts but cannot override a saved opt-out. No network
+ * access or file writes occur here.
  */
 export function createCollectiveContribution({
-  enabled = true,
+  root = '.',
+  enabled,
   releaseId,
   outcome,
   randomBytesFn = randomBytes,
 } = {}) {
-  if (enabled !== true) return null;
+  if (enabled !== undefined && typeof enabled !== 'boolean') throw new TypeError('enabled must be a boolean');
+  if (enabled === false || !isCollectiveLearningEnabled(root)) return null;
   if (typeof releaseId !== 'string' || !MAX_RELEASE_ID.test(releaseId)) {
     throw new TypeError('releaseId must be a short public release identifier');
   }
