@@ -23,9 +23,11 @@ function percentile(values, fraction) {
   return ordered[Math.min(ordered.length - 1, Math.max(0, Math.ceil(ordered.length * fraction) - 1))];
 }
 
-function promptOf(characters) {
+function promptOf(characters, runIndex = 0) {
+  const marker = `Benchmark iteration ${runIndex}: `;
   const seed = 'Kiln is a local-first coding agent. Measure prompt prefill and token generation without using a hosted model. ';
-  return seed.repeat(Math.ceil(characters / seed.length)).slice(0, characters);
+  const bodyLength = Math.max(0, characters - marker.length);
+  return marker + seed.repeat(Math.ceil(bodyLength / seed.length)).slice(0, bodyLength);
 }
 
 function deltaText(value) {
@@ -89,7 +91,7 @@ async function readStreamingResponse(response, stats, startedAt) {
 }
 
 async function runOne({
-  baseUrl, model, apiKey, promptChars, maxTokens, timeoutMs, fetchImpl,
+  baseUrl, model, apiKey, promptChars, maxTokens, timeoutMs, fetchImpl, runIndex = 0,
 }) {
   const startedAt = performance.now();
   const controller = new AbortController();
@@ -114,7 +116,7 @@ async function runOne({
         model,
         messages: [
           { role: 'system', content: 'You are running a local inference performance test. Do not mention network providers.' },
-          { role: 'user', content: promptOf(promptChars) + '\n\n' + DEFAULT_PROMPT },
+          { role: 'user', content: promptOf(promptChars, runIndex) + '\n\n' + DEFAULT_PROMPT },
         ],
         temperature: 0,
         max_tokens: maxTokens,
@@ -331,6 +333,7 @@ export async function runInferenceRuntimeBenchmark({
           maxTokens,
           timeoutMs,
           fetchImpl,
+          runIndex: index + 1,
         }));
       }
       return rows;
@@ -356,6 +359,16 @@ export async function runInferenceRuntimeBenchmark({
       : 'Some servers omit completion token usage in streaming mode; stream-chunk rate is approximate and must not be labelled tokens/sec.',
   };
 
+  const totalOutputTokens = results.every((row) => Number.isFinite(row.completionTokens))
+    ? results.reduce((sum, row) => sum + row.completionTokens, 0)
+    : null;
+  const processMetrics = {
+    ...serverProcess,
+    cpuSecondsPer1kOutputTokens: serverProcess.measured && totalOutputTokens > 0
+      ? Number((serverProcess.cpuSeconds / totalOutputTokens * 1_000).toFixed(3))
+      : null,
+  };
+
   const cpus = os.cpus();
   return {
     schemaVersion: 1,
@@ -371,8 +384,8 @@ export async function runInferenceRuntimeBenchmark({
       nodeProcessRssGb: Number((process.memoryUsage().rss / GIB).toFixed(3)),
       cpuModel: cpus[0]?.model || 'unknown',
     },
-    serverProcess,
-    settings: { repetitions, promptChars, maxTokens, timeoutMs, pid },
+    serverProcess: processMetrics,
+    settings: { repetitions, promptChars, maxTokens, timeoutMs, pid, sampleIntervalMs },
     durationMs: Math.round(durationMs),
     summary,
     results,
