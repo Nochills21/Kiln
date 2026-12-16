@@ -79,8 +79,8 @@ export function scoreLessonCandidates(queryTokens = [], lessons = [], events = [
     const recall = totalWeight ? matchedWeight / totalWeight : 0;
     const precision = lessonWeight ? matchedWeight / lessonWeight : 0;
     const lexical = precision + recall ? (2 * precision * recall) / (precision + recall) : 0;
-    const queryCodes = query.filter((token) => /^(?:ts\\d{3,}|e[a-z_]+\\d*|[a-z]+_error|[a-z]+_failed)$/i.test(token));
-    const lessonCodes = [...lessonTokens].filter((token) => /^(?:ts\\d{3,}|e[a-z_]+\\d*|[a-z]+_error|[a-z]+_failed)$/i.test(token));
+    const queryCodes = query.filter(isDiagnosticCode);
+    const lessonCodes = [...lessonTokens].filter(isDiagnosticCode);
     const codeConflict = queryCodes.length && lessonCodes.length && !queryCodes.some((token) => lessonCodes.includes(token));
     const codeBoost = queryCodes.length && queryCodes.some((token) => lessonCodes.includes(token)) ? 0.12 : 0;
     const feedback = feedbackSummary(events, record.id);
