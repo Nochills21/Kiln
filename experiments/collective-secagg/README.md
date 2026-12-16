@@ -29,24 +29,29 @@ per-client results, identifiers, raw vectors, or masked packets.
 
 The initial 50-client round passed in GitHub Actions with Flower 1.46.0.
 The follow-on dropout suite injects controlled client failures at setup,
-share-key exchange, masked-vector collection, and unmask. The current policy
-expects setup and key-sharing failures to halt without publishing an
-aggregate when the missing participant cannot provide recoverable shares.
-Failures during masked-vector collection and unmask are expected to be
-recoverable in this synthetic scenario. An all-clients-fail-at-setup scenario
-must also halt without publishing an aggregate. These are synthetic protocol
-tests, not real network partitions or a full adversarial fault-injection
-campaign.
+share-key exchange, masked-vector collection, and unmask. The verified
+five-scenario matrix passed: setup and key-sharing failures abort without an
+aggregate; masked-vector collection and unmask failures recover in the tested
+one-client scenarios; and an all-50-client setup outage aborts without an
+aggregate. These are synthetic protocol tests, not real network partitions or
+a full adversarial fault-injection campaign.
 
 A client that fails before masked-vector upload is excluded from the expected
 aggregate. A client that fails during unmask has already uploaded its masked
-vector; Flower must reconstruct the necessary mask material using remaining
+vector; Flower reconstructs the necessary mask material using remaining
 participants. The test server validates only the aggregate and never reads
 individual client results.
 
-The lab still does not test real-user contribution handling, differential
-privacy composition, malicious clients, key rotation, coordinator restart,
-or deployment authentication.
+## Aggregate integrity checks
+
+The aggregate decoder accepts only a finite four-element numeric vector with
+bounded proportions and a plausible sum. After converting the mean into
+integer counts, it now also requires the rounded counts to sum to the exact
+completed cohort size. This prevents tolerance-based rounding from silently
+dropping or inventing participants. Contract tests cover under-counting,
+over-counting, malformed values, and round trips for cohort sizes 1 through
+200. This is a consistency check for this deterministic synthetic lab; it
+does not prove that real clients reported truthful outcomes.
 
 ## Run locally
 
@@ -77,9 +82,8 @@ partition IDs at the selected stage. Setup/key-sharing dropouts and the
 all-client setup outage (`dropout-stage='setup' dropout-client-count=50`)
 must print `KILN_SECAGG_ABORT` and must not publish an aggregate. Later-stage
 recoverable scenarios must print `KILN_SECAGG_RESULT` with the expected
-aggregate. Flower's Simulation
-Runtime uses Ray and can run synthetic clients in batches according to
-available resources.
+aggregate. Flower's Simulation Runtime uses Ray and can run synthetic clients
+in batches according to available resources.
 
 ## Boundaries
 
@@ -96,4 +100,4 @@ available resources.
 Before any deployment, independently review the threat model, share and
 reconstruction thresholds, dropout/collusion assumptions, authenticated
 transport, coordinator key management, privacy accounting, transcript
-binding, and operational logging.
+binding, malicious-client handling, and operational logging.
