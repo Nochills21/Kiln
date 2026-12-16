@@ -165,7 +165,11 @@ any auth variables; deployed hosts require a real session.
 | `DEEPSEEK_API_KEY` | for `--adapter live` | Builder and debugger |
 | `NEMOTRON_API_KEY` **or** `NVIDIA_API_KEY` | for `--adapter live` | Planner |
 | `NEMOTRON_MODEL` | for `--adapter live` | Planner model id |
-| `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`, `NEMOTRON_BASE_URL` | optional | Provider overrides |
+| `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`, `NEMOTRON_BASE_URL` | optional | Hosted provider overrides |
+| `KILN_LOCAL_MODEL` | for `--adapter local` | Installed model id for a local OpenAI-compatible server |
+| `KILN_LOCAL_FAST_MODEL`, `KILN_LOCAL_STRONG_MODEL` | optional | Separate local model tiers; otherwise one model serves both |
+| `KILN_LOCAL_MODEL_BASE_URL` | optional | Loopback endpoint; defaults to Ollama at `127.0.0.1:11434/v1` |
+| `KILN_LOCAL_API_KEY` | optional | Bearer token only when the local server requires it |
 | `KILN_SERVICE_TOKEN` | optional | Bearer token for the private browser service |
 | `BROWSER_SERVICE_URL` | optional | Sidecar URL when using `--preview` |
 | `KILN_RUNTIME_CHECK` | optional | Extra runtime check command for verification |
@@ -318,12 +322,16 @@ npm run agent -- map . --chars 4000          # ✓ budgeted repo map
 npm run agent -- verify .                    # configured typecheck/build/runtime stages
 npm run agent -- run <root> --adapter dry-run --turns <script.json>
 npm run agent -- run <root> --adapter live --brief "Add a settings page"
+KILN_LOCAL_MODEL=qwen2.5-coder:7b npm run agent -- run . --adapter local --brief "Add a settings page"
 npm run agent -- run <root> --adapter live --brief "…" --preview http://localhost:5173
 npm run agent -- snapshots <root> list       # shadow-git checkpoints
 npm run agent -- failures .kiln/failures     # summarize recorded failures
 ```
 
-Live runs need the DeepSeek and Nemotron keys above. `--effort fast|standard|deep`,
+Live runs need the DeepSeek and Nemotron keys above. Local runs use an
+OpenAI-compatible model server on loopback and need only an installed model;
+see `docs/local-model-runtime.md`. The local adapter refuses non-loopback
+endpoints and redirects. `--effort fast|standard|deep`,
 `--max-attempts`, `--strong-builder`, `--no-ui-qa`, `--viewports`,
 `--visual-threshold`, `--interaction-limit`, `--trace` and `--no-checkpoints`
 are documented in `npm run agent --` usage output.
