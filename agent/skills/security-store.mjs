@@ -22,6 +22,10 @@ function emptyState() {
   return { version: 1, grants: {}, audit: [] };
 }
 
+function grantsFor(grants, skillId) {
+  return Object.hasOwn(grants, skillId) ? grants[skillId] : [];
+}
+
 /**
  * Small, local persistent security ledger for SkillForge.
  *
@@ -170,7 +174,7 @@ export function createSkillSecurityStore({
   const grant = (skillId, capability, { actor = 'host' } = {}) => transact(async () => {
     validateIdentity(skillId, capability);
     const next = clone(state);
-    const current = new Set(next.grants[skillId] || []);
+    const current = new Set(grantsFor(next.grants, skillId));
     const changed = !current.has(capability);
     if (changed) {
       current.add(capability);
@@ -199,7 +203,7 @@ export function createSkillSecurityStore({
 
   const hasGrant = (skillId, capability) => {
     validateIdentity(skillId, capability);
-    return (state.grants[skillId] || []).includes(capability);
+    return grantsFor(state.grants, skillId).includes(capability);
   };
 
   const listPermissions = (skillId) => {
@@ -207,7 +211,7 @@ export function createSkillSecurityStore({
       throw new TypeError('skillId must be a lowercase skill slug');
     }
     const entries = skillId
-      ? { [skillId]: state.grants[skillId] || [] }
+      ? { [skillId]: grantsFor(state.grants, skillId) }
       : state.grants;
     return Object.freeze(Object.entries(entries).sort(([a], [b]) => a.localeCompare(b))
       .map(([id, capabilities]) => Object.freeze({ skillId: id, capabilities: Object.freeze([...capabilities]) })));
