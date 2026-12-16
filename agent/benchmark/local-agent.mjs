@@ -119,10 +119,17 @@ export function summarizeBenchmarkRows(rows = []) {
 }
 
 function testCounts(verification) {
-  const output = (verification?.stages || []).map((stage) => stage.output || '').join('\\n');
+  const output = (verification?.stages || [])
+    .map((stage) => stage.output || '')
+    .join(String.fromCharCode(10));
   const read = (label) => {
-    const match = output.match(new RegExp('^# ' + label + ' ([0-9]+)
-    return match ? Number(match[1]) : null;
+    const prefix = `# ${label} `;
+    const line = output.split(String.fromCharCode(10))
+      .map((entry) => entry.trim())
+      .find((entry) => entry.startsWith(prefix));
+    if (!line) return null;
+    const value = Number(line.slice(prefix.length));
+    return Number.isInteger(value) ? value : null;
   };
   return { tests: read('tests'), passed: read('pass'), failed: read('fail') };
 }
