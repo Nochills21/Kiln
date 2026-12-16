@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createCollectiveContribution, COLLECTIVE_OUTCOME_CATEGORIES } from '../agent/brain/collective-contribution.mjs';
+import { readCollectivePreference, setCollectivePreference, isCollectiveLearningEnabled } from '../agent/brain/collective-preferences.mjs';
 
 function fixedRandom(value = 0x80000000) {
   return (size) => {
@@ -10,8 +14,36 @@ function fixedRandom(value = 0x80000000) {
   };
 }
 
-test('contributions are disabled by default and require explicit opt-in', () => {
-  assert.equal(createCollectiveContribution({ releaseId: 'v1', outcome: 'verified-success' }), null);
+test('new installs default to collective learning enabled; users can persist opt-out and opt back in', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-collective-'));
+  try {
+    assert.deepEqual(readCollectivePreference(root), { enabled: true, source: 'default' });
+    assert.equal(isCollectiveLearningEnabled(root), true);
+    assert.equal(setCollectivePreference(root, false).enabled, false);
+    assert.equal(isCollectiveLearningEnabled(root), false);
+    assert.equal(setCollectivePreference(root, true).enabled, true);
+    assert.equal(isCollectiveLearningEnabled(root), true);
+    const file = path.join(root, '.kiln', 'collective-preferences.json');
+    assert.equal(fs.statSync(file).mode & 0o077, 0);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('malformed saved preferences fail closed', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-collective-'));
+  try {
+    fs.mkdirSync(path.join(root, '.kiln'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.kiln', 'collective-preferences.json'), '{bad json');
+    assert.equal(readCollectivePreference(root).enabled, false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('contributions default on, but an explicit opt-out suppresses the draft', () => {
+  const packet = createCollectiveContribution({ releaseId: 'v1', outcome: 'verified-success', randomBytesFn: fixedRandom() });
+  assert.equal(packet.kind, 'kiln-collective-contribution');
   assert.equal(createCollectiveContribution({ enabled: false, releaseId: 'v1', outcome: 'verified-success' }), null);
 });
 
