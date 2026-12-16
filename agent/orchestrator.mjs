@@ -521,6 +521,19 @@ export function createOrchestrator(options) {
         trace,
       });
       trace.record('synthesis', { status: synthesis.status, headline: synthesis.headline });
+      const verificationEvents = trace.events.filter((event) => event.type === 'verify');
+      const finalVerification = verificationEvents.at(-1)?.data || null;
+      trace.record('run-outcome', {
+        runId: trace.id,
+        ok: outcome.ok === true,
+        reason: outcome.reason || '',
+        attempts: outcome.attempts ?? attempt ?? 0,
+        replans: typeof replans === 'number' ? replans : 0,
+        verificationCount: verificationEvents.length,
+        finalVerificationPassed: finalVerification?.passed === true,
+        acceptancePassed: acceptance.diagnostics.length === 0,
+        uiPassed: !uiQaEnabled || (uiReport?.ok === true || Boolean(uiReport && isUIUnavailable(uiReport))),
+      });
       emit('synthesis', { status: synthesis.status, headline: synthesis.headline, text: synthesis.text });
       enterPhase(outcome.ok ? 'done' : 'failed');
       return {
