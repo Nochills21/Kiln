@@ -189,7 +189,7 @@ export function createSkillSecurityStore({
   const revoke = (skillId, capability, { actor = 'host', reason = 'revoked by host' } = {}) => transact(async () => {
     validateIdentity(skillId, capability);
     const next = clone(state);
-    const current = new Set(next.grants[skillId] || []);
+    const current = new Set(grantsFor(next.grants, skillId));
     const changed = current.delete(capability);
     if (changed) {
       if (current.size) next.grants[skillId] = [...current].sort();
