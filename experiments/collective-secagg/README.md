@@ -29,10 +29,14 @@ per-client results, identifiers, raw vectors, or masked packets.
 
 The initial 50-client round passed in GitHub Actions with Flower 1.46.0.
 The follow-on dropout suite injects controlled client failures at setup,
-share-key exchange, masked-vector collection, and unmask. A separate
-all-clients-fail-at-setup scenario must halt without publishing an aggregate.
-These are synthetic protocol tests, not real network partitions or a full
-adversarial fault-injection campaign.
+share-key exchange, masked-vector collection, and unmask. The current policy
+expects setup and key-sharing failures to halt without publishing an
+aggregate when the missing participant cannot provide recoverable shares.
+Failures during masked-vector collection and unmask are expected to be
+recoverable in this synthetic scenario. An all-clients-fail-at-setup scenario
+must also halt without publishing an aggregate. These are synthetic protocol
+tests, not real network partitions or a full adversarial fault-injection
+campaign.
 
 A client that fails before masked-vector upload is excluded from the expected
 aggregate. A client that fails during unmask has already uploaded its masked
@@ -69,9 +73,11 @@ flwr run . --stream --run-config="dropout-stage='share_keys' dropout-client-coun
 
 Supported stages are `setup`, `share_keys`, `collect_masked_vectors`,
 and `unmask`. The test-only client modifier fails the first N synthetic
-partition IDs at the selected stage. The all-client setup outage
-(`dropout-stage='setup' dropout-client-count=50`) must print
-`KILN_SECAGG_ABORT` and must not publish an aggregate. Flower's Simulation
+partition IDs at the selected stage. Setup/key-sharing dropouts and the
+all-client setup outage (`dropout-stage='setup' dropout-client-count=50`)
+must print `KILN_SECAGG_ABORT` and must not publish an aggregate. Later-stage
+recoverable scenarios must print `KILN_SECAGG_RESULT` with the expected
+aggregate. Flower's Simulation
 Runtime uses Ray and can run synthetic clients in batches according to
 available resources.
 
