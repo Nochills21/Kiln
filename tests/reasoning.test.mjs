@@ -76,6 +76,25 @@ test('explicit premise logic follows modus ponens and modus tollens only', () =>
   );
 });
 
+test('signed implications preserve negation and propagate to a fixpoint', () => {
+  assert.equal(
+    ask('Premises: If A then not B. A. Question: Is B true?').result,
+    'no',
+  );
+  assert.equal(
+    ask('Premises: If not A then B. Not B. Question: Is A true?').result,
+    'yes',
+  );
+  assert.equal(
+    ask('Premises: If B then C. If A then B. A. Question: Is C true?').result,
+    'yes',
+  );
+  assert.equal(
+    ask('Premises: If A then not B. A. B. Question: Is B true?').result,
+    'inconsistent',
+  );
+});
+
 test('universals apply to stated categories without inventing facts', () => {
   assert.equal(
     ask('Premises: All mammals are warm-blooded. A whale is a mammal. Question: Is a whale warm-blooded?').result,
