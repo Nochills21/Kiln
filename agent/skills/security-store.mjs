@@ -43,22 +43,33 @@ export function createSkillSecurityStore({
     throw new TypeError('maxAuditEntries must be between 1 and 50000');
   }
 
-  const base = path.resolve(root);
+  const requestedRoot = path.resolve(root);
+  const rootStat = fs.lstatSync(requestedRoot);
+  if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+    throw new Error('security store root must be a real directory, not a symlink');
+  }
+  const base = fs.realpathSync(requestedRoot);
   const filename = path.resolve(base, file);
   if (filename !== base && !filename.startsWith(base + path.sep)) {
     throw new Error('security store path escapes its root');
   }
   const directory = path.dirname(filename);
-  fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
-  const dirStat = fs.lstatSync(directory);
-  if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) {
-    throw new Error('security store directory must be a real directory, not a symlink');
+  const relativeDirectory = path.relative(base, directory);
+  let cursor = base;
+  for (const part of relativeDirectory.split(path.sep).filter(Boolean)) {
+    cursor = path.join(cursor, part);
+    if (!fs.existsSync(cursor)) fs.mkdirSync(cursor, { mode: 0o700 });
+    const stat = fs.lstatSync(cursor);
+    if (!stat.isDirectory() || stat.isSymbolicLink()) {
+      throw new Error('security store directory chain must contain only real directories');
+    }
   }
   if (fs.existsSync(filename)) {
     const stat = fs.lstatSync(filename);
     if (!stat.isFile() || stat.isSymbolicLink()) {
       throw new Error('security store file must be a regular file, not a symlink');
     }
+    fs.chmodSync(filename, 0o600);
   }
 
   let state = emptyState();
