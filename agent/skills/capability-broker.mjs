@@ -181,6 +181,9 @@ export function createSkillCapabilityBroker({
     grant,
     revoke,
     listPermissions: (...args) => securityStore?.listPermissions?.(...args) || Object.freeze([]),
+    getGrantedCapabilities: (skillId) => securityStore
+      ? Object.freeze([...(securityStore.listPermissions(skillId)[0]?.capabilities || [])])
+      : null,
     listAudit: (...args) => securityStore?.listAudit?.(...args) || Object.freeze([]),
     capabilities: Object.freeze([...registered.keys()].sort()),
   });
