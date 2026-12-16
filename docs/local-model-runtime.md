@@ -317,3 +317,16 @@ During a run, Kiln classifies observed verification failures before spending a s
 If escalation is not justified, Kiln may still re-plan within the existing tier and retry bounds. The existing circuit breaker remains authoritative. A justified tier increase unlocks only that tier's pre-defined model-call ceiling; it does not add attempts or re-plans. Every decision is recorded as an `adaptive-escalation` trace event.
 
 The policy is intentionally conservative. It does not claim that a higher tier is always better, and it does not automatically change the configured model ID. Use benchmark evidence from the model-selection report to decide which local models should occupy the fast and strong adapter slots.
+
+## 13. Run outcome evaluation
+
+Kiln records one `run-outcome` event when an orchestrated run concludes. It captures the explicit run result, attempt/re-plan counts, final verifier state, acceptance gate and UI gate status. The event is derived from the orchestrator's verification state; synthesis prose is not used as evidence.
+
+Evaluate persisted traces:
+
+```bash
+node scripts/eval-run-outcomes.mjs
+node scripts/eval-run-outcomes.mjs .kiln/brain/runs
+```
+
+The report separates run success from final verification success, counts runs that recovered from an earlier failed verification, flags a pass-then-fail sequence as a regression, and reports mean attempts/re-plans. Traces without an explicit `run-outcome` event are excluded. The evaluator is descriptive: it does not infer causation, change model routing, modify verified lessons, or train weights. Compare equivalent task sets and retain a separate holdout before treating a change as an improvement.
