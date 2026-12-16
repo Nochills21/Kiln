@@ -12,7 +12,9 @@ Collective contribution is enabled by default for new installations. Users can
 opt out at any time with `node agent/cli.mjs collective . off`, and re-enable
 it with `node agent/cli.mjs collective . on`. Check the current setting with
 `node agent/cli.mjs collective . status`. The preference is stored locally in
-`.kiln/collective-preferences.json` with owner-only file permissions. Missing
+`.kiln/collective-preferences.json` with owner-only file permissions. The
+contribution-draft builder reads this preference itself, so a saved opt-out
+cannot be bypassed by a caller passing `enabled: true`. Missing
 preferences resolve to enabled; malformed or unsafe saved preferences fail
 closed (disabled). Opting out stops contribution generation but does not block
 receiving public intelligence releases.
