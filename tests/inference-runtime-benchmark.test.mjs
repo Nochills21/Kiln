@@ -86,7 +86,7 @@ test('runtime benchmark surfaces server errors without hiding them as performanc
 
 test('Linux process metrics parser reads resident memory and CPU time', () => {
   const status = ['Name: llama-server', 'VmRSS: 1234 kB', 'Threads: 2'].join('\n');
-  const stat = '123 (llama-server) R 1 1 1 0 0 0 0 0 0 0 0 200 50 0 0 0 0 0 0 0 0';
+  const stat = '123 (llama-server) R 1 1 1 0 0 0 0 0 0 0 200 50 0 0 0 0 0 0 0 0';
   const metrics = parseLinuxProcessMetrics(status, stat);
   assert.deepEqual(metrics, {
     rssBytes: 1234 * 1024,
