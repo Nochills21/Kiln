@@ -14,6 +14,7 @@ import { DAGError, TaskDAGExecutor, validateBuildDAG } from '../src/core/orchest
 import { ProjectRulesMemory } from '../src/core/memory/project-rules.mjs';
 import { runAcceptanceChecks } from './brain/acceptance.mjs';
 import { lessonFromRun } from './brain/memory.mjs';
+import { createReasoningFrame } from './brain/reasoning.mjs';
 import { synthesize } from './brain/synthesis.mjs';
 import { createTrace } from './brain/trace.mjs';
 import {
@@ -282,6 +283,7 @@ export function createOrchestrator(options) {
     let lastEscalation = null;
     let blueprint = null;
     let planText = '';
+    let reasoningFrame = null;
     let verification = null;
     let acceptance = { ran: false, conformance: [], regression: [], imports: [], diagnostics: [] };
     let qaReport = null;
@@ -610,6 +612,7 @@ export function createOrchestrator(options) {
       enterPhase('plan');
       recalled = await recall({ diagnostics: failureDiagnostics, blueprint: current });
       const repoMap = await repoSkeleton(policy.context?.repoMapChars ?? 12_000);
+      reasoningFrame = createReasoningFrame({ brief, perception, policy, repoMap, focusFiles, diagnostics: failureDiagnostics, directives, attempt: replans });
       let output;
       try {
         output = await ask('planner', () =>
@@ -628,6 +631,7 @@ export function createOrchestrator(options) {
             uiDefects,
             focusFiles,
             repoMap,
+            reasoningFrame,
             isReplan,
           }),
         );
@@ -660,6 +664,7 @@ export function createOrchestrator(options) {
               uiDefects,
               focusFiles,
               repoMap,
+              reasoningFrame,
               directives: [
                 directives,
                 'The previous plan named paths that do not match the workspace. Return a plan whose actions are possible against the repository map.',
@@ -817,6 +822,7 @@ export function createOrchestrator(options) {
                       policy,
                       design: designBrief,
                       projectRules,
+                      reasoningFrame,
                       telemetryDigest,
                       uiDefects,
                       focusFiles,
