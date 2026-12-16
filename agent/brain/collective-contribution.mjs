@@ -22,14 +22,12 @@ function laplaceNoise(scale, randomBytesFn) {
 }
 
 /**
- * Create a single, privacy-protected, content-free contribution draft.
- *
- * This function performs no network access and writes no files. The caller
- * must obtain explicit opt-in and enforce one contribution per user/release.
- * A server must aggregate a sufficiently large cohort before publication.
+ * Create a content-free contribution draft. Contributions default on for new
+ * installs; callers must consult the persisted local preference before use.
+ * This function performs no network access and writes no files.
  */
 export function createCollectiveContribution({
-  enabled = false,
+  enabled = true,
   releaseId,
   outcome,
   randomBytesFn = randomBytes,
