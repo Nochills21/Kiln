@@ -135,9 +135,16 @@ export function createSkillCapabilityBroker({
               signal: controller.signal,
             })),
             new Promise((_, reject) => {
+              controller.signal.addEventListener('abort', () => {
+                const reason = controller.signal.reason;
+                reject(reason instanceof Error ? reason : new Error('capability invocation aborted'));
+              }, { once: true });
+            }),
+            new Promise((_, reject) => {
               timer = setTimeout(() => {
-                controller.abort(new Error('capability invocation timed out'));
-                reject(new Error(`capability ${capability} timed out after ${timeoutMs}ms`));
+                const error = new Error(`capability ${capability} timed out after ${timeoutMs}ms`);
+                controller.abort(error);
+                reject(error);
               }, timeoutMs);
             }),
           ]);
