@@ -13,7 +13,7 @@ for (const [range, prefix] of [
 ]) blocked.addSubnet(range, prefix, 'ipv4');
 for (const [range, prefix] of [
   ['::', 128], ['::1', 128], ['::ffff:0:0', 96], ['64:ff9b::', 96],
-  ['100::', 64], ['2001:2::', 48], ['2001:10::', 28], ['2001:20::', 28], ['2001:db8::', 32], ['2002::', 16], ['fc00::', 7], ['fe80::', 10],
+  ['100::', 64], ['3fff::', 20], ['2001:2::', 48], ['2001:10::', 28], ['2001:20::', 28], ['2001:db8::', 32], ['2002::', 16], ['fc00::', 7], ['fe80::', 10],
   ['ff00::', 8],
 ]) blocked.addSubnet(range, prefix, 'ipv6');
 
@@ -26,7 +26,7 @@ function isPublicAddress(address) {
 }
 
 function validateHost(hostname, allowedHosts) {
-  const host = hostname.toLowerCase().replace(/\\.$/, '');
+  const host = hostname.toLowerCase().replace(/\.$/, '');
   if (!allowedHosts.has(host)) throw new Error(`network host is not allowlisted: ${host}`);
   return host;
 }
@@ -173,13 +173,11 @@ export function createNetworkCapabilityHandlers({
           const contentType = typeof res.headers['content-type'] === 'string'
             ? res.headers['content-type'].slice(0, 256) : undefined;
           if (statusCode >= 300 && statusCode < 400) {
-            res.resume();
-            res.once('end', () => {
-              if (settled) return;
-              settled = true;
-              cleanup();
-              resolvePromise({ statusCode, redirected: false, ...(location ? { location } : {}), body: '' });
-            });
+            settled = true;
+            cleanup();
+            res.destroy();
+            req?.destroy();
+            resolvePromise({ statusCode, redirected: false, ...(location ? { location } : {}), body: '' });
             return;
           }
           const declaredLength = Number(res.headers['content-length']);
