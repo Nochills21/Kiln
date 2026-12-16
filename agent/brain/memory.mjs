@@ -43,10 +43,31 @@ function overlapScore(queryTokens, lessonTokens) {
   for (const token of left) if (right.has(token)) shared += 1;
   return shared / Math.min(left.size, right.size);
 }
+function assertSafeTarget(file) {
+  const absolute = path.resolve(file);
+  const root = path.parse(absolute).root;
+  let current = root;
+  for (const segment of absolute.slice(root.length).split(path.sep).filter(Boolean)) {
+    current = path.join(current, segment);
+    let stat;
+    try { stat = fs.lstatSync(current); }
+    catch (error) {
+      if (error?.code === 'ENOENT') break;
+      throw error;
+    }
+    if (stat.isSymbolicLink()) throw new Error(`refusing symlink in lesson-store path: ${current}`);
+    const isLeaf = current === absolute;
+    if (isLeaf ? !stat.isFile() : !stat.isDirectory()) {
+      throw new Error(`unsafe lesson-store path component: ${current}`);
+    }
+  }
+}
+
 function readJsonl(file, maxBytes) {
   if (!fs.existsSync(file)) return { records: [], corrupt: 0, oversized: false };
   try {
-    const stat = fs.statSync(file);
+    assertSafeTarget(file);
+    const stat = fs.lstatSync(file);
     if (!stat.isFile() || stat.size > maxBytes) return { records: [], corrupt: 1, oversized: true };
     const records = [];
     let corrupt = 0;
@@ -122,6 +143,8 @@ export function createLessonStore({ root = '.', dir = DEFAULT_DIR, file, feedbac
         runId: boundedString(lesson.runId, 100) || null, supersedes: previous ? previous.id : null,
       };
       fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      assertSafeTarget(filePath);
+      if (fs.existsSync(filePath)) fs.chmodSync(filePath, 0o600);
       const line = `${JSON.stringify(record)}\n`;
       if (Buffer.byteLength(line) + (fs.existsSync(filePath) ? fs.statSync(filePath).size : 0) > MAX_LEDGER_BYTES) {
         throw new Error('lesson ledger size limit reached');
@@ -138,6 +161,8 @@ export function createLessonStore({ root = '.', dir = DEFAULT_DIR, file, feedbac
       const event = { id: hash(`${id}\n${outcome}\n${Date.now()}\n${events.length}`).slice(0, 20),
         kind: 'feedback', lessonId: id, outcome, reason: boundedString(reason, 240), at: new Date().toISOString() };
       fs.mkdirSync(path.dirname(feedbackPath), { recursive: true });
+      assertSafeTarget(feedbackPath);
+      if (fs.existsSync(feedbackPath)) fs.chmodSync(feedbackPath, 0o600);
       const line = `${JSON.stringify(event)}\n`;
       if (Buffer.byteLength(line) + (fs.existsSync(feedbackPath) ? fs.statSync(feedbackPath).size : 0) > MAX_FEEDBACK_BYTES) {
         throw new Error('lesson feedback ledger size limit reached');
