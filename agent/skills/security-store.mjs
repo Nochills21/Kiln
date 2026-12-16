@@ -103,8 +103,14 @@ export function createSkillSecurityStore({
 
   let writeQueue = Promise.resolve();
   let sequence = 0;
-  const persist = () => {
-    const snapshot = JSON.stringify(state, null, 2) + '\n';
+  let mutationQueue = Promise.resolve();
+  const transact = (operation) => {
+    const result = mutationQueue.then(operation, operation);
+    mutationQueue = result.then(() => undefined, () => undefined);
+    return result;
+  };
+  const persist = (nextState = state) => {
+    const snapshot = JSON.stringify(nextState, null, 2) + '\n';
     const temporary = `${filename}.${process.pid}.${++sequence}.tmp`;
     const write = async () => {
       let handle;
@@ -148,60 +154,48 @@ export function createSkillSecurityStore({
       ...(typeof event.requestId === 'string' ? { requestId: event.requestId.slice(0, 128) } : {}),
     };
   };
-  const appendAudit = (event) => {
-    state.audit.push(normalizeAudit(event));
-    if (state.audit.length > maxAuditEntries) state.audit.splice(0, state.audit.length - maxAuditEntries);
+  const appendAudit = (target, event) => {
+    target.audit.push(normalizeAudit(event));
+    if (target.audit.length > maxAuditEntries) target.audit.splice(0, target.audit.length - maxAuditEntries);
   };
 
-  const recordAudit = async (event) => {
-    const previous = clone(state);
-    appendAudit(event);
-    try {
-      await persist();
-    } catch (error) {
-      state = previous;
-      throw error;
-    }
+  const recordAudit = (event) => transact(async () => {
+    const next = clone(state);
+    appendAudit(next, event);
+    await persist(next);
+    state = next;
     return Object.freeze({ ...state.audit[state.audit.length - 1] });
-  };
+  });
 
-  const grant = async (skillId, capability, { actor = 'host' } = {}) => {
+  const grant = (skillId, capability, { actor = 'host' } = {}) => transact(async () => {
     validateIdentity(skillId, capability);
-    const current = new Set(state.grants[skillId] || []);
+    const next = clone(state);
+    const current = new Set(next.grants[skillId] || []);
     const changed = !current.has(capability);
     if (changed) {
-      const previous = clone(state);
       current.add(capability);
-      state.grants[skillId] = [...current].sort();
-      appendAudit({ skillId, capability, stage: 'permission.granted', actor });
-      try {
-        await persist();
-      } catch (error) {
-        state = previous;
-        throw error;
-      }
+      next.grants[skillId] = [...current].sort();
+      appendAudit(next, { skillId, capability, stage: 'permission.granted', actor });
+      await persist(next);
+      state = next;
     }
     return Object.freeze({ skillId, capability, granted: true, changed });
-  };
+  });
 
-  const revoke = async (skillId, capability, { actor = 'host', reason = 'revoked by host' } = {}) => {
+  const revoke = (skillId, capability, { actor = 'host', reason = 'revoked by host' } = {}) => transact(async () => {
     validateIdentity(skillId, capability);
-    const current = new Set(state.grants[skillId] || []);
+    const next = clone(state);
+    const current = new Set(next.grants[skillId] || []);
     const changed = current.delete(capability);
     if (changed) {
-      const previous = clone(state);
-      if (current.size) state.grants[skillId] = [...current].sort();
-      else delete state.grants[skillId];
-      appendAudit({ skillId, capability, stage: 'permission.revoked', actor, reason });
-      try {
-        await persist();
-      } catch (error) {
-        state = previous;
-        throw error;
-      }
+      if (current.size) next.grants[skillId] = [...current].sort();
+      else delete next.grants[skillId];
+      appendAudit(next, { skillId, capability, stage: 'permission.revoked', actor, reason });
+      await persist(next);
+      state = next;
     }
     return Object.freeze({ skillId, capability, granted: false, changed });
-  };
+  });
 
   const hasGrant = (skillId, capability) => {
     validateIdentity(skillId, capability);
