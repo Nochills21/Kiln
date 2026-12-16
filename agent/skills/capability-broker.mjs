@@ -84,6 +84,9 @@ export function createSkillCapabilityBroker({
   function forSkill({ skillId, permissions } = {}) {
     if (typeof skillId !== 'string' || !skillId.trim()) throw new TypeError('skillId is required');
     const granted = new Set(permissions?.allowedCapabilities || []);
+    const policyDenied = new Set((permissions?.permissions || [])
+      .filter((entry) => entry?.reason === 'explicitly denied by host' || entry?.reason === 'unknown capability')
+      .map((entry) => entry.capability));
     const requested = new Set([
       ...(permissions?.permissions || []).map((entry) => entry?.capability).filter(Boolean),
       ...granted,
@@ -97,7 +100,7 @@ export function createSkillCapabilityBroker({
         await writeAudit(onAudit, securityStore, { ...base, stage: 'requested', at: startedAt });
 
         const permitted = securityStore
-          ? requested.has(capability) && securityStore.hasGrant(skillId, capability)
+          ? requested.has(capability) && !policyDenied.has(capability) && securityStore.hasGrant(skillId, capability)
           : granted.has(capability);
         if (!permitted) {
           await writeAudit(onAudit, securityStore, { ...base, stage: 'denied', reason: 'capability not granted' });
