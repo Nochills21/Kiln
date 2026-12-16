@@ -82,9 +82,12 @@ platform and architecture. GPU VRAM remains unknown unless the operator sets
 `KILN_GPU_VRAM_GB`; Kiln does not guess GPU capacity from generic Node APIs.
 
 The planner adjusts context, output-token and concurrency recommendations
-using available RAM, task complexity and requested effort. These are estimates,
-not guaranteed allocations. Memory can change after inspection, and a local
-model server may consume additional memory.
+using available RAM, task complexity and requested effort. In local adapter
+calls, the resulting context-character and output-token ceilings are applied
+to planner, builder and debugger requests. Concurrency is reported as a
+recommendation; the current orchestrator still owns its existing execution
+bounds. These are estimates, not guaranteed allocations. Memory can change
+after inspection, and a local model server may consume additional memory.
 
 To compare installed candidates, provide explicit metadata in
 `KILN_LOCAL_MODEL_CATALOG`:
