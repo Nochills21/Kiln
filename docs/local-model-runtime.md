@@ -128,7 +128,32 @@ results. One pass over three tasks is a smoke benchmark, not a statistically
 strong ranking; use repeated runs and a larger held-out task suite before
 changing the default model router.
 
-## 5. Privacy and network boundary
+## 5. Bounded reasoning contract
+
+The coding agent now builds a deterministic reasoning frame for each planning
+cycle and passes it to the planner, builder and debugger through the context
+packer. It contains the requested goal, the router's task/risk/complexity
+classification, a bounded list of focused workspace paths, observed diagnostics,
+the current repair directive and an ordered work checklist:
+
+1. Understand the requested outcome and acceptance conditions.
+2. Inspect supplied workspace evidence instead of guessing at files or APIs.
+3. Plan the smallest coherent set of changes.
+4. Implement while preserving unrelated behavior and public interfaces.
+5. Verify with executable checks; never treat fluent model output as proof.
+6. Recover from observed failures with targeted, bounded repair.
+
+This is a control checklist, not chain-of-thought extraction. Kiln does not ask
+the model to reveal private reasoning. The frame is deterministic, capped at
+3,200 rendered characters, and explicitly forbids invented paths, unverified
+success claims and unbounded retries. It does not execute tools; the existing
+orchestrator and host-side verification remain authoritative.
+
+The first implementation improves consistency and grounding, but it is not
+proof of better model quality. Its impact must be measured on held-out tasks
+and compared against the same model without the frame.
+
+## 6. Privacy and network boundary
 
 - The base URL must use HTTP(S) with `127.0.0.1`, `::1` or `localhost`.
 - URL credentials, query strings and fragments are rejected.
@@ -138,7 +163,7 @@ changing the default model router.
 - Keep the model server bound to loopback. Other services on the same machine
   may still be able to contact it; Kiln's loopback check is not an OS firewall.
 
-## 6. What this does—and does not—mean
+## 7. What this does—and does not—mean
 
 A small local model will not have the raw breadth, pretraining scale or
 multimodal ability of a frontier hosted model simply because Kiln adds an agent
