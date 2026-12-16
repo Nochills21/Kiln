@@ -23,6 +23,7 @@ import { createLessonStore } from './brain/memory.mjs';
 import { createTrace } from './brain/trace.mjs';
 import { createResourceProfile, planInferenceBudget, validateModelCatalog } from './brain/resources.mjs';
 import { selectModelsFromBenchmark } from './brain/model-selection.mjs';
+import { readCollectivePreference, setCollectivePreference } from './brain/collective-preferences.mjs';
 
 /**
  * node agent/cli.mjs map <root> [--chars N]
@@ -72,7 +73,7 @@ function usage() {
                              --trace <file>    persist the run trace as JSONL
                              --no-checkpoints  skip workspace snapshots
   resources <root> [--effort fast|standard|deep] [--complexity easy|standard|hard]\n  select-models <benchmark-report.json> [--resources <report.json>] [--min-tasks N]\n                             rank measured local models; abstains without evidence\n  failures <file>            summarize a failures.jsonl
-  lessons <root> list        list active verified lessons
+  collective <root> [status|on|off]  manage collective learning contributions\n  lessons <root> list        list active verified lessons
   lessons <root> rate <id> helpful|harmful|neutral [reason]
                              rate a lesson after observing its reuse outcome`);
 }
@@ -479,6 +480,13 @@ switch (command) {
       })}`,
     );
     process.exitCode = run.ok ? 0 : 1;
+    break;
+  }
+  case 'collective': {
+    const [action = 'status'] = rest;
+    if (action === 'status') console.log(JSON.stringify(readCollectivePreference(target), null, 2));
+    else if (action === 'on' || action === 'off') console.log(JSON.stringify(setCollectivePreference(target, action === 'on'), null, 2));
+    else { console.error('collective accepts status, on or off'); process.exitCode = 2; }
     break;
   }
   case 'lessons': {
