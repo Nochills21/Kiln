@@ -257,7 +257,20 @@ Compare local models and end-to-end task outcomes separately with
 `npm run benchmark:local-agent`; retrieval metrics alone do not establish
 coding-agent quality.
 
-## 9. Privacy and network boundary
+## 9. Measured model selection
+
+After running the local-agent benchmark with enough repetitions, rank models using measured end-to-end task outcomes:
+
+```bash
+node agent/cli.mjs select-models .kiln/benchmarks/local-agent-latest.json
+node agent/cli.mjs select-models .kiln/benchmarks/local-agent-latest.json --resources .kiln/resources.json --min-tasks 5
+```
+
+The selector validates the benchmark report and requires a minimum sample count (three runs per model by default). It ranks eligible candidates by the 95% Wilson lower confidence bound of observed task success, then p90 latency. It can exclude candidates that miss a supplied latency threshold or are marked as not fitting the supplied host-memory estimate. It abstains when no candidate meets the evidence thresholds.
+
+The report is advisory. It does not change the configured fast/strong model, download or load a model, or promote a candidate based on its name or size. Use the same held-out task suite and machine settings for comparisons; inspect per-task failures before changing defaults. A confidence bound cannot fix a biased or unrepresentative benchmark suite.
+
+## 10. Privacy and network boundary
 
 - The base URL must use HTTP(S) with `127.0.0.1`, `::1` or `localhost`.
 - URL credentials, query strings and fragments are rejected.
