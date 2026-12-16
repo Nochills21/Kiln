@@ -133,11 +133,11 @@ test('benchmark runs the real Kiln orchestration loop in a fresh fixture without
   assert.equal(report.results[0].verification[0].name, 'benchmark-tests');
   assert.equal(report.results[0].verification[0].ok, true);
   assert.deepEqual(
-    parseBenchmarkTestCounts('TAP version 13\\n# tests 1\\n# pass 1\\n# fail 0'),
+    parseBenchmarkTestCounts(['TAP version 13', '# tests 1', '# pass 1', '# fail 0'].join(String.fromCharCode(10))),
     { tests: 1, passed: 1, failed: 0 },
   );
   assert.deepEqual(
-    parseBenchmarkTestCounts('ℹ tests 2\\nℹ pass 2\\nℹ fail 0'),
+    parseBenchmarkTestCounts(['ℹ tests 2', 'ℹ pass 2', 'ℹ fail 0'].join(String.fromCharCode(10))),
     { tests: 2, passed: 2, failed: 0 },
   );
   assert.ok(report.results[0].filesChanged.includes('src/greeting.mjs'));
