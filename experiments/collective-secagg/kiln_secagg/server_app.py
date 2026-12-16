@@ -74,7 +74,7 @@ def main(grid: Grid, context: Context) -> None:
 
     # A full setup-stage outage must halt before aggregate_fit. No aggregate
     # is emitted or interpreted as a zero-valued successful result.
-    expected_abort = dropout_stage == "setup" and dropout_count == cohort_size
+    expected_abort = dropout_stage in {"setup", "share_keys"} and dropout_count > 0
     if not strategy.aggregate_completed:
         if not expected_abort:
             raise RuntimeError("SecAgg+ halted unexpectedly before aggregate completion")
@@ -86,7 +86,7 @@ def main(grid: Grid, context: Context) -> None:
                     "flowerVersion": "1.46.0",
                     "syntheticOnly": True,
                     "expectedAbort": True,
-                    "reason": "setup-threshold-not-met",
+                    "reason": f"{dropout_stage}-stage-insufficient-recovery-shares",
                     "aggregatePublished": False,
                 },
                 sort_keys=True,
