@@ -120,12 +120,14 @@ baseline synthetic protocol round only; it is not a production deployment or
 privacy audit.
 
 Phase 17 adds a separate draft branch with controlled synthetic client
-failures at each of the four protocol stages. A client that disappears before
-masked-vector upload must be excluded from the aggregate; a client that
-disappears during unmask has already uploaded its masked vector and must be
-handled by Flower's reconstruction process. An all-client setup outage must
-halt below threshold and publish no aggregate. The dedicated matrix workflow
-must pass before these dropout behaviors are considered validated.
+failures at each of the four protocol stages. A client that disappears during setup or key-sharing may leave no recoverable
+secret shares; these cases must halt without publishing an aggregate. A client
+that disappears during masked-vector collection or unmask is expected to be
+recoverable in the tested one-client scenario, with a client lost during
+unmask still counted because its masked vector was already uploaded. An
+all-client setup outage must also halt and publish no aggregate. The dedicated
+matrix workflow must pass before these dropout behaviors are considered
+validated.
 
 These tests do not establish behavior under real network partitions,
 malicious clients, collusion, DP composition, key rotation, authenticated
