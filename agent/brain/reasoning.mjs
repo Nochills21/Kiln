@@ -151,10 +151,7 @@ export function reasoningFramePrompt(frame, { maxChars = MAX_FRAME_CHARS } = {})
   let used = reserve;
   for (const line of lines) {
     const cost = line.length + (output.length ? 1 : 0);
-    if (used + cost > budget) {
-      output.push('… [remaining context omitted by the reasoning-frame budget]');
-      break;
-    }
+    if (used + cost > budget) break;
     output.push(line);
     used += cost;
   }
