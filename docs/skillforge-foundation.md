@@ -96,3 +96,38 @@ The host passes the store to `createSkillCapabilityBroker({ securityStore })`. W
 The broker records requested, denied, completed, and failed invocation events, including request IDs, timestamps, duration where available, and the approving actor when the host authorization callback returns `{ approved: true, actor }`. Returning literal `true` remains supported. Grant and revoke operations are also recorded. Audit retention is bounded (5,000 entries by default) to prevent unbounded local growth.
 
 Revoking through `broker.revoke()` first persists the removal and then aborts matching in-flight handler signals; pending invocations reject promptly. Handlers must honor their AbortSignal to stop underlying work. An already-completed external side effect cannot be rolled back, and a handler that ignores cancellation may continue running. This is immediate application-level revocation, not transactional rollback or a tamper-proof audit system. Protect the host account and workspace, back up the ledger if required, and use OS-level access controls for stronger integrity.
+
+
+Example host wiring:
+
+```js
+import { createSkillSecurityStore } from '../agent/skills/security-store.mjs';
+import { createSkillCapabilityBroker } from '../agent/skills/capability-broker.mjs';
+
+const securityStore = createSkillSecurityStore({ root: process.cwd() });
+const skillCapabilityBroker = createSkillCapabilityBroker({
+  handlers: reviewedHostHandlers,
+  securityStore,
+  authorize: async ({ skillId, capability }) =>
+    hostApprovalService.approve({ skillId, capability }),
+});
+
+// Explicit administrator action; do not derive grants from skill instructions.
+await skillCapabilityBroker.grant('reviewed-skill', 'workspace.read', {
+  actor: 'administrator',
+});
+
+const kiln = createOrchestrator({
+  planner, builder, debugger: debuggerAgent, verify,
+  root: process.cwd(),
+  skillCapabilityBroker,
+});
+
+// Later, revoke and abort matching in-flight work.
+await skillCapabilityBroker.revoke('reviewed-skill', 'workspace.read', {
+  actor: 'administrator',
+  reason: 'access no longer required',
+});
+```
+
+The host approval service should return literal `true` or `{ approved: true, actor: '...' }` only after its own explicit approval step. The broker does not infer approval from a skill's request or from a persisted grant.
