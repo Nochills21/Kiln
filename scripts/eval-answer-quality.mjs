@@ -33,6 +33,24 @@ const set = readJson(setPath);
 validateAnswerQualitySet(set);
 const setBytes = fs.readFileSync(path.join(ROOT, setPath));
 const evalHash = crypto.createHash('sha256').update(setBytes).digest('hex');
+const runtimeFiles = [
+  'scripts/eval-answer-quality.mjs',
+  'agent/brain/answer-quality.mjs',
+  'worker/runtime-engine.js',
+  'worker/engine-core.js',
+  'worker/behavior.js',
+  'worker/thinking.js',
+  'worker/reasoning.js',
+  'worker/tools.js',
+  'model/rerank.js',
+];
+const runtimeHashes = Object.fromEntries(runtimeFiles.map((relative) => [
+  relative,
+  crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, relative))).digest('hex'),
+]));
+const runtimeHash = crypto.createHash('sha256')
+  .update(Object.entries(runtimeHashes).map(([file, hash]) => `${file}:${hash}`).join('\\n'))
+  .digest('hex');
 const weights = (await import(pathToFileURL(path.join(ROOT, 'model/weights.js')).href)).default;
 const engine = createRuntimeEngine(weights);
 
@@ -175,6 +193,8 @@ if (out) {
         nodeVersion: process.version,
         weightSet: 'model/weights.js',
         weightsHash: crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'model/weights.js'))).digest('hex'),
+        runtimeHash,
+        runtimeHashes,
         evalFile: setPath,
         evalHash,
         passed,
