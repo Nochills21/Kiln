@@ -4,6 +4,7 @@ import unittest
 import numpy as np
 
 from kiln_secagg.protocol import (
+    DROPOUT_EXPECTATIONS,
     DROPOUT_STAGES,
     expected_synthetic_counts,
     synthetic_outcome_vector,
@@ -16,6 +17,12 @@ class DropoutContractTests(unittest.TestCase):
             set(DROPOUT_STAGES),
             {"none", "setup", "share_keys", "collect_masked_vectors", "unmask"},
         )
+
+    def test_stage_specific_recovery_policy_fails_closed(self) -> None:
+        self.assertEqual(DROPOUT_EXPECTATIONS["setup"], "abort")
+        self.assertEqual(DROPOUT_EXPECTATIONS["share_keys"], "abort")
+        self.assertEqual(DROPOUT_EXPECTATIONS["collect_masked_vectors"], "aggregate")
+        self.assertEqual(DROPOUT_EXPECTATIONS["unmask"], "aggregate")
 
     def test_pre_masked_vector_dropout_removes_that_synthetic_client(self) -> None:
         expected = expected_synthetic_counts(50, dropped_partition_ids=[0])
