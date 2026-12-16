@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   countSentences,
   summarizeAnswerQuality,
@@ -74,4 +76,12 @@ test('summary handles an empty result set without division errors', () => {
   assert.deepEqual(summarizeAnswerQuality([]), {
     passed: 0, failed: 0, total: 0, passRate: 0, byKind: [],
   });
+});
+
+test('the checked-in answer-quality benchmark passes its own schema gate', () => {
+  const file = path.resolve('eval/answer-quality.json');
+  const set = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const result = validateAnswerQualitySet(set);
+  assert.equal(result.caseCount, set.cases.length);
+  assert.equal(new Set(result.caseIds).size, result.caseIds.length);
 });
