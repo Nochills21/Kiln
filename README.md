@@ -432,7 +432,7 @@ How to read this:
 | `worker/` | Cloudflare Worker: chat, router, synthesis, page/app builders, auth, D1 |
 | `public/` | Marketing site, app shell, preview bridge, built preview bundle |
 | `agent/` | Coding agent: orchestrator, adapters, patch engine, verification, brain modules |
-| `agent/adapters/` | DeepSeek/Nemotron live adapters, dry-run adapter |
+| `agent/adapters/` | Hosted DeepSeek/Nemotron and loopback-only local inference adapters, dry-run adapter |
 | `agent/brain/` | Perception, routing, workspace index, design, UI defects, memory, synthesis, trace |
 | `src/core/` | Typed core modules: static verification, shadow checkpoints, DAG executor, AST repo map, circuit breaker, preview telemetry |
 | `browser/src/` | Private Playwright/QA/research service |
