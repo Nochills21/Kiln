@@ -138,12 +138,13 @@ function testCounts(verification) {
     .join(newline);
   const read = (label) => {
     const line = output.split(newline).find((entry) => {
-      const fields = entry.trim().split(/\\s+/);
+      const fields = entry.trim().split(' ').filter(Boolean);
       const index = fields.findIndex((field) => field.toLowerCase() === label);
-      return index >= 0 && /^\\d+$/.test(fields[index + 1] || '');
+      return index >= 0 && fields[index + 1] !== undefined
+        && Number.isInteger(Number(fields[index + 1]));
     });
     if (!line) return null;
-    const fields = line.trim().split(/\\s+/);
+    const fields = line.trim().split(' ').filter(Boolean);
     const index = fields.findIndex((field) => field.toLowerCase() === label);
     return Number(fields[index + 1]);
   };
