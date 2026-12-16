@@ -12,7 +12,7 @@ const MAX_TASK_BYTES = 240_000;
 
 function safeRelativePath(value) {
   if (typeof value !== 'string' || !value.trim() || value.length > 240) return false;
-  if (path.isAbsolute(value) || value.includes(String.fromCharCode(92)) || value.includes(String.fromCharCode(0))) return false;
+  if (path.isAbsolute(value) || /^[A-Za-z]:/.test(value) || value.includes(String.fromCharCode(92)) || value.includes(String.fromCharCode(0))) return false;
   const parts = value.split('/');
   return parts.every((part) => part && part !== '.' && part !== '..')
     && path.posix.normalize(value) === value;
@@ -288,7 +288,7 @@ export async function runLocalAgentBenchmark({
     const target = path.resolve(outputFile);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     const temporary = `${target}.${process.pid}.tmp`;
-    fs.writeFileSync(temporary, `${JSON.stringify(report, null, 2)}\\n`, { encoding: 'utf8', mode: 0o600 });
+    fs.writeFileSync(temporary, JSON.stringify(report, null, 2) + String.fromCharCode(10), { encoding: 'utf8', mode: 0o600 });
     fs.renameSync(temporary, target);
   }
   return report;
