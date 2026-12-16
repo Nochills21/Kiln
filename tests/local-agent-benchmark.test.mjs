@@ -129,6 +129,7 @@ test('benchmark runs the real Kiln orchestration loop in a fresh fixture without
   assert.equal(report.results.length, 1);
   assert.equal(report.results[0].ok, true, report.results[0].reason || report.results[0].error);
   assert.ok(report.results[0].modelCalls >= 2);
+  assert.deepEqual(report.results[0].tests, { tests: 1, passed: 1, failed: 0 });
   assert.ok(report.results[0].filesChanged.includes('src/greeting.mjs'));
   assert.equal(report.summary[0].successRate, 1);
   const saved = JSON.parse(fs.readFileSync(path.join(TMP, 'reports', 'latest.json'), 'utf8'));
