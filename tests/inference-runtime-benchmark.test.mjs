@@ -53,6 +53,7 @@ test('runtime benchmark measures streamed TTFT and exact token rate when server 
   assert.equal(report.results[0].completionTokens, 9);
   assert.equal(report.results[0].outputCharacters, 'Kiln local model test.'.length);
   assert.equal(report.serverProcess.measured, false);
+  assert.equal(report.serverProcess.cpuSecondsPer1kOutputTokens, null);
 });
 
 test('runtime benchmark refuses remote endpoints and invalid model settings', async () => {
