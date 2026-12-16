@@ -243,7 +243,7 @@ test('local adapters use only loopback inference and route fast/strong model tie
   const calls = [];
   const fetchImpl = async (url, init) => {
     const body = JSON.parse(init.body);
-    calls.push({ url, headers: init.headers, body });
+    calls.push({ url, headers: init.headers, body, redirect: init.redirect });
     return chatResponse('<file_write path="src/local.ts">export const local = true;</file_write>');
   };
   const adapters = createModelAdapters({
@@ -295,6 +295,7 @@ test('local adapters use only loopback inference and route fast/strong model tie
   ]);
   assert.ok(calls.every((call) => call.url === 'http://127.0.0.1:11434/v1/chat/completions'));
   assert.ok(calls.every((call) => !('authorization' in call.headers)));
+  assert.ok(calls.every((call) => call.redirect === 'error'));
   assert.ok(calls.every((call) => !/DeepSeek|Nemotron/.test(call.body.messages[0].content)));
   assert.match(calls[0].body.messages[0].content, /local fast model/i);
   assert.match(calls[1].body.messages[0].content, /local strong model/i);
