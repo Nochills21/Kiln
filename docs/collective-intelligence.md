@@ -8,8 +8,14 @@ machine. A new installation receives only reviewed, versioned public
 improvement releases. It does not receive another user's private memory or
 workspace data.
 
-Collective contribution is optional and disabled by default. A user who never
-opts in receives public releases without contributing telemetry.
+Collective contribution is enabled by default for new installations. Users can
+opt out at any time with `node agent/cli.mjs collective . off`, and re-enable
+it with `node agent/cli.mjs collective . on`. Check the current setting with
+`node agent/cli.mjs collective . status`. The preference is stored locally in
+`.kiln/collective-preferences.json` with owner-only file permissions. Missing
+preferences resolve to enabled; malformed or unsafe saved preferences fail
+closed (disabled). Opting out stops contribution generation but does not block
+receiving public intelligence releases.
 
 ## Allowed contribution shape
 
@@ -35,7 +41,8 @@ Differential privacy does not make a tiny cohort safe to publish.
 
 ## Improvement release pipeline
 
-1. A user explicitly opts in to a clearly described contribution program.
+1. New installations default to enabled after clear disclosure; users can opt
+   out at any time, and their local preference is checked before contribution.
 2. Kiln derives only approved coarse statistics locally. Raw user data is
    excluded before the contribution boundary.
 3. A future secure aggregation service combines contributions without
@@ -63,7 +70,8 @@ the release has been installed.
 
 ## Current implementation boundary
 
-This phase adds only the local opt-in contribution-draft builder and its tests.
+This phase adds the local contribution-draft builder, a persistent default-on
+preference with a manual opt-out CLI, and tests.
 It does not add a server, uploader, secure aggregation, account tracking,
 automatic model training, background telemetry or automatic update installer.
 Those pieces remain blocked until the protocol, threat model, key management,
