@@ -132,11 +132,11 @@ export function createSkillSecurityStore({
     return writeQueue;
   };
 
-  const recordAudit = async (event) => {
+  const normalizeAudit = (event) => {
     if (!event || typeof event !== 'object' || Array.isArray(event)) {
       throw new TypeError('audit event must be an object');
     }
-    const safe = {
+    return {
       at: Number.isFinite(event.at) ? event.at : Date.now(),
       skillId: typeof event.skillId === 'string' ? event.skillId.slice(0, 128) : null,
       capability: typeof event.capability === 'string' ? event.capability.slice(0, 128) : null,
@@ -147,21 +147,39 @@ export function createSkillSecurityStore({
         ? { durationMs: Math.max(0, event.durationMs) } : {}),
       ...(typeof event.requestId === 'string' ? { requestId: event.requestId.slice(0, 128) } : {}),
     };
-    state.audit.push(safe);
+  };
+  const appendAudit = (event) => {
+    state.audit.push(normalizeAudit(event));
     if (state.audit.length > maxAuditEntries) state.audit.splice(0, state.audit.length - maxAuditEntries);
-    await persist();
-    return Object.freeze({ ...safe });
+  };
+
+  const recordAudit = async (event) => {
+    const previous = clone(state);
+    appendAudit(event);
+    try {
+      await persist();
+    } catch (error) {
+      state = previous;
+      throw error;
+    }
+    return Object.freeze({ ...state.audit[state.audit.length - 1] });
   };
 
   const grant = async (skillId, capability, { actor = 'host' } = {}) => {
     validateIdentity(skillId, capability);
     const current = new Set(state.grants[skillId] || []);
     const changed = !current.has(capability);
-    current.add(capability);
-    state.grants[skillId] = [...current].sort();
     if (changed) {
-      await persist();
-      await recordAudit({ skillId, capability, stage: 'permission.granted', actor });
+      const previous = clone(state);
+      current.add(capability);
+      state.grants[skillId] = [...current].sort();
+      appendAudit({ skillId, capability, stage: 'permission.granted', actor });
+      try {
+        await persist();
+      } catch (error) {
+        state = previous;
+        throw error;
+      }
     }
     return Object.freeze({ skillId, capability, granted: true, changed });
   };
@@ -171,10 +189,16 @@ export function createSkillSecurityStore({
     const current = new Set(state.grants[skillId] || []);
     const changed = current.delete(capability);
     if (changed) {
+      const previous = clone(state);
       if (current.size) state.grants[skillId] = [...current].sort();
       else delete state.grants[skillId];
-      await persist();
-      await recordAudit({ skillId, capability, stage: 'permission.revoked', actor, reason });
+      appendAudit({ skillId, capability, stage: 'permission.revoked', actor, reason });
+      try {
+        await persist();
+      } catch (error) {
+        state = previous;
+        throw error;
+      }
     }
     return Object.freeze({ skillId, capability, granted: false, changed });
   };
