@@ -323,10 +323,10 @@ export function createModelAdapters({
   if (typeof fetchImpl !== 'function') throw new Error('a fetch implementation is required');
   if (!['live', 'local'].includes(mode)) throw new Error("mode must be 'live' or 'local'");
 
-  let deepseekModel;
-  let nemotronModel;
-  let deepseek;
-  let nemotron;
+  let fastModelName;
+  let strongModelName;
+  let fastCall;
+  let strongCall;
   if (mode === 'local') {
     const fastModel = String(env.KILN_LOCAL_FAST_MODEL || env.KILN_LOCAL_MODEL || '').trim();
     if (!fastModel) {
@@ -337,9 +337,9 @@ export function createModelAdapters({
       env.KILN_LOCAL_MODEL_BASE_URL || 'http://127.0.0.1:11434/v1',
     );
     const localApiKey = String(env.KILN_LOCAL_API_KEY || '').trim() || undefined;
-    deepseekModel = fastModel;
-    nemotronModel = strongModel;
-    deepseek = createChatClient({
+    fastModelName = fastModel;
+    strongModelName = strongModel;
+    fastCall = createChatClient({
       provider: 'Kiln local fast model',
       baseUrl,
       apiKey: localApiKey,
@@ -348,7 +348,7 @@ export function createModelAdapters({
       fetchImpl,
       timeoutMs,
     });
-    nemotron = createChatClient({
+    strongCall = createChatClient({
       provider: 'Kiln local strong model',
       baseUrl,
       apiKey: localApiKey,
@@ -369,28 +369,28 @@ export function createModelAdapters({
         'Set NEMOTRON_API_KEY (or NVIDIA_API_KEY) and NEMOTRON_MODEL before using the live Nemotron planner adapter.',
       );
     }
-    nemotronModel = requireValue(
+    strongModelName = requireValue(
       env.NEMOTRON_MODEL,
       'NEMOTRON_MODEL',
       'before using the live Nemotron planner adapter.',
     );
-    deepseekModel = String(env.DEEPSEEK_MODEL || 'deepseek-chat').trim();
-    const deepseekBase = String(env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com');
+    fastModelName = String(env.DEEPSEEK_MODEL || 'fastCall-chat').trim();
+    const deepseekBase = String(env.DEEPSEEK_BASE_URL || 'https://api.fastCall.com');
     const nemotronBase = String(env.NEMOTRON_BASE_URL || 'https://integrate.api.nvidia.com/v1');
 
-    deepseek = createChatClient({
+    fastCall = createChatClient({
       provider: 'DeepSeek',
       baseUrl: deepseekBase,
       apiKey: deepseekKey,
-      model: deepseekModel,
+      model: fastModelName,
       fetchImpl,
       timeoutMs,
     });
-    nemotron = createChatClient({
+    strongCall = createChatClient({
       provider: 'Nemotron',
       baseUrl: nemotronBase,
       apiKey: nemotronKey,
-      model: nemotronModel,
+      model: strongModelName,
       fetchImpl,
       timeoutMs,
     });
@@ -441,12 +441,12 @@ export function createModelAdapters({
     kind: mode,
     capabilities: { fast: true, strong: true },
     models: {
-      planner: nemotronModel,
-      plannerFast: deepseekModel,
-      builder: deepseekModel,
-      builderStrong: nemotronModel,
-      debugger: deepseekModel,
-      debuggerStrong: nemotronModel,
+      planner: strongModelName,
+      plannerFast: fastModelName,
+      builder: fastModelName,
+      builderStrong: strongModelName,
+      debugger: fastModelName,
+      debuggerStrong: strongModelName,
     },
     async planner(context = {}) {
       const policy = policyOf(context);
@@ -508,7 +508,7 @@ export function createModelAdapters({
         }`,
       });
       const packed = packer.render();
-      const call = strong ? nemotron : deepseek;
+      const call = strong ? strongCall : fastCall;
       return {
         text: await call({
           system: mode === 'local'
@@ -518,7 +518,7 @@ export function createModelAdapters({
           temperature: strong ? 0.1 : 0.15,
           maxTokens: policy.tier === 'deep' ? 2600 : 2048,
         }),
-        model: strong ? nemotronModel : deepseekModel,
+        model: strong ? strongModelName : fastModelName,
         tier: strong ? 'strong' : 'fast',
       };
     },
@@ -595,7 +595,7 @@ export function createModelAdapters({
         }`,
       });
       const packed = packer.render();
-      const call = strong ? nemotron : deepseek;
+      const call = strong ? strongCall : fastCall;
       return {
         text: await call({
           system: mode === 'local'
@@ -605,7 +605,7 @@ export function createModelAdapters({
           temperature: strong ? 0.1 : policy.tier === 'fast' ? 0.15 : 0.2,
           maxTokens: strong ? 6144 : 4096,
         }),
-        model: strong ? nemotronModel : deepseekModel,
+        model: strong ? strongModelName : fastModelName,
         tier: strong ? 'strong' : 'fast',
       };
     },
@@ -685,7 +685,7 @@ export function createModelAdapters({
         }`,
       });
       const packed = packer.render();
-      const call = strong ? nemotron : deepseek;
+      const call = strong ? strongCall : fastCall;
       return {
         text: await call({
           system: mode === 'local'
@@ -695,7 +695,7 @@ export function createModelAdapters({
           temperature: 0.1,
           maxTokens: 4096,
         }),
-        model: strong ? nemotronModel : deepseekModel,
+        model: strong ? strongModelName : fastModelName,
         tier: strong ? 'strong' : 'fast',
       };
     },
