@@ -32,6 +32,8 @@ Convert/build the reference model through the upstream setup script:
 python setup_env.py --hf-repo tiiuae/Falcon3-7B-Instruct-1.58bit -q i2_s
 ```
 
+The published official I2_S GGUF artifact is listed at **3.28 GB** on Hugging Face. Its page reports SHA-256 `612ab67d4c5fb77d9f810eb521eb4a477dae46df1a85ca501018490e2dac35c6`. That is the actual downloadable file size for this reference checkpoint, not the theoretical ternary lower bound. The 1.19 GB number for 6B ternary parameters is only an information-theory estimate; real packing, extra tensors, scales, alignment, and metadata can make files substantially larger.
+
 The expected GGUF location in the upstream model-card example is:
 
 ```text
