@@ -100,3 +100,24 @@ This is a verification foundation, not a complete update service or secure
 aggregation protocol. Key rotation, release hosting, rollback UX, reproducible
 build attestations and independent cryptographic review remain required before
 production distribution.
+
+
+## Persistent release state and replay protection
+
+The offline release-state store persists the highest accepted release sequence,
+release identifier and manifest digest under `.kiln/intelligence-release-state.json`.
+It starts at sequence zero when no state exists, uses private atomic writes, and
+rejects malformed, oversized, symlinked or inconsistent state files. Once a
+release is accepted, older or same-sequence manifests are rejected even after
+Kiln restarts. The store is intentionally single-writer per installation; it
+is not a distributed lock or tamper-proof hardware counter. A local attacker
+with write access to the Kiln profile can still replace local state, so the
+store must not be described as protection against a fully compromised host.
+
+A rollback is represented by a *new, higher-sequence signed release* whose
+`rollbackOf` field names the exact currently accepted release ID. This keeps
+sequence numbers monotonic while allowing maintainers to publish previously
+known-good artifact contents as a new release. The store records acceptance
+only; it does not install, activate or delete artifacts. Recovery from a
+corrupted local state requires an explicit operator recovery procedure rather
+than silently resetting the sequence.
