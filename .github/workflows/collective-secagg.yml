@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - "feat/flower-secagg-prototype"
+      - "feat/flower-secagg-dropout-tests"
     paths:
       - "experiments/collective-secagg/**"
       - ".github/workflows/collective-secagg.yml"
@@ -17,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: collective-secagg-${{ github.ref }}
+  group: collective-secagg-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
