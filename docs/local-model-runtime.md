@@ -1,0 +1,121 @@
+# Local model runtime
+
+Kiln's Node coding agent can run with a model served on the same machine. This
+mode keeps the existing perception, routing, context packing, planning,
+building, debugging, workspace tools and verification loop. Only the inference
+transport changes.
+
+It is intended for offline and privacy-sensitive use: the adapter accepts only
+loopback model-server URLs, sends requests to that local endpoint, omits bearer
+authentication unless configured, and rejects HTTP redirects. Kiln does not
+download model weights, call a hosted fallback, or silently switch to a cloud
+provider in local mode. The model server itself may need to download weights
+when you install or update a model; after that, inference happens on your
+machine.
+
+This first local runtime applies to the **Node coding agent**. The deployed
+Cloudflare Worker chat is a separate retrieval-based runtime and is not
+converted into an on-device language model by this change.
+
+## 1. Start a local OpenAI-compatible server
+
+Use a local inference server that exposes:
+
+`POST /v1/chat/completions`
+
+Examples include Ollama's OpenAI-compatible API or llama.cpp's
+`llama-server`. The server must be running before the agent makes its first
+model request.
+
+Ollama's default base URL is:
+
+`http://127.0.0.1:11434/v1`
+
+For llama.cpp, a typical local base URL is:
+
+`http://127.0.0.1:8080/v1`
+
+Bind the server to loopback (127.0.0.1 or ::1), not a public interface. Kiln
+rejects configured model URLs that are not localhost/loopback addresses.
+
+## 2. Configure Kiln
+
+The simplest setup uses one model for both fast and strong work:
+
+```bash
+KILN_LOCAL_MODEL=<installed-model-id> npm run agent -- run . --adapter local --brief "Add a settings page"
+```
+
+To use separate model tiers:
+
+```bash
+KILN_LOCAL_MODEL_BASE_URL=http://127.0.0.1:11434/v1
+KILN_LOCAL_FAST_MODEL=<smaller-installed-model>
+KILN_LOCAL_STRONG_MODEL=<larger-installed-model>
+npm run agent -- run . --adapter local --brief "Refactor the authentication flow"
+```
+
+The environment variables are:
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `KILN_LOCAL_MODEL` | One of this or FAST_MODEL | Model id installed in the server; used for both tiers by default |
+| `KILN_LOCAL_FAST_MODEL` | One of this or MODEL | Model for routine builds and low-risk planning |
+| `KILN_LOCAL_STRONG_MODEL` | No | Model for complex planning, stronger builds and escalated debugging; defaults to the fast model |
+| `KILN_LOCAL_MODEL_BASE_URL` | No | Local OpenAI-compatible base URL; default `http://127.0.0.1:11434/v1` |
+| `KILN_LOCAL_API_KEY` | No | Optional bearer token for a local server that requires authentication |
+
+No DeepSeek or Nemotron keys are read in local mode. `--adapter live` remains
+unchanged and continues to use the configured hosted providers.
+
+## 3. Routing and model sizing
+
+Kiln continues to classify work into fast, standard and deep effort. The fast
+and strong model names above are mapped onto the same tiers used by the existing
+planner/builder/debugger router. A single-model setup is valid; a two-model
+setup lets a smaller quantized model handle routine actions while reserving a
+larger model for planning and difficult repairs.
+
+Choose the model and quantization according to the machine's available RAM or
+VRAM, context-length needs and measured speed. A larger model is not
+automatically better if it swaps, runs out of memory or cannot fit the prompt.
+Kiln does not bundle model weights or assume one GPU configuration.
+
+The local adapter uses the same bounded context packer and strict Kiln action
+format as the hosted adapters. The model still must return a valid blueprint or
+action stream. Kiln applies the edits and runs its normal verification gates;
+a fluent answer is not treated as proof that the project works.
+
+## 4. Privacy and network boundary
+
+- The base URL must use HTTP(S) with `127.0.0.1`, `::1` or `localhost`.
+- URL credentials, query strings and fragments are rejected.
+- Redirects are disabled for local inference requests.
+- No Authorization header is sent unless `KILN_LOCAL_API_KEY` is explicitly set.
+- A network error does not trigger a cloud-provider fallback.
+- Keep the model server bound to loopback. Other services on the same machine
+  may still be able to contact it; Kiln's loopback check is not an OS firewall.
+
+## 5. What this does—and does not—mean
+
+A small local model will not have the raw breadth, pretraining scale or
+multimodal ability of a frontier hosted model simply because Kiln adds an agent
+loop. This runtime is the foundation for closing the practical capability gap:
+retrieval supplies relevant project knowledge, routing chooses the right model
+tier, tools perform deterministic work, and verification catches failures.
+
+The next intelligence milestones should be measured, not guessed:
+
+1. Benchmark local models and quantizations on Kiln's planning, code-edit,
+   repair and tool-use tasks using fixed held-out projects.
+2. Add structured tool selection and bounded multi-step reasoning while
+   preserving the capability broker's default-deny security model.
+3. Improve local memory from successful runs and user corrections, with
+   provenance and regression checks before lessons are reused.
+4. Distill recurring Kiln workflows into smaller specialist models or
+   lightweight adapters only when evaluation shows a gain.
+5. Keep a stable quality gate: task success, regression rate, latency, peak RAM
+   or VRAM, and honest abstention must all be tracked.
+
+The goal is not to pretend a small model is a data-center model. It is to make
+Kiln's complete local system unusually capable per byte, watt and second.
