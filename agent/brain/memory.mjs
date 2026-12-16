@@ -43,10 +43,20 @@ function overlapScore(queryTokens, lessonTokens) {
   for (const token of left) if (right.has(token)) shared += 1;
   return shared / Math.min(left.size, right.size);
 }
+function isDiagnosticCode(token) {
+  const value = String(token || '').toLowerCase();
+  if (value.startsWith('ts')) {
+    const digits = value.slice(2);
+    return digits.length >= 3 && [...digits].every((character) => character >= '0' && character <= '9');
+  }
+  return value.endsWith('_error') || value.endsWith('_failed')
+    || (value.startsWith('e') && value.length > 2 && [...value.slice(1)].every((character) => /[a-z_0-9]/.test(character)));
+}
+
 function tokenWeight(token, documentFrequency, documentCount) {
   const idf = Math.log(1 + ((documentCount + 1) / (documentFrequency + 1)));
-  const codeBoost = /^(?:ts\\d{3,}|e[a-z_]+\\d*|[a-z]+_error|[a-z]+_failed)$/i.test(token) ? 2.5 : 1;
-  const pathDiscount = token.includes('/') || /\\.(?:mjs|js|ts|tsx|jsx|json)$/.test(token) ? 0.65 : 1;
+  const codeBoost = isDiagnosticCode(token) ? 2.5 : 1;
+  const pathDiscount = token.includes('/') || ['.mjs', '.js', '.ts', '.tsx', '.jsx', '.json'].some((extension) => token.endsWith(extension)) ? 0.65 : 1;
   return idf * codeBoost * pathDiscount;
 }
 
