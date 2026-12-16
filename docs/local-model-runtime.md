@@ -188,7 +188,7 @@ The next evaluation should compare repeated held-out tasks with learning enabled
 and disabled, tracking success rate, regressions, false lesson matches and
 latency.
 
-## 7. Evaluate and calibrate lesson retrieval
+## 8. Evaluate and calibrate lesson retrieval
 
 Kiln includes a deterministic retrieval-quality suite at
 `eval/lesson-retrieval.json`. It uses synthetic lesson signatures and labelled
@@ -219,7 +219,7 @@ Compare local models and end-to-end task outcomes separately with
 `npm run benchmark:local-agent`; retrieval metrics alone do not establish
 coding-agent quality.
 
-## 8. Privacy and network boundary
+## 9. Privacy and network boundary
 
 - The base URL must use HTTP(S) with `127.0.0.1`, `::1` or `localhost`.
 - URL credentials, query strings and fragments are rejected.
@@ -229,7 +229,7 @@ coding-agent quality.
 - Keep the model server bound to loopback. Other services on the same machine
   may still be able to contact it; Kiln's loopback check is not an OS firewall.
 
-## 9. What this does—and does not—mean
+## 10. What this does—and does not—mean
 
 A small local model will not have the raw breadth, pretraining scale or
 multimodal ability of a frontier hosted model simply because Kiln adds an agent
