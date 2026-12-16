@@ -348,7 +348,7 @@ test('verified lessons are recalled by signature and a newer fix supersedes the 
   fs.appendFileSync(store.file, 'not json\n');
   assert.equal(store.stats().corrupt, 1, 'a corrupt line is counted, not thrown');
 
-  const derived = lessonFromRun({ diagnostics: [DIAGNOSTIC], files: ['src/a.ts'], patch: 'fixed', ${v} });
+  const derived = lessonFromRun({ diagnostics: [DIAGNOSTIC], files: ['src/a.ts'], patch: 'fixed', verification: { source: 'kiln-orchestrator', ok: true, acceptancePassed: true, uiPassed: true } });
   assert.match(derived.rootCause, /TS2322/);
   assert.match(derived.fixPattern, /src\/a\.ts/);
 });
