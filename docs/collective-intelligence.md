@@ -151,3 +151,11 @@ individual contribution drafts to a service. Before production, select and
 independently review a maintained SecAgg/SecAgg+ implementation, define the
 threat model and dropout handling, bind signed reports to verifiable protocol
 transcripts, and audit the end-to-end privacy accounting.
+
+
+Privacy-ledger reservations use an exclusive lock file to serialize the local
+read-modify-write operation across concurrent Kiln processes. If a process
+crashes while holding the lock, later reservations fail closed; an operator
+must inspect and remove a confirmed stale lock before retrying. This avoids
+silently racing the per-installation budget, but it is not a distributed or
+global privacy accountant.
