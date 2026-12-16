@@ -1,0 +1,203 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const CAPABILITY_RE = /^[a-z][a-z0-9]*(?:[.:_-][a-z0-9]+)*$/;
+const SKILL_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DEFAULT_MAX_AUDIT_ENTRIES = 5_000;
+
+function validateIdentity(skillId, capability) {
+  if (typeof skillId !== 'string' || !SKILL_ID_RE.test(skillId)) {
+    throw new TypeError('skillId must be a lowercase skill slug');
+  }
+  if (typeof capability !== 'string' || !CAPABILITY_RE.test(capability) || capability.includes('*')) {
+    throw new TypeError('capability must be an exact identifier');
+  }
+}
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function emptyState() {
+  return { version: 1, grants: {}, audit: [] };
+}
+
+/**
+ * Small, local persistent security ledger for SkillForge.
+ *
+ * The store is host-owned. Skill code must never receive this object. Writes
+ * are serialized and persisted through same-directory temp-file replacement.
+ * This is an application-level ledger, not tamper-proof storage.
+ */
+export function createSkillSecurityStore({
+  root = '.',
+  file = '.kiln/security/state.json',
+  maxAuditEntries = DEFAULT_MAX_AUDIT_ENTRIES,
+} = {}) {
+  if (typeof root !== 'string' || !root.trim()) throw new TypeError('root is required');
+  if (typeof file !== 'string' || !file || path.isAbsolute(file)
+    || file.split(/[\\/]/).some((part) => part === '..' || part === '')) {
+    throw new TypeError('file must be a safe relative path');
+  }
+  if (!Number.isInteger(maxAuditEntries) || maxAuditEntries < 1 || maxAuditEntries > 50_000) {
+    throw new TypeError('maxAuditEntries must be between 1 and 50000');
+  }
+
+  const base = path.resolve(root);
+  const filename = path.resolve(base, file);
+  if (filename !== base && !filename.startsWith(base + path.sep)) {
+    throw new Error('security store path escapes its root');
+  }
+  const directory = path.dirname(filename);
+  fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const dirStat = fs.lstatSync(directory);
+  if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) {
+    throw new Error('security store directory must be a real directory, not a symlink');
+  }
+  if (fs.existsSync(filename)) {
+    const stat = fs.lstatSync(filename);
+    if (!stat.isFile() || stat.isSymbolicLink()) {
+      throw new Error('security store file must be a regular file, not a symlink');
+    }
+  }
+
+  let state = emptyState();
+  if (fs.existsSync(filename)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(filename, 'utf8'));
+      if (!parsed || parsed.version !== 1 || !parsed.grants || typeof parsed.grants !== 'object'
+        || Array.isArray(parsed.grants) || !Array.isArray(parsed.audit)) {
+        throw new Error('invalid security store structure');
+      }
+      for (const [skillId, capabilities] of Object.entries(parsed.grants)) {
+        if (!SKILL_ID_RE.test(skillId) || !Array.isArray(capabilities)
+          || capabilities.some((capability) => typeof capability !== 'string'
+            || !CAPABILITY_RE.test(capability) || capability.includes('*'))) {
+          throw new Error('invalid persisted skill permission grant');
+        }
+      }
+      state = {
+        version: 1,
+        grants: Object.fromEntries(Object.entries(parsed.grants)
+          .map(([id, capabilities]) => [id, [...new Set(capabilities)].sort()])),
+        audit: parsed.audit.slice(-maxAuditEntries),
+      };
+    } catch (error) {
+      throw new Error(`cannot load SkillForge security store: ${error.message}`);
+    }
+  }
+
+  let writeQueue = Promise.resolve();
+  let sequence = 0;
+  const persist = () => {
+    const snapshot = JSON.stringify(state, null, 2) + '\n';
+    const temporary = `${filename}.${process.pid}.${++sequence}.tmp`;
+    const write = async () => {
+      let handle;
+      try {
+        handle = await fs.promises.open(temporary, 'wx', 0o600);
+        await handle.writeFile(snapshot, 'utf8');
+        await handle.sync();
+        await handle.close();
+        handle = null;
+        await fs.promises.rename(temporary, filename);
+        try {
+          const dir = await fs.promises.open(directory, 'r');
+          await dir.sync();
+          await dir.close();
+        } catch {
+          // Directory fsync is not available on every supported platform.
+        }
+      } catch (error) {
+        await handle?.close().catch(() => {});
+        await fs.promises.unlink(temporary).catch(() => {});
+        throw error;
+      }
+    };
+    writeQueue = writeQueue.then(write, write);
+    return writeQueue;
+  };
+
+  const recordAudit = async (event) => {
+    if (!event || typeof event !== 'object' || Array.isArray(event)) {
+      throw new TypeError('audit event must be an object');
+    }
+    const safe = {
+      at: Number.isFinite(event.at) ? event.at : Date.now(),
+      skillId: typeof event.skillId === 'string' ? event.skillId.slice(0, 128) : null,
+      capability: typeof event.capability === 'string' ? event.capability.slice(0, 128) : null,
+      stage: typeof event.stage === 'string' ? event.stage.slice(0, 48) : 'event',
+      ...(typeof event.actor === 'string' ? { actor: event.actor.slice(0, 128) } : {}),
+      ...(typeof event.reason === 'string' ? { reason: event.reason.slice(0, 500) } : {}),
+      ...(typeof event.durationMs === 'number' && Number.isFinite(event.durationMs)
+        ? { durationMs: Math.max(0, event.durationMs) } : {}),
+      ...(typeof event.requestId === 'string' ? { requestId: event.requestId.slice(0, 128) } : {}),
+    };
+    state.audit.push(safe);
+    if (state.audit.length > maxAuditEntries) state.audit.splice(0, state.audit.length - maxAuditEntries);
+    await persist();
+    return Object.freeze({ ...safe });
+  };
+
+  const grant = async (skillId, capability, { actor = 'host' } = {}) => {
+    validateIdentity(skillId, capability);
+    const current = new Set(state.grants[skillId] || []);
+    const changed = !current.has(capability);
+    current.add(capability);
+    state.grants[skillId] = [...current].sort();
+    if (changed) {
+      await persist();
+      await recordAudit({ skillId, capability, stage: 'permission.granted', actor });
+    }
+    return Object.freeze({ skillId, capability, granted: true, changed });
+  };
+
+  const revoke = async (skillId, capability, { actor = 'host', reason = 'revoked by host' } = {}) => {
+    validateIdentity(skillId, capability);
+    const current = new Set(state.grants[skillId] || []);
+    const changed = current.delete(capability);
+    if (changed) {
+      if (current.size) state.grants[skillId] = [...current].sort();
+      else delete state.grants[skillId];
+      await persist();
+      await recordAudit({ skillId, capability, stage: 'permission.revoked', actor, reason });
+    }
+    return Object.freeze({ skillId, capability, granted: false, changed });
+  };
+
+  const hasGrant = (skillId, capability) => {
+    validateIdentity(skillId, capability);
+    return (state.grants[skillId] || []).includes(capability);
+  };
+
+  const listPermissions = (skillId) => {
+    if (skillId !== undefined && (typeof skillId !== 'string' || !SKILL_ID_RE.test(skillId))) {
+      throw new TypeError('skillId must be a lowercase skill slug');
+    }
+    const entries = skillId
+      ? { [skillId]: state.grants[skillId] || [] }
+      : state.grants;
+    return Object.freeze(Object.entries(entries).sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, capabilities]) => Object.freeze({ skillId: id, capabilities: Object.freeze([...capabilities]) })));
+  };
+
+  const listAudit = ({ skillId, capability, stage, limit = 100, before } = {}) => {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1_000) throw new TypeError('limit must be between 1 and 1000');
+    return Object.freeze(state.audit.filter((event) =>
+      (!skillId || event.skillId === skillId)
+      && (!capability || event.capability === capability)
+      && (!stage || event.stage === stage)
+      && (!Number.isFinite(before) || event.at < before))
+      .slice(-limit).reverse().map((event) => Object.freeze({ ...event })));
+  };
+
+  return Object.freeze({
+    grant,
+    revoke,
+    hasGrant,
+    listPermissions,
+    recordAudit,
+    listAudit,
+    get filePath() { return filename; },
+  });
+}
