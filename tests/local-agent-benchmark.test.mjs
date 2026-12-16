@@ -41,6 +41,11 @@ test('benchmark suite validates task ids, fixture paths and test file membership
     ...valid,
     tasks: [{ ...valid.tasks[0], testFile: 'missing.test.mjs' }],
   }), /must name one of its fixture files/);
+  const windowsTraversal = '..' + String.fromCharCode(92) + 'escape.mjs';
+  assert.throws(() => validateBenchmarkSuite({
+    ...valid,
+    tasks: [{ ...valid.tasks[0], files: { [windowsTraversal]: 'unsafe' } }],
+  }), /unsafe path/);
   assert.throws(() => validateBenchmarkSuite({
     ...valid,
     tasks: [valid.tasks[0], valid.tasks[0]],
@@ -106,6 +111,7 @@ test('benchmark runs the real Kiln orchestration loop in a fresh fixture without
     models: ['fixture-local-model'],
     suite,
     workspaceParent: TMP,
+    outputFile: path.join(TMP, 'reports', 'latest.json'),
     timeoutMs: 5_000,
     createAdapters: (options) => {
       adapterConfig = options;
@@ -125,4 +131,6 @@ test('benchmark runs the real Kiln orchestration loop in a fresh fixture without
   assert.ok(report.results[0].modelCalls >= 2);
   assert.ok(report.results[0].filesChanged.includes('src/greeting.mjs'));
   assert.equal(report.summary[0].successRate, 1);
+  const saved = JSON.parse(fs.readFileSync(path.join(TMP, 'reports', 'latest.json'), 'utf8'));
+  assert.equal(saved.inference.hostedFallback, false);
 });
