@@ -178,3 +178,15 @@ test('permission ledger handles valid skill IDs that match object prototype name
   await store.revoke('toString', 'workspace.write');
   assert.equal(store.hasGrant('toString', 'workspace.write'), false);
 });
+
+
+test('broker exposes persisted grants so orchestrator guidance matches live policy', async (t) => {
+  const root = temporaryRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const store = createSkillSecurityStore({ root });
+  await store.grant('reader', 'workspace.read');
+  const broker = createSkillCapabilityBroker({ securityStore: store });
+  assert.deepEqual(broker.getGrantedCapabilities('reader'), ['workspace.read']);
+  await broker.revoke('reader', 'workspace.read');
+  assert.deepEqual(broker.getGrantedCapabilities('reader'), []);
+});
