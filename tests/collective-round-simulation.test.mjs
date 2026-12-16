@@ -88,3 +88,21 @@ test('refuses weakened cohort policy and invalid replay snapshots', () => {
     seenRoundIds: ['bad id'],
   }).outcome, 'rejected');
 });
+
+
+test('rejects malformed dropout schedules and non-string identifiers', () => {
+  assert.equal(simulateCollectiveRound({
+    roundId: 'bad-dropouts',
+    participants: participants(),
+    dropoutsByStage: null,
+  }).outcome, 'rejected');
+  assert.equal(simulateCollectiveRound({
+    roundId: 'unknown-stage',
+    participants: participants(),
+    dropoutsByStage: { finalization: 0 },
+  }).outcome, 'rejected');
+  assert.equal(simulateCollectiveRound({
+    roundId: 123,
+    participants: participants(),
+  }).outcome, 'rejected');
+});
