@@ -164,8 +164,9 @@ A model response cannot self-attest as verified.
 Each lesson stores its diagnostic signature, bounded root-cause/fix summary,
 affected files, run identifier and verification provenance. A later verified
 lesson for the same signature supersedes the older lesson without deleting its
-history. Retrieval uses diagnostic-token overlap, conservative age decay and
-observed reuse feedback; weak matches are not offered to the model.
+history. Retrieval uses weighted diagnostic-token matching, diagnostic-code
+conflict checks, conservative age decay and observed reuse feedback; weak
+matches are not offered to the model.
 
 Reuse feedback is stored separately in
 `.kiln/brain/lesson-feedback.jsonl`. A passing run after a lesson was offered
