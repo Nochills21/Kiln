@@ -101,7 +101,6 @@ export function createNetworkCapabilityHandlers({
         signal.reason instanceof Error ? signal.reason : new Error('network request aborted'));
       const timer = setTimeout(() => finish(reject,
         new Error(`network DNS lookup timed out after ${maxRunMs}ms`)), maxRunMs);
-      timer.unref?.();
       signal?.addEventListener('abort', onAbort, { once: true });
       if (signal?.aborted) {
         onAbort();
@@ -113,6 +112,7 @@ export function createNetworkCapabilityHandlers({
   }
 
   async function run({ input, signal }) {
+    const startedAt = Date.now();
     if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error('network request aborted');
     const { url, hostname, port, method } = validateRequest(input, hosts, ports);
     const literalFamily = net.isIP(hostname);
@@ -129,6 +129,8 @@ export function createNetworkCapabilityHandlers({
       pinned = records[0];
     }
     if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error('network request aborted');
+    const remainingMs = maxRunMs - (Date.now() - startedAt);
+    if (remainingMs <= 0) throw new Error(`network request timed out after ${maxRunMs}ms`);
 
     return new Promise((resolvePromise, reject) => {
       let settled = false;
@@ -209,8 +211,8 @@ export function createNetworkCapabilityHandlers({
           });
         });
         req.once('error', fail);
-        req.setTimeout(maxRunMs, () => fail(new Error(`network request timed out after ${maxRunMs}ms`)));
-        timer = setTimeout(() => fail(new Error(`network request timed out after ${maxRunMs}ms`)), maxRunMs);
+        req.setTimeout(remainingMs, () => fail(new Error(`network request timed out after ${maxRunMs}ms`)));
+        timer = setTimeout(() => fail(new Error(`network request timed out after ${maxRunMs}ms`)), remainingMs);
         timer.unref?.();
         signal?.addEventListener('abort', onAbort, { once: true });
         if (signal?.aborted) {
