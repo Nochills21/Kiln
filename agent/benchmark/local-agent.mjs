@@ -204,6 +204,9 @@ export async function runLocalAgentBenchmark({
   if (typeof createAdapters !== 'function' || typeof createAgent !== 'function') {
     throw new TypeError('createAdapters and createAgent must be functions');
   }
+  if (verify !== null && typeof verify !== 'function') {
+    throw new TypeError('verify must be a function when supplied');
+  }
 
   const rows = [];
   const totalRuns = modelList.length * safeSuite.tasks.length * repeat;
