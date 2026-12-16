@@ -84,6 +84,34 @@ export function createNetworkCapabilityHandlers({
   const hosts = new Set(allowedHosts);
   const ports = new Set(allowedPorts);
 
+  function resolveBounded(hostname, signal) {
+    return new Promise((resolvePromise, reject) => {
+      let settled = false;
+      const cleanup = () => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+      };
+      const finish = (fn, value) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        fn(value);
+      };
+      const onAbort = () => finish(reject,
+        signal.reason instanceof Error ? signal.reason : new Error('network request aborted'));
+      const timer = setTimeout(() => finish(reject,
+        new Error(`network DNS lookup timed out after ${maxRunMs}ms`)), maxRunMs);
+      timer.unref?.();
+      signal?.addEventListener('abort', onAbort, { once: true });
+      if (signal?.aborted) {
+        onAbort();
+        return;
+      }
+      Promise.resolve().then(() => resolve(hostname, { all: true, verbatim: true }))
+        .then((records) => finish(resolvePromise, records), (error) => finish(reject, error));
+    });
+  }
+
   async function run({ input, signal }) {
     if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error('network request aborted');
     const { url, hostname, port, method } = validateRequest(input, hosts, ports);
@@ -93,7 +121,7 @@ export function createNetworkCapabilityHandlers({
       if (!isPublicAddress(hostname)) throw new Error('network destination is not a public IP address');
       pinned = { address: hostname, family: literalFamily };
     } else {
-      const records = await resolve(hostname, { all: true, verbatim: true });
+      const records = await resolveBounded(hostname, signal);
       if (!Array.isArray(records) || records.length === 0
         || records.some((record) => !record || !isPublicAddress(record.address))) {
         throw new Error('network host resolved to an unsafe or invalid address');
@@ -122,7 +150,10 @@ export function createNetworkCapabilityHandlers({
       const onAbort = () => fail(signal.reason instanceof Error ? signal.reason : new Error('network request aborted'));
 
       try {
-        const lookup = (_host, _options, callback) => callback(null, pinned.address, pinned.family);
+        const lookup = (_host, options, callback) => {
+          if (options?.all) callback(null, [pinned]);
+          else callback(null, pinned.address, pinned.family);
+        };
         req = request({
           protocol: 'https:',
           hostname,
