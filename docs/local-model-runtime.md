@@ -280,7 +280,7 @@ The report is advisory. It does not change the configured fast/strong model, dow
 - Keep the model server bound to loopback. Other services on the same machine
   may still be able to contact it; Kiln's loopback check is not an OS firewall.
 
-## 10. What this does—and does not—mean
+## 11. What this does—and does not—mean
 
 A small local model will not have the raw breadth, pretraining scale or
 multimodal ability of a frontier hosted model simply because Kiln adds an agent
