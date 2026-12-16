@@ -6,6 +6,7 @@ import { createPacker, compactDiagnostics, clipMap } from '../brain/context.mjs'
 import { perceptionBrief } from '../brain/perception.mjs';
 import { policyBrief } from '../brain/router.mjs';
 import { lessonPrompt } from '../brain/memory.mjs';
+import { createResourceProfile, planInferenceBudget } from '../brain/resources.mjs';
 import { designBriefText } from '../brain/design.mjs';
 import { uiDefectsPrompt } from '../brain/ui-defects.mjs';
 import { reasoningFramePrompt } from '../brain/reasoning.mjs';
@@ -419,6 +420,29 @@ export function createModelAdapters({
     ].join('\n');
   }
 
+  const localResourceProfile = mode === 'local' ? createResourceProfile({ env }) : null;
+
+  function localResourcePlan(context = {}) {
+    if (!localResourceProfile) return null;
+    const tier = context?.policy?.tier;
+    const effort = ['fast', 'standard', 'deep'].includes(tier) ? tier : 'standard';
+    const complexity = ['easy', 'standard', 'hard'].includes(context.complexity)
+      ? context.complexity
+      : 'standard';
+    return planInferenceBudget({ profile: localResourceProfile, effort, complexity });
+  }
+
+  function promptCharacterBudget(requested, context) {
+    const plan = localResourcePlan(context);
+    if (!plan) return requested;
+    return Math.max(8_000, Math.min(requested, plan.budget.contextTokens * 4));
+  }
+
+  function outputTokenBudget(requested, context) {
+    const plan = localResourcePlan(context);
+    return plan ? Math.min(requested, plan.budget.outputTokens) : requested;
+  }
+
   function policyOf(context) {
     return (
       context?.policy || {
@@ -453,7 +477,7 @@ export function createModelAdapters({
       const policy = policyOf(context);
       const limits = policy.context;
       const strong = policy.planner === 'strong';
-      const packer = createPacker({ maxChars: limits.promptChars });
+      const packer = createPacker({ maxChars: promptCharacterBudget(limits.promptChars, context) });
       packer.add({ id: 'brief', priority: 100, text: `Brief:\n${context.brief || ''}` });
       packer.add({
         id: 'reading',
@@ -517,7 +541,7 @@ export function createModelAdapters({
             : strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT,
           user: packed.text,
           temperature: strong ? 0.1 : 0.15,
-          maxTokens: policy.tier === 'deep' ? 2600 : 2048,
+          maxTokens: outputTokenBudget(policy.tier === 'deep' ? 2600 : 2048, context),
         }),
         model: strong ? strongModelName : fastModelName,
         tier: strong ? 'strong' : 'fast',
@@ -605,7 +629,7 @@ export function createModelAdapters({
             : strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT,
           user: packed.text,
           temperature: strong ? 0.1 : policy.tier === 'fast' ? 0.15 : 0.2,
-          maxTokens: strong ? 6144 : 4096,
+          maxTokens: outputTokenBudget(strong ? 6144 : 4096, context),
         }),
         model: strong ? strongModelName : fastModelName,
         tier: strong ? 'strong' : 'fast',
@@ -696,7 +720,7 @@ export function createModelAdapters({
             : strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT,
           user: packed.text,
           temperature: 0.1,
-          maxTokens: 4096,
+          maxTokens: outputTokenBudget(4096, context),
         }),
         model: strong ? strongModelName : fastModelName,
         tier: strong ? 'strong' : 'fast',
