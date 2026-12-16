@@ -164,3 +164,14 @@ global privacy accountant.
 ## SecAgg+ candidate assessment
 
 See [collective-secagg-integration.md](./collective-secagg-integration.md) for the protocol mapping, threat-model gaps, and implementation gates. The document is design-only; it does not enable contribution transmission.
+
+
+## Synthetic collective-round lifecycle simulation
+
+The optional control-plane simulation in
+[`collective-round-simulation.md`](./collective-round-simulation.md) exercises
+synthetic setup, key-sharing, masked-vector and unmasking checkpoints. It tests
+dropouts, malformed message shapes, the cohort floor and replay rejection.
+It performs no cryptography, does not aggregate vector values, and is not a
+substitute for the multi-process Flower SecAgg+ simulation required before
+any contribution service can be enabled.
