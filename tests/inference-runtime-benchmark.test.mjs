@@ -40,6 +40,7 @@ test('runtime benchmark measures streamed TTFT and exact token rate when server 
   assert.ok(calls.every((call) => call.init.redirect === 'error'));
   assert.ok(calls.every((call) => call.body.model === 'bitnet-reference'));
   assert.ok(calls.every((call) => call.body.stream === true));
+  assert.ok(calls.every((call) => call.body.stream_options.include_usage === true));
   assert.ok(calls.every((call) => call.body.max_tokens === 64));
   assert.ok(calls.every((call) => call.body.messages[1].content.length > 512));
   assert.equal(report.hostedFallback, false);
