@@ -71,7 +71,7 @@ function usage() {
                              --headed          run the QA browser visibly for debugging
                              --trace <file>    persist the run trace as JSONL
                              --no-checkpoints  skip workspace snapshots
-  failures <file>            summarize a failures.jsonl
+  resources <root> [--effort fast|standard|deep] [--complexity easy|standard|hard]\n  select-models <benchmark-report.json> [--resources <report.json>] [--min-tasks N]\n                             rank measured local models; abstains without evidence\n  failures <file>            summarize a failures.jsonl
   lessons <root> list        list active verified lessons
   lessons <root> rate <id> helpful|harmful|neutral [reason]
                              rate a lesson after observing its reuse outcome`);
