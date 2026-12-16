@@ -179,7 +179,7 @@ export function createCollectivePrivacyLedger({
     let fd;
     try {
       fd = fs.openSync(temporary, 'wx', 0o600);
-      fs.writeFileSync(fd, `${JSON.stringify({ schemaVersion: 1, entries }, null, 2)}\\n`);
+      fs.writeFileSync(fd, `${JSON.stringify({ schemaVersion: 1, entries }, null, 2)}\n`);
       fs.fsyncSync(fd);
       fs.closeSync(fd);
       fd = undefined;
