@@ -344,9 +344,7 @@ export async function runInferenceRuntimeBenchmark({
     requests: results.length,
     exactTokenRateSamples: exactRates.length,
     medianTokensPerSecond: percentile(exactRates, 0.5),
-    p90TokensPerSecond: percentile(exactRates, 0.1) === null
-      ? null
-      : Number((1 / percentile(exactRates.map((value) => 1 / value), 0.9)).toFixed(2)),
+    p90TokensPerSecond: percentile(exactRates, 0.9),
     medianStreamChunksPerSecond: percentile(results.map((row) => row.streamChunksPerSecond), 0.5),
     medianTimeToFirstTokenMs: percentile(ttft, 0.5),
     p90TimeToFirstTokenMs: percentile(ttft, 0.9),
