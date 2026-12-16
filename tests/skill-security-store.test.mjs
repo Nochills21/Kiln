@@ -53,10 +53,13 @@ test('revocation aborts an in-flight invocation and records the outcome', async 
   const store = createSkillSecurityStore({ root });
   await store.grant('reader', 'workspace.read');
   let handlerAborted = false;
+  let signalHandlerStarted;
+  const started = new Promise((resolve) => { signalHandlerStarted = resolve; });
   const broker = createSkillCapabilityBroker({
     securityStore: store,
     handlers: {
       'workspace.read': ({ signal }) => new Promise((resolve) => {
+        signalHandlerStarted();
         signal.addEventListener('abort', () => {
           handlerAborted = true;
           resolve({ cancelled: true });
@@ -70,7 +73,7 @@ test('revocation aborts an in-flight invocation and records the outcome', async 
     permissions: { permissions: [{ capability: 'workspace.read' }] },
   });
   const pending = scope.invoke('workspace.read');
-  await new Promise((resolve) => setImmediate(resolve));
+  await started;
   await broker.revoke('reader', 'workspace.read', { actor: 'admin', reason: 'policy update' });
   await assert.rejects(pending, /revoked/);
   assert.equal(handlerAborted, true);
