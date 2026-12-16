@@ -49,16 +49,21 @@ export function verifyCollectiveAggregateReport(report, {
   maximumDelta = 0,
 } = {}) {
   const reject = (reason) => ({ accepted: false, reason });
+  if (!Number.isSafeInteger(minimumCohortSize) || minimumCohortSize < 50 || minimumCohortSize > 100000 ||
+      !Number.isFinite(maximumEpsilon) || maximumEpsilon <= 0 || maximumEpsilon > 1 || maximumDelta !== 0) {
+    return reject('local aggregate policy is invalid or weaker than the minimum safety floor');
+  }
   if (!plainObject(report)) return reject('aggregate report must be a plain object');
   if (Object.keys(report).some((key) => !REPORT_FIELDS.has(key))) return reject('aggregate report contains unknown fields');
   if (report.schemaVersion !== 1 || report.kind !== 'kiln-collective-aggregate') return reject('unsupported aggregate report schema');
   if (!IDENTIFIER.test(report.releaseId || '') || !IDENTIFIER.test(report.batchId || '')) return reject('release or batch identifier is invalid');
   if (report.protocolId !== 'secagg-plus-v1') return reject('aggregate must identify the reviewed SecAgg+ protocol profile');
-  if (!Number.isSafeInteger(report.participantCount) || report.participantCount < minimumCohortSize) return reject('aggregate cohort is below the minimum threshold');
+  if (!Number.isSafeInteger(report.participantCount) || report.participantCount < minimumCohortSize || report.participantCount > 1000000) return reject('aggregate cohort is below the minimum threshold');
   if (report.minimumCohortSize !== minimumCohortSize) return reject('reported cohort threshold does not match local policy');
   if (!SHA256.test(report.transcriptSha256 || '')) return reject('aggregation transcript digest is invalid');
   if (!IDENTIFIER.test(report.auditReportId || '')) return reject('independent audit report reference is missing');
   if (!plainObject(report.privacy) ||
+      Object.keys(report.privacy).sort().join(',') !== 'adjacency,delta,epsilon,l1Sensitivity,mechanism' ||
       report.privacy.mechanism !== 'laplace' ||
       report.privacy.adjacency !== 'one-outcome-replacement' ||
       report.privacy.l1Sensitivity !== 2 ||
