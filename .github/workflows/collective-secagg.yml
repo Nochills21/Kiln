@@ -32,10 +32,10 @@ jobs:
         include:
           - stage: setup
             count: 1
-            expected: aggregate
+            expected: abort
           - stage: share_keys
             count: 1
-            expected: aggregate
+            expected: abort
           - stage: collect_masked_vectors
             count: 1
             expected: aggregate
