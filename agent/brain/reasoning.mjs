@@ -15,13 +15,22 @@ function clean(value, max) {
   return String(value ?? '').replace(/\u0000/g, '').trim().slice(0, max);
 }
 
+function safeRelativePath(file) {
+  return Boolean(file)
+    && !file.startsWith('/')
+    && !/^[A-Za-z]:/.test(file)
+    && !file.includes('\\\\')
+    && !file.includes('\\u0000')
+    && file.split('/').every((part) => part && part !== '.' && part !== '..');
+}
+
 function evidencePaths(focusFiles, repoMap) {
   const paths = [];
   const seen = new Set();
   for (const entry of Array.isArray(focusFiles) ? focusFiles : []) {
     const value = typeof entry === 'string' ? entry : entry?.path;
     const file = clean(value, 240);
-    if (!file || seen.has(file)) continue;
+    if (!safeRelativePath(file) || seen.has(file)) continue;
     seen.add(file);
     paths.push({ path: file, source: 'workspace-focus' });
     if (paths.length >= MAX_EVIDENCE) return paths;
