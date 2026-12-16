@@ -50,7 +50,7 @@ test('empty or malformed frame renders no prompt', () => {
 test('repository-map candidates supplement focus paths without being treated as inspected files', () => {
   const frame = createReasoningFrame({
     focusFiles: ['src/login.ts'],
-    repoMap: '- src/login.ts\\n- src/auth/session.mjs\\n- ../outside.js\\n- C:/private.js\\n- src\\\\escape.js',
+    repoMap: '- src/login.ts\n- src/auth/session.mjs\n- ../outside.js\n- C:/private.js\n- src\\\\escape.js',
   });
   assert.deepEqual(frame.evidence, [
     { path: 'src/login.ts', source: 'workspace-focus' },
