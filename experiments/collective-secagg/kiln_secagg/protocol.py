@@ -8,6 +8,14 @@ from __future__ import annotations
 import numpy as np
 
 OUTCOME_COUNT = 4
+DROPOUT_STAGES = {
+    "none": "none",
+    "setup": "setup",
+    "share_keys": "share_keys",
+    "collect_masked_vectors": "collect_masked_vectors",
+    "unmask": "unmask",
+}
+
 OUTCOME_LABELS = (
     "verified-success",
     "verified-repair",
@@ -25,14 +33,28 @@ def synthetic_outcome_vector(partition_id: int) -> np.ndarray:
     return vector
 
 
-def expected_synthetic_counts(cohort_size: int) -> np.ndarray:
-    """Return the known aggregate for the deterministic synthetic cohort."""
+def expected_synthetic_counts(
+    cohort_size: int, dropped_partition_ids: list[int] | None = None
+) -> np.ndarray:
+    """Return the deterministic aggregate, excluding clients lost pre-upload."""
     if isinstance(cohort_size, bool) or not isinstance(cohort_size, int) or cohort_size < 1:
         raise ValueError("cohort_size must be a positive integer")
-    return np.bincount(
-        np.arange(cohort_size, dtype=np.int64) % OUTCOME_COUNT,
-        minlength=OUTCOME_COUNT,
+    dropped = dropped_partition_ids or []
+    if (
+        not isinstance(dropped, list)
+        or any(isinstance(item, bool) or not isinstance(item, int) for item in dropped)
+        or len(set(dropped)) != len(dropped)
+        or any(item < 0 or item >= cohort_size for item in dropped)
+    ):
+        raise ValueError("dropped partition IDs must be unique valid cohort indices")
+    excluded = set(dropped)
+    participants = np.array(
+        [item for item in range(cohort_size) if item not in excluded],
+        dtype=np.int64,
     )
+    if participants.size == 0:
+        return np.zeros(OUTCOME_COUNT, dtype=np.int64)
+    return np.bincount(participants % OUTCOME_COUNT, minlength=OUTCOME_COUNT)
 
 
 def decode_aggregate_mean(mean_vector: np.ndarray, cohort_size: int) -> np.ndarray:
