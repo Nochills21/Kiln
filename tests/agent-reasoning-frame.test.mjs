@@ -86,7 +86,7 @@ test('reasoning prompt preserves hard safety rules within small budgets', () => 
 });
 
 test('reasoning prompt tolerates malformed optional arrays and clamps non-finite budgets', () => {
-  const frame = { version: 2, goal: 'safe', task: 'modify', stages: [], evidence: null, failures: null };
+  const frame = { version: 2, goal: 'safe', task: 'modify', stages: [{ id: 'verify', objective: 'Check output.' }], evidence: null, failures: null };
   assert.doesNotThrow(() => reasoningFramePrompt(frame, { maxChars: Number.NaN }));
   assert.match(reasoningFramePrompt(frame), /Hard limits/);
   assert.equal(reasoningFramePrompt({ version: 1, stages: [] }), '');
