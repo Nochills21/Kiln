@@ -47,7 +47,7 @@ These are not pre-approved dependencies. Each is a benchmark/reference candidate
 
 | Reference | Verified details | What Kiln should learn/test | Main caveat |
 |---|---|---|---|
-| **Falcon3-7B-Instruct-1.58bit** | 7B-class; BitNet's catalogue lists I2_S CPU support; has an official model card and GGUF path | First CPU-kernel, startup, memory and thread-scaling smoke test | Mainly English; TII Falcon License 2.0; published card scores are not coding-agent evidence |
+| **Falcon3-7B-Instruct-1.58bit** | 7B-class; BitNet's catalogue lists I2_S CPU support; official I2_S GGUF is listed at 3.28 GB | First CPU-kernel, startup, memory and thread-scaling smoke test | Mainly English; TII Falcon License 2.0; published card scores are not coding-agent evidence; the actual artifact is much larger than the 1.19 GB ternary information floor |
 | **Gemma 4 E4B** | 8B total with embeddings, 4.5B effective; 512-token sliding window mixed with global attention; mobile text-only load estimate 2.2 GB; mobile QAT includes targeted 2-bit decoding layers and optimised KV cache | Best reference for architecture-level memory reduction, mobile QAT, local/global attention and on-device runtime | Not exactly 6B; PLE means total storage is larger than the effective parameter count |
 | **Qwen3.5-9B** | 9B model; 32 layers in a repeating Gated DeltaNet/attention layout; only four KV heads in the full-attention blocks; Apache-2.0 model card | Reference for a hybrid linear-attention design and a higher-capability teacher/quality baseline | 9B and multimodal; test runtime support and memory rather than assuming it will fit the low-end profile |
 
@@ -55,7 +55,7 @@ The Gemma 4 documentation explicitly distinguishes total from effective paramete
 
 Qwen3.5's model card documents a hybrid Gated DeltaNet + attention layout, long native context, and an Apache-2.0 licence. It is a candidate quality teacher/reference, not the intended low-end deployment artifact.
 
-Do not compare vendor scores from different benchmark suites as if they were directly comparable. Run all candidates through the same Kiln tasks and hardware profile. Legal/provenance review is required before any model weights are redistributed or used for a derivative release.
+The official Falcon3 I2_S GGUF listing reports a 3.28 GB artifact and provides a SHA-256 checksum. This is an important practical correction to raw-bit arithmetic: ternary information content is only a lower bound, not a prediction of an actual model file or resident memory. Use the published artifact's actual size and Kiln's measured process RSS, not the theoretical 1.19 GB estimate, when sizing the low-resource profile. Do not compare vendor scores from different benchmark suites as if they were directly comparable. Run all candidates through the same Kiln tasks and hardware profile. Legal/provenance review is required before any model weights are redistributed or used for a derivative release.
 
 ### Candidate A: dense 6B BitNet-style model
 
