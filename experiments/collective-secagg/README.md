@@ -27,11 +27,22 @@ checks only the final aggregate against the known cohort distribution
 (13, 13, 12, 12) and emits one aggregate result line. It does not read or log
 per-client results, identifiers, raw vectors, or masked packets.
 
-This first integration proves only that the pinned Flower implementation can
-complete a real SecAgg+ round for this synthetic workload and produce the
-expected aggregate. It does not yet test real-user contribution handling,
-differential privacy, malicious clients, production dropout policy, key
-rotation, or deployment authentication.
+The initial 50-client round passed in GitHub Actions with Flower 1.46.0.
+The follow-on dropout suite injects controlled client failures at setup,
+share-key exchange, masked-vector collection, and unmask. A separate
+all-clients-fail-at-setup scenario must halt without publishing an aggregate.
+These are synthetic protocol tests, not real network partitions or a full
+adversarial fault-injection campaign.
+
+A client that fails before masked-vector upload is excluded from the expected
+aggregate. A client that fails during unmask has already uploaded its masked
+vector; Flower must reconstruct the necessary mask material using remaining
+participants. The test server validates only the aggregate and never reads
+individual client results.
+
+The lab still does not test real-user contribution handling, differential
+privacy composition, malicious clients, key rotation, coordinator restart,
+or deployment authentication.
 
 ## Run locally
 
@@ -48,9 +59,21 @@ flwr run . --stream --federation-config="num-supernodes=50 client-resources-num-
 On Windows, use a virtual environment activation command appropriate to your
 shell; Flower's simulation runtime recommends WSL2 for Windows.
 
-The run should print a single `KILN_SECAGG_RESULT` line with the aggregate
-counts. Flower's Simulation Runtime uses Ray and can run many synthetic
-clients in batches according to available resources.
+The normal run should print one `KILN_SECAGG_RESULT` line. To inject one
+synthetic dropout at a protocol stage, override the run configuration, for
+example:
+
+```sh
+flwr run . --stream --run-config="dropout-stage='share_keys' dropout-client-count=1" --federation-config="num-supernodes=50 client-resources-num-cpus=1 init-args-num-cpus=2 init-args-num-gpus=0"
+```
+
+Supported stages are `setup`, `share_keys`, `collect_masked_vectors`,
+and `unmask`. The test-only client modifier fails the first N synthetic
+partition IDs at the selected stage. The all-client setup outage
+(`dropout-stage='setup' dropout-client-count=50`) must print
+`KILN_SECAGG_ABORT` and must not publish an aggregate. Flower's Simulation
+Runtime uses Ray and can run synthetic clients in batches according to
+available resources.
 
 ## Boundaries
 
