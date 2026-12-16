@@ -23,7 +23,7 @@ function readStateFile(filePath) {
   const value = JSON.parse(fs.readFileSync(filePath, 'utf8'));
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
       Object.keys(value).sort().join(',') !== 'manifestSha256,releaseId,schemaVersion,sequence') {
-    throw new Error('release state contains unknown or missing fields');
+    throw new Error('release state schema is invalid: unknown or missing fields');
   }
   if (
     value.schemaVersion !== 1 ||
@@ -75,7 +75,7 @@ function writeState(root, state) {
   let descriptor;
   try {
     descriptor = fs.openSync(temporary, 'wx', 0o600);
-    fs.writeFileSync(descriptor, `${JSON.stringify(state, null, 2)}\\n`);
+    fs.writeFileSync(descriptor, `${JSON.stringify(state, null, 2)}\n`);
     fs.fsyncSync(descriptor);
     fs.closeSync(descriptor);
     descriptor = undefined;
