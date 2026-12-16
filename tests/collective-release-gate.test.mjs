@@ -65,6 +65,9 @@ test('rejects undersized cohorts, unsupported protocol profiles and excessive pr
   assert.match(verifyCollectiveAggregateReport(unsupported, { trustedKeys }).reason, /SecAgg/);
   const costly = makeReport({ privacy: { mechanism: 'laplace', epsilon: 2, delta: 0, adjacency: 'one-outcome-replacement', l1Sensitivity: 2 } });
   assert.match(verifyCollectiveAggregateReport(costly, { trustedKeys }).reason, /privacy parameters/);
+  assert.match(verifyCollectiveAggregateReport(makeReport(), { trustedKeys, minimumCohortSize: 10 }).reason, /safety floor/);
+  const extraPrivacy = makeReport({ privacy: { mechanism: 'laplace', epsilon: 1, delta: 0, adjacency: 'one-outcome-replacement', l1Sensitivity: 2, userId: 'unexpected' } });
+  assert.match(verifyCollectiveAggregateReport(extraPrivacy, { trustedKeys }).reason, /privacy parameters/);
 });
 
 test('rejects tampering, untrusted signers and unknown fields', () => {
