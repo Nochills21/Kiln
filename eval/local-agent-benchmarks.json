@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "description": "Small end-to-end coding tasks for comparing local models through Kiln's real plan/build/verify loop. Each task runs in a fresh disposable workspace; a task passes only when its Node tests and Kiln verification both pass.",
+  "tasks": [
+    {
+      "id": "math-clamp",
+      "brief": "Add an exported clamp(value, min, max) function to src/math.mjs. It must return the value bounded inclusively between min and max, throw TypeError unless all three arguments are finite numbers, and throw RangeError when min is greater than max. Preserve the existing add function. Make every test in tests/math.test.mjs pass.",
+      "effort": "deep",
+      "maxAttempts": 2,
+      "maxModelCalls": 12,
+      "testFile": "tests/math.test.mjs",
+      "files": {
+        "src/math.mjs": "export function add(left, right) {\\n  return left + right;\\n}\\n",
+        "tests/math.test.mjs": "import test from 'node:test';\\nimport assert from 'node:assert/strict';\\nimport { add, clamp } from '../src/math.mjs';\\n\\ntest('add remains available and unchanged', () => {\\n  assert.equal(add(2, 3), 5);\\n});\\n\\ntest('clamp keeps values inside inclusive bounds', () => {\\n  assert.equal(clamp(5, 0, 10), 5);\\n  assert.equal(clamp(-2, 0, 10), 0);\\n  assert.equal(clamp(12, 0, 10), 10);\\n  assert.equal(clamp(0, 0, 10), 0);\\n  assert.equal(clamp(10, 0, 10), 10);\\n});\\n\\ntest('clamp rejects non-finite or non-number arguments', () => {\\n  for (const args of [[NaN, 0, 1], [1, -Infinity, 2], [1, 0, Infinity], ['1', 0, 2]]) {\\n    assert.throws(() => clamp(...args), TypeError);\\n  }\\n});\\n\\ntest('clamp rejects reversed bounds', () => {\\n  assert.throws(() => clamp(1, 4, 2), RangeError);\\n});\\n"
+      }
+    },
+    {
+      "id": "config-port",
+      "brief": "Fix parsePort in src/config.mjs. Accept an integer number or a digit-only string with optional surrounding whitespace, but only when its numeric value is from 1 through 65535 inclusive. For empty strings, whitespace-only strings, booleans, fractions, negative values, zero, values above 65535, exponent notation, hexadecimal notation, and non-numeric text, return the existing default value 3000. Preserve the exported function name and add no dependencies. Make tests/config.test.mjs pass.",
+      "effort": "deep",
+      "maxAttempts": 2,
+      "maxModelCalls": 12,
+      "testFile": "tests/config.test.mjs",
+      "files": {
+        "src/config.mjs": "export function parsePort(value) {\\n  const port = Number(value);\\n  return Number.isInteger(port) ? port : 3000;\\n}\\n",
+        "tests/config.test.mjs": "import test from 'node:test';\\nimport assert from 'node:assert/strict';\\nimport { parsePort } from '../src/config.mjs';\\n\\ntest('parsePort accepts valid integer ports', () => {\\n  assert.equal(parsePort(80), 80);\\n  assert.equal(parsePort('443'), 443);\\n  assert.equal(parsePort(' 8080 '), 8080);\\n  assert.equal(parsePort(65535), 65535);\\n});\\n\\ntest('parsePort falls back for invalid values', () => {\\n  for (const value of ['', '   ', null, undefined, true, false, 0, -1, 65536, 1.5, '1e3', '0x50', '80abc']) {\\n    assert.equal(parsePort(value), 3000, String(value));\\n  }\\n});\\n"
+      }
+    },
+    {
+      "id": "collections-unique-by",
+      "brief": "Fix uniqueBy in src/collections.mjs so it keeps the FIRST item for each selector key and preserves the original input order. It must continue accepting an array and a selector function, and must not mutate the input array. Values with the same selected key are duplicates, including undefined keys. Make tests/collections.test.mjs pass.",
+      "effort": "deep",
+      "maxAttempts": 2,
+      "maxModelCalls": 12,
+      "testFile": "tests/collections.test.mjs",
+      "files": {
+        "src/collections.mjs": "export function uniqueBy(items, selector) {\\n  return [...new Map(items.map((item) => [selector(item), item])).values()];\\n}\\n",
+        "tests/collections.test.mjs": "import test from 'node:test';\\nimport assert from 'node:assert/strict';\\nimport { uniqueBy } from '../src/collections.mjs';\\n\\ntest('uniqueBy keeps the first item for each selected key', () => {\\n  const first = { id: 1, label: 'first' };\\n  const second = { id: 2, label: 'second' };\\n  const duplicate = { id: 1, label: 'later duplicate' };\\n  const result = uniqueBy([first, second, duplicate], (item) => item.id);\\n  assert.deepEqual(result, [first, second]);\\n  assert.equal(result[0], first);\\n});\\n\\ntest('uniqueBy preserves order and does not mutate the input', () => {\\n  const input = [{ key: 'b' }, { key: 'a' }, { key: 'b' }, { key: 'c' }];\\n  const snapshot = [...input];\\n  assert.deepEqual(uniqueBy(input, (item) => item.key), [input[0], input[1], input[3]]);\\n  assert.deepEqual(input, snapshot);\\n});\\n\\ntest('uniqueBy treats undefined selector results as one key', () => {\\n  const input = [{}, { id: 1 }, { id: 2 }];\\n  assert.deepEqual(uniqueBy(input, (item) => item.missing), [input[0]]);\\n});\\n"
+      }
+    }
+  ]
+}
