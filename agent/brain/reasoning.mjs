@@ -117,7 +117,7 @@ export function reasoningFramePrompt(frame, { maxChars = MAX_FRAME_CHARS } = {})
     ...frame.stages.map((stage, index) => `${index + 1}. ${stage.id}: ${stage.objective}`),
     'Grounded candidate files:',
     ...(frame.evidence.length ? frame.evidence.map((entry) => `- ${entry.path} [${entry.source}]`) : ['- No focused files supplied; inspect the repository map and avoid guessing paths.']),
-    'Hard limits: do not invent paths or APIs; do not claim checks passed unless they ran; keep retries bounded.',
+    'Hard limits: do not invent paths or APIs; Do not claim checks passed unless they ran; keep retries bounded.',
   ];
   if (frame.failures.length) {
     lines.push('Observed failures:', ...frame.failures.map((item) => `- ${item.code} ${item.file}: ${item.message}`));
