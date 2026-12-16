@@ -43,6 +43,103 @@ function overlapScore(queryTokens, lessonTokens) {
   for (const token of left) if (right.has(token)) shared += 1;
   return shared / Math.min(left.size, right.size);
 }
+function tokenWeight(token, documentFrequency, documentCount) {
+  const idf = Math.log(1 + ((documentCount + 1) / (documentFrequency + 1)));
+  const codeBoost = /^(?:ts\\d{3,}|e[a-z_]+\\d*|[a-z]+_error|[a-z]+_failed)$/i.test(token) ? 2.5 : 1;
+  const pathDiscount = token.includes('/') || /\\.(?:mjs|js|ts|tsx|jsx|json)$/.test(token) ? 0.65 : 1;
+  return idf * codeBoost * pathDiscount;
+}
+
+export function scoreLessonCandidates(queryTokens = [], lessons = [], events = [], now = Date.now()) {
+  const query = [...new Set(queryTokens.map((token) => normalize(token)).filter(Boolean))];
+  if (!query.length) return [];
+  const frequencies = new Map();
+  for (const lesson of lessons) {
+    for (const token of new Set(lesson.signatureTokens || [])) frequencies.set(token, (frequencies.get(token) || 0) + 1);
+  }
+  const totalWeight = query.reduce((sum, token) => sum + tokenWeight(token, frequencies.get(token) || 0, lessons.length), 0);
+  return lessons.map((record) => {
+    const lessonTokens = new Set(record.signatureTokens || []);
+    let matchedWeight = 0;
+    let lessonWeight = 0;
+    for (const token of lessonTokens) {
+      lessonWeight += tokenWeight(token, frequencies.get(token) || 0, lessons.length);
+      if (query.includes(token)) matchedWeight += tokenWeight(token, frequencies.get(token) || 0, lessons.length);
+    }
+    const recall = totalWeight ? matchedWeight / totalWeight : 0;
+    const precision = lessonWeight ? matchedWeight / lessonWeight : 0;
+    const lexical = precision + recall ? (2 * precision * recall) / (precision + recall) : 0;
+    const queryCodes = query.filter((token) => /^(?:ts\\d{3,}|e[a-z_]+\\d*|[a-z]+_error|[a-z]+_failed)$/i.test(token));
+    const lessonCodes = [...lessonTokens].filter((token) => /^(?:ts\\d{3,}|e[a-z_]+\\d*|[a-z]+_error|[a-z]+_failed)$/i.test(token));
+    const codeConflict = queryCodes.length && lessonCodes.length && !queryCodes.some((token) => lessonCodes.includes(token));
+    const codeBoost = queryCodes.length && queryCodes.some((token) => lessonCodes.includes(token)) ? 0.12 : 0;
+    const feedback = feedbackSummary(events, record.id);
+    const feedbackCount = feedback.helpful + feedback.harmful;
+    const posteriorHelpful = (feedback.helpful + 1) / (feedbackCount + 2);
+    const feedbackConfidence = feedbackCount / (feedbackCount + 4);
+    const feedbackAdjustment = (posteriorHelpful - 0.5) * 0.3 * feedbackConfidence;
+    const ageDays = Math.max(0, (now - Date.parse(record.at)) / DAY_MS || 0);
+    const ageFactor = ageDays <= 90 ? 1 : Math.max(0.65, 1 - ((ageDays - 90) / 730));
+    const score = Math.max(0, Math.min(1, (lexical + codeBoost - (codeConflict ? 0.25 : 0)) * ageFactor + feedbackAdjustment));
+    return {
+      ...record,
+      score: Math.round(score * 1000) / 1000,
+      lexicalScore: Math.round(lexical * 1000) / 1000,
+      rawScore: Math.round(lexical * 1000) / 1000,
+      ageDays: Math.floor(ageDays),
+      ageFactor: Math.round(ageFactor * 1000) / 1000,
+      codeConflict: Boolean(codeConflict),
+      feedback,
+      feedbackAdjustment: Math.round(feedbackAdjustment * 1000) / 1000,
+    };
+  }).sort((a, b) => b.score - a.score || String(b.at).localeCompare(String(a.at)));
+}
+
+export function evaluateLessonRetrieval({ lessons = [], cases = [], k = 3, thresholds = [0.2, 0.25, 0.3, 0.4, 0.5], now = Date.now() } = {}) {
+  if (!Array.isArray(lessons) || !Array.isArray(cases)) throw new TypeError('lessons and cases must be arrays');
+  const rows = [];
+  for (const threshold of thresholds) {
+    let relevantRetrieved = 0;
+    let retrieved = 0;
+    let relevantTotal = 0;
+    let reciprocalRank = 0;
+    let falsePositiveCases = 0;
+    for (const item of cases) {
+      const expected = new Set(item.relevantIds || []);
+      relevantTotal += expected.size;
+      const matches = scoreLessonCandidates(item.tokens || [], lessons, item.feedback || [], now)
+        .filter((entry) => entry.score >= threshold).slice(0, Math.max(1, Math.min(10, k)));
+      retrieved += matches.length;
+      const rank = matches.findIndex((entry) => expected.has(entry.id));
+      if (rank >= 0) reciprocalRank += 1 / (rank + 1);
+      const hits = matches.filter((entry) => expected.has(entry.id)).length;
+      relevantRetrieved += hits;
+      if (matches.length && hits === 0) falsePositiveCases += 1;
+    }
+    const precision = retrieved ? relevantRetrieved / retrieved : 0;
+    const recall = relevantTotal ? relevantRetrieved / relevantTotal : 0;
+    const f1 = precision + recall ? (2 * precision * recall) / (precision + recall) : 0;
+    rows.push({
+      threshold,
+      precision: Number(precision.toFixed(3)),
+      recall: Number(recall.toFixed(3)),
+      f1: Number(f1.toFixed(3)),
+      mrr: cases.length ? Number((reciprocalRank / cases.length).toFixed(3)) : 0,
+      falsePositiveCases,
+      retrieved,
+      relevant: relevantTotal,
+    });
+  }
+  return {
+    cases: cases.length,
+    lessons: lessons.length,
+    k,
+    thresholds: rows,
+    recommendation: [...rows].sort((a, b) => b.f1 - a.f1 || b.precision - a.precision || a.threshold - b.threshold)[0] || null,
+    note: 'Threshold recommendation is diagnostic only; it must be validated on a separate holdout before changing production defaults.',
+  };
+}
+
 function assertSafeTarget(file) {
   const absolute = path.resolve(file);
   const root = path.parse(absolute).root;
@@ -170,24 +267,21 @@ export function createLessonStore({ root = '.', dir = DEFAULT_DIR, file, feedbac
       fs.appendFileSync(feedbackPath, line, { mode: 0o600 });
       return event;
     },
-    recall({ diagnostics, tokens, limit = 3 } = {}) {
+    recall({ diagnostics, tokens, limit = 3, minimumScore } = {}) {
       const queryTokens = tokens || signatureTokens(diagnostics);
       if (!queryTokens.length) return [];
       const state = load();
       const events = feedbackEvents();
       const now = Date.now();
-      return state.active.filter((record) => validAttestation(record.verification)).map((record) => {
-        const rawScore = overlapScore(queryTokens, record.signatureTokens || []);
-        const feedback = feedbackSummary(events, record.id);
-        const helpfulBoost = Math.min(0.15, feedback.helpful * 0.05);
-        const harmfulPenalty = Math.min(0.75, feedback.harmful * 0.25);
-        const ageDays = Math.max(0, (now - Date.parse(record.at)) / DAY_MS || 0);
-        const ageFactor = ageDays <= 90 ? 1 : Math.max(0.65, 1 - ((ageDays - 90) / 730));
-        const score = Math.max(0, Math.min(1, rawScore * ageFactor + helpfulBoost - harmfulPenalty));
-        return { ...record, score: Math.round(score * 100) / 100, rawScore: Math.round(rawScore * 100) / 100,
-          ageDays: Math.floor(ageDays), feedback };
-      }).filter((record) => record.score >= RECALL_MIN_SCORE)
-        .sort((a, b) => b.score - a.score || String(b.at).localeCompare(String(a.at)))
+      const threshold = Number.isFinite(minimumScore)
+        ? Math.max(0, Math.min(1, minimumScore))
+        : RECALL_MIN_SCORE;
+      return scoreLessonCandidates(
+        queryTokens,
+        state.active.filter((record) => validAttestation(record.verification)),
+        events,
+        now,
+      ).filter((record) => record.score >= threshold)
         .slice(0, Math.max(1, Math.min(10, Number.isInteger(limit) ? limit : 3)));
     },
     isSuperseded(id) { return load().superseded.has(id); },
