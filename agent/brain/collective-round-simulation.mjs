@@ -27,7 +27,7 @@ export function simulateCollectiveRound({
     reason,
   });
 
-  if (!IDENTIFIER.test(roundId || '')) return reject('round identifier is invalid');
+  if (typeof roundId !== 'string' || !IDENTIFIER.test(roundId)) return reject('round identifier is invalid');
   if (!Number.isSafeInteger(minimumCohortSize) || minimumCohortSize < 50 || minimumCohortSize > MAX_PARTICIPANTS) {
     return reject('minimum cohort policy must be between 50 and 10000');
   }
@@ -35,8 +35,12 @@ export function simulateCollectiveRound({
     return reject('participant list is invalid or exceeds the simulation limit');
   }
   if (!Array.isArray(seenRoundIds) || seenRoundIds.length > MAX_PARTICIPANTS ||
-      seenRoundIds.some((id) => !IDENTIFIER.test(id || ''))) {
+      seenRoundIds.some((id) => typeof id !== 'string' || !IDENTIFIER.test(id))) {
     return reject('round history snapshot is invalid');
+  }
+  if (!dropoutsByStage || typeof dropoutsByStage !== 'object' || Array.isArray(dropoutsByStage) ||
+      Object.keys(dropoutsByStage).some((stage) => !STAGES.includes(stage))) {
+    return reject('dropout schedule is invalid');
   }
   if (seenRoundIds.includes(roundId)) return reject('round replay detected');
 
@@ -46,7 +50,7 @@ export function simulateCollectiveRound({
   let malformedParticipants = 0;
   for (const participant of participants) {
     if (!participant || typeof participant !== 'object' || Array.isArray(participant) ||
-        !IDENTIFIER.test(participant.id || '') || ids.has(participant.id)) {
+        typeof participant.id !== 'string' || !IDENTIFIER.test(participant.id) || ids.has(participant.id)) {
       malformedParticipants += 1;
       continue;
     }
