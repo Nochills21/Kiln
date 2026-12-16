@@ -11,6 +11,7 @@ from flwr.server.workflow import DefaultWorkflow, SecAggPlusWorkflow
 from flwr.server.workflow.constant import MAIN_PARAMS_RECORD
 
 from kiln_secagg.protocol import (
+    DROPOUT_EXPECTATIONS,
     OUTCOME_LABELS,
     decode_aggregate_mean,
     expected_synthetic_counts,
@@ -74,7 +75,7 @@ def main(grid: Grid, context: Context) -> None:
 
     # A full setup-stage outage must halt before aggregate_fit. No aggregate
     # is emitted or interpreted as a zero-valued successful result.
-    expected_abort = dropout_stage in {"setup", "share_keys"} and dropout_count > 0
+    expected_abort = DROPOUT_EXPECTATIONS[dropout_stage] == "abort" and dropout_count > 0
     if not strategy.aggregate_completed:
         if not expected_abort:
             raise RuntimeError("SecAgg+ halted unexpectedly before aggregate completion")
