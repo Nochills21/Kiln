@@ -9,7 +9,7 @@ description = "Isolated synthetic Flower SecAgg+ experiment for Kiln"
 requires-python = ">=3.11,<3.14"
 license = { file = "LICENSE.md" }
 dependencies = [
-  "flwr[simulation]==1.46.0",
+  "flwr[simulation]>=1.46.0,<1.47.0",
   "numpy>=1.26,<3",
 ]
 
