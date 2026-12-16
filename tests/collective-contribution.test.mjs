@@ -47,6 +47,21 @@ test('contributions default on, but an explicit opt-out suppresses the draft', (
   assert.equal(createCollectiveContribution({ enabled: false, releaseId: 'v1', outcome: 'verified-success' }), null);
 });
 
+test('contribution builder always respects the saved opt-out', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-collective-builder-'));
+  try {
+    const input = { root, releaseId: 'v1', outcome: 'verified-success', randomBytesFn: fixedRandom() };
+    assert.ok(createCollectiveContribution(input));
+    setCollectivePreference(root, false);
+    assert.equal(createCollectiveContribution(input), null);
+    assert.equal(createCollectiveContribution({ ...input, enabled: true }), null);
+    setCollectivePreference(root, true);
+    assert.ok(createCollectiveContribution(input));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('creates only bounded, allowlisted, differentially private aggregate fields', () => {
   const packet = createCollectiveContribution({
     enabled: true, releaseId: 'v1.2.3', outcome: 'verified-success', randomBytesFn: fixedRandom(),
