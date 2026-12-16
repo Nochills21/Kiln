@@ -21,7 +21,7 @@ try {
   let unreadable = 0;
   for (const file of files.slice(0, 10_000)) {
     try {
-      const events = fs.readFileSync(file, 'utf8').split('\\n').filter(Boolean).slice(0, 50_000)
+      const events = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(0, 50_000)
         .map((line) => JSON.parse(line));
       traces.push({ events });
     } catch { unreadable += 1; }
