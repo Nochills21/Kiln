@@ -113,13 +113,23 @@ read individual client results or print client identifiers, vectors, or masked
 packets. The Python environment is optional and is not part of Kiln's Node
 runtime or normal CI job.
 
-A dedicated GitHub Actions workflow installs the pinned Flower simulation
-dependency, runs Python contract tests, then executes the actual Flower
-Simulation Runtime round. The workflow must pass before this integration can
-be considered validated. The simulation is still not a production deployment
-or a privacy audit. It does not yet validate real dropout schedules, malicious
-clients, DP composition, key rotation, authenticated deployment, or
-coordinator restart/replay across real protocol sessions.
+The dedicated GitHub Actions workflow installed pinned Flower 1.46.0, passed
+the Python contract tests, and completed the actual 50-client Flower
+Simulation Runtime round successfully (run 49862600308). This validates the
+baseline synthetic protocol round only; it is not a production deployment or
+privacy audit.
+
+Phase 17 adds a separate draft branch with controlled synthetic client
+failures at each of the four protocol stages. A client that disappears before
+masked-vector upload must be excluded from the aggregate; a client that
+disappears during unmask has already uploaded its masked vector and must be
+handled by Flower's reconstruction process. An all-client setup outage must
+halt below threshold and publish no aggregate. The dedicated matrix workflow
+must pass before these dropout behaviors are considered validated.
+
+These tests do not establish behavior under real network partitions,
+malicious clients, collusion, DP composition, key rotation, authenticated
+deployment, or coordinator restart/replay across real protocol sessions.
 
 Flower's 1.46.0 release notes document additional SecAgg+ checks against
 reconstruction thresholds below two and overlapping/duplicate unmask lists.
