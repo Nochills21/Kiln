@@ -3,26 +3,27 @@ import dns from 'node:dns';
 import net from 'node:net';
 import { BlockList } from 'node:net';
 
-const blocked = new BlockList();
+const blockedIPv4 = new BlockList();
+const blockedIPv6 = new BlockList();
 for (const [range, prefix] of [
   ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
   ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24],
   ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
   ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4],
   ['240.0.0.0', 4],
-]) blocked.addSubnet(range, prefix, 'ipv4');
+]) blockedIPv4.addSubnet(range, prefix, 'ipv4');
 for (const [range, prefix] of [
   ['::', 128], ['::1', 128], ['::ffff:0:0', 96], ['64:ff9b::', 96],
   ['100::', 64], ['3fff::', 20], ['2001:2::', 48], ['2001:10::', 28], ['2001:20::', 28], ['2001:db8::', 32], ['2002::', 16], ['fc00::', 7], ['fe80::', 10],
   ['ff00::', 8],
-]) blocked.addSubnet(range, prefix, 'ipv6');
+]) blockedIPv6.addSubnet(range, prefix, 'ipv6');
 
 function isPublicAddress(address) {
   const family = net.isIP(address);
   if (!family) return false;
-  if (family === 4) return !blocked.check(address, 'ipv4');
+  if (family === 4) return !blockedIPv4.check(address, 'ipv4');
   // Only globally-routable IPv6 global-unicast space is accepted.
-  return /^[23]/i.test(address) && !blocked.check(address, 'ipv6');
+  return /^[23]/i.test(address) && !blockedIPv6.check(address, 'ipv6');
 }
 
 function validateHost(hostname, allowedHosts) {
@@ -59,7 +60,7 @@ export function createNetworkCapabilityHandlers({
   allowedPorts = [443],
   maxResponseBytes = 256_000,
   maxRunMs = 10_000,
-  resolve = dns.lookup,
+  resolve = dns.promises.lookup,
   request = https.request,
 } = {}) {
   if (!Array.isArray(allowedHosts) || allowedHosts.length === 0
