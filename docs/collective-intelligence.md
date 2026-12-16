@@ -159,3 +159,8 @@ crashes while holding the lock, later reservations fail closed; an operator
 must inspect and remove a confirmed stale lock before retrying. This avoids
 silently racing the per-installation budget, but it is not a distributed or
 global privacy accountant.
+
+
+## SecAgg+ candidate assessment
+
+See [collective-secagg-integration.md](./collective-secagg-integration.md) for the protocol mapping, threat-model gaps, and implementation gates. The document is design-only; it does not enable contribution transmission.
