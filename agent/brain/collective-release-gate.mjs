@@ -159,38 +159,60 @@ export function createCollectivePrivacyLedger({
   function reserve(releaseId, epsilon = 1) {
     if (!IDENTIFIER.test(releaseId || '')) throw new TypeError('releaseId is invalid');
     if (!Number.isFinite(epsilon) || epsilon <= 0 || epsilon > 1) throw new RangeError('epsilon must be greater than zero and no more than 1');
-    const ledger = readLedger(filePath);
-    if (ledger.entries.some((entry) => entry.releaseId === releaseId)) {
-      return { reserved: false, reason: 'this installation already contributed to that release', ...status() };
-    }
-    if (ledger.totalEpsilon + epsilon > maximumEpsilon + Number.EPSILON) {
-      return { reserved: false, reason: 'local cumulative privacy budget is exhausted', ...status() };
-    }
+
     const directory = path.dirname(filePath);
     fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
     const dirStat = fs.lstatSync(directory);
-    if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) throw new Error('refusing to write privacy ledger through unsafe directory');
-    if (fs.existsSync(filePath)) {
-      const stat = fs.lstatSync(filePath);
-      if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('refusing to replace unsafe privacy ledger');
+    if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) {
+      throw new Error('refusing to reserve privacy budget through an unsafe directory');
     }
-    const entries = [...ledger.entries, { releaseId, epsilon }];
-    const temporary = path.join(directory, `.privacy-ledger-${crypto.randomBytes(8).toString('hex')}.tmp`);
-    let fd;
+
+    // Serialize read-modify-write across processes. A stale lock intentionally
+    // fails closed and requires explicit operator recovery; never guess it is safe.
+    const lockPath = `${filePath}.lock`;
+    let lockFd;
     try {
-      fd = fs.openSync(temporary, 'wx', 0o600);
-      fs.writeFileSync(fd, `${JSON.stringify({ schemaVersion: 1, entries }, null, 2)}\n`);
-      fs.fsyncSync(fd);
-      fs.closeSync(fd);
-      fd = undefined;
-      fs.renameSync(temporary, filePath);
-      try { fs.chmodSync(filePath, 0o600); } catch { /* unsupported filesystem */ }
+      lockFd = fs.openSync(lockPath, 'wx', 0o600);
     } catch (error) {
-      if (fd !== undefined) fs.closeSync(fd);
-      try { fs.unlinkSync(temporary); } catch { /* best effort */ }
+      if (error?.code === 'EEXIST') throw new Error('privacy ledger is locked; retry later or inspect a stale lock');
       throw error;
     }
-    return { reserved: true, ...status() };
+
+    try {
+      fs.writeFileSync(lockFd, 'locked\\n');
+      fs.fsyncSync(lockFd);
+      const ledger = readLedger(filePath);
+      if (ledger.entries.some((entry) => entry.releaseId === releaseId)) {
+        return { reserved: false, reason: 'this installation already contributed to that release', ...status() };
+      }
+      if (ledger.totalEpsilon + epsilon > maximumEpsilon + Number.EPSILON) {
+        return { reserved: false, reason: 'local cumulative privacy budget is exhausted', ...status() };
+      }
+      if (fs.existsSync(filePath)) {
+        const stat = fs.lstatSync(filePath);
+        if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('refusing to replace unsafe privacy ledger');
+      }
+      const entries = [...ledger.entries, { releaseId, epsilon }];
+      const temporary = path.join(directory, `.privacy-ledger-${crypto.randomBytes(8).toString('hex')}.tmp`);
+      let fd;
+      try {
+        fd = fs.openSync(temporary, 'wx', 0o600);
+        fs.writeFileSync(fd, `${JSON.stringify({ schemaVersion: 1, entries }, null, 2)}\\n`);
+        fs.fsyncSync(fd);
+        fs.closeSync(fd);
+        fd = undefined;
+        fs.renameSync(temporary, filePath);
+        try { fs.chmodSync(filePath, 0o600); } catch { /* unsupported filesystem */ }
+      } catch (error) {
+        if (fd !== undefined) fs.closeSync(fd);
+        try { fs.unlinkSync(temporary); } catch { /* best effort */ }
+        throw error;
+      }
+      return { reserved: true, ...status() };
+    } finally {
+      if (lockFd !== undefined) fs.closeSync(lockFd);
+      try { fs.unlinkSync(lockPath); } catch { /* retain fail-closed behavior if cleanup fails */ }
+    }
   }
 
   return Object.freeze({ status, reserve });
