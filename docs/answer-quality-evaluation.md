@@ -18,7 +18,7 @@ supported constraints and boolean flags. This prevents malformed or silently
 misspelled evaluation metadata from being treated as a valid score.
 
 The report records a schema version and timestamp, Node runtime version,
-SHA-256 hashes of the case file and model weights, overall passed/failed
+SHA-256 hashes of the case file, model weights and the answer-generation runtime dependencies, overall passed/failed
 counts and pass rate, per-kind counts and pass rates, and individual verdicts
 with failure reasons.
 
