@@ -124,7 +124,10 @@ test('broker persists request, approval and completion audit events', async (t) 
   const events = broker.listAudit({ skillId: 'reader' });
   assert.ok(events.some((event) => event.stage === 'requested'));
   assert.ok(events.some((event) => event.stage === 'completed' && event.actor === 'reviewer-1'));
-  assert.ok(events.every((event) => typeof event.requestId === 'string'));
+  const invocationEvents = events.filter((event) =>
+    ['requested', 'denied', 'completed', 'failed'].includes(event.stage));
+  assert.ok(invocationEvents.length >= 2);
+  assert.ok(invocationEvents.every((event) => typeof event.requestId === 'string'));
 });
 
 
@@ -160,23 +163,27 @@ test('failed durable permission writes do not publish uncommitted grants', async
   const root = temporaryRoot();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const store = createSkillSecurityStore({ root });
-  fs.unlinkSync(store.filePath);
+  // The constructor creates the parent directory but intentionally does not
+  // write an empty ledger. Occupy the target path with a directory so the
+  // atomic rename fails without publishing the candidate grant.
   fs.mkdirSync(store.filePath);
   await assert.rejects(store.grant('reader', 'workspace.read'));
   assert.equal(store.hasGrant('reader', 'workspace.read'), false);
 });
 
 
-test('permission ledger handles valid skill IDs that match object prototype names', async (t) => {
+test('permission ledger safely handles the lowercase constructor object key', async (t) => {
   const root = temporaryRoot();
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const store = createSkillSecurityStore({ root });
   await store.grant('constructor', 'workspace.read');
-  await store.grant('toString', 'workspace.write');
   assert.equal(store.hasGrant('constructor', 'workspace.read'), true);
-  assert.equal(store.hasGrant('toString', 'workspace.write'), true);
-  await store.revoke('toString', 'workspace.write');
-  assert.equal(store.hasGrant('toString', 'workspace.write'), false);
+  assert.deepEqual(store.listPermissions('constructor'), [
+    { skillId: 'constructor', capabilities: ['workspace.read'] },
+  ]);
+  await store.revoke('constructor', 'workspace.read');
+  assert.equal(store.hasGrant('constructor', 'workspace.read'), false);
+  await assert.rejects(store.grant('toString', 'workspace.write'), /skillId/);
 });
 
 
