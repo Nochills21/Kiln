@@ -69,6 +69,7 @@ export function createSkillSecurityStore({
     if (!stat.isFile() || stat.isSymbolicLink()) {
       throw new Error('security store file must be a regular file, not a symlink');
     }
+    if (stat.size > 20_000_000) throw new Error('security store file exceeds the 20 MB safety limit');
     fs.chmodSync(filename, 0o600);
   }
 
@@ -77,7 +78,9 @@ export function createSkillSecurityStore({
     try {
       const parsed = JSON.parse(fs.readFileSync(filename, 'utf8'));
       if (!parsed || parsed.version !== 1 || !parsed.grants || typeof parsed.grants !== 'object'
-        || Array.isArray(parsed.grants) || !Array.isArray(parsed.audit)) {
+        || Array.isArray(parsed.grants) || !Array.isArray(parsed.audit)
+        || parsed.audit.some((event) => !event || typeof event !== 'object' || Array.isArray(event)
+          || typeof event.stage !== 'string' || !Number.isFinite(event.at))) {
         throw new Error('invalid security store structure');
       }
       for (const [skillId, capabilities] of Object.entries(parsed.grants)) {
