@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_MAX_PAYLOAD_CHARS = 32_000;
 
@@ -17,23 +19,24 @@ function cloneJson(value, label, maxChars) {
   return clone;
 }
 
-function safeAudit(callback, event) {
-  if (typeof callback !== 'function') return Promise.resolve();
-  return Promise.resolve(callback(Object.freeze({ ...event })));
+async function writeAudit(onAudit, securityStore, event) {
+  const immutable = Object.freeze({ ...event });
+  if (securityStore) await securityStore.recordAudit(immutable);
+  if (typeof onAudit === 'function') await onAudit(immutable);
 }
 
 /**
  * Host-owned capability broker.
  *
- * Handlers are registered by trusted host code. A skill can only receive a
- * scoped facade for capabilities already granted by the host policy, and
- * every call must also pass the host's per-invocation authorization callback.
- * This is an application-level gate, not an OS process/container sandbox.
+ * When a securityStore is supplied, its persistent per-skill grants become
+ * authoritative. The broker's revoke() also aborts matching in-flight calls.
+ * Without a store, the original immutable permission snapshot behavior remains.
  */
 export function createSkillCapabilityBroker({
   handlers = {},
   authorize = async () => false,
   onAudit = () => {},
+  securityStore = null,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   maxInputChars = DEFAULT_MAX_PAYLOAD_CHARS,
   maxOutputChars = DEFAULT_MAX_PAYLOAD_CHARS,
@@ -42,6 +45,11 @@ export function createSkillCapabilityBroker({
     throw new TypeError('handlers must be an object keyed by exact capability');
   }
   if (typeof authorize !== 'function') throw new TypeError('authorize must be a function');
+  if (securityStore && (typeof securityStore.hasGrant !== 'function'
+    || typeof securityStore.grant !== 'function' || typeof securityStore.revoke !== 'function'
+    || typeof securityStore.recordAudit !== 'function' || typeof securityStore.listAudit !== 'function')) {
+    throw new TypeError('securityStore does not implement the SkillForge security-store contract');
+  }
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new TypeError('timeoutMs must be positive');
   if (!Number.isInteger(maxInputChars) || maxInputChars < 1) throw new TypeError('maxInputChars must be positive');
   if (!Number.isInteger(maxOutputChars) || maxOutputChars < 1) throw new TypeError('maxOutputChars must be positive');
@@ -55,32 +63,68 @@ export function createSkillCapabilityBroker({
     registered.set(capability, handler);
   }
 
+  const active = new Map();
+  const activeKey = (skillId, capability) => `${skillId}\\0${capability}`;
+
+  async function grant(skillId, capability, options) {
+    if (!securityStore) throw new Error('persistent permission management requires a securityStore');
+    return securityStore.grant(skillId, capability, options);
+  }
+
+  async function revoke(skillId, capability, options) {
+    if (!securityStore) throw new Error('persistent permission management requires a securityStore');
+    const result = await securityStore.revoke(skillId, capability, options);
+    if (result.changed) {
+      const controllers = active.get(activeKey(skillId, capability));
+      for (const controller of controllers || []) controller.abort(new Error('capability permission revoked'));
+    }
+    return result;
+  }
+
   function forSkill({ skillId, permissions } = {}) {
     if (typeof skillId !== 'string' || !skillId.trim()) throw new TypeError('skillId is required');
     const granted = new Set(permissions?.allowedCapabilities || []);
+    const requested = new Set([
+      ...(permissions?.permissions || []).map((entry) => entry?.capability).filter(Boolean),
+      ...granted,
+    ]);
     return Object.freeze({
       skillId,
       invoke: async (capability, input = {}) => {
         const startedAt = Date.now();
-        const base = { skillId, capability: String(capability || '') };
-        await safeAudit(onAudit, { ...base, stage: 'requested', at: startedAt });
-        if (!granted.has(capability)) {
-          await safeAudit(onAudit, { ...base, stage: 'denied', reason: 'capability not granted' });
+        const requestId = randomUUID();
+        const base = { skillId, capability: String(capability || ''), requestId };
+        await writeAudit(onAudit, securityStore, { ...base, stage: 'requested', at: startedAt });
+
+        const permitted = securityStore
+          ? requested.has(capability) && securityStore.hasGrant(skillId, capability)
+          : granted.has(capability);
+        if (!permitted) {
+          await writeAudit(onAudit, securityStore, { ...base, stage: 'denied', reason: 'capability not granted' });
           throw new Error(`skill ${skillId} is not granted ${capability}`);
         }
         const handler = registered.get(capability);
         if (!handler) {
-          await safeAudit(onAudit, { ...base, stage: 'denied', reason: 'no host handler registered' });
+          await writeAudit(onAudit, securityStore, { ...base, stage: 'denied', reason: 'no host handler registered' });
           throw new Error(`no host handler registered for ${capability}`);
         }
         const safeInput = cloneJson(input, 'capability input', maxInputChars);
-        const approved = await authorize({ ...base, input: safeInput });
-        if (approved !== true) {
-          await safeAudit(onAudit, { ...base, stage: 'denied', reason: 'invocation not approved' });
+        const decision = await authorize({ ...base, input: safeInput });
+        const approved = decision === true || decision?.approved === true;
+        if (!approved) {
+          await writeAudit(onAudit, securityStore, { ...base, stage: 'denied', reason: 'invocation not approved' });
           throw new Error(`invocation of ${capability} was not approved`);
+        }
+        // Re-check after asynchronous approval so a concurrent revocation wins.
+        if (securityStore && !securityStore.hasGrant(skillId, capability)) {
+          await writeAudit(onAudit, securityStore, { ...base, stage: 'denied', reason: 'permission revoked during approval' });
+          throw new Error(`permission for ${capability} was revoked`);
         }
 
         const controller = new AbortController();
+        const key = activeKey(skillId, capability);
+        if (!active.has(key)) active.set(key, new Set());
+        active.get(key).add(controller);
         let timer;
         try {
           const result = await Promise.race([
@@ -98,14 +142,15 @@ export function createSkillCapabilityBroker({
             }),
           ]);
           const safeOutput = cloneJson(result, 'capability output', maxOutputChars);
-          await safeAudit(onAudit, {
+          await writeAudit(onAudit, securityStore, {
             ...base,
             stage: 'completed',
+            ...(typeof decision?.actor === 'string' ? { actor: decision.actor } : {}),
             durationMs: Date.now() - startedAt,
           });
           return safeOutput;
         } catch (error) {
-          await safeAudit(onAudit, {
+          await writeAudit(onAudit, securityStore, {
             ...base,
             stage: 'failed',
             durationMs: Date.now() - startedAt,
@@ -114,10 +159,19 @@ export function createSkillCapabilityBroker({
           throw error;
         } finally {
           if (timer) clearTimeout(timer);
+          active.get(key)?.delete(controller);
+          if (active.get(key)?.size === 0) active.delete(key);
         }
       },
     });
   }
 
-  return Object.freeze({ forSkill, capabilities: Object.freeze([...registered.keys()].sort()) });
+  return Object.freeze({
+    forSkill,
+    grant,
+    revoke,
+    listPermissions: (...args) => securityStore?.listPermissions?.(...args) || Object.freeze([]),
+    listAudit: (...args) => securityStore?.listAudit?.(...args) || Object.freeze([]),
+    capabilities: Object.freeze([...registered.keys()].sort()),
+  });
 }
