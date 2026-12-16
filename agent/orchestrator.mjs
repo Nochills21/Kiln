@@ -327,8 +327,9 @@ export function createOrchestrator(options) {
       trace.record('skills-unavailable', { message: error instanceof Error ? error.message : String(error) });
     }
     const skillContexts = Object.freeze(skillSelection.skills.map((skill) => {
+      const persistedGrants = skillCapabilityBrokerOption?.getGrantedCapabilities?.(skill.id);
       const context = createSkillExecutionContext(skill, {
-        grants: skillPermissionGrants,
+        grants: Array.isArray(persistedGrants) ? persistedGrants : skillPermissionGrants,
         denied: skillPermissionDenials,
       });
       return Object.freeze({
