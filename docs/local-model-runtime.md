@@ -168,13 +168,13 @@ history. Retrieval uses diagnostic-token overlap, conservative age decay and
 observed reuse feedback; weak matches are not offered to the model.
 
 Reuse feedback is stored separately in
-`.kiln/brain/lesson-feedback.jsonl`. When a matching lesson was offered and the
-run subsequently passes all gates, Kiln records a positive reuse signal.
-Hosts can also call the store's `feedback(id, { outcome, reason })` method with
-`helpful`, `harmful` or `neutral` after observing a later outcome. Helpful
-signals modestly improve ranking; harmful signals reduce it. Feedback never
-changes verification provenance or turns an unverified lesson into a trusted
-one.
+`.kiln/brain/lesson-feedback.jsonl`. A passing run after a lesson was offered
+is not treated as proof that the lesson caused success; this avoids confusing
+correlation with causation. Hosts can call the store's
+`feedback(id, { outcome, reason })` method with `helpful`, `harmful` or
+`neutral` after observing a later outcome. Smoothed feedback modestly adjusts
+ranking, while a single vote cannot dominate retrieval. Feedback never changes
+verification provenance or turns an unverified lesson into a trusted one.
 
 The ledger is local workspace state, not model training data. It is bounded by
 file-size and retention limits. Recalled lessons are reference material only:
@@ -187,7 +187,38 @@ The next evaluation should compare repeated held-out tasks with learning enabled
 and disabled, tracking success rate, regressions, false lesson matches and
 latency.
 
-## 7. Privacy and network boundary
+## 7. Evaluate and calibrate lesson retrieval
+
+Kiln includes a deterministic retrieval-quality suite at
+`eval/lesson-retrieval.json`. It uses synthetic lesson signatures and labelled
+queries; it does not contain user project data. Run it with:
+
+```bash
+npm run eval:lessons
+```
+
+The evaluator reports precision, recall, F1, mean reciprocal rank and false
+positive cases across several score thresholds. Its JSON report is written to
+`.kiln/benchmarks/lesson-retrieval-latest.json`. A suggested threshold is
+reported for analysis only; it is not automatically applied to production.
+
+Lesson ranking now combines:
+- weighted token overlap, with greater importance for diagnostic codes;
+- a penalty when the query and lesson contain conflicting diagnostic codes;
+- conservative age decay;
+- smoothed helpful/harmful feedback, so one vote cannot dominate retrieval.
+
+The store also accepts an explicit bounded `minimumScore` in
+`recall({ diagnostics, minimumScore })`. The default remains conservative.
+Threshold changes must be evaluated on a separate held-out set before changing
+the default. Synthetic fixtures are a regression guard, not evidence that
+real-world agent success has improved.
+
+Compare local models and end-to-end task outcomes separately with
+`npm run benchmark:local-agent`; retrieval metrics alone do not establish
+coding-agent quality.
+
+## 8. Privacy and network boundary
 
 - The base URL must use HTTP(S) with `127.0.0.1`, `::1` or `localhost`.
 - URL credentials, query strings and fragments are rejected.
@@ -197,7 +228,7 @@ latency.
 - Keep the model server bound to loopback. Other services on the same machine
   may still be able to contact it; Kiln's loopback check is not an OS firewall.
 
-## 8. What this does—and does not—mean
+## 9. What this does—and does not—mean
 
 A small local model will not have the raw breadth, pretraining scale or
 multimodal ability of a frontier hosted model simply because Kiln adds an agent
