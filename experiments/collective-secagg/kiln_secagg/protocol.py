@@ -16,6 +16,14 @@ DROPOUT_STAGES = {
     "unmask": "unmask",
 }
 
+DROPOUT_EXPECTATIONS = {
+    "none": "aggregate",
+    "setup": "abort",
+    "share_keys": "abort",
+    "collect_masked_vectors": "aggregate",
+    "unmask": "aggregate",
+}
+
 OUTCOME_LABELS = (
     "verified-success",
     "verified-repair",
