@@ -57,8 +57,24 @@ Qwen3.5's model card documents a hybrid Gated DeltaNet + attention layout, long 
 
 The official Falcon3 I2_S GGUF listing reports a 3.28 GB artifact and provides a SHA-256 checksum. This is an important practical correction to raw-bit arithmetic: ternary information content is only a lower bound, not a prediction of an actual model file or resident memory. Use the published artifact's actual size and Kiln's measured process RSS, not the theoretical 1.19 GB estimate, when sizing the low-resource profile. Do not compare vendor scores from different benchmark suites as if they were directly comparable. Run all candidates through the same Kiln tasks and hardware profile. Legal/provenance review is required before any model weights are redistributed or used for a derivative release.
 
-### Candidate A: dense 6B BitNet-style model
+### Primary architecture hypothesis: sparse 6B total, low active compute
 
+The best combined hypothesis to test is not necessarily a dense 6B model. It is a **roughly 6B-total-parameter sparse model with a much smaller active path per token**, designed for low-bit kernels and compact attention state.
+
+An illustrative allocation (not a frozen design) is:
+
+- about 1.5B shared parameters active for every token;
+- about 4.5B routed expert parameters split across multiple smaller experts;
+- top-2 routing activates only a subset of the expert pool for each token;
+- keep the shared trunk and frequently used experts resident; memory-map colder experts and load/prefetch only those selected by the router;
+- quantization-aware train the active linear/FFN weights for the target ternary or vector-codebook format;
+- use GQA or hybrid local-linear attention and a quantized KV cache to bound sequence-state memory.
+
+For example, splitting a 4.5B expert pool across 12 experts gives 0.375B per expert; top-2 would yield roughly 2.25B nominal active parameters including a 1.5B shared trunk. This is arithmetic for a test candidate, not a promised FLOP count or a claim that experts can be perfectly balanced. Exact parameter allocation, routing and activation must be selected empirically.
+
+**Why this may work:** total model capacity is retained across the full expert pool, while per-token compute can approach that of a smaller dense model. BitNet's official 2.4B b1.58 release and its CPU runtime results give a useful scale reference for a roughly 2B-active path, not a guarantee that a sparse Kiln model will run at the same speed.
+
+**The hard part:** sparse activation does not shrink the whole model file. If the OS maps all experts into resident RAM, the memory goal is lost. Memory mapping and a bounded expert cache can reduce resident set size, but cold expert page faults and SSD reads may hurt latency. The benchmark must measure cold and warm routing, cache hit rate, IO wait, peak RSS and p95 token latency. Do not claim the low-RAM target until cold-expert tasks pass.
 
 ### Candidate A: dense 6B BitNet-style model
 
@@ -97,6 +113,10 @@ Important caveats before considering it as a base or redistributed artifact:
 
 The BitNet project's `run_inference_server.py` launches its `llama-server` binary with a model path, context size, thread count, token limit, host and port. This suggests a practical first integration path: a Kiln-managed native local server process, bound only to loopback, with the existing Kiln local adapter connecting to it. Before integration, confirm the exact chat-completions protocol, streaming behavior, stop handling and Windows packaging on each supported build. The inference server must not be exposed on a public interface.
 
+
+## 4. Make RAM predictable
+
+For the sparse hypothesis, add an explicit **expert residency budget** rather than letting the operating system cache an unbounded working set: reserve fixed RAM ceilings for shared weights, a small hot-expert cache, KV state and inference buffers. Prefetch the next routed block where possible, record expert-cache misses, and evict cold expert pages only after the active token finishes. If a task repeatedly thrashes experts, Kiln should report that the machine is below the profile's supported storage-speed floor rather than silently changing models or using the cloud.
 
 ## 4. Make RAM predictable
 
