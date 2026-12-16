@@ -71,7 +71,7 @@ test('benchmark runs the real Kiln orchestration loop in a fresh fixture without
       maxModelCalls: 6,
       testFile: 'tests/greeting.test.mjs',
       files: {
-        'src/greeting.mjs': "export function greeting() {\\n  return 'hello';\\n}\\n",
+        'src/greeting.mjs': "export function greeting() {\n  return 'hello';\n}\n",
         'tests/greeting.test.mjs': [
           "import test from 'node:test';",
           "import assert from 'node:assert/strict';",
@@ -80,7 +80,7 @@ test('benchmark runs the real Kiln orchestration loop in a fresh fixture without
           "  assert.equal(greeting(), 'Hello, Kiln!');",
           '});',
           '',
-        ].join('\\n'),
+        ].join('\n'),
       },
     }],
   };
@@ -100,7 +100,7 @@ test('benchmark runs the real Kiln orchestration loop in a fresh fixture without
     "  return 'Hello, Kiln!';",
     '>>>>>>> REPLACE',
     '</file_patch>',
-  ].join('\\n');
+  ].join('\n');
   let adapterConfig;
   const report = await runLocalAgentBenchmark({
     models: ['fixture-local-model'],
