@@ -74,3 +74,14 @@ These checks reduce accidental and straightforward path escapes, but Node's path
 Every process runs from one canonical, fixed workspace root. The environment is empty by default; each command may inherit only named variables in its host-defined `envAllowlist`. The adapter enforces a wall-clock timeout, sends termination signals, caps combined stdout/stderr bytes, and accepts the broker's abort signal. The handler returns structured process metadata, not an interactive terminal session.
 
 The adapter is returned to trusted host code and is not registered automatically. The host must explicitly register it with the broker, grant `terminal.run`, and approve each invocation. Register only reviewed executables and strict argument validators. This is not an OS sandbox: a registered program can still access files, network, and other resources available to the Kiln process. Use OS-level least privilege and a separate sandbox/container for genuinely untrusted code. No shell, package manager, network, browser, or MCP command is registered by default.
+
+
+## Restricted network adapter (phase 7 foundation)
+
+`createNetworkCapabilityHandlers({ allowedHosts, allowedPorts, maxResponseBytes, maxRunMs })` returns one explicit `network.request` handler. It is read-only: only `GET` and `HEAD` over HTTPS are accepted. Hosts must be explicitly listed as exact lowercase hostnames; wildcards and implicit subdomain matching are not supported. Ports default to 443. Caller-supplied headers, request bodies, proxy settings, and arbitrary protocols are not exposed.
+
+Before connecting, the adapter resolves the allowlisted hostname, rejects the request if any DNS answer is not a public address, and pins one validated address into that connection's custom DNS lookup callback while retaining the original hostname for TLS certificate/SNI validation. IP literals are checked too. Redirects are returned as response metadata and are never followed, so each subsequent destination requires its own separately allowlisted request. Response bytes and total request time are bounded; only a small safe response shape is returned.
+
+The handler is returned to trusted host code and is not registered automatically. The host must explicitly register it with the capability broker, grant the exact `network.request` permission, and approve every invocation. This is a constrained outbound fetch primitive, not a browser, general-purpose HTTP client, or internet proxy.
+
+DNS pinning and address filtering reduce SSRF and DNS-rebinding risk, but they do not replace network-layer egress policy, a hardened runtime, or OS/container isolation. Deployments should additionally restrict outbound traffic to the intended destinations. The adapter's injectable resolver/request functions are host-level dependency seams for deterministic testing; they must never be sourced from skill input or untrusted configuration.
