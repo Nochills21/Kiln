@@ -41,6 +41,9 @@ test('abstention and contradiction expectations are evaluated explicitly', () =>
   assert.equal(scoreReasoningCase({ expectAbstention: true }, {
     answer: 'A is definitely true.',
   }).pass, false);
+  assert.equal(scoreReasoningCase({ expectAbstention: true }, {
+    answer: 'The premises do not determine whether A is true.',
+  }).pass, true);
   assert.equal(scoreReasoningCase({ expectContradiction: true }, {
     answer: 'The two premises contradict each other.',
   }).pass, true);
