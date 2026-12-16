@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "description": "Deterministic retrieval-quality fixtures for Kiln's verified lesson memory. Synthetic records only; never production user data.",
+  "lessons": [
+    {
+      "id": "lesson-ts2322",
+      "at": "2026-12-01T00:00:00.000Z",
+      "signatureTokens": [
+        "ts2322",
+        "src/types.ts",
+        "assignability",
+        "string",
+        "number"
+      ]
+    },
+    {
+      "id": "lesson-ts2345",
+      "at": "2026-12-02T00:00:00.000Z",
+      "signatureTokens": [
+        "ts2345",
+        "src/api.ts",
+        "argument",
+        "string",
+        "number"
+      ]
+    },
+    {
+      "id": "lesson-port-range",
+      "at": "2026-12-03T00:00:00.000Z",
+      "signatureTokens": [
+        "rangeerror",
+        "parseport",
+        "src/config.mjs",
+        "integer",
+        "port"
+      ]
+    },
+    {
+      "id": "lesson-unique-by",
+      "at": "2026-12-04T00:00:00.000Z",
+      "signatureTokens": [
+        "uniqueby",
+        "src/collections.mjs",
+        "duplicate",
+        "order",
+        "selector"
+      ]
+    },
+    {
+      "id": "lesson-import",
+      "at": "2026-12-05T00:00:00.000Z",
+      "signatureTokens": [
+        "err_module_not_found",
+        "src/index.mjs",
+        "import",
+        "module",
+        "path"
+      ]
+    },
+    {
+      "id": "lesson-react-key",
+      "at": "2026-12-06T00:00:00.000Z",
+      "signatureTokens": [
+        "jsx",
+        "src/App.tsx",
+        "key",
+        "prop",
+        "warning"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "exact-ts2322",
+      "tokens": [
+        "ts2322",
+        "src/types.ts",
+        "assignability",
+        "string",
+        "number"
+      ],
+      "relevantIds": [
+        "lesson-ts2322"
+      ]
+    },
+    {
+      "id": "exact-ts2345",
+      "tokens": [
+        "ts2345",
+        "src/api.ts",
+        "argument",
+        "string",
+        "number"
+      ],
+      "relevantIds": [
+        "lesson-ts2345"
+      ]
+    },
+    {
+      "id": "exact-port",
+      "tokens": [
+        "rangeerror",
+        "parseport",
+        "src/config.mjs",
+        "integer",
+        "port"
+      ],
+      "relevantIds": [
+        "lesson-port-range"
+      ]
+    },
+    {
+      "id": "exact-unique",
+      "tokens": [
+        "uniqueby",
+        "src/collections.mjs",
+        "duplicate",
+        "order",
+        "selector"
+      ],
+      "relevantIds": [
+        "lesson-unique-by"
+      ]
+    },
+    {
+      "id": "exact-import",
+      "tokens": [
+        "err_module_not_found",
+        "src/index.mjs",
+        "import",
+        "module",
+        "path"
+      ],
+      "relevantIds": [
+        "lesson-import"
+      ]
+    },
+    {
+      "id": "exact-react",
+      "tokens": [
+        "jsx",
+        "src/App.tsx",
+        "key",
+        "prop",
+        "warning"
+      ],
+      "relevantIds": [
+        "lesson-react-key"
+      ]
+    },
+    {
+      "id": "similar-types-but-distinct-code",
+      "tokens": [
+        "ts2345",
+        "src/api.ts",
+        "argument",
+        "number"
+      ],
+      "relevantIds": [
+        "lesson-ts2345"
+      ]
+    },
+    {
+      "id": "unrelated-css",
+      "tokens": [
+        "css",
+        "src/theme.css",
+        "contrast",
+        "padding"
+      ],
+      "relevantIds": []
+    }
+  ],
+  "thresholds": [
+    0.2,
+    0.25,
+    0.3,
+    0.4,
+    0.5,
+    0.6
+  ],
+  "k": 3
+}
