@@ -58,11 +58,13 @@ test('model recommendations use explicit metadata and conservative host-memory e
     models: [
       { id: 'large-70b', parametersB: 70, quantizationBits: 4, minRuntimeGb: 2 },
       { id: 'small-7b', parametersB: 7, quantizationBits: 4, minRuntimeGb: 1 },
+      { id: 'tiny-3b', parametersB: 3, quantizationBits: 4, minRuntimeGb: 1 },
     ],
   });
   assert.equal(plan.recommendedModel, 'small-7b');
   assert.equal(plan.modelCandidates.find((model) => model.id === 'large-70b').fitsHostRamEstimate, false);
-  assert.match(plan.recommendationNote, /actual model server/);
+  assert.equal(plan.modelCandidates.find((model) => model.id === 'tiny-3b').fitsHostRamEstimate, true);
+  assert.match(plan.recommendationNote, /Largest estimated-memory candidate/);
 });
 
 test('low available memory reduces context and prevents optimistic model selection', () => {
