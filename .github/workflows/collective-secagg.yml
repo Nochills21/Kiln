@@ -5,6 +5,12 @@ on:
     paths:
       - "experiments/collective-secagg/**"
       - ".github/workflows/collective-secagg.yml"
+  push:
+    branches:
+      - "feat/flower-secagg-prototype"
+    paths:
+      - "experiments/collective-secagg/**"
+      - ".github/workflows/collective-secagg.yml"
   workflow_dispatch:
 
 permissions:
