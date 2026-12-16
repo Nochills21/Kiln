@@ -30,6 +30,7 @@ import { createTrace } from './brain/trace.mjs';
  * node agent/cli.mjs run <root> --adapter live --brief "…" [--max-attempts N]
  * node agent/cli.mjs run <root> --adapter local --brief "…" [--max-attempts N]
  * node agent/cli.mjs failures <failures.jsonl>
+ * node agent/cli.mjs lessons <root> [list | rate <lesson-id> helpful|harmful|neutral [reason]]
  * node agent/cli.mjs snapshots <root> [commit <label> | list | diff <id> | restore <id>]
  */
 
@@ -68,7 +69,10 @@ function usage() {
                              --headed          run the QA browser visibly for debugging
                              --trace <file>    persist the run trace as JSONL
                              --no-checkpoints  skip workspace snapshots
-  failures <file>            summarize a failures.jsonl`);
+  failures <file>            summarize a failures.jsonl
+  lessons <root> list        list active verified lessons
+  lessons <root> rate <id> helpful|harmful|neutral [reason]
+                             rate a lesson after observing its reuse outcome`);
 }
 
 switch (command) {
@@ -432,6 +436,25 @@ switch (command) {
       })}`,
     );
     process.exitCode = run.ok ? 0 : 1;
+    break;
+  }
+  case 'lessons': {
+    const [action = 'list', lessonId, outcome, ...reasonParts] = rest;
+    const store = createLessonStore({ root: target });
+    if (action === 'list') {
+      const lessons = store.all().filter((entry) => entry.kind === 'lesson' && !store.isSuperseded(entry.id));
+      console.log(JSON.stringify({ stats: store.stats(), lessons: lessons.map(({ id, at, signatureKey, rootCause, fixPattern, files, patchDigest }) => ({ id, at, signatureKey, rootCause, fixPattern, files, patchDigest })) }, null, 2));
+    } else if (action === 'rate') {
+      if (!lessonId || !['helpful', 'harmful', 'neutral'].includes(outcome)) {
+        console.error('lessons rate needs <lesson-id> helpful|harmful|neutral [reason]');
+        process.exitCode = 2;
+        break;
+      }
+      console.log(JSON.stringify(store.feedback(lessonId, { outcome, reason: reasonParts.join(' ') }), null, 2));
+    } else {
+      usage();
+      process.exitCode = 2;
+    }
     break;
   }
   case 'failures': {
