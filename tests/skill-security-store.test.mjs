@@ -165,3 +165,16 @@ test('failed durable permission writes do not publish uncommitted grants', async
   await assert.rejects(store.grant('reader', 'workspace.read'));
   assert.equal(store.hasGrant('reader', 'workspace.read'), false);
 });
+
+
+test('permission ledger handles valid skill IDs that match object prototype names', async (t) => {
+  const root = temporaryRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const store = createSkillSecurityStore({ root });
+  await store.grant('constructor', 'workspace.read');
+  await store.grant('toString', 'workspace.write');
+  assert.equal(store.hasGrant('constructor', 'workspace.read'), true);
+  assert.equal(store.hasGrant('toString', 'workspace.write'), true);
+  await store.revoke('toString', 'workspace.write');
+  assert.equal(store.hasGrant('toString', 'workspace.write'), false);
+});
