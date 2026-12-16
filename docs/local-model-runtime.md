@@ -86,7 +86,49 @@ format as the hosted adapters. The model still must return a valid blueprint or
 action stream. Kiln applies the edits and runs its normal verification gates;
 a fluent answer is not treated as proof that the project works.
 
-## 4. Privacy and network boundary
+## 4. Benchmark local models on real agent work
+
+Use the included fixed benchmark suite to compare installed local models through
+Kiln's actual **perceive → route → plan → build → verify → repair** orchestration
+loop. The suite contains three small coding tasks (numeric validation, utility
+implementation and collection semantics), each with its own regression tests.
+
+Run one model:
+
+```bash
+KILN_LOCAL_MODEL=qwen2.5-coder:7b npm run benchmark:local-agent
+```
+
+Compare multiple installed models on identical fixtures:
+
+```bash
+npm run benchmark:local-agent -- --models qwen2.5-coder:7b,qwen2.5-coder:14b
+```
+
+Useful options:
+
+```bash
+npm run benchmark:local-agent -- --models model-a,model-b --repeat 3
+npm run benchmark:local-agent -- --models model-a --keep-workspaces
+npm run benchmark:local-agent -- --models model-a --out reports/local-agent.json
+```
+
+Every model/task/repeat combination gets a fresh temporary workspace. A task is
+counted as successful only when Kiln's own run succeeds and its Node regression
+tests pass. The JSON report records task success, attempts, changed files, model
+calls by role, model-call latency, end-to-end latency, verification status, and
+runtime details. The default report is written to
+`.kiln/benchmarks/local-agent-latest.json`; it is local benchmark output, not
+training data.
+
+The runner refuses non-loopback inference URLs and has no hosted fallback. It
+does not automatically download models or change their settings. Use the same
+machine, server settings, context length and quantization when comparing
+results. One pass over three tasks is a smoke benchmark, not a statistically
+strong ranking; use repeated runs and a larger held-out task suite before
+changing the default model router.
+
+## 5. Privacy and network boundary
 
 - The base URL must use HTTP(S) with `127.0.0.1`, `::1` or `localhost`.
 - URL credentials, query strings and fragments are rejected.
@@ -96,7 +138,7 @@ a fluent answer is not treated as proof that the project works.
 - Keep the model server bound to loopback. Other services on the same machine
   may still be able to contact it; Kiln's loopback check is not an OS firewall.
 
-## 5. What this does—and does not—mean
+## 6. What this does—and does not—mean
 
 A small local model will not have the raw breadth, pretraining scale or
 multimodal ability of a frontier hosted model simply because Kiln adds an agent
