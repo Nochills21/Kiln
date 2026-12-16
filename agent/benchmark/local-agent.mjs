@@ -137,13 +137,15 @@ function testCounts(verification) {
     .map((stage) => stage.output || '')
     .join(newline);
   const read = (label) => {
-    const prefix = '# ' + label + ' ';
-    const line = output.split(newline)
-      .map((entry) => entry.trim())
-      .find((entry) => entry.startsWith(prefix));
+    const line = output.split(newline).find((entry) => {
+      const fields = entry.trim().split(/\\s+/);
+      const index = fields.findIndex((field) => field.toLowerCase() === label);
+      return index >= 0 && /^\\d+$/.test(fields[index + 1] || '');
+    });
     if (!line) return null;
-    const count = Number(line.slice(prefix.length));
-    return Number.isInteger(count) ? count : null;
+    const fields = line.trim().split(/\\s+/);
+    const index = fields.findIndex((field) => field.toLowerCase() === label);
+    return Number(fields[index + 1]);
   };
   return { tests: read('tests'), passed: read('pass'), failed: read('fail') };
 }
