@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import {
   createModelAdapters,
+  validateLocalModelBaseUrl,
   DEEPSEEK_BUILDER_PROMPT,
   DEEPSEEK_DEBUGGER_PROMPT,
   NEMOTRON_BUILDER_PROMPT,
@@ -235,4 +236,77 @@ test('live adapters fail clearly when provider env vars are missing', () => {
       }),
     /NEMOTRON_MODEL/,
   );
+});
+
+
+test('local adapters use only loopback inference and route fast/strong model tiers', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push({ url, headers: init.headers, body });
+    return chatResponse('<file_write path="src/local.ts">export const local = true;</file_write>');
+  };
+  const adapters = createModelAdapters({
+    root: TMP,
+    mode: 'local',
+    fetchImpl,
+    env: {
+      KILN_LOCAL_MODEL_BASE_URL: 'http://127.0.0.1:11434/v1',
+      KILN_LOCAL_FAST_MODEL: 'qwen-local-fast',
+      KILN_LOCAL_STRONG_MODEL: 'qwen-local-strong',
+    },
+  });
+  assert.equal(adapters.kind, 'local');
+  assert.equal(adapters.models.plannerFast, 'qwen-local-fast');
+  assert.equal(adapters.models.builder, 'qwen-local-fast');
+  assert.equal(adapters.models.planner, 'qwen-local-strong');
+  assert.equal(adapters.models.builderStrong, 'qwen-local-strong');
+
+  const policy = {
+    tier: 'deep',
+    planner: 'fast',
+    builder: 'strong',
+    debugger: 'strong',
+    context: {
+      promptChars: 12_000,
+      repoMapChars: 3_000,
+      fileChars: 2_000,
+      filesChars: 4_000,
+      memoryChars: 500,
+      slices: 4,
+    },
+  };
+  await adapters.planner({ brief: 'Plan a small local change', policy, repoMap: 'src/local.ts' });
+  await adapters.builder({ brief: 'Build a local module', blueprint: BLUEPRINT, policy, repoMap: 'src/local.ts' });
+  await adapters.debugger({
+    brief: 'Repair the local module',
+    blueprint: BLUEPRINT,
+    policy,
+    repoMap: 'src/local.ts',
+    diagnostics: [{ file: 'src/a.ts', line: 1, column: 1, code: 'TEST', message: 'expected value' }],
+    slices: [{ file: 'src/a.ts', from: 1, to: 1, body: 'export const a = 1;' }],
+  });
+
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls.map((call) => call.body.model), [
+    'qwen-local-fast',
+    'qwen-local-strong',
+    'qwen-local-strong',
+  ]);
+  assert.ok(calls.every((call) => call.url === 'http://127.0.0.1:11434/v1/chat/completions'));
+  assert.ok(calls.every((call) => !('authorization' in call.headers)));
+  assert.ok(calls.every((call) => !/DeepSeek|Nemotron/.test(call.body.messages[0].content)));
+  assert.match(calls[0].body.messages[0].content, /local fast model/i);
+  assert.match(calls[1].body.messages[0].content, /local strong model/i);
+});
+
+test('local adapter requires a model name and rejects non-loopback endpoints', () => {
+  assert.throws(
+    () => createModelAdapters({ root: TMP, mode: 'local', env: {}, fetchImpl: async () => chatResponse('') }),
+    /KILN_LOCAL_MODEL/,
+  );
+  assert.throws(() => validateLocalModelBaseUrl('https://api.example.com/v1'), /local model endpoint/);
+  assert.throws(() => validateLocalModelBaseUrl('http://127.0.0.1:11434/v1?proxy=1'), /without credentials/);
+  assert.throws(() => validateLocalModelBaseUrl('http://user:pass@127.0.0.1:11434/v1'), /without credentials/);
+  assert.match(validateLocalModelBaseUrl('http://[::1]:8080/v1'), /^http:\/\/\[::1\]:8080\/v1$/);
 });
