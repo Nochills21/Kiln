@@ -66,14 +66,26 @@ def expected_synthetic_counts(
 
 
 def decode_aggregate_mean(mean_vector: np.ndarray, cohort_size: int) -> np.ndarray:
-    """Convert Flower's aggregate mean into counts; never accepts client records."""
+    """Convert Flower's aggregate mean into counts; never accepts client records.
+
+    Rounding is accepted only when it produces a complete integer cohort. This
+    prevents a plausible-looking mean from silently losing or inventing clients.
+    """
     if isinstance(cohort_size, bool) or not isinstance(cohort_size, int) or cohort_size < 1:
         raise ValueError("cohort_size must be a positive integer")
-    values = np.asarray(mean_vector, dtype=np.float64)
+    try:
+        values = np.asarray(mean_vector, dtype=np.float64)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError("aggregate must be a numeric four-element vector") from error
     if values.shape != (OUTCOME_COUNT,) or not np.isfinite(values).all():
         raise ValueError("aggregate must be a finite four-element vector")
     if np.any(values < -0.02) or np.any(values > 1.02):
         raise ValueError("aggregate proportions are outside the expected bounds")
     if not np.isclose(float(values.sum()), 1.0, atol=0.02):
         raise ValueError("aggregate proportions do not sum to one")
-    return np.rint(values * cohort_size).astype(np.int64)
+    counts = np.rint(values * cohort_size).astype(np.int64)
+    if int(counts.sum()) != cohort_size:
+        raise ValueError("rounded aggregate counts do not match the completed cohort")
+    if np.any(counts < 0):
+        raise ValueError("aggregate counts cannot be negative")
+    return counts
