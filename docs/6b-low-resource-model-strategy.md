@@ -65,6 +65,20 @@ Do not quantise a normal 6B checkpoint to scalar 2-bit and assume the quality wi
 
 The release decision should be made from a paired benchmark on identical tasks and hardware. Model size alone must never choose the winner.
 
+### Concrete runtime reference
+
+The current BitNet catalogue lists `tiiuae/Falcon3-7B-Instruct-1.58bit` as a community model supported by its I2_S CPU path on x86 and ARM. The model card documents the matching `GGUF` conversion/inference path. This is close enough to the intended 6B class to be a useful **first runtime and memory benchmark**, rather than proof that Kiln's own model is ready.
+
+Important caveats before considering it as a base or redistributed artifact:
+
+- The model card describes it as mainly English. Kiln must test the actual languages and coding workloads it intends to support.
+- Its model card identifies the TII Falcon License 2.0, not an unrestricted permissive licence. Review the terms before redistribution, derivative training or bundling. Do not silently inherit the licence.
+- Its published internal scores are not a coding-agent benchmark. Run the Kiln held-out task suite before making any quality claim.
+- The reference model is 7B rather than exactly 6B. Use it to validate the low-bit inference route and estimate the scaling behavior; the final Kiln architecture can be selected separately.
+
+The BitNet project's `run_inference_server.py` launches its `llama-server` binary with a model path, context size, thread count, token limit, host and port. This suggests a practical first integration path: a Kiln-managed native local server process, bound only to loopback, with the existing Kiln local adapter connecting to it. Before integration, confirm the exact chat-completions protocol, streaming behavior, stop handling and Windows packaging on each supported build. The inference server must not be exposed on a public interface.
+
+
 ## 4. Make RAM predictable
 
 The runtime must budget all memory categories, not report model-file bytes as RAM:
