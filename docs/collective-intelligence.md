@@ -161,3 +161,24 @@ simulation. Secure aggregation intentionally prevents the operator from
 inspecting individual vectors, so ordinary per-client outlier filtering cannot
 simply be applied after aggregation. Do not claim that a statistical screen
 solves this tension.
+
+
+## Phase 20: anonymous eligibility and Sybil-resistance threat model
+
+The design specification is in
+[collective-eligibility-threat-model.md](./collective-eligibility-threat-model.md).
+It distinguishes accidental duplicate prevention by the local ledger from
+actual Sybil resistance. A copied or reset profile, or multiple installations,
+can bypass a per-installation limit.
+
+The candidate direction is a standardized Privacy Pass-style blind-token
+architecture with separate client, attester, issuer, redemption and
+SecAgg+ coordinator roles. No custom blind-signature scheme or client-chosen
+stable nullifier is approved. Token issuance and redemption may still be
+correlated through collusion, timing, IP/network metadata, TLS fingerprints or
+small anonymity sets; the RFC's deployment assumptions must be addressed.
+
+This phase is documentation only. No identity service, issuer, attester,
+redemption endpoint, token implementation, telemetry, or contribution
+transmission is added. The local ledger is not represented as proof of unique
+people or devices.
