@@ -106,7 +106,7 @@ export function planInferenceBudget({
   const usableRamGb = Math.max(0, freeRam - reserveGb);
   const contextBase = task === 'easy' ? 4_096 : task === 'hard' ? 16_384 : 8_192;
   const effortFactor = level === 'fast' ? 0.65 : level === 'deep' ? 1.5 : 1;
-  const memoryFactor = usableRamGb < 2 ? 0.5 : usableRamGb < 6 ? 0.75 : usableRamGb < 12 ? 1 : 1.5;
+  const memoryFactor = usableRamGb < 2 ? 0.125 : usableRamGb < 6 ? 0.75 : usableRamGb < 12 ? 1 : 1.5;
   const contextTokens = clamp(
     Number.isInteger(contextOverride) ? contextOverride : Math.round(contextBase * Math.min(effortFactor, memoryFactor)),
     MIN_CONTEXT,
@@ -127,7 +127,8 @@ export function planInferenceBudget({
     fitsHostRamEstimate: model.estimatedTotalGb <= usableRamGb,
     fitsReportedVramEstimate: profile.gpuVramGb === null ? null : model.estimatedTotalGb <= profile.gpuVramGb,
   })).sort((a, b) => a.estimatedTotalGb - b.estimatedTotalGb);
-  const fitting = candidates.filter((model) => model.fitsHostRamEstimate);
+  const fitting = candidates.filter((model) => model.fitsHostRamEstimate)
+    .sort((a, b) => b.estimatedTotalGb - a.estimatedTotalGb);
   return Object.freeze({
     effort: level,
     complexity: task,
@@ -147,7 +148,7 @@ export function planInferenceBudget({
     modelCandidates: candidates,
     recommendedModel: fitting[0]?.id || null,
     recommendationNote: fitting.length
-      ? 'Lowest estimated host-memory footprint among supplied model metadata; verify with the actual model server.'
+      ? 'Largest estimated-memory candidate that fits the supplied host-memory budget; verify with the actual model server.'
       : catalog.length
         ? 'No supplied model metadata fits the conservative host-memory estimate; choose a smaller model or reduce context.'
         : 'No model catalog supplied. Kiln will not guess model size from its name.',
