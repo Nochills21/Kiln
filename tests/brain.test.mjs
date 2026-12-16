@@ -348,6 +348,18 @@ test('verified lessons are recalled by signature and a newer fix supersedes the 
   fs.appendFileSync(store.file, 'not json\n');
   assert.equal(store.stats().corrupt, 1, 'a corrupt line is counted, not thrown');
 
+  const linkedRoot = project({});
+  const linkedDirectory = path.join(linkedRoot, '.kiln', 'brain');
+  fs.mkdirSync(linkedDirectory, { recursive: true });
+  const externalLedger = path.join(TMP, 'external-lessons.jsonl');
+  fs.writeFileSync(externalLedger, '');
+  fs.symlinkSync(externalLedger, path.join(linkedDirectory, 'lessons.jsonl'));
+  const linkedStore = createLessonStore({ root: linkedRoot });
+  assert.throws(() => linkedStore.record({
+    diagnostics: [DIAGNOSTIC],
+    verification: { source: 'kiln-orchestrator', ok: true, acceptancePassed: true, uiPassed: true },
+  }), /symlink/);
+
   const derived = lessonFromRun({ diagnostics: [DIAGNOSTIC], files: ['src/a.ts'], patch: 'fixed', verification: { source: 'kiln-orchestrator', ok: true, acceptancePassed: true, uiPassed: true } });
   assert.match(derived.rootCause, /TS2322/);
   assert.match(derived.fixPattern, /src\/a\.ts/);
