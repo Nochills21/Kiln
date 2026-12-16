@@ -483,8 +483,10 @@ export function createOrchestrator(options) {
           lessons = [];
         }
       }
+      for (const lesson of lessons) if (lesson?.id) offeredLessonIds.add(lesson.id);
       return { matches, lessons };
     };
+    const offeredLessonIds = new Set();
     let recalled = await recall({ diagnostics: [] });
     emit('recall', { patterns: recalled.matches.length, lessons: recalled.lessons.length });
     trace.record('recall', { patterns: recalled.matches.length, lessons: recalled.lessons.length });
@@ -1224,6 +1226,16 @@ export function createOrchestrator(options) {
 
           if (passed) {
             breaker.recordSuccess();
+            if (lessonStore) {
+              for (const lessonId of offeredLessonIds) {
+                try {
+                  lessonStore.feedback(lessonId, { outcome: 'helpful', reason: 'A matching lesson was offered and the run passed all gates.' });
+                  trace.record('lesson-feedback', { lessonId, outcome: 'helpful' });
+                } catch (error) {
+                  trace.record('lesson-feedback-error', { lessonId, message: error instanceof Error ? error.message : String(error) });
+                }
+              }
+            }
             if (lessonStore && (attempt > 0 || firstFailure?.length)) {
               try {
                 lessonStore.record(
@@ -1232,6 +1244,12 @@ export function createOrchestrator(options) {
                     files: [...new Set(applied.filter((entry) => entry.ok && entry.path).map((entry) => entry.path))],
                     patch: lastAppliedActions,
                     runId: trace.id,
+                    verification: {
+                      source: 'kiln-orchestrator',
+                      ok: verification?.ok === true,
+                      acceptancePassed: acceptance.diagnostics.length === 0,
+                      uiPassed: passed === true,
+                    },
                   }),
                 );
               } catch (error) {
