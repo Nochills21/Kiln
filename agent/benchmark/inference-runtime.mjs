@@ -119,6 +119,7 @@ async function runOne({
         temperature: 0,
         max_tokens: maxTokens,
         stream: true,
+        stream_options: { include_usage: true },
       }),
       signal: controller.signal,
     });
