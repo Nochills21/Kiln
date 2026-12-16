@@ -323,6 +323,8 @@ npm run agent -- verify .                    # configured typecheck/build/runtim
 npm run agent -- run <root> --adapter dry-run --turns <script.json>
 npm run agent -- run <root> --adapter live --brief "Add a settings page"
 KILN_LOCAL_MODEL=qwen2.5-coder:7b npm run agent -- run . --adapter local --brief "Add a settings page"
+KILN_LOCAL_MODEL=qwen2.5-coder:7b npm run benchmark:local-agent
+npm run benchmark:local-agent -- --models qwen2.5-coder:7b,qwen2.5-coder:14b
 npm run agent -- run <root> --adapter live --brief "…" --preview http://localhost:5173
 npm run agent -- snapshots <root> list       # shadow-git checkpoints
 npm run agent -- failures .kiln/failures     # summarize recorded failures
@@ -331,7 +333,8 @@ npm run agent -- failures .kiln/failures     # summarize recorded failures
 Live runs need the DeepSeek and Nemotron keys above. Local runs use an
 OpenAI-compatible model server on loopback and need only an installed model;
 see `docs/local-model-runtime.md`. The local adapter refuses non-loopback
-endpoints and redirects. `--effort fast|standard|deep`,
+endpoints and redirects. `npm run benchmark:local-agent` runs the fixed local
+coding suite and writes a per-model JSON report under `.kiln/benchmarks/`. `--effort fast|standard|deep`,
 `--max-attempts`, `--strong-builder`, `--no-ui-qa`, `--viewports`,
 `--visual-threshold`, `--interaction-limit`, `--trace` and `--no-checkpoints`
 are documented in `npm run agent --` usage output.
