@@ -76,3 +76,24 @@ It does not add a server, uploader, secure aggregation, account tracking,
 automatic model training, background telemetry or automatic update installer.
 Those pieces remain blocked until the protocol, threat model, key management,
 privacy accounting and release verification are independently reviewed.
+
+
+## Signed intelligence release verification
+
+The release-verification module validates an immutable manifest against an
+operator-pinned Ed25519 public key. It checks the release schema, version
+compatibility, monotonic sequence (anti-downgrade), artifact allowlists,
+relative paths, sizes, SHA-256 digests, license/provenance fields and signature.
+Structured tables and metadata must be JSON; model artifacts are restricted to
+GGUF or safetensors rather than executable scripts.
+
+`verifyIntelligenceReleaseArtifacts` checks supplied bytes against the
+manifest's size and SHA-256 before an artifact can be considered verified.
+Neither function downloads, installs, unpacks, executes or automatically
+activates anything. Trusted public keys must be pinned by the application
+operator; a key included only inside an untrusted manifest is never trusted.
+
+This is a verification foundation, not a complete update service or secure
+aggregation protocol. Key rotation, release hosting, rollback UX, reproducible
+build attestations and independent cryptographic review remain required before
+production distribution.
