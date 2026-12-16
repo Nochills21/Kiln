@@ -74,7 +74,7 @@ For example, splitting a 4.5B expert pool across 12 experts gives 0.375B per exp
 
 **Why this may work:** total model capacity is retained across the full expert pool, while per-token compute can approach that of a smaller dense model. BitNet's official 2.4B b1.58 release and its CPU runtime results give a useful scale reference for a roughly 2B-active path, not a guarantee that a sparse Kiln model will run at the same speed.
 
-**The hard part:** sparse activation does not shrink the whole model file. If the OS maps all experts into resident RAM, the memory goal is lost. Memory mapping and a bounded expert cache can reduce resident set size, but cold expert page faults and SSD reads may hurt latency. The benchmark must measure cold and warm routing, cache hit rate, IO wait, peak RSS and p95 token latency. Do not claim the low-RAM target until cold-expert tasks pass.
+**The hard part:** sparse activation does not shrink the whole model file. Established fast MoE runtimes commonly load the full expert pool into memory; Google documents this exact trade-off for Gemma 4 26B A4B. A disk-backed specialist cache is therefore a research direction for Kiln, not a free benefit of routing. If the OS maps all experts into resident RAM, the memory goal is lost. Memory mapping and a bounded expert cache can reduce resident set size, but cold expert page faults and SSD reads may hurt latency. The benchmark must measure cold and warm routing, cache hit rate, IO wait, peak RSS and p95 token latency. Do not claim the low-RAM target until cold-expert tasks pass.
 
 ### Candidate A: dense 6B BitNet-style model
 
@@ -89,7 +89,7 @@ For example, splitting a 4.5B expert pool across 12 experts gives 0.375B per exp
 
 - Approximately 6B total parameters but only a measured subset active per token.
 - Shared layers plus routed expert blocks.
-- Potentially lower per-token arithmetic, but all expert weights still require storage. Memory-mapping, expert caching or disk offload may lower resident RAM while adding page faults and latency.
+- Potentially lower per-token arithmetic, but not automatically lower RAM. Google's Gemma 4 documentation explicitly notes that its 26B A4B MoE activates 4B parameters per token while all 26B must still be loaded into memory for fast routing. Therefore expert paging, memory mapping and bounded disk-backed caches are an experiment, not an assumed property of MoE. They may lower resident RAM but introduce page faults, storage-bandwidth pressure and latency.
 - Do not choose it unless end-to-end measurements show a real benefit over Candidate A. MoE can reduce active compute without automatically reducing total storage.
 
 ### Candidate C: compact vector-codebook 2-bit model
