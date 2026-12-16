@@ -56,7 +56,7 @@ test('contribution builder always respects the saved opt-out', () => {
     assert.equal(createCollectiveContribution(input), null);
     assert.equal(createCollectiveContribution({ ...input, enabled: true }), null);
     setCollectivePreference(root, true);
-    assert.ok(createCollectiveContribution(input));
+    assert.ok(createCollectiveContribution({ ...input, releaseId: 'v2' }));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
