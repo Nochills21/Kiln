@@ -21,8 +21,12 @@ function readStateFile(filePath) {
     throw new Error('release state file is unsafe or too large');
   }
   const value = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).sort().join(',') !== 'manifestSha256,releaseId,schemaVersion,sequence') {
+    throw new Error('release state contains unknown or missing fields');
+  }
   if (
-    value?.schemaVersion !== 1 ||
+    value.schemaVersion !== 1 ||
     !Number.isSafeInteger(value.sequence) || value.sequence < 0 ||
     !(value.releaseId === null || (typeof value.releaseId === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(value.releaseId))) ||
     !(value.manifestSha256 === null || /^[a-f0-9]{64}$/.test(value.manifestSha256))
