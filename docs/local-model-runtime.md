@@ -263,7 +263,7 @@ After running the local-agent benchmark with enough repetitions, rank models usi
 
 ```bash
 node agent/cli.mjs select-models .kiln/benchmarks/local-agent-latest.json
-node agent/cli.mjs select-models .kiln/benchmarks/local-agent-latest.json --resources .kiln/resources.json --min-tasks 5
+node agent/cli.mjs resources . --effort deep > .kiln/resources.json\nnode agent/cli.mjs select-models .kiln/benchmarks/local-agent-latest.json --resources .kiln/resources.json --min-tasks 5
 ```
 
 The selector validates the benchmark report and requires a minimum sample count (three runs per model by default). It ranks eligible candidates by the 95% Wilson lower confidence bound of observed task success, then p90 latency. It can exclude candidates that miss a supplied latency threshold or are marked as not fitting the supplied host-memory estimate. It abstains when no candidate meets the evidence thresholds.
