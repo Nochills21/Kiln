@@ -95,3 +95,34 @@ Flower SecAgg+ is the leading candidate for a controlled proof-of-concept,
 not an approved production dependency. This phase adds no Python package,
 server, uploader, endpoint, background task, or automatic contribution
 transmission. Kiln inference remains fully local.
+
+
+## Phase 16: pinned Flower proof-of-concept
+
+The isolated experiment now lives in
+[`experiments/collective-secagg`](../experiments/collective-secagg/README.md).
+It pins Flower 1.46.0 and uses the upstream-supported
+`SecAggPlusWorkflow` server workflow and `secaggplus_mod` client modifier.
+It deliberately avoids the Flower example's PyTorch/CIFAR workload and uses
+a four-element synthetic outcome vector instead.
+
+The lab runs exactly 50 synthetic clients, each with a fixed unit weight. The
+server receives the final aggregate parameter record, converts the mean to
+synthetic counts, and checks the expected cohort distribution. It does not
+read individual client results or print client identifiers, vectors, or masked
+packets. The Python environment is optional and is not part of Kiln's Node
+runtime or normal CI job.
+
+A dedicated GitHub Actions workflow installs the pinned Flower simulation
+dependency, runs Python contract tests, then executes the actual Flower
+Simulation Runtime round. The workflow must pass before this integration can
+be considered validated. The simulation is still not a production deployment
+or a privacy audit. It does not yet validate real dropout schedules, malicious
+clients, DP composition, key rotation, authenticated deployment, or
+coordinator restart/replay across real protocol sessions.
+
+Flower's 1.46.0 release notes document additional SecAgg+ checks against
+reconstruction thresholds below two and overlapping/duplicate unmask lists.
+The lab's reconstruction threshold is five. Share and threshold settings are
+experimental and must not be copied into production without an explicit
+collusion/dropout threat model.
