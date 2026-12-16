@@ -43,6 +43,7 @@ test('runtime benchmark measures streamed TTFT and exact token rate when server 
   assert.ok(calls.every((call) => call.body.stream_options.include_usage === true));
   assert.ok(calls.every((call) => call.body.max_tokens === 64));
   assert.ok(calls.every((call) => call.body.messages[1].content.length > 512));
+  assert.notEqual(calls[0].body.messages[1].content, calls[1].body.messages[1].content, 'each repeat varies the prefix to avoid reusing an identical full-prompt cache key');
   assert.equal(report.hostedFallback, false);
   assert.equal(report.summary.requests, 2);
   assert.equal(report.summary.exactTokenRateSamples, 2);
