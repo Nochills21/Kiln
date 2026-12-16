@@ -126,3 +126,31 @@ test('broker persists request, approval and completion audit events', async (t) 
   assert.ok(events.some((event) => event.stage === 'completed' && event.actor === 'reviewer-1'));
   assert.ok(events.every((event) => typeof event.requestId === 'string'));
 });
+
+
+test('persisted grants cannot override an explicit host denial or unknown capability', async (t) => {
+  const root = temporaryRoot();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const store = createSkillSecurityStore({ root });
+  await store.grant('reader', 'workspace.read');
+  await store.grant('reader', 'custom.unknown');
+  const broker = createSkillCapabilityBroker({
+    securityStore: store,
+    handlers: {
+      'workspace.read': async () => ({ ok: true }),
+      'custom.unknown': async () => ({ ok: true }),
+    },
+    authorize: async () => true,
+  });
+  const scope = broker.forSkill({
+    skillId: 'reader',
+    permissions: {
+      permissions: [
+        { capability: 'workspace.read', reason: 'explicitly denied by host' },
+        { capability: 'custom.unknown', reason: 'unknown capability' },
+      ],
+    },
+  });
+  await assert.rejects(scope.invoke('workspace.read'), /not granted/);
+  await assert.rejects(scope.invoke('custom.unknown'), /not granted/);
+});
