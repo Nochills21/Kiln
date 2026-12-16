@@ -70,6 +70,9 @@ test('network adapter pins a validated public DNS result into the TLS request', 
   let pinned;
   transport.options.lookup('example.com', {}, (_error, address, family) => { pinned = { address, family }; });
   assert.deepEqual(pinned, { address: '93.184.216.34', family: 4 });
+  let allPinned;
+  transport.options.lookup('example.com', { all: true }, (_error, addresses) => { allPinned = addresses; });
+  assert.deepEqual(allPinned, [{ address: '93.184.216.34', family: 4 }]);
   assert.equal(transport.options.servername, 'example.com');
 });
 
@@ -118,4 +121,26 @@ test('constructor rejects wildcard hosts, invalid ports and unsafe limits', () =
   assert.throws(() => createNetworkCapabilityHandlers({ allowedHosts: ['Example.com'] }), /exact lowercase hostnames/);
   assert.throws(() => createNetworkCapabilityHandlers({ allowedHosts: ['example.com'], allowedPorts: [0] }), /valid TCP port/);
   assert.throws(() => createNetworkCapabilityHandlers({ allowedHosts: ['example.com'], maxResponseBytes: 20_000_000 }), /maxResponseBytes/);
+});
+
+
+test('DNS resolution is time-bounded and observes abort signals', async () => {
+  const handlers = createNetworkCapabilityHandlers({
+    allowedHosts: ['example.com'],
+    maxRunMs: 20,
+    resolve: () => new Promise(() => {}),
+    request: fakeTransport().request,
+  });
+  await assert.rejects(
+    handlers['network.request']({ input: { url: 'https://example.com/' } }),
+    /DNS lookup timed out/,
+  );
+
+  const controller = new AbortController();
+  const pending = handlers['network.request']({
+    input: { url: 'https://example.com/' },
+    signal: controller.signal,
+  });
+  setTimeout(() => controller.abort(new Error('DNS cancelled')), 5);
+  await assert.rejects(pending, /DNS cancelled/);
 });
