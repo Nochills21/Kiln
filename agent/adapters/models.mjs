@@ -188,7 +188,15 @@ function readableError(provider, response, body) {
   return `${provider} returned ${response.status}${detail ? `: ${detail}` : ''}`;
 }
 
-function createChatClient({ provider, baseUrl, apiKey, model, fetchImpl, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+function createChatClient({
+  provider,
+  baseUrl,
+  apiKey,
+  model,
+  fetchImpl,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  redirect = 'follow',
+}) {
   const endpoint = `${trimBase(baseUrl)}/chat/completions`;
   return async ({ system, user, temperature = 0.2, maxTokens = 4096 }) => {
     const controller = new AbortController();
@@ -196,6 +204,7 @@ function createChatClient({ provider, baseUrl, apiKey, model, fetchImpl, timeout
     try {
       const response = await fetchImpl(endpoint, {
         method: 'POST',
+        redirect,
         headers: {
           'content-type': 'application/json',
           ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
@@ -335,6 +344,7 @@ export function createModelAdapters({
       baseUrl,
       apiKey: localApiKey,
       model: fastModel,
+      redirect: 'error',
       fetchImpl,
       timeoutMs,
     });
@@ -343,6 +353,7 @@ export function createModelAdapters({
       baseUrl,
       apiKey: localApiKey,
       model: strongModel,
+      redirect: 'error',
       fetchImpl,
       timeoutMs,
     });
