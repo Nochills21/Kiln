@@ -296,6 +296,8 @@ test('local adapters use only loopback inference and route fast/strong model tie
   assert.ok(calls.every((call) => call.url === 'http://127.0.0.1:11434/v1/chat/completions'));
   assert.ok(calls.every((call) => !('authorization' in call.headers)));
   assert.ok(calls.every((call) => call.redirect === 'error'));
+  assert.deepEqual(calls.map((call) => call.body.max_tokens), [2600, 5120, 4096]);
+  assert.ok(calls.every((call) => call.body.max_tokens <= 8192));
   assert.ok(calls.every((call) => !/DeepSeek|Nemotron/.test(call.body.messages[0].content)));
   assert.match(calls[0].body.messages[0].content, /local fast model/i);
   assert.match(calls[1].body.messages[0].content, /local strong model/i);
