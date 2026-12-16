@@ -82,7 +82,7 @@ test('signed implications preserve negation and propagate to a fixpoint', () => 
     'no',
   );
   assert.equal(
-    ask('Premises: If not A then B. Not B. Question: Is A true?').result,
+    ask('Premises: If A is not ready then B is ready. B is not ready. Question: Is A ready?').result,
     'yes',
   );
   assert.equal(
