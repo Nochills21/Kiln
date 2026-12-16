@@ -122,7 +122,7 @@ export function createReasoningFrame({
 }
 
 export function reasoningFramePrompt(frame, { maxChars = MAX_FRAME_CHARS } = {}) {
-  if (!frame || frame.version !== 2 || !Array.isArray(frame.stages)) return '';
+  if (!frame || frame.version !== 2 || !Array.isArray(frame.stages) || frame.stages.length === 0) return '';
   const budget = Number.isFinite(maxChars)
     ? Math.max(400, Math.min(MAX_FRAME_CHARS, Math.floor(maxChars)))
     : MAX_FRAME_CHARS;
