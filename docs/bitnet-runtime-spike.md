@@ -80,13 +80,14 @@ The benchmark:
 - measures time-to-first-token and complete request time;
 - reports exact tokens/second only when the server returns completion-token usage;
 - otherwise reports stream-chunks/second as an explicitly approximate metric;
-- samples the native model-server process for peak RSS and CPU time when `--pid` is supplied;
+- samples the native model-server process for sampled peak RSS and CPU time when `--pid` is supplied;
+- derives CPU seconds per 1,000 output tokens when process CPU time and exact completion-token usage are available;
 - records CPU architecture, logical-core count, total system RAM, and model settings;
 - writes a JSON report to `.kiln/benchmarks/inference-runtime-latest.json` by default.
 
 On Windows, get the native process PID from Task Manager → Details. On Linux, `pgrep -n llama-server` can identify the latest server process; verify the PID before passing it. On macOS, the runtime probe uses `ps` for the process sample.
 
-If the server omits streaming token usage, do not label stream-chunks/second as exact tokens/second. Keep the server and model constant and record the limitation in the comparison.
+Each repeat varies the leading benchmark marker to reduce the chance that an identical full-prompt prefix cache makes later repeats look artificially faster. If the server omits streaming token usage, do not label stream-chunks/second as exact tokens/second. Keep the server and model constant and record the limitation in the comparison.
 
 ## 4. Benchmark end-to-end agent capability too
 
