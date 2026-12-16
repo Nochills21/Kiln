@@ -113,7 +113,7 @@ export function planInferenceBudget({
     MAX_CONTEXT,
   );
   const outputTokens = clamp(
-    Number.isInteger(outputOverride) ? outputOverride : Math.round((task === 'hard' ? 3_072 : task === 'easy' ? 1_024 : 2_048) * (level === 'fast' ? 0.75 : level === 'deep' ? 1.25 : 1)),
+    Number.isInteger(outputOverride) ? outputOverride : Math.round((task === 'hard' ? 6_144 : task === 'easy' ? 2_048 : 4_096) * (level === 'fast' ? 0.75 : level === 'deep' ? 1.25 : 1)),
     512,
     8_192,
   );
