@@ -6,7 +6,6 @@ from flwr.clientapp.typing import ClientAppCallable
 from flwr.common.secure_aggregation.secaggplus_constants import (
     RECORD_KEY_CONFIGS,
     Key,
-    Stage,
 )
 
 from kiln_secagg.protocol import DROPOUT_STAGES
