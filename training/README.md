@@ -360,3 +360,20 @@ This is an execution API and conservative policy prototype. It does not yet
 learn its own halting controller, calibrate confidence, or establish that
 shallower outputs preserve task quality. Those require trained calibration
 data, quality/latency trade-off evaluation, and adversarial verification.
+
+
+### Supervised halting controller (experimental)
+
+KACF now has a per-token, per-layer continuation head. Its output at layer `d` estimates whether the token needs another layer. The head is trained with explicit integer depth targets, not by treating the language-model softmax as confidence:
+
+```python
+result = model(input_ids, labels=input_ids, depth_targets=target_depths)
+total_loss = result["loss"] + result["halting_loss"]
+total_loss.backward()
+```
+
+Each target must be in `[1, model.config.layers]`. A target of `d` means continue after layers below `d`, and stop after layer `d`. These targets must come from a documented supervision/evaluation procedure; they must not be fabricated from the model's own uncalibrated confidence.
+
+At inference, `AdaptiveDepthPolicy.decide_from_continue_probabilities` uses held-out-calibrated continuation probabilities. It stops at the first layer whose continuation probability is at or below the calibrated threshold, respects the configured minimum depth, and overrides stopping for high-risk tokens. If calibration is unavailable, it always selects maximum depth.
+
+This is a trainable controller interface, not yet a trained or calibrated controller. The smoke trainer does not manufacture depth labels, and no quality/latency gain is claimed. A production gate still needs curated depth supervision, held-out calibration, same-weight dense/adaptive quality tests, and adversarial risk evaluation.
