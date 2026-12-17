@@ -43,6 +43,13 @@ export function createKacfRuntimeClient({
   if (!['auto', 'cpu', 'cuda'].includes(device)) {
     throw new Error('KILN_KACF_DEVICE must be auto, cpu or cuda');
   }
+  const quantization = String(env.KILN_KACF_QUANTIZATION || 'none').trim();
+  if (!['none', 'int8-dynamic'].includes(quantization)) {
+    throw new Error('KILN_KACF_QUANTIZATION must be none or int8-dynamic');
+  }
+  if (quantization === 'int8-dynamic' && device === 'cuda') {
+    throw new Error('KILN_KACF_QUANTIZATION=int8-dynamic requires KILN_KACF_DEVICE=cpu or auto');
+  }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
     ? null
@@ -101,6 +108,7 @@ export function createKacfRuntimeClient({
         device,
       ];
       if (threads !== null) args.push('--threads', String(threads));
+      if (quantization !== 'none') args.push('--quantization', quantization);
 
       try {
         child = spawnImpl(pythonExecutable(env), args, {
