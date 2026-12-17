@@ -1,6 +1,6 @@
 # Kiln Adaptive Compute Fabric (KACF)
 
-**Status: experimental first-party architecture prototype, version 0.1.0.**
+**Status: experimental first-party architecture prototype, KACF milestone 0.5.0.**
 
 KACF is Kiln's proposed joint model/runtime architecture for delivering high
 task quality under strict local CPU and memory budgets. Its defining idea is
@@ -92,7 +92,7 @@ The neural prototype now includes a small continuation head at each layer. For e
 
 At inference, the adaptive policy accepts continuation probabilities only when they have been calibrated on held-out data. It selects the first eligible stop layer, enforces a minimum depth, and forces maximum depth for high-risk tokens. Without calibration it fails closed to maximum depth. The current code provides the trainable head and loss API, not a trained controller, calibration dataset, or demonstrated quality/latency improvement. Depth targets must come from a documented external supervision/evaluation procedure.
 
-Implementation: `training/kacf/model.py` and `training/kacf/adaptive.py`.
+Implementation: `training/kacf/model.py`, `training/kacf/adaptive.py`, and `training/kacf/controller.py`.
 
 ### 2.5 Bounded weight residency
 
@@ -155,7 +155,7 @@ after the training and inference path works end-to-end.
 2. Verify tokenizer, checkpoint round-trip, deterministic inference and
    end-to-end training on a tiny corpus.
 3. Measure dense execution against adaptive execution using the **same weights**.
-4. Calibrate uncertainty, disagreement and risk signals on frozen data.
+4. Train the continuation heads with explicit provenance-bearing depth labels; calibrate them on a separate held-out set with a false-stop constraint.
 5. Add bounded weight paging and measure actual process RSS and CPU time.
 6. Scale model/data/sequence length in controlled steps; preserve quality gates.
 7. Attempt the 6B parameter allocation only when smaller runs demonstrate
@@ -198,7 +198,7 @@ Version 0.1.0 provides:
 - a from-scratch PyTorch decoder prototype with shared attention/FFN blocks,
   sparse top-k specialist MLPs, explicit depth control, and tied embeddings;
 - a deterministic UTF-8 byte tokenizer for bootstrap experiments;
-- per-token, per-layer continuation heads with a supervised halting loss and a calibrated, risk-overridable inference policy;
+- per-token, per-layer continuation heads with a supervised halting loss;\n- a controller-only trainer that freezes the language-model backbone;\n- a held-out temperature-scaling calibrator with a false-stop-constrained threshold;\n- checkpoint-bound calibration artifacts and layer-by-layer adaptive inference with minimum-depth and high-risk overrides;
 - a CPU-capable JSONL training script that initializes weights randomly and
   writes a versioned Kiln checkpoint envelope;
 - tests for scheduler limits, residency, model gradients, routing, depth and
@@ -226,7 +226,7 @@ It does **not** yet provide:
 - a subword tokenizer or first-party pretraining corpus;
 - native CPU kernels, fused operators, or an optimized inference runtime;
 - actual tensor paging or physical memory eviction;
-- a trained/calibrated halting controller or held-out adaptive-quality evidence;
+- trained production controller weights, a ready calibration artifact for a released checkpoint, or held-out task-quality parity evidence;
 - held-out accuracy, latency, RAM or CPU improvements.
 
 Those are the next engineering gates, not assumed capabilities.
