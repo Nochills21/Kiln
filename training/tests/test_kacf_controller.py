@@ -1,4 +1,7 @@
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 import torch
@@ -10,6 +13,7 @@ from training.kacf.controller import (
     load_controller_records,
     sha256_file,
 )
+from training.kacf import KACFConfig, KACFModel
 
 
 def _record(sample_id, ids, depths):
@@ -92,3 +96,74 @@ def test_sha256_file_is_stable(tmp_path):
     path.write_text("safe local sample\n", encoding="utf-8")
     assert sha256_file(path) == sha256_file(path)
     assert len(sha256_file(path)) == 64
+
+
+
+def test_controller_training_calibration_and_adaptive_inference_round_trip(tmp_path):
+    repo_root = Path(__file__).resolve().parents[2]
+    torch.manual_seed(11)
+    model = KACFModel(KACFConfig(
+        vocab_size=32, max_seq_len=8, width=8, layers=2,
+        heads=2, experts=1, expert_top_k=1,
+    ))
+    base_checkpoint = tmp_path / "base.pt"
+    torch.save({
+        "format": "kiln-kacf-state-dict-v1",
+        "model": model.state_dict(),
+        "config": model.architecture_manifest(),
+    }, base_checkpoint)
+
+    def write_data(path, prefix):
+        with path.open("w", encoding="utf-8") as handle:
+            for index in range(8):
+                record = _record(
+                    f"{prefix}-{index}",
+                    [1, 2, 3, 4],
+                    [1, 2, 1, 2],
+                )
+                handle.write(json.dumps(record) + "\n")
+
+    train_data = tmp_path / "train.jsonl"
+    calibration_data = tmp_path / "calibration.jsonl"
+    write_data(train_data, "train")
+    write_data(calibration_data, "cal")
+
+    trained_checkpoint = tmp_path / "trained.pt"
+    subprocess.run([
+        sys.executable, "-m", "training.train.train_kacf_controller",
+        "--checkpoint", str(base_checkpoint),
+        "--train-data", str(train_data),
+        "--output", str(trained_checkpoint),
+        "--steps", "2", "--batch-size", "2", "--device", "cpu",
+    ], cwd=repo_root, check=True, capture_output=True, text=True)
+
+    trained_payload = torch.load(trained_checkpoint, map_location="cpu", weights_only=True)
+    assert trained_payload["controller_training"]["base_model_frozen"] is True
+    assert trained_payload["controller_training"]["training_data_sha256"] == sha256_file(train_data)
+
+    calibration_path = tmp_path / "calibration.json"
+    subprocess.run([
+        sys.executable, "-m", "training.train.calibrate_kacf_controller",
+        "--checkpoint", str(trained_checkpoint),
+        "--calibration-data", str(calibration_data),
+        "--output", str(calibration_path),
+        "--min-samples", "1",
+        "--max-false-stop-rate", "0",
+        "--device", "cpu",
+    ], cwd=repo_root, check=True, capture_output=True, text=True)
+
+    artifact = json.loads(calibration_path.read_text(encoding="utf-8"))
+    assert artifact["ready_for_inference"] is True
+    assert artifact["checkpoint_sha256"] == sha256_file(trained_checkpoint)
+
+    calibrated_model = KACFModel(KACFConfig(**trained_payload["config"]["config"]))
+    calibrated_model.load_state_dict(trained_payload["model"], strict=True)
+    result = calibrated_model.forward_adaptive(
+        torch.tensor([[1, 2, 3, 4]], dtype=torch.long),
+        risk=torch.zeros((1, 4)),
+        calibration=artifact,
+        model_fingerprint=sha256_file(trained_checkpoint),
+    )
+    assert result["calibration_used"] is True
+    assert result["adaptive_fallback"] is False
+    assert result["token_depths"].shape == (1, 4)
