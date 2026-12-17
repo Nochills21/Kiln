@@ -102,7 +102,9 @@ def benchmark_native_int4_linear(
 
     for batch_size in batch_sizes:
         inputs = torch.randn(batch_size, layer.in_features, device=device)
-        native, reference = _measure_pair(\n            layer, inputs, warmup=warmup, iterations=iterations\n        )
+        native, reference = _measure_pair(
+            layer, inputs, warmup=warmup, iterations=iterations
+        )
         native_output = native.pop("output")
         reference_output = reference.pop("output")
         difference = (native_output - reference_output).float()
@@ -128,7 +130,9 @@ def benchmark_native_int4_linear(
         "warning": "Microbenchmark results do not establish end-to-end agent speedups.",
         "checkpoint_sha256": identity["checkpoint_sha256"],
         "hardware": platform.platform(),
-        "processor": platform.processor() or "unknown",\n        "machine": platform.machine(),\n        "logical_cpu_count": __import__("os").cpu_count(),
+        "processor": platform.processor() or "unknown",
+        "machine": platform.machine(),
+        "logical_cpu_count": __import__("os").cpu_count(),
         "torch_version": torch.__version__,
         "threads": threads,
         "kernel": identity["int4_kernel"],
