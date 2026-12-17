@@ -9,8 +9,9 @@ DPO/ORPO alignment, and offline evaluation for the Kiln coding agent.
 > Do not package those checkpoints as Kiln weights or make them a release
 > dependency. The proposed first-party architecture and scaling gates live in
 > [KACF architecture](../docs/kacf-architecture.md). KACF's from-scratch
-> trainer, tokenizer, checkpoint format, and native inference runtime are not
-> implemented yet; this README must not be read as evidence that they exist.
+> trainer and tokenizer are experimental prototypes, not production-ready. A
+> native optimized inference runtime is not implemented; this README must not
+> be read as evidence that these prototypes are a capable assistant.
 
 
 The pipeline trains the **runtime Kiln protocol**, not a generic tool-calling
@@ -292,3 +293,34 @@ assistant-only masking with a fake tokenizer.
   contain secrets; run `04` before any training or sharing.
 - Evaluation build commands run arbitrary shell commands by design. Only pass a
   command you trust, against a temporary workspace.
+
+
+## First-party KACF prototype (experimental)
+
+The from-scratch decoder exposes a differentiable router load-balancing
+auxiliary loss in addition to per-layer expert assignment counts. The trainer
+adds it to language-model loss using `--router-aux-coefficient` (default
+`0.01`). This is a training signal and diagnostic, not proof that experts
+have learned useful specializations or that collapse is impossible.
+
+Run a small CPU smoke-training job with a local JSONL file containing one
+`{"text":"..."}` object per line:
+
+```bash
+python -m training.train.train_kacf --data training/data/smoke.jsonl --steps 20
+```
+
+### CPU inference benchmark
+
+Measure the randomly initialized prototype at every configured depth:
+
+```bash
+python training/benchmarks/benchmark_kacf.py --device cpu --warmup 5 --iterations 30
+```
+
+The JSON report includes median and p90 latency, tokens/second, parameter
+count, environment metadata, process peak RSS where the platform exposes it,
+and expert assignment totals. Compare runs on the same machine and software
+stack. These measurements do not indicate model quality, trained-model
+performance, or a production speedup. Use a representative trained checkpoint
+and task-quality evaluation before making release decisions.
