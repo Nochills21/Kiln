@@ -169,6 +169,7 @@ def test_adaptive_forward_uses_checkpoint_bound_calibration_and_risk_override(ti
         "continue_threshold": 1.0,
         "high_risk_threshold": 0.3,
     }
+    tiny_model.eval()
     result = tiny_model.forward_adaptive(
         tokens, risk=risk, calibration=calibration, model_fingerprint=fingerprint
     )
@@ -180,6 +181,7 @@ def test_adaptive_forward_uses_checkpoint_bound_calibration_and_risk_override(ti
 def test_adaptive_forward_fails_closed_for_missing_or_mismatched_calibration(tiny_model):
     tokens = torch.randint(0, 97, (1, 3))
     risk = torch.zeros((1, 3))
+    tiny_model.eval()
     result = tiny_model.forward_adaptive(
         tokens, risk=risk, calibration=None, model_fingerprint=None
     )
@@ -212,6 +214,7 @@ def test_adaptive_forward_respects_minimum_depth(tiny_model):
         "continue_threshold": 1.0,
         "high_risk_threshold": 0.3,
     }
+    tiny_model.eval()
     result = tiny_model.forward_adaptive(
         tokens, risk=torch.zeros((1, 2)), calibration=calibration,
         model_fingerprint="d" * 64, min_depth=2,
