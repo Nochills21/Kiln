@@ -582,3 +582,17 @@ latency ratio, and output numerical error. Native and reference measurements
 are interleaved with alternating order to reduce systematic timing bias. This is a kernel microbenchmark;
 it must be paired with the full-model quantization benchmark and real agent
 tasks before making end-to-end performance claims.
+
+### Native INT4 CPU thread-scaling study
+
+The single-layer kernel benchmark can be extended into a repeatable CPU thread-scaling study. It reloads the same checkpoint for each thread count, rotates the order of thread-count measurements between repeats, and retains the paired alternating native/PyTorch timing protocol inside each run:
+
+```bash
+python -m training.benchmarks.benchmark_kacf_native_int4_scaling \
+  --checkpoint training/outputs/kacf-local.pt \
+  --thread-counts 1 2 4 8 --repeats 5 \
+  --warmup 5 --iterations 30 --batch-sizes 1 8 32 \
+  --output artifacts/int4-thread-scaling.json
+```
+
+The report includes repeat-level latencies, median native latency, speedup and parallel efficiency relative to one thread (when a one-thread baseline is included), and native/reference ratios. These are measurements for one INT4 Linear layer, not whole-model or agent throughput. Run on the target machine with otherwise idle CPU resources; thread scaling can plateau or regress due to memory bandwidth, scheduling overhead, and batch shape. Do not select defaults from a single run or extrapolate these results to coding-task quality.
