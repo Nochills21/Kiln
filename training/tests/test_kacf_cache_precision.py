@@ -110,7 +110,10 @@ def test_int8_cache_rejects_missing_or_invalid_scales_before_writing():
             prompt, cache_capacity=4, cache_dtype=torch.int8
         )["cache"]
         key_scale, value_scale = cache.key_value_scales[0]
+        key_scale = key_scale.clone()
+        value_scale = value_scale.clone()
         key_scale[:, :, 0, :] = invalid_value
+        cache.key_value_scales = ((key_scale, value_scale),)
         before_keys = cache.key_values[0][0].clone()
         before_values = cache.key_values[0][1].clone()
         with pytest.raises(ValueError, match="invalid active scales"):
