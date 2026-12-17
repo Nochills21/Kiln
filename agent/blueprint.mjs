@@ -215,13 +215,13 @@ export function createBlueprintBuildDAG(
       const targetFiles = owned.map((file) => file.path);
       const contracts = (blueprint.contracts || [])
         .filter((contract) => targetFiles.includes(contract.file))
-        .map((contract) => `${contract.file}:\\n${contract.code}`);
+        .map((contract) => `${contract.file}:\n${contract.code}`);
       const contractSummary = contracts.length
-        ? contracts.join('\\n\\n').slice(0, 6_000)
+        ? contracts.join('\n\n').slice(0, 6_000)
         : 'No explicit code contract is declared for these files. Preserve the blueprint goal and acceptance criteria.';
       const fileInstructions = owned.map((file) =>
         `- ${file.action.toUpperCase()} ${file.path}: ${file.why || 'follow the blueprint'}`
-      ).join('\\n');
+      ).join('\n');
       nodes.push({
         id,
         title: `${BUILD_LAYER_LABELS[layer] || 'Supporting files'} — stage ${chunkIndex + 1}`,
@@ -233,7 +233,7 @@ export function createBlueprintBuildDAG(
           fileInstructions,
           'Do not write to, patch, or delete files outside targetFiles.',
           'Use completed prerequisite stages as context and preserve their public contracts.',
-        ].join('\\n'),
+        ].join('\n'),
       });
       previousId = id;
       if (nodes.length > maxNodes) return null;
