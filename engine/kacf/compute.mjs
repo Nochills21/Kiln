@@ -51,6 +51,14 @@ function positiveInteger(value, fallback, name) {
   return value;
 }
 
+function nonNegativeInteger(value, fallback, name) {
+  if (value === undefined) return fallback;
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new RangeError(`${name} must be a non-negative safe integer`);
+  }
+  return value;
+}
+
 function normalizeSignals(signals) {
   if (!signals || typeof signals !== 'object' || Array.isArray(signals)) {
     throw new TypeError('signals must be an object');
@@ -143,7 +151,8 @@ function normalizeSpecialists(specialists) {
 /**
  * Produce a bounded execution plan for one token.
  *
- * The core path always runs. Residual depth and specialist cells are conditional.
+ * The core path always runs. Specialist cells occupy residual compute slots;
+ * they replace generic residual work rather than silently exceeding the budget.
  * A risk floor asks for maximum available depth; it is not a safety guarantee.
  */
 export function planTokenCompute({
@@ -158,7 +167,7 @@ export function planTokenCompute({
   const maxComputeUnits = positiveInteger(limits.maxComputeUnits, 4, 'maxComputeUnits');
   const maxSpecialists = Math.min(
     3,
-    positiveInteger(limits.maxSpecialists, 3, 'maxSpecialists'),
+    nonNegativeInteger(limits.maxSpecialists, 3, 'maxSpecialists'),
   );
   const minCellPriority = limits.minCellPriority === undefined ? 0.12 : limits.minCellPriority;
   if (!isFiniteNumber(minCellPriority) || minCellPriority < 0 || minCellPriority > 1) {
@@ -166,11 +175,12 @@ export function planTokenCompute({
   }
 
   const desiredDepth = Math.min(maxDepth, depthForScore(demand.score));
-  const riskFloorDepth = demand.riskFloor ? maxDepth : desiredDepth;
-  const requestedResidualStages = Math.max(0, riskFloorDepth - 1);
-  // One unit is reserved for the always-on core.
+  const requestedDepth = demand.riskFloor ? maxDepth : desiredDepth;
+  const requestedResidualStages = Math.max(0, requestedDepth - 1);
+  // One unit is reserved for the always-on core. Specialists consume these
+  // residual slots, so activating them never exceeds the declared compute cap.
   const residualStages = Math.min(requestedResidualStages, maxComputeUnits - 1);
-  let usedComputeUnits = 1 + residualStages;
+  let remainingResidualUnits = residualStages;
   const budgetLimited = residualStages < requestedResidualStages;
 
   const candidates = normalizeSpecialists(specialists)
@@ -179,23 +189,21 @@ export function planTokenCompute({
 
   const selectedSpecialists = [];
   const deferredSpecialists = [];
-  const specialistBudget = Math.max(0, maxComputeUnits - usedComputeUnits);
-  let remainingSpecialistUnits = specialistBudget;
 
   for (const cell of candidates) {
     if (selectedSpecialists.length >= maxSpecialists) {
       deferredSpecialists.push(cell.id);
       continue;
     }
-    if (cell.computeUnits > remainingSpecialistUnits) {
+    if (cell.computeUnits > remainingResidualUnits) {
       deferredSpecialists.push(cell.id);
       continue;
     }
     selectedSpecialists.push(cell.id);
-    remainingSpecialistUnits -= cell.computeUnits;
-    usedComputeUnits += cell.computeUnits;
+    remainingResidualUnits -= cell.computeUnits;
   }
 
+  const genericResidualStages = remainingResidualUnits;
   const risk = normalized.risk ?? null;
   const uncertainty = normalized.uncertainty ?? null;
   const disagreement = normalized.disagreement ?? null;
@@ -233,10 +241,13 @@ export function planTokenCompute({
     demand,
     execution: {
       core: true,
+      requestedDepth,
+      effectiveDepth: 1 + residualStages,
       residualStages,
+      genericResidualStages,
       selectedSpecialists,
       deferredSpecialists,
-      totalComputeUnits: usedComputeUnits,
+      totalComputeUnits: 1 + residualStages,
       maxComputeUnits,
       earlyExitEligible,
       needsVerification,
