@@ -150,7 +150,7 @@ def load_runtime(
     int4_tile_weight_bytes = max((
         module.out_features
         * min(module.tile_groups * module.group_size, module.in_features)
-        * torch.empty((), dtype=torch.float32).element_size()
+        * 4
         for module in model.modules() if isinstance(module, Int4Linear)
     ), default=0)
     identity = {
