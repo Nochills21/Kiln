@@ -3,6 +3,16 @@
 Production-oriented data curation, synthetic distillation, QLoRA fine-tuning,
 DPO/ORPO alignment, and offline evaluation for the Kiln coding agent.
 
+> **Transition status:** this directory is the legacy adapter/teacher-assisted
+> experiment track. Its current example commands initialize third-party model
+> checkpoints and therefore do **not** satisfy Kiln's first-party model goal.
+> Do not package those checkpoints as Kiln weights or make them a release
+> dependency. The proposed first-party architecture and scaling gates live in
+> [KACF architecture](../docs/kacf-architecture.md). KACF's from-scratch
+> trainer, tokenizer, checkpoint format, and native inference runtime are not
+> implemented yet; this README must not be read as evidence that they exist.
+
+
 The pipeline trains the **runtime Kiln protocol**, not a generic tool-calling
 format. Every planner sample contains a `<kiln_blueprint>` block; every builder
 and debugger sample contains only `file_write`, `file_patch`,
