@@ -15,7 +15,7 @@ from torch.utils.cpp_extension import load, is_ninja_available
 
 @lru_cache(maxsize=1)
 def load_native_int4():
-    """Compile and load the first-party CPU kernel with runtime AVX2 dispatch once per process."""
+    """Compile and load the first-party CPU kernel with runtime AVX-512F/AVX2 dispatch once per process."""
     if not is_ninja_available():
         raise RuntimeError(
             "native INT4 requires Ninja; install it with 'python -m pip install ninja'"
