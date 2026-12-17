@@ -260,7 +260,7 @@ def test_cached_decode_rejects_malformed_or_full_preallocated_cache():
         model.forward_step(torch.tensor([[5]]), cache)
     malformed = KACFCache(
         key_values=cache.key_values[:1],
-        length=cache.length,
+        length=cache.length - 1,
         capacity=cache.capacity,
         batch_size=cache.batch_size,
         device=cache.device,
