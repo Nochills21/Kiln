@@ -63,6 +63,7 @@ test('the KACF adapter runs planner, builder and debugger through one resident n
       KILN_KACF_CHECKPOINT: 'artifacts/kacf-fixture.pt',
       KILN_KACF_DEVICE: 'cpu',
       KILN_KACF_THREADS: '2',
+      KILN_KACF_QUANTIZATION: 'int8-dynamic',
     },
     fetchImpl: () => {
       assert.fail('KACF must not perform HTTP inference');
@@ -106,6 +107,7 @@ test('the KACF adapter runs planner, builder and debugger through one resident n
   assert.match(fake.calls[2].system, /Repair observed diagnostics/);
   assert.equal(fake.children[0].executable, process.platform === 'win32' ? 'python' : 'python3');
   assert.deepEqual(fake.children[0].args.slice(0, 2), ['-m', 'training.kacf.runtime']);
+  assert.deepEqual(fake.children[0].args.slice(-2), ['--quantization', 'int8-dynamic']);
   assert.equal(fake.children[0].options.shell, false);
 
   adapters.close();
@@ -125,4 +127,26 @@ test('the KACF adapter requires a local checkpoint and never requires a model-se
   });
   assert.equal(adapters.kind, 'kacf');
   adapters.close();
+});
+
+
+test('the KACF adapter validates quantization and rejects INT8 with explicit CUDA', () => {
+  assert.throws(
+    () => createModelAdapters({
+      mode: 'kacf',
+      env: { KILN_KACF_CHECKPOINT: 'model.pt', KILN_KACF_QUANTIZATION: 'int4' },
+    }),
+    /KILN_KACF_QUANTIZATION must be/,
+  );
+  assert.throws(
+    () => createModelAdapters({
+      mode: 'kacf',
+      env: {
+        KILN_KACF_CHECKPOINT: 'model.pt',
+        KILN_KACF_DEVICE: 'cuda',
+        KILN_KACF_QUANTIZATION: 'int8-dynamic',
+      },
+    }),
+    /requires KILN_KACF_DEVICE=cpu or auto/,
+  );
 });
