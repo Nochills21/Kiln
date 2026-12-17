@@ -1472,7 +1472,7 @@ export function createOrchestrator(options) {
             adaptiveDecision.strategyChange || breakerDecision.shouldEscalate;
           if (
             wantsStrategyChange &&
-            !breakerDecision.shouldEscalate &&
+            (!breakerDecision.shouldEscalate || guardResult.stuck) &&
             replans < policy.maxReplans
           ) {
             replans += 1;
