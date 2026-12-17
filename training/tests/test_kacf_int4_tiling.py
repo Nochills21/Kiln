@@ -182,6 +182,7 @@ def test_runtime_reports_native_backend_and_no_dequantized_tile(tmp_path):
     assert layers
     assert all(layer.backend == "native" for layer in layers)
     assert identity["int4_backend"] == "native"
+    assert identity["int4_kernel"] in {"avx2", "scalar"}
     assert identity["int4_max_temp_tile_weight_bytes"] == 0
 
 
@@ -208,3 +209,33 @@ def test_same_checkpoint_benchmark_executes_native_int4_end_to_end(tmp_path):
     assert native["int4_max_temp_tile_weight_bytes"] == 0
     assert native["quality"]["prediction_tokens"] > 0
     assert native["generation"]["generated_tokens_total"] >= 0
+
+
+def test_native_int4_kernel_dispatch_is_reported_by_extension():
+    import shutil
+    from torch.utils.cpp_extension import is_ninja_available
+    from training.kacf.native_int4 import load_native_int4
+
+    if not is_ninja_available() or not (
+        shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
+    ):
+        pytest.skip("native INT4 test requires Ninja and a C++ compiler")
+    extension = load_native_int4()
+    assert extension.int4_backend_info() in {"avx2", "scalar"}
+
+
+@pytest.mark.parametrize("group_size", [2, 4, 6, 8, 10, 16, 32, 64])
+def test_native_int4_vector_and_scalar_group_tails_match_reference(group_size):
+    import shutil
+    from torch.utils.cpp_extension import is_ninja_available
+
+    if not is_ninja_available() or not (
+        shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
+    ):
+        pytest.skip("native INT4 test requires Ninja and a C++ compiler")
+    torch.manual_seed(9000 + group_size)
+    source = torch.nn.Linear(137, 11, bias=True)
+    layer = Int4Linear(source, group_size=group_size, backend="native")
+    inputs = torch.randn(5, 137)
+    expected = F.linear(inputs, layer.dequantize_weight(), layer.bias)
+    torch.testing.assert_close(layer(inputs), expected, rtol=2e-4, atol=2e-5)
