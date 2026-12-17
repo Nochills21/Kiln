@@ -9,7 +9,7 @@ import { createSnapshots } from './snapshots.mjs';
 import { StaticVerificationGate } from '../src/core/verification/static-verification.mjs';
 import { createDryRunAdapter } from './adapters/dry-run.mjs';
 import { createModelAdapters } from './adapters/models.mjs';
-import { startManagedLlamaServer } from './runtime/managed-llama-server.mjs';
+import { inspectManagedRuntime, startManagedLlamaServer } from './runtime/managed-llama-server.mjs';
 import { createOrchestrator } from './orchestrator.mjs';
 import { createMemoryRecall } from './planning-memory.mjs';
 import {
@@ -34,6 +34,7 @@ import { readCollectivePreference, setCollectivePreference } from './brain/colle
  * node agent/cli.mjs run <root> --adapter live --brief "…" [--max-attempts N]
  * node agent/cli.mjs run <root> --adapter local --brief "…" [--max-attempts N]
  * node agent/cli.mjs run <root> --adapter managed --brief "…" [--max-attempts N]
+ * node agent/cli.mjs runtime doctor
  * node agent/cli.mjs failures <failures.jsonl>
  * node agent/cli.mjs lessons <root> [list | rate <lesson-id> helpful|harmful|neutral [reason]]
  * node agent/cli.mjs snapshots <root> [commit <label> | list | diff <id> | restore <id>]
@@ -48,6 +49,7 @@ function flag(name, fallback) {
 
 function usage() {
   console.log(`kiln agent
+  runtime doctor             check managed local model prerequisites (no model load)
   map <root> [--chars N]     print the budgeted repo map
   actions <root> <file>      apply an action stream to <root>
   verify <root>              run the configured verification stages
@@ -98,6 +100,18 @@ switch (command) {
       console.error('Model selection failed: ' + error.message);
       process.exitCode = 2;
     }
+    break;
+  }
+  case 'runtime': {
+    const [action = 'doctor'] = rest;
+    if (action !== 'doctor') {
+      console.error('runtime accepts doctor');
+      process.exitCode = 2;
+      break;
+    }
+    const report = await inspectManagedRuntime();
+    console.log(JSON.stringify(report, null, 2));
+    process.exitCode = report.ok ? 0 : 1;
     break;
   }
   case 'resources': {
