@@ -89,6 +89,8 @@ def measure_generation(
         generate(model, tokenizer, device, prompt=prompt, max_new_tokens=max_new_tokens)
     latencies: list[float] = []
     generated_tokens = 0
+    kv_cache_bytes_samples: list[int] = []
+    kv_cache_capacity_samples: list[int] = []
     for index in range(iterations):
         prompt = prompts[index % len(prompts)]
         start = time.perf_counter()
@@ -100,11 +102,15 @@ def measure_generation(
         )
         latencies.append((time.perf_counter() - start) * 1000)
         generated_tokens += result["usage"]["completion_tokens"]
+        kv_cache_bytes_samples.append(result["usage"]["kv_cache_bytes"])
+        kv_cache_capacity_samples.append(result["usage"]["kv_cache_capacity"])
     median_ms = statistics.median(latencies)
     return {
         "iterations": iterations,
         "requested_new_tokens": max_new_tokens,
         "generated_tokens_total": generated_tokens,
+        "median_kv_cache_bytes": statistics.median(kv_cache_bytes_samples),
+        "median_kv_cache_capacity_tokens": statistics.median(kv_cache_capacity_samples),
         "median_generation_latency_ms": median_ms,
         "p90_generation_latency_ms": sorted(latencies)[min(
             len(latencies) - 1, int((len(latencies) - 1) * 0.9 + 0.5)
