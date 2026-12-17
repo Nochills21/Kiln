@@ -66,6 +66,7 @@ test('the KACF adapter runs planner, builder and debugger through one resident n
       KILN_KACF_QUANTIZATION: 'int8-dynamic',
       KILN_KACF_INT4_TILE_GROUPS: '3',
       KILN_KACF_KV_CACHE_PRECISION: 'fp16',
+      KILN_KACF_MEMORY_BUDGET_MB: '768',
     },
     fetchImpl: () => {
       assert.fail('KACF must not perform HTTP inference');
@@ -113,6 +114,7 @@ test('the KACF adapter runs planner, builder and debugger through one resident n
   assert.ok(fake.children[0].args.includes('int8-dynamic'));
   assert.ok(fake.children[0].args.includes('--kv-cache-precision'));
   assert.ok(fake.children[0].args.includes('fp16'));
+  assert.deepEqual(fake.children[0].args.slice(-4, -2), ['--memory-budget-mb', '768']);
   assert.deepEqual(fake.children[0].args.slice(-2), ['--quantization', 'int8-dynamic']);
   assert.equal(fake.children[0].options.shell, false);
 
@@ -247,5 +249,19 @@ test('the KACF adapter rejects unknown KV cache precision settings', () => {
       env: { KILN_KACF_CHECKPOINT: 'model.pt', KILN_KACF_KV_CACHE_PRECISION: 'int4' },
     }),
     /KILN_KACF_KV_CACHE_PRECISION must be/,
+  );
+});
+
+
+test('the KACF adapter rejects invalid memory budgets', () => {
+  assert.throws(
+    () => createModelAdapters({
+      mode: 'kacf',
+      env: {
+        KILN_KACF_CHECKPOINT: 'model.pt',
+        KILN_KACF_MEMORY_BUDGET_MB: '0',
+      },
+    }),
+    /KILN_KACF_MEMORY_BUDGET_MB/,
   );
 });
