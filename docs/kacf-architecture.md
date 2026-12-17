@@ -86,7 +86,15 @@ and must be calibrated on frozen held-out evaluations before release use.
 
 Implementation: `engine/kacf/compute.mjs`.
 
-### 2.4 Bounded weight residency
+### 2.4 Supervised halting controller (experimental)
+
+The neural prototype now includes a small continuation head at each layer. For each token, the head predicts whether another layer is needed. It is supervised with explicit depth targets: a target of `d` labels continuation after layers below `d` and stopping after `d`. This separates the compute controller from the language-model next-token distribution.
+
+At inference, the adaptive policy accepts continuation probabilities only when they have been calibrated on held-out data. It selects the first eligible stop layer, enforces a minimum depth, and forces maximum depth for high-risk tokens. Without calibration it fails closed to maximum depth. The current code provides the trainable head and loss API, not a trained controller, calibration dataset, or demonstrated quality/latency improvement. Depth targets must come from a documented external supervision/evaluation procedure.
+
+Implementation: `training/kacf/model.py` and `training/kacf/adaptive.py`.
+
+### 2.5 Bounded weight residency
 
 The residency planner keeps core modules pinned and ranks optional cells using
 a bounded heat score based on recent use, access frequency, predicted need, and
@@ -99,7 +107,7 @@ claim about physical RAM savings.
 
 Implementation: `engine/kacf/residency.mjs`.
 
-### 2.5 Verified learning
+### 2.6 Verified learning
 
 Kiln's learning loop should produce versioned candidate deltas, not mutate the
 active backbone blindly during a live conversation.
@@ -190,6 +198,7 @@ Version 0.1.0 provides:
 - a from-scratch PyTorch decoder prototype with shared attention/FFN blocks,
   sparse top-k specialist MLPs, explicit depth control, and tied embeddings;
 - a deterministic UTF-8 byte tokenizer for bootstrap experiments;
+- per-token, per-layer continuation heads with a supervised halting loss and a calibrated, risk-overridable inference policy;
 - a CPU-capable JSONL training script that initializes weights randomly and
   writes a versioned Kiln checkpoint envelope;
 - tests for scheduler limits, residency, model gradients, routing, depth and
@@ -217,7 +226,7 @@ It does **not** yet provide:
 - a subword tokenizer or first-party pretraining corpus;
 - native CPU kernels, fused operators, or an optimized inference runtime;
 - actual tensor paging or physical memory eviction;
-- calibrated token-level adaptive stopping in the neural model;
+- a trained/calibrated halting controller or held-out adaptive-quality evidence;
 - held-out accuracy, latency, RAM or CPU improvements.
 
 Those are the next engineering gates, not assumed capabilities.
