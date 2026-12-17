@@ -233,7 +233,8 @@ class KACFModel(nn.Module):
         # Predict whether each token needs another layer. This head is trained
         # only against explicit depth targets; it is not confidence estimation.
         self.halting_heads = nn.ModuleList(
-            nn.Linear(self.config.width, 1, bias=True) for _ in range(self.config.layers)
+            nn.Linear(self.config.width, 1, bias=True)
+            for _ in range(max(self.config.layers - 1, 0))
         )
         self.final_norm = RMSNorm(self.config.width)
         self.lm_head = nn.Linear(self.config.width, self.config.vocab_size, bias=False)
@@ -310,17 +311,21 @@ class KACFModel(nn.Module):
         for layer_index, block in enumerate(self.blocks[:executed_depth], start=1):
             active_mask = None if token_depths is None else token_depths >= layer_index
             x, route_logits, counts, balance_loss = block(x, active_mask)
-            halting_logits.append(self.halting_heads[layer_index - 1](x).squeeze(-1))
+            if layer_index < self.config.layers:
+                halting_logits.append(self.halting_heads[layer_index - 1](x).squeeze(-1))
             routing_logits.append(route_logits)
             expert_counts.append(counts)
             balance_losses.append(balance_loss)
         router_aux_loss = torch.stack(balance_losses).mean()
-        halting_logits_tensor = torch.stack(halting_logits, dim=-1)
+        halting_logits_tensor = (
+            torch.stack(halting_logits, dim=-1)
+            if halting_logits else x.new_empty((*input_ids.shape, 0))
+        )
         halting_loss = None
         if depth_targets is not None:
             # At layer d, continue iff the target requires a deeper layer.
             # The final layer is always a stop; its target is therefore zero.
-            layer_numbers = torch.arange(1, self.config.layers + 1, device=input_ids.device)
+            layer_numbers = torch.arange(1, self.config.layers, device=input_ids.device)
             continue_targets = (depth_targets.unsqueeze(-1) > layer_numbers).to(
                 dtype=halting_logits_tensor.dtype
             )
