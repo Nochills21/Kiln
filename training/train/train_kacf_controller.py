@@ -11,7 +11,7 @@ from pathlib import Path
 import torch
 
 from training.kacf import KACFConfig, KACFModel
-from training.kacf.controller import load_controller_records
+from training.kacf.controller import load_controller_records, sha256_file
 
 
 def load_checkpoint(path: Path, device: torch.device) -> tuple[dict, KACFModel]:
@@ -107,6 +107,7 @@ def main() -> None:
         "device": str(device),
         "final_loss": losses[-1],
         "records": len(records),
+        "training_data_sha256": sha256_file(args.train_data),
         "label_sources": dict(source_counts),
         "trainable_parameter_count": sum(parameter.numel() for parameter in trainable),
         "base_model_frozen": True,
