@@ -430,3 +430,24 @@ outputs and may change task quality. It is not INT4, does not quantize the
 embedding table, and is not a claim of a measured end-to-end RAM or latency
 improvement. Benchmark the same checkpoint, prompts, hardware and thread
 settings in both modes before choosing it for a deployment.
+
+
+## Comparing FP32 and dynamic INT8 on the same checkpoint
+
+Use a held-out JSONL dataset with one object containing a `text` field per
+line. The benchmark loads the same local checkpoint in FP32 and dynamic INT8
+CPU modes, reports next-token NLL/accuracy on identical text, measures greedy
+generation latency, and reports the change in model tensor-storage bytes.
+
+```bash
+python -m training.benchmarks.benchmark_kacf_quantization \
+  --checkpoint training/outputs/kacf-local.pt \
+  --dataset training/data/heldout.jsonl \
+  --threads 2 --max-samples 128 --generation-tokens 16 \
+  --warmup 1 --iterations 5 --output artifacts/int8-comparison.json
+```
+
+Keep the dataset fixed and held out from training. Token-level NLL and accuracy
+are language-model diagnostics, not evidence of coding-agent task quality.
+Run multiple times on the target hardware before drawing latency conclusions;
+the benchmark reports measurements without asserting that INT8 is faster.
