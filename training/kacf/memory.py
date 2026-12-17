@@ -77,7 +77,8 @@ def plan_inference_memory(
         layers=layers, heads=heads, head_dim=head_dim, batch_size=batch_size,
         capacity=1, precision=precision,
     )
-    cache_capacity = min(max_context, available // per_token)
+    requested_capacity = min(max_context, prompt_tokens + requested_new_tokens)
+    cache_capacity = min(requested_capacity, available // per_token)
     if cache_capacity < 2:
         raise MemoryError(
             "memory budget cannot fit one prompt token and one generated token"
