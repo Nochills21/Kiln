@@ -81,10 +81,13 @@ def test_runtime_keeps_system_and_user_roles_within_a_short_context(tmp_path):
             self.config = inner.config
             self.first_input = None
 
-        def __call__(self, input_ids):
+        def forward_with_cache(self, input_ids):
             if self.first_input is None:
                 self.first_input = input_ids[0].detach().cpu().tolist()
-            return self.inner(input_ids)
+            return self.inner.forward_with_cache(input_ids)
+
+        def forward_step(self, input_ids, past_key_values):
+            return self.inner.forward_step(input_ids, past_key_values)
 
     captured = CaptureModel(model)
     system = "SYS"
@@ -99,7 +102,7 @@ def test_runtime_keeps_system_and_user_roles_within_a_short_context(tmp_path):
         temperature=0,
     )
     prompt_text = tokenizer.decode(captured.first_input)
-    assert prompt_text.startswith("SYS\\nUSER_TASK_MUST")
+    assert prompt_text.startswith("SYS\nUSER_TASK_MUST")
     assert result["usage"]["context_truncated"] is True
     assert result["usage"]["prompt_tokens"] == 20
     assert result["usage"]["generation_limit"] == 12
@@ -184,3 +187,66 @@ def test_runtime_rejects_missing_and_mismatched_checkpoints(tmp_path):
     torch.save({"format": "not-kiln"}, checkpoint)
     with pytest.raises(ValueError, match="unsupported KACF"):
         load_runtime(checkpoint, device_name="cpu", threads=1)
+
+
+
+def test_cached_prefill_and_incremental_logits_match_full_causal_forward():
+    torch.manual_seed(31)
+    model = KACFModel(KACFConfig(
+        vocab_size=64,
+        max_seq_len=16,
+        width=32,
+        layers=3,
+        heads=4,
+        experts=2,
+        expert_top_k=1,
+        dropout=0.0,
+    )).eval()
+    input_ids = torch.tensor([
+        [2, 7, 11, 19, 23, 29],
+        [3, 5, 13, 17, 31, 37],
+    ], dtype=torch.long)
+
+    prompt = input_ids[:, :3]
+    cached = model.forward_with_cache(prompt)
+    reference = model(prompt)
+    torch.testing.assert_close(
+        cached["logits"], reference["logits"], rtol=1e-4, atol=1e-5
+    )
+    assert cached["cache_length"] == prompt.shape[1]
+    assert len(cached["past_key_values"]) == model.config.layers
+    assert all(pair[0].shape[2] == prompt.shape[1] for pair in cached["past_key_values"])
+
+    cache = cached["past_key_values"]
+    for position in range(prompt.shape[1], input_ids.shape[1]):
+        cached_step = model.forward_step(input_ids[:, position:position + 1], cache)
+        dense = model(input_ids[:, :position + 1])
+        torch.testing.assert_close(
+            cached_step["logits"][:, -1, :],
+            dense["logits"][:, -1, :],
+            rtol=1e-4,
+            atol=1e-5,
+        )
+        cache = cached_step["past_key_values"]
+        assert cached_step["cache_length"] == position + 1
+        assert all(pair[0].shape[2] == position + 1 for pair in cache)
+
+
+def test_cached_decode_rejects_malformed_or_overflowing_cache():
+    model = KACFModel(KACFConfig(
+        vocab_size=32,
+        max_seq_len=4,
+        width=16,
+        layers=2,
+        heads=2,
+        experts=2,
+        expert_top_k=1,
+    )).eval()
+    prompt = torch.tensor([[1, 2, 3, 4]], dtype=torch.long)
+    full = model.forward_with_cache(prompt)
+    with pytest.raises(ValueError, match="exceed"):
+        model.forward_step(torch.tensor([[5]]), full["past_key_values"])
+    with pytest.raises(ValueError, match="one key/value pair"):
+        model.forward_step(torch.tensor([[5]]), full["past_key_values"][:1])
+    with pytest.raises(ValueError, match="exactly one new token|shaped"):
+        model.forward_step(torch.tensor([[5, 6]]), full["past_key_values"])
