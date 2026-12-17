@@ -183,19 +183,41 @@ and hardware measurements from reproducible runs.
 
 Version 0.1.0 provides:
 - normalized compute-demand scoring with missing-signal handling;
-- bounded token-level depth planning;
-- relevance-ranked specialist selection within a hard compute budget;
+- bounded token-level depth planning and specialist scheduling;
 - a calibrated-evidence gate for early exit;
 - explicit unresolved/verification flags when a budget blocks requested work;
 - pinned-core and bounded optional-weight residency planning;
-- tests covering caps, risk floors, early-exit requirements, load/evict sets and
-  invalid configurations.
+- a from-scratch PyTorch decoder prototype with shared attention/FFN blocks,
+  sparse top-k specialist MLPs, explicit depth control, and tied embeddings;
+- a deterministic UTF-8 byte tokenizer for bootstrap experiments;
+- a CPU-capable JSONL training script that initializes weights randomly and
+  writes a versioned Kiln checkpoint envelope;
+- tests for scheduler limits, residency, model gradients, routing, depth and
+  tokenizer round-trips.
+
+The neural model is a **small architecture prototype**, not a trained capable
+assistant. The byte tokenizer is intentionally inefficient for language and is
+only a bootstrap. The trainer does not yet implement validation splitting,
+packing across documents, learning-rate scheduling, checkpoint resume,
+distributed training, or large-corpus quality controls.
+
+Install the optional dependencies using a CPU-only PyTorch build appropriate
+for the machine, then install training/requirements-kacf.txt. A tiny run uses:
+
+```bash
+python -m pip install -r training/requirements-kacf.txt
+python -m training.train.train_kacf --data path/to/text.jsonl --steps 20 --device cpu
+```
+
+Each JSONL line must be an object with a non-empty text field. This command
+trains a tiny randomly initialized experiment; it does not produce the 6B model.
 
 It does **not** yet provide:
-- a trained KACF neural network or a 6B checkpoint;
-- a tokenizer or first-party pretraining corpus;
-- native inference kernels or actual tensor execution;
-- real model memory paging;
-- measured accuracy, latency, RAM or CPU improvements.
+- a trained production KACF neural network or a 6B checkpoint;
+- a subword tokenizer or first-party pretraining corpus;
+- native CPU kernels, fused operators, or an optimized inference runtime;
+- actual tensor paging or physical memory eviction;
+- calibrated token-level adaptive stopping in the neural model;
+- held-out accuracy, latency, RAM or CPU improvements.
 
 Those are the next engineering gates, not assumed capabilities.
