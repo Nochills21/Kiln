@@ -26,6 +26,7 @@ from torch.ao.quantization import default_dynamic_qconfig, quantize_dynamic
 from training.kacf import KACFConfig, KACFModel
 from training.kacf.bpe_tokenizer import BytePairTokenizer
 from training.kacf.tokenizer import ByteTokenizer
+from training.kacf.quantization import Int4Linear, quantize_model_int4
 
 
 def model_storage_bytes(model: nn.Module) -> int:
@@ -38,6 +39,13 @@ def model_storage_bytes(model: nn.Module) -> int:
             seen.add(pointer)
             total += parameter.untyped_storage().nbytes()
     for module in model.modules():
+        if isinstance(module, Int4Linear):
+            for tensor in (module.packed_weight, module.scales, module.bias):
+                if tensor is not None:
+                    pointer = tensor.untyped_storage().data_ptr()
+                    if pointer not in seen:
+                        seen.add(pointer)
+                        total += tensor.untyped_storage().nbytes()
         if isinstance(module, torch.ao.nn.quantized.dynamic.Linear):
             weight = module.weight()
             pointer = weight.untyped_storage().data_ptr()
@@ -68,17 +76,17 @@ def load_runtime(
     threads: int | None = None,
     quantization: str = "none",
 ) -> tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]]:
-    if quantization not in {"none", "int8-dynamic"}:
-        raise ValueError("quantization must be none or int8-dynamic")
-    if quantization == "int8-dynamic" and device_name not in {"auto", "cpu"}:
-        raise ValueError("int8-dynamic quantization is supported on CPU only")
+    if quantization not in {"none", "int8-dynamic", "int4-groupwise"}:
+        raise ValueError("quantization must be none, int8-dynamic or int4-groupwise")
+    if quantization in {"int8-dynamic", "int4-groupwise"} and device_name not in {"auto", "cpu"}:
+        raise ValueError(f"{quantization} quantization is supported on CPU only")
     if not checkpoint_path.is_file():
         raise FileNotFoundError(f"KACF checkpoint does not exist: {checkpoint_path}")
     if device_name == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is not available")
     device = (
         torch.device("cpu")
-        if quantization == "int8-dynamic" and device_name == "auto"
+        if quantization in {"int8-dynamic", "int4-groupwise"} and device_name == "auto"
         else (
             torch.device("cuda" if torch.cuda.is_available() else "cpu")
             if device_name == "auto"
@@ -125,7 +133,9 @@ def load_runtime(
     model.to(device)
     model.eval()
     parameter_count = model.parameter_count
-    if quantization == "int8-dynamic":
+    if quantization == "int4-groupwise":
+        quantize_model_int4(model)
+    elif quantization == "int8-dynamic":
         quantized_names = {
             name: default_dynamic_qconfig
             for name, module in model.named_modules()
@@ -143,7 +153,8 @@ def load_runtime(
         "model_weight_bytes": model_storage_bytes(model),
         "fp32_parameter_bytes_estimate": parameter_count * 4,
         "quantization": quantization,
-        "quantized_linear_count": sum(1 for module in model.modules() if isinstance(module, torch.ao.nn.quantized.dynamic.Linear)),
+        "quantized_linear_count": sum(1 for module in model.modules() if isinstance(module, (torch.ao.nn.quantized.dynamic.Linear, Int4Linear))),
+        "int4_group_size": 64 if quantization == "int4-groupwise" else None,
         "vocab_size": config.vocab_size,
         "max_seq_len": config.max_seq_len,
         "layers": config.layers,
@@ -361,7 +372,7 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--threads", type=int, default=None)
-    parser.add_argument("--quantization", choices=("none", "int8-dynamic"), default="none")
+    parser.add_argument("--quantization", choices=("none", "int8-dynamic", "int4-groupwise"), default="none")
     args = parser.parse_args()
     try:
         runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads, quantization=args.quantization)
