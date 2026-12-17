@@ -539,9 +539,27 @@ native INT4 with the portable PyTorch INT4, FP32 and INT8 paths. Native mode
 reports zero dequantized weight-tile bytes because weights are unpacked and
 consumed directly by the kernel; this is not a whole-process memory measure.
 
-This first native kernel is a portable scalar C++ baseline parallelized over
-output rows. It is not yet an AVX2/AVX-512/NEON SIMD kernel, does not use
-architecture-specific packed dot-product instructions, and has no claimed
-latency advantage. Compilation failures are surfaced; Kiln does not silently
-fall back when native mode was explicitly requested. The default PyTorch
-backend remains available on systems without a compiler or Ninja.
+This native C++ kernel performs runtime CPU-feature detection. On x86 systems
+where the process supports AVX2, it uses an AVX2 vectorized INT4 dot-product
+path for groups with at least eight remaining features; group tails and
+unsupported CPUs use the scalar implementation. The translation unit is
+compiled for the baseline target and the AVX2 function is isolated behind a
+compiler target attribute, so the extension does not require AVX2 merely to
+load. Runtime identity and benchmark reports expose the selected kernel
+(avx2 or scalar). This is not yet AVX-512, NEON, or an architecture-specific
+packed integer dot-product kernel, and no latency advantage is claimed until
+measured on representative hardware. Compilation failures are surfaced; Kiln
+does not silently fall back when native mode was explicitly requested. The
+default PyTorch backend remains available on systems without a compiler or Ninja.
+### Native CPU kernel dispatch details
+
+The AVX2 path uses vector float accumulation over values decoded from packed
+signed INT4 bytes. Quantized nibble extraction is currently scalar within each
+eight-value vector, while conversion, scaling and multiply/accumulate are
+vectorized. Groups shorter than eight values and vector tails use scalar
+operations. CPU capability detection is performed at runtime; the extension
+is compiled without a global AVX2 compiler flag and isolates AVX2 instructions
+to a target-attributed function. This avoids requiring AVX2 on the machine
+that imports the extension. The selected path is exposed as `int4_kernel` in
+the runtime identity and benchmark output. Numerical tests cover group sizes
+from 2 through 64, including vector tails.
