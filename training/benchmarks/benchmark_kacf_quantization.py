@@ -130,9 +130,12 @@ def compare_modes(
     warmup: int,
     iterations: int,
     int4_tile_groups: int = 4,
+    int4_backend: str = "pytorch",
 ) -> dict[str, Any]:
     if type(int4_tile_groups) is not int or not 1 <= int4_tile_groups <= 256:
         raise ValueError("int4_tile_groups must be an integer from 1 to 256")
+    if int4_backend not in {"pytorch", "native"}:
+        raise ValueError("int4_backend must be pytorch or native")
     reports = []
     checkpoint_hash: str | None = None
     prompts = texts[: min(4, len(texts))]
@@ -140,6 +143,7 @@ def compare_modes(
         model, tokenizer, device, identity = load_runtime(
             checkpoint, device_name="cpu", threads=threads, quantization=mode,
             int4_tile_groups=int4_tile_groups,
+            int4_backend=int4_backend if mode == "int4-groupwise" else "pytorch",
         )
         if checkpoint_hash is None:
             checkpoint_hash = identity["checkpoint_sha256"]
@@ -161,6 +165,7 @@ def compare_modes(
             "fp32_parameter_bytes_estimate": identity["fp32_parameter_bytes_estimate"],
             "quantized_linear_count": identity["quantized_linear_count"],
             "int4_max_temp_tile_weight_bytes": identity["int4_max_temp_tile_weight_bytes"],
+            "int4_backend": identity["int4_backend"],
             "quality": quality,
             "generation": generation,
         })
@@ -178,6 +183,7 @@ def compare_modes(
         "torch_version": torch.__version__,
         "threads": threads,
         "int4_tile_groups": int4_tile_groups,
+        "int4_backend": int4_backend,
         "dataset_samples": len(texts),
         "modes": reports,
         "comparison": {
@@ -215,6 +221,7 @@ def main() -> None:
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--iterations", type=int, default=5)
     parser.add_argument("--int4-tile-groups", type=int, default=4)
+    parser.add_argument("--int4-backend", choices=("pytorch", "native"), default="pytorch")
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
     if min(args.max_samples, args.threads, args.generation_tokens, args.iterations) < 1:
@@ -232,6 +239,7 @@ def main() -> None:
         warmup=args.warmup,
         iterations=args.iterations,
         int4_tile_groups=args.int4_tile_groups,
+        int4_backend=args.int4_backend,
     )
     rendered = json.dumps(report, indent=2)
     if args.output:
