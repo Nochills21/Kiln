@@ -450,7 +450,9 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
         {
           maxResults: Number(body.maxResults) || undefined,
           maxDocs: body.maxDocs === undefined ? undefined : Number(body.maxDocs),
-          allowTeacher: body.allowTeacher !== false,
+          // Opt-in: an outside model writes a research answer only when the
+          // caller asks for it. The Worker never does (light research).
+          allowTeacher: body.allowTeacher === true,
         },
       );
       send(response, 200, answer);
