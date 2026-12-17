@@ -99,7 +99,11 @@ test('the KACF adapter runs planner, builder and debugger through one resident n
   assert.equal(fake.children.length, 1, 'the model process starts only once');
   assert.equal(fake.calls.length, 3);
   assert.deepEqual(fake.calls.map((entry) => entry.id), ['1', '2', '3']);
-  assert.ok(fake.calls.every((entry) => entry.prompt.includes('<|assistant|>')));
+  assert.ok(fake.calls.every((entry) => typeof entry.system === 'string' && typeof entry.user === 'string'));
+  assert.match(fake.calls[0].system, /Kiln's planner/);
+  assert.match(fake.calls[0].user, /Add a small helper/);
+  assert.match(fake.calls[1].system, /Kiln's coding agent/);
+  assert.match(fake.calls[2].system, /Kiln's repair agent/);
   assert.equal(fake.children[0].executable, process.platform === 'win32' ? 'python' : 'python3');
   assert.deepEqual(fake.children[0].args.slice(0, 2), ['-m', 'training.kacf.runtime']);
   assert.equal(fake.children[0].options.shell, false);
