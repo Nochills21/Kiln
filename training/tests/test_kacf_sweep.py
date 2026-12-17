@@ -38,7 +38,7 @@ def test_depth_targets_require_full_depth_correctness():
 
 
 def test_depth_sweep_rejects_invalid_inputs():
-    with pytest.raises(ValueError, match="same \\[depth, sequence\\]"):
+    with pytest.raises(ValueError, match="share \\[depth, sequence\\]"):
         select_depth_targets(torch.ones((2, 3)), torch.ones((2, 2)), torch.ones(3), max_nll_delta=0.1)
     with pytest.raises(ValueError, match="non-negative"):
         select_depth_targets(torch.ones((2, 1)), torch.ones((2, 1)), torch.ones(1), max_nll_delta=-0.1)
