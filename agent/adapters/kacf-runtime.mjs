@@ -57,6 +57,13 @@ export function createKacfRuntimeClient({
   if (!Number.isInteger(int4TileGroups) || int4TileGroups < 1 || int4TileGroups > 256) {
     throw new Error('KILN_KACF_INT4_TILE_GROUPS must be an integer from 1 to 256');
   }
+  const int4Backend = String(env.KILN_KACF_INT4_BACKEND || 'pytorch').trim();
+  if (!['pytorch', 'native'].includes(int4Backend)) {
+    throw new Error('KILN_KACF_INT4_BACKEND must be pytorch or native');
+  }
+  if (int4Backend === 'native' && quantization !== 'int4-groupwise') {
+    throw new Error('KILN_KACF_INT4_BACKEND=native requires KILN_KACF_QUANTIZATION=int4-groupwise');
+  }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
     ? null
@@ -118,6 +125,7 @@ export function createKacfRuntimeClient({
       if (quantization !== 'none') args.push('--quantization', quantization);
       if (quantization === 'int4-groupwise') {
         args.push('--int4-tile-groups', String(int4TileGroups));
+        args.push('--int4-backend', int4Backend);
       }
 
       try {
