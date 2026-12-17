@@ -171,7 +171,6 @@ def load_runtime(
         "int4_group_size": 64 if quantization == "int4-groupwise" else None,
         "int4_tile_groups": int4_tile_groups if quantization == "int4-groupwise" else None,
         "int4_backend": int4_backend if quantization == "int4-groupwise" else None,
-        "int4_backend": int4_backend if quantization == "int4-groupwise" else None,
         "int4_max_temp_tile_weight_bytes": int4_tile_weight_bytes,
         "vocab_size": config.vocab_size,
         "max_seq_len": config.max_seq_len,
