@@ -16,6 +16,7 @@ import torch
 
 from training.kacf import KACFConfig, KACFModel
 from training.kacf.tokenizer import ByteTokenizer
+from training.kacf.bpe_tokenizer import BytePairTokenizer
 
 
 def load_text(path: Path) -> list[str]:
@@ -37,7 +38,7 @@ def load_text(path: Path) -> list[str]:
     return rows
 
 
-def make_windows(texts: list[str], tokenizer: ByteTokenizer, sequence_length: int) -> torch.Tensor:
+def make_windows(texts: list[str], tokenizer: ByteTokenizer | BytePairTokenizer, sequence_length: int) -> torch.Tensor:
     token_stream: list[int] = []
     for text in texts:
         token_stream.extend(tokenizer.encode(text, add_eos=True))
