@@ -7,8 +7,6 @@ on:
       - "training/train/train_kacf.py"
       - "training/train/train_kacf_controller.py"
       - "training/train/calibrate_kacf_controller.py"
-      - "training/train/train_kacf_controller.py"
-      - "training/train/calibrate_kacf_controller.py"
       - "training/benchmarks/**"
       - "training/kacf/sweep.py"
       - "training/benchmarks/sweep_kacf_depth.py"
