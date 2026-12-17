@@ -107,6 +107,7 @@ def main() -> None:
         "device": str(device),
         "final_loss": losses[-1],
         "records": len(records),
+        "training_sample_ids": sorted(record["sample_id"] for record in records),
         "training_data_sha256": sha256_file(args.train_data),
         "label_sources": dict(source_counts),
         "trainable_parameter_count": sum(parameter.numel() for parameter in trainable),
