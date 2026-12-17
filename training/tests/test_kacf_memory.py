@@ -24,7 +24,7 @@ def test_kv_cache_estimator_accounts_for_int8_scale_overhead():
 def test_memory_planner_fits_budget_and_reserves_model_and_headroom():
     plan = plan_inference_memory(
         layers=2, heads=2, head_dim=8, batch_size=1,
-        model_bytes=1_000, budget_bytes=20_000,
+        model_bytes=1_000, budget_bytes=15_000,
         prompt_tokens=80, requested_new_tokens=32, max_context=128,
         precision="fp16", reserve_bytes=2_000,
     )
