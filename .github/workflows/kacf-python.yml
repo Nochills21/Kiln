@@ -11,6 +11,7 @@ on:
       - "training/train/calibrate_kacf_controller.py"
       - "training/benchmarks/**"
       - "training/kacf/sweep.py"
+      - "training/benchmarks/sweep_kacf_depth.py"
       - "training/tests/test_kacf_*.py"
       - "training/requirements-kacf.txt"
       - ".github/workflows/kacf-python.yml"
