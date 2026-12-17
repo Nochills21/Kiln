@@ -59,17 +59,48 @@ class CausalSelfAttention(nn.Module):
         self.proj = nn.Linear(config.width, config.width, bias=config.bias)
         self.dropout = config.dropout
 
-    def forward(self, x: Tensor) -> Tensor:
+    def forward(self, x: Tensor, active_mask: Tensor | None = None) -> Tensor:
         batch, length, width = x.shape
-        qkv = self.qkv(x).view(batch, length, 3, self.heads, self.head_dim)
-        q, k, v = qkv.unbind(dim=2)
-        q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
+        dropout_p = self.dropout if self.training else 0.0
+        if active_mask is None:
+            qkv = self.qkv(x).view(batch, length, 3, self.heads, self.head_dim)
+            q, k, v = qkv.unbind(dim=2)
+            q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
+            attended = F.scaled_dot_product_attention(
+                q, k, v, is_causal=True, dropout_p=dropout_p,
+            )
+            attended = attended.transpose(1, 2).contiguous().view(batch, length, width)
+            return self.proj(attended)
+
+        # K/V are needed for every causal position, but Q and output projection
+        # are computed only for tokens whose depth budget is still active.
+        flat = x.reshape(batch * length, width)
+        active_rows = torch.where(active_mask.reshape(-1))[0]
+        if active_rows.numel() == 0:
+            return torch.zeros_like(x)
+        batch_rows = torch.div(active_rows, length, rounding_mode="floor")
+        query_positions = active_rows.remainder(length)
+        q_weight, k_weight, v_weight = self.qkv.weight.split(width, dim=0)
+        if self.qkv.bias is None:
+            q_bias = k_bias = v_bias = None
+        else:
+            q_bias, k_bias, v_bias = self.qkv.bias.split(width, dim=0)
+        keys = F.linear(flat, k_weight, k_bias).view(batch, length, self.heads, self.head_dim)
+        values = F.linear(flat, v_weight, v_bias).view(batch, length, self.heads, self.head_dim)
+        queries = F.linear(flat.index_select(0, active_rows), q_weight, q_bias)
+        queries = queries.view(-1, self.heads, 1, self.head_dim).transpose(1, 2)
+        keys = keys.index_select(0, batch_rows).transpose(1, 2)
+        values = values.index_select(0, batch_rows).transpose(1, 2)
+        key_positions = torch.arange(length, device=x.device)
+        causal_mask = (key_positions[None, :] <= query_positions[:, None])[:, None, None, :]
         attended = F.scaled_dot_product_attention(
-            q, k, v, is_causal=True,
-            dropout_p=self.dropout if self.training else 0.0,
+            queries, keys, values, attn_mask=causal_mask,
+            is_causal=False, dropout_p=dropout_p,
         )
-        attended = attended.transpose(1, 2).contiguous().view(batch, length, width)
-        return self.proj(attended)
+        attended = attended.transpose(1, 2).reshape(-1, width)
+        projected = self.proj(attended)
+        scattered = torch.zeros_like(flat).index_copy(0, active_rows, projected)
+        return scattered.view(batch, length, width)
 
 
 class SwiGLU(nn.Module):
@@ -159,7 +190,7 @@ class KACFBlock(nn.Module):
     ) -> tuple[Tensor, Tensor, Tensor, Tensor]:
         # Every token remains available as a causal key/value. Only active
         # token queries are committed, and inactive tokens keep their state.
-        attended = self.attention(self.attn_norm(x))
+        attended = self.attention(self.attn_norm(x), active_mask)
         if active_mask is None:
             x = x + self.dropout(attended)
         else:
