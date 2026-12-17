@@ -39,6 +39,18 @@ class KACFConfig:
             raise ValueError("dropout must be in [0, 1)")
 
 
+@dataclass
+class KACFCache:
+    """Fixed-capacity per-layer key/value storage for incremental inference."""
+
+    key_values: tuple[tuple[Tensor, Tensor], ...]
+    length: int
+    capacity: int
+    batch_size: int
+    device: torch.device
+    dtype: torch.dtype
+
+
 class RMSNorm(nn.Module):
     def __init__(self, width: int, eps: float = 1e-6) -> None:
         super().__init__()
@@ -103,39 +115,58 @@ class CausalSelfAttention(nn.Module):
         return scattered.view(batch, length, width)
 
 
-    def forward_with_cache(self, x: Tensor) -> tuple[Tensor, tuple[Tensor, Tensor]]:
-        """Run a causal prefill and return per-layer-ready K/V tensors."""
+    def forward_with_cache(
+        self, x: Tensor, cache_capacity: int
+    ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
+        """Prefill once into fixed-capacity K/V buffers."""
         batch, length, width = x.shape
+        if not length <= cache_capacity:
+            raise ValueError("cache capacity is smaller than the prompt")
         qkv = self.qkv(x).view(batch, length, 3, self.heads, self.head_dim)
         q, k, v = qkv.unbind(dim=2)
         q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
+
+        key_buffer = x.new_empty((batch, self.heads, cache_capacity, self.head_dim))
+        value_buffer = x.new_empty((batch, self.heads, cache_capacity, self.head_dim))
+        key_buffer[:, :, :length, :].copy_(k)
+        value_buffer[:, :, :length, :].copy_(v)
         attended = F.scaled_dot_product_attention(
-            q, k, v, is_causal=True, dropout_p=0.0,
+            q,
+            key_buffer[:, :, :length, :],
+            value_buffer[:, :, :length, :],
+            is_causal=True,
+            dropout_p=0.0,
         )
         attended = attended.transpose(1, 2).contiguous().view(batch, length, width)
-        return self.proj(attended), (k, v)
+        return self.proj(attended), (key_buffer, value_buffer)
 
     def forward_step(
-        self, x: Tensor, cache: tuple[Tensor, Tensor]
+        self,
+        x: Tensor,
+        cache: tuple[Tensor, Tensor],
+        cache_length: int,
     ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
-        """Decode one token against cached keys/values from earlier positions."""
+        """Write one token into the next cache slot without reallocating."""
         batch, length, width = x.shape
         if length != 1:
             raise ValueError("cached attention accepts exactly one new token")
-        cached_keys, cached_values = cache
+        key_buffer, value_buffer = cache
         qkv = self.qkv(x).view(batch, 1, 3, self.heads, self.head_dim)
         q, k, v = qkv.unbind(dim=2)
         q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
-        keys = torch.cat((cached_keys, k), dim=-2)
-        values = torch.cat((cached_values, v), dim=-2)
-        # The one-token query is at the end of the causal sequence, so every
-        # cached key and the new key are valid. A triangular mask would
-        # incorrectly treat the query as position zero.
+
+        # In-place writes preserve the original fixed-capacity storage.
+        key_buffer[:, :, cache_length:cache_length + 1, :].copy_(k)
+        value_buffer[:, :, cache_length:cache_length + 1, :].copy_(v)
         attended = F.scaled_dot_product_attention(
-            q, keys, values, is_causal=False, dropout_p=0.0,
+            q,
+            key_buffer[:, :, :cache_length + 1, :],
+            value_buffer[:, :, :cache_length + 1, :],
+            is_causal=False,
+            dropout_p=0.0,
         )
         attended = attended.transpose(1, 2).contiguous().view(batch, 1, width)
-        return self.proj(attended), (keys, values)
+        return self.proj(attended), cache
 
 
 class SwiGLU(nn.Module):
@@ -253,9 +284,11 @@ class KACFBlock(nn.Module):
 
 
     def forward_with_cache(
-        self, x: Tensor
+        self, x: Tensor, cache_capacity: int
     ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
-        attended, cache = self.attention.forward_with_cache(self.attn_norm(x))
+        attended, cache = self.attention.forward_with_cache(
+            self.attn_norm(x), cache_capacity
+        )
         x = x + self.dropout(attended)
         normalized = self.ffn_norm(x)
         shared = self.shared_ffn(normalized)
@@ -263,10 +296,10 @@ class KACFBlock(nn.Module):
         return x + self.dropout(shared + specialist), cache
 
     def forward_step(
-        self, x: Tensor, cache: tuple[Tensor, Tensor]
+        self, x: Tensor, cache: tuple[Tensor, Tensor], cache_length: int
     ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
         attended, updated_cache = self.attention.forward_step(
-            self.attn_norm(x), cache
+            self.attn_norm(x), cache, cache_length
         )
         x = x + self.dropout(attended)
         normalized = self.ffn_norm(x)
@@ -323,12 +356,10 @@ class KACFModel(nn.Module):
 
 
     @torch.inference_mode()
-    def forward_with_cache(self, input_ids: Tensor) -> dict[str, Any]:
-        """Prefill a prompt once and return logits plus per-layer K/V caches.
-
-        Cache APIs are inference-only and require eval mode. The ordinary
-        forward method remains the training/reference implementation.
-        """
+    def forward_with_cache(
+        self, input_ids: Tensor, *, cache_capacity: int | None = None
+    ) -> dict[str, Any]:
+        """Prefill a prompt into fixed-capacity per-layer KV buffers."""
         if self.training:
             raise RuntimeError("call model.eval() before cached inference")
         if input_ids.ndim != 2:
@@ -340,24 +371,39 @@ class KACFModel(nn.Module):
             raise TypeError("input_ids must contain integer token IDs")
         if torch.any(input_ids < 0) or torch.any(input_ids >= self.config.vocab_size):
             raise ValueError("input_ids contain an out-of-vocabulary token")
+        if cache_capacity is None:
+            cache_capacity = self.config.max_seq_len
+        if type(cache_capacity) is not int or not length <= cache_capacity <= self.config.max_seq_len:
+            raise ValueError("cache_capacity must fit the prompt and model context window")
 
         positions = torch.arange(length, device=input_ids.device)
         x = self.token_embedding(input_ids) + self.position_embedding(positions)[None, :, :]
         caches: list[tuple[Tensor, Tensor]] = []
         for block in self.blocks:
-            x, cache = block.forward_with_cache(x)
-            caches.append(cache)
+            x, layer_cache = block.forward_with_cache(x, cache_capacity)
+            caches.append(layer_cache)
+        cache = KACFCache(
+            key_values=tuple(caches),
+            length=length,
+            capacity=cache_capacity,
+            batch_size=batch,
+            device=input_ids.device,
+            dtype=x.dtype,
+        )
         return {
             "logits": self.lm_head(self.final_norm(x)),
-            "past_key_values": tuple(caches),
+            "cache": cache,
+            # Compatibility alias retained for callers using the old field name.
+            "past_key_values": cache,
             "cache_length": length,
+            "cache_capacity": cache_capacity,
         }
 
     @torch.inference_mode()
     def forward_step(
-        self, input_ids: Tensor, past_key_values: tuple[tuple[Tensor, Tensor], ...]
+        self, input_ids: Tensor, cache: KACFCache
     ) -> dict[str, Any]:
-        """Append exactly one token using the per-layer K/V cache."""
+        """Append one token into the next preallocated cache slot."""
         if self.training:
             raise RuntimeError("call model.eval() before cached inference")
         if input_ids.ndim != 2 or input_ids.shape[1] != 1:
@@ -366,39 +412,46 @@ class KACFModel(nn.Module):
             raise TypeError("input_ids must contain integer token IDs")
         if torch.any(input_ids < 0) or torch.any(input_ids >= self.config.vocab_size):
             raise ValueError("input_ids contain an out-of-vocabulary token")
-        if not isinstance(past_key_values, (tuple, list)) or len(past_key_values) != self.config.layers:
+        if not isinstance(cache, KACFCache):
+            raise TypeError("cache must be a KACFCache created by this model")
+        if cache.batch_size != input_ids.shape[0]:
+            raise ValueError("cache batch size does not match the model input")
+        if cache.device != input_ids.device:
+            raise ValueError("cache and input must be on the same device")
+        if cache.dtype != self.token_embedding.weight.dtype:
+            raise ValueError("cache dtype does not match model weights")
+        if not 1 <= cache.length <= cache.capacity <= self.config.max_seq_len:
+            raise ValueError("cache length or capacity is invalid")
+        if cache.length >= cache.capacity:
+            raise ValueError("preallocated KV cache is full")
+        if len(cache.key_values) != self.config.layers:
             raise ValueError("cache must contain one key/value pair per model layer")
 
-        batch = input_ids.shape[0]
-        cache_length: int | None = None
-        for keys, values in past_key_values:
-            if keys.ndim != 4 or values.shape != keys.shape:
-                raise ValueError("cache tensors must have matching [batch, heads, time, head_dim] shapes")
-            if keys.shape[0] != batch or keys.shape[1] != self.config.heads:
-                raise ValueError("cache batch or head dimensions do not match the model input")
-            if keys.shape[3] != self.config.width // self.config.heads:
-                raise ValueError("cache head dimension does not match the model")
-            if keys.device != input_ids.device or values.device != input_ids.device:
-                raise ValueError("cache and input must be on the same device")
-            if cache_length is None:
-                cache_length = keys.shape[2]
-            elif keys.shape[2] != cache_length:
-                raise ValueError("all layer caches must have the same sequence length")
-        if cache_length is None or cache_length < 1:
-            raise ValueError("cache must contain at least one prompt token")
-        if cache_length >= self.config.max_seq_len:
-            raise ValueError("cached decoding would exceed the model context window")
-
-        position = torch.tensor([cache_length], device=input_ids.device)
+        position = torch.tensor([cache.length], device=input_ids.device)
         x = self.token_embedding(input_ids) + self.position_embedding(position)[None, :, :]
-        updated_caches: list[tuple[Tensor, Tensor]] = []
-        for block, cache in zip(self.blocks, past_key_values):
-            x, updated_cache = block.forward_step(x, cache)
-            updated_caches.append(updated_cache)
+        for block, layer_cache in zip(self.blocks, cache.key_values):
+            keys, values = layer_cache
+            expected = (
+                cache.batch_size,
+                self.config.heads,
+                cache.capacity,
+                self.config.width // self.config.heads,
+            )
+            if tuple(keys.shape) != expected or tuple(values.shape) != expected:
+                raise ValueError("preallocated cache tensor shape does not match the model")
+            if keys.device != cache.device or values.device != cache.device:
+                raise ValueError("preallocated cache tensors are on the wrong device")
+            if keys.dtype != cache.dtype or values.dtype != cache.dtype:
+                raise ValueError("preallocated cache tensor dtype does not match the model")
+            x, _ = block.forward_step(x, layer_cache, cache.length)
+
+        cache.length += 1
         return {
             "logits": self.lm_head(self.final_norm(x)),
-            "past_key_values": tuple(updated_caches),
-            "cache_length": cache_length + 1,
+            "cache": cache,
+            "past_key_values": cache,
+            "cache_length": cache.length,
+            "cache_capacity": cache.capacity,
         }
 
     def forward(
