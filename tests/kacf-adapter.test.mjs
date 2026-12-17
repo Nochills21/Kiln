@@ -184,3 +184,37 @@ test('the KACF adapter rejects invalid INT4 tile group settings', () => {
     /KILN_KACF_INT4_TILE_GROUPS/,
   );
 });
+
+
+test('the KACF adapter forwards the opt-in native INT4 backend', async () => {
+  const fake = fakeRuntimeSpawn();
+  const adapters = createModelAdapters({
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'model.pt',
+      KILN_KACF_QUANTIZATION: 'int4-groupwise',
+      KILN_KACF_INT4_BACKEND: 'native',
+    },
+    spawnImpl: fake.spawnImpl,
+  });
+  await adapters.planner({ brief: 'native backend', repoMap: '' });
+  assert.deepEqual(fake.children[0].args.slice(-6), [
+    '--quantization', 'int4-groupwise',
+    '--int4-tile-groups', '4',
+    '--int4-backend', 'native',
+  ]);
+  adapters.close();
+});
+
+test('native INT4 backend cannot be selected without INT4 quantization', () => {
+  assert.throws(
+    () => createModelAdapters({
+      mode: 'kacf',
+      env: {
+        KILN_KACF_CHECKPOINT: 'model.pt',
+        KILN_KACF_INT4_BACKEND: 'native',
+      },
+    }),
+    /requires KILN_KACF_QUANTIZATION=int4-groupwise/,
+  );
+});
