@@ -141,8 +141,12 @@ def load_runtime(
     model.to(device)
     model.eval()
     parameter_count = model.parameter_count
+    native_kernel = None
     if quantization == "int4-groupwise":
         quantize_model_int4(model, tile_groups=int4_tile_groups, backend=int4_backend)
+        if int4_backend == "native":
+            from training.kacf.native_int4 import load_native_int4
+            native_kernel = load_native_int4().int4_backend_info()
     elif quantization == "int8-dynamic":
         quantized_names = {
             name: default_dynamic_qconfig
@@ -171,6 +175,7 @@ def load_runtime(
         "int4_group_size": 64 if quantization == "int4-groupwise" else None,
         "int4_tile_groups": int4_tile_groups if quantization == "int4-groupwise" else None,
         "int4_backend": int4_backend if quantization == "int4-groupwise" else None,
+        "int4_kernel": native_kernel,
         "int4_max_temp_tile_weight_bytes": int4_tile_weight_bytes,
         "vocab_size": config.vocab_size,
         "max_seq_len": config.max_seq_len,
