@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { blueprintBuildDAG, parseBlueprint } from '../agent/blueprint.mjs';
-import { createOrchestrator } from '../agent/orchestrator.mjs';
+import { createOrchestrator, validateNodeActionScope } from '../agent/orchestrator.mjs';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-planner-dag-'));
 test.after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
@@ -93,6 +93,26 @@ test('planner task DAG rejects cycles, overlapping ownership, unknown files and 
   const uncovered = blueprint();
   uncovered.tasks.pop();
   assert.match(parseBlueprint(wrapped(uncovered)).errors.join(' '), /do not cover planned files/);
+});
+
+test('DAG builder actions cannot escape their assigned target files', () => {
+  const node = { targetFiles: ['src/types.ts', 'src/service.ts'] };
+  assert.equal(validateNodeActionScope([
+    { type: 'file_write', path: 'src/types.ts' },
+    { type: 'file_write', path: 'src/service.ts' },
+  ], node).ok, true);
+
+  const escaped = validateNodeActionScope([
+    { type: 'file_write', path: 'src/types.ts' },
+    { type: 'file_write', path: '../outside.ts' },
+  ], node);
+  assert.equal(escaped.ok, false);
+  assert.ok(escaped.errors.some((entry) => entry.code === 'BUILD_NODE_OUT_OF_SCOPE'));
+  assert.ok(escaped.errors.some((entry) => entry.code === 'BUILD_NODE_TARGET_NOT_TOUCHED'));
+
+  const empty = validateNodeActionScope([{ type: 'verify' }], node);
+  assert.equal(empty.ok, false);
+  assert.ok(empty.errors.some((entry) => entry.code === 'BUILD_NODE_NO_FILE_ACTION'));
 });
 
 test('orchestrator executes planner-authored tasks in dependency order without an injected DAG', async () => {
