@@ -1,0 +1,281 @@
+"""In-process local KACF inference over a newline-delimited JSON stdio protocol.
+
+This is Kiln's first native model runtime path: it loads one local checkpoint
+into this process and performs generation directly with PyTorch. It does not
+open a socket, call an HTTP endpoint, download weights, or fall back to a
+hosted provider. The prototype currently recomputes the full causal context for
+each generated token; it is a correctness-first reference runtime, not an
+optimized KV-cache or low-bit kernel implementation.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+import torch
+from torch import Tensor
+
+from training.kacf import KACFConfig, KACFModel
+from training.kacf.bpe_tokenizer import BytePairTokenizer
+from training.kacf.tokenizer import ByteTokenizer
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def load_runtime(
+    checkpoint_path: Path,
+    *,
+    device_name: str = "auto",
+    threads: int | None = None,
+) -> tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]]:
+    if not checkpoint_path.is_file():
+        raise FileNotFoundError(f"KACF checkpoint does not exist: {checkpoint_path}")
+    if device_name == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA was requested but is not available")
+    device = (
+        torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        if device_name == "auto"
+        else torch.device(device_name)
+    )
+    if threads is None:
+        threads = max(1, min(4, os.cpu_count() or 1))
+    if not isinstance(threads, int) or threads < 1 or threads > 256:
+        raise ValueError("threads must be between 1 and 256")
+    torch.set_num_threads(threads)
+    try:
+        torch.set_num_interop_threads(max(1, min(2, threads)))
+    except RuntimeError:
+        # PyTorch only permits setting inter-op threads before parallel work.
+        pass
+
+    payload = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+    if not isinstance(payload, dict) or payload.get("format") != "kiln-kacf-state-dict-v1":
+        raise ValueError("unsupported KACF checkpoint format")
+    manifest = payload.get("config")
+    config_values = manifest.get("config") if isinstance(manifest, dict) else None
+    state_dict = payload.get("model")
+    if not isinstance(config_values, dict) or not isinstance(state_dict, dict):
+        raise ValueError("KACF checkpoint is missing config or model weights")
+
+    config = KACFConfig(**config_values)
+    tokenizer_manifest = payload.get("tokenizer")
+    tokenizer_payload = payload.get("tokenizer_artifact")
+    if isinstance(tokenizer_payload, dict):
+        tokenizer = BytePairTokenizer.from_dict(tokenizer_payload)
+    elif isinstance(tokenizer_manifest, dict) and tokenizer_manifest.get("kind") == "utf8-byte":
+        tokenizer = ByteTokenizer()
+    else:
+        raise ValueError("checkpoint does not contain a supported Kiln tokenizer")
+    if tokenizer.vocab_size != config.vocab_size:
+        raise ValueError(
+            f"tokenizer vocabulary ({tokenizer.vocab_size}) does not match "
+            f"model vocabulary ({config.vocab_size})"
+        )
+
+    model = KACFModel(config)
+    model.load_state_dict(state_dict, strict=True)
+    model.to(device)
+    model.eval()
+    identity = {
+        "id": f"kacf:{checkpoint_path.stem}",
+        "checkpoint": str(checkpoint_path.resolve()),
+        "checkpoint_sha256": sha256_file(checkpoint_path),
+        "architecture": manifest.get("architecture", "KACF-Decoder-Prototype"),
+        "parameter_count": model.parameter_count,
+        "vocab_size": config.vocab_size,
+        "max_seq_len": config.max_seq_len,
+        "layers": config.layers,
+        "device": str(device),
+        "threads": threads,
+        "tokenizer": tokenizer.manifest(),
+    }
+    return model, tokenizer, device, identity
+
+
+def _sample_next(
+    logits: Tensor,
+    *,
+    temperature: float,
+    top_p: float,
+    generator: torch.Generator | None,
+) -> int:
+    if temperature == 0:
+        return int(torch.argmax(logits).item())
+    scaled = logits.float() / temperature
+    probabilities = torch.softmax(scaled, dim=-1)
+    sorted_probs, sorted_indices = torch.sort(probabilities, descending=True)
+    cumulative = torch.cumsum(sorted_probs, dim=-1)
+    remove = cumulative - sorted_probs >= top_p
+    sorted_probs = sorted_probs.masked_fill(remove, 0.0)
+    sorted_probs = sorted_probs / sorted_probs.sum().clamp_min(torch.finfo(sorted_probs.dtype).tiny)
+    selected = torch.multinomial(sorted_probs, num_samples=1, generator=generator)
+    return int(sorted_indices[selected].item())
+
+
+@torch.inference_mode()
+def generate(
+    model: KACFModel,
+    tokenizer: ByteTokenizer | BytePairTokenizer,
+    device: torch.device,
+    *,
+    prompt: str,
+    max_new_tokens: int = 64,
+    temperature: float = 0.0,
+    top_p: float = 0.95,
+    stop: list[str] | None = None,
+    seed: int | None = None,
+) -> dict[str, Any]:
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("prompt must be a non-empty string")
+    if len(prompt) > 1_000_000:
+        raise ValueError("prompt exceeds the 1,000,000-character limit")
+    if type(max_new_tokens) is not int or max_new_tokens < 1 or max_new_tokens > 4096:
+        raise ValueError("max_new_tokens must be an integer from 1 to 4096")
+    if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
+        raise ValueError("temperature must be a number")
+    if not math.isfinite(float(temperature)) or not 0.0 <= float(temperature) <= 2.0:
+        raise ValueError("temperature must be finite and in [0, 2]")
+    if isinstance(top_p, bool) or not isinstance(top_p, (int, float)):
+        raise ValueError("top_p must be a number")
+    if not math.isfinite(float(top_p)) or not 0.01 <= float(top_p) <= 1.0:
+        raise ValueError("top_p must be finite and in [0.01, 1]")
+    if stop is not None and (
+        not isinstance(stop, list)
+        or len(stop) > 16
+        or any(not isinstance(item, str) or not item for item in stop)
+    ):
+        raise ValueError("stop must be an array of at most 16 non-empty strings")
+
+    config = model.config
+    # Reserve room for generation instead of silently overflowing the learned
+    # positional embedding table. Small prototypes cap generation to half the
+    # context so the prompt still has meaningful room.
+    output_limit = max(1, min(max_new_tokens, config.max_seq_len // 2, config.max_seq_len - 1))
+    prompt_limit = config.max_seq_len - output_limit
+    encoded = tokenizer.encode(prompt, add_bos=True)
+    truncated = len(encoded) > prompt_limit
+    if truncated:
+        # Keep the system/brief prefix. Agent prompts are already priority-packed
+        # by the Node context packer before they reach this runtime.
+        encoded = encoded[:prompt_limit]
+    if not encoded:
+        raise ValueError("prompt produced no model tokens")
+
+    input_ids = torch.tensor([encoded], dtype=torch.long, device=device)
+    generated: list[int] = []
+    generator = None
+    if seed is not None:
+        if type(seed) is not int or seed < 0:
+            raise ValueError("seed must be a non-negative integer")
+        generator = torch.Generator(device=device)
+        generator.manual_seed(seed)
+
+    eos_id = tokenizer.eos_id
+    for _ in range(output_limit):
+        context = input_ids[:, -config.max_seq_len :]
+        output = model(context)
+        next_logits = output["logits"][0, -1].float()
+        next_id = _sample_next(
+            next_logits,
+            temperature=float(temperature),
+            top_p=float(top_p),
+            generator=generator,
+        )
+        if next_id == eos_id:
+            break
+        generated.append(next_id)
+        next_tensor = torch.tensor([[next_id]], dtype=torch.long, device=device)
+        input_ids = torch.cat((input_ids, next_tensor), dim=1)
+
+    text = tokenizer.decode(generated)
+    for marker in stop or []:
+        found = text.find(marker)
+        if found >= 0:
+            text = text[:found]
+            break
+    return {
+        "text": text,
+        "usage": {
+            "prompt_tokens": len(encoded),
+            "completion_tokens": len(generated),
+            "context_truncated": truncated,
+            "context_limit": config.max_seq_len,
+            "generation_limit": output_limit,
+        },
+    }
+
+
+def _write(payload: dict[str, Any]) -> None:
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n")
+    sys.stdout.flush()
+
+
+def run_stdio(runtime: tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]]) -> None:
+    model, tokenizer, device, identity = runtime
+    _write({"type": "ready", "model": identity})
+    for line_number, line in enumerate(sys.stdin, start=1):
+        if not line.strip():
+            continue
+        request_id: str | int | None = None
+        try:
+            if len(line) > 2_000_000:
+                raise ValueError("request line exceeds the 2 MB limit")
+            request = json.loads(line)
+            if not isinstance(request, dict):
+                raise ValueError("request must be a JSON object")
+            request_id = request.get("id")
+            if not isinstance(request_id, (str, int)) or isinstance(request_id, bool):
+                raise ValueError("request requires a string or integer id")
+            if request.get("type") == "shutdown":
+                _write({"type": "shutdown", "id": request_id})
+                return
+            result = generate(
+                model,
+                tokenizer,
+                device,
+                prompt=request.get("prompt"),
+                max_new_tokens=request.get("max_new_tokens", 64),
+                temperature=request.get("temperature", 0.0),
+                top_p=request.get("top_p", 0.95),
+                stop=request.get("stop"),
+                seed=request.get("seed"),
+            )
+            _write({"type": "result", "id": request_id, **result})
+        except Exception as error:  # one bad request must not kill the resident model
+            _write({
+                "type": "error",
+                "id": request_id,
+                "line": line_number,
+                "error": f"{type(error).__name__}: {error}",
+            })
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--threads", type=int, default=None)
+    args = parser.parse_args()
+    try:
+        runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads)
+    except Exception as error:
+        _write({"type": "startup_error", "error": f"{type(error).__name__}: {error}"})
+        raise SystemExit(2) from error
+    run_stdio(runtime)
+
+
+if __name__ == "__main__":
+    main()
