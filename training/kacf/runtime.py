@@ -3,9 +3,9 @@
 This is Kiln's first native model runtime path: it loads one local checkpoint
 into this process and performs generation directly with PyTorch. It does not
 open a socket, call an HTTP endpoint, download weights, or fall back to a
-hosted provider. The prototype currently recomputes the full causal context for
-each generated token; it is a correctness-first reference runtime, not an
-optimized KV-cache or low-bit kernel implementation.
+hosted provider. The prototype uses fixed-capacity KV buffers for incremental decoding and
+supports optional CPU dynamic INT8 Linear layers. It remains a correctness-first
+reference runtime, not a native low-bit kernel or paged-memory implementation.
 """
 
 from __future__ import annotations
@@ -26,6 +26,31 @@ from torch.ao.quantization import default_dynamic_qconfig, quantize_dynamic
 from training.kacf import KACFConfig, KACFModel
 from training.kacf.bpe_tokenizer import BytePairTokenizer
 from training.kacf.tokenizer import ByteTokenizer
+
+
+def model_storage_bytes(model: nn.Module) -> int:
+    """Count resident parameter and dynamic-INT8 weight/bias tensor bytes."""
+    total = 0
+    seen: set[int] = set()
+    for parameter in model.parameters():
+        pointer = parameter.untyped_storage().data_ptr()
+        if pointer not in seen:
+            seen.add(pointer)
+            total += parameter.untyped_storage().nbytes()
+    for module in model.modules():
+        if isinstance(module, torch.ao.nn.quantized.dynamic.Linear):
+            weight = module.weight()
+            pointer = weight.untyped_storage().data_ptr()
+            if pointer not in seen:
+                seen.add(pointer)
+                total += weight.untyped_storage().nbytes()
+            bias = module.bias()
+            if bias is not None:
+                pointer = bias.untyped_storage().data_ptr()
+                if pointer not in seen:
+                    seen.add(pointer)
+                    total += bias.untyped_storage().nbytes()
+    return total
 
 
 def sha256_file(path: Path) -> str:
@@ -111,6 +136,8 @@ def load_runtime(
         "checkpoint_sha256": sha256_file(checkpoint_path),
         "architecture": manifest.get("architecture", "KACF-Decoder-Prototype"),
         "parameter_count": parameter_count,
+        "model_weight_bytes": model_storage_bytes(model),
+        "fp32_parameter_bytes_estimate": parameter_count * 4,
         "quantization": quantization,
         "quantized_linear_count": sum(1 for module in model.modules() if isinstance(module, torch.ao.nn.quantized.dynamic.Linear)),
         "vocab_size": config.vocab_size,
