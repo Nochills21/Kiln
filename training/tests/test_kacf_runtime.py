@@ -88,11 +88,11 @@ def test_runtime_keeps_system_and_user_roles_within_a_short_context(tmp_path):
             self.config = inner.config
             self.first_input = None
 
-        def forward_with_cache(self, input_ids, *, cache_capacity=None):
+        def forward_with_cache(self, input_ids, *, cache_capacity=None, cache_dtype=None):
             if self.first_input is None:
                 self.first_input = input_ids[0].detach().cpu().tolist()
             return self.inner.forward_with_cache(
-                input_ids, cache_capacity=cache_capacity
+                input_ids, cache_capacity=cache_capacity, cache_dtype=cache_dtype
             )
 
         def forward_step(self, input_ids, cache):
