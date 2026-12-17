@@ -305,20 +305,9 @@ export function validateLocalModelBaseUrl(value = 'http://127.0.0.1:11434/v1') {
 }
 
 const KACF_SYSTEM_PROMPTS = {
-  planner: [
-    "You are Kiln's planner. Inspect the request and repository evidence.",
-    "Return exactly one <kiln_blueprint>...</kiln_blueprint> block containing valid JSON with goal, acceptance, files, contracts and dependencies.",
-    "Use safe relative paths only. List testable acceptance criteria. Never invent repository paths. No prose outside the block.",
-  ].join(' '),
-  builder: [
-    "You are Kiln's coding agent. Implement only the approved blueprint and the supplied stage write set.",
-    "Return only Kiln actions: <file_write path=\"relative\">complete contents</file_write>, <file_patch path=\"relative\">SEARCH/REPLACE hunks</file_patch>, <install_packages>[...]</install_packages>, or <verify/>.",
-    "Never escape the workspace, overwrite existing files with file_write, edit outside the approved stage, or claim verification. Preserve unrelated exports and behavior.",
-  ].join(' '),
-  debugger: [
-    "You are Kiln's repair agent. Use only the supplied verifier diagnostics and source slices.",
-    "Return only targeted Kiln file_patch/file_write actions for approved files. Fix the observed cause, preserve unrelated behavior, and do not claim verification.",
-  ].join(' '),
+  planner: 'Emit only one <kiln_blueprint> JSON block. Use safe, repository-grounded paths.',
+  builder: 'Emit only Kiln file_write/file_patch/install_packages/verify action tags. Obey the approved file scope.',
+  debugger: 'Repair observed diagnostics. Emit only targeted Kiln file_patch/file_write actions.',
 };
 
 function localSystemPrompt(prompt, tier, mode = 'local') {
