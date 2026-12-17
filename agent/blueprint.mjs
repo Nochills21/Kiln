@@ -139,14 +139,14 @@ const LAYER_RANK = { types: 0, logic: 1, ui: 2, page: 3, module: 4 };
  * Dependency order for execution: contracts, then state/server, then
  * components, then pages. Stable within a layer so the plan's intent survives.
  */
-export function orderSteps(files, classify = defaultClassify) {
+export function orderSteps(files, classify = classifyBlueprintFile) {
   return files
     .map((file, index) => ({ file, index, rank: LAYER_RANK[classify(file.path)] ?? 4 }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map((entry) => entry.file);
 }
 
-function defaultClassify(file) {
+export function classifyBlueprintFile(file) {
   const normalized = file.replace(/\\/g, '/');
   if (/(^|\/)(types?|schemas?)(\/|\.)/.test(normalized) || /\.d\.ts$/.test(normalized)) return 'types';
   if (/(^|\/)(hooks|store|state|server|api|services?)\//.test(normalized)) return 'logic';
@@ -163,3 +163,86 @@ export const BLUEPRINT_SCHEMA = {
   'contracts[]': '{ file: string, code: string } — complete shared types/API shapes, no placeholders',
   dependencies: '{ add: string[], remove: string[] }',
 };
+
+const BUILD_LAYER_LABELS = {
+  types: 'Shared types and contracts',
+  logic: 'State, services and data logic',
+  ui: 'Reusable UI components',
+  page: 'Pages and routes',
+  module: 'Supporting modules',
+};
+
+/**
+ * Convert a sufficiently large flat blueprint into conservative staged work.
+ *
+ * This deliberately groups files by the existing types -> logic -> UI -> page
+ * order. Each stage owns a disjoint write set and depends on the preceding
+ * stage. It avoids guessing an import graph the planner did not provide.
+ * Small or single-layer plans keep the original single builder call.
+ */
+export function createBlueprintBuildDAG(
+  blueprint,
+  { minFiles = 4, maxFilesPerNode = 4, maxNodes = 6 } = {},
+) {
+  if (!blueprint || !Array.isArray(blueprint.files) || blueprint.files.length < minFiles) {
+    return null;
+  }
+  if (!Number.isInteger(maxFilesPerNode) || maxFilesPerNode < 1) {
+    throw new RangeError('maxFilesPerNode must be a positive integer');
+  }
+  if (!Number.isInteger(maxNodes) || maxNodes < 2) {
+    throw new RangeError('maxNodes must be at least 2');
+  }
+
+  const grouped = new Map();
+  for (const file of orderSteps(blueprint.files)) {
+    const layer = classifyBlueprintFile(file.path);
+    if (!grouped.has(layer)) grouped.set(layer, []);
+    grouped.get(layer).push(file);
+  }
+  if (grouped.size < 2) return null;
+
+  const nodes = [];
+  let previousId = null;
+  for (const [layer, files] of grouped) {
+    const chunks = [];
+    for (let offset = 0; offset < files.length; offset += maxFilesPerNode) {
+      chunks.push(files.slice(offset, offset + maxFilesPerNode));
+    }
+    for (let chunkIndex = 0; chunkIndex < chunks.length; chunkIndex += 1) {
+      const owned = chunks[chunkIndex];
+      const id = `phase-${layer}-${chunkIndex + 1}`;
+      const targetFiles = owned.map((file) => file.path);
+      const contracts = (blueprint.contracts || [])
+        .filter((contract) => targetFiles.includes(contract.file))
+        .map((contract) => `${contract.file}:\\n${contract.code}`);
+      const contractSummary = contracts.length
+        ? contracts.join('\\n\\n').slice(0, 6_000)
+        : 'No explicit code contract is declared for these files. Preserve the blueprint goal and acceptance criteria.';
+      const fileInstructions = owned.map((file) =>
+        `- ${file.action.toUpperCase()} ${file.path}: ${file.why || 'follow the blueprint'}`
+      ).join('\\n');
+      nodes.push({
+        id,
+        title: `${BUILD_LAYER_LABELS[layer] || 'Supporting files'} — stage ${chunkIndex + 1}`,
+        targetFiles,
+        dependsOn: previousId ? [previousId] : [],
+        contractSummary,
+        instructions: [
+          `Implement only the following planned files in this stage:`,
+          fileInstructions,
+          'Do not write to, patch, or delete files outside targetFiles.',
+          'Use completed prerequisite stages as context and preserve their public contracts.',
+        ].join('\\n'),
+      });
+      previousId = id;
+      if (nodes.length > maxNodes) return null;
+    }
+  }
+
+  return {
+    goal: blueprint.goal,
+    nodes,
+  };
+}
+
