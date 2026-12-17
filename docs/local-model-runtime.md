@@ -134,11 +134,14 @@ from scratch and is a smoke/research trainer, not a recipe that produces a
 capable assistant after a small number of steps. The native runtime now uses a per-layer key/value (KV) cache: it prefills
 the prompt once, then processes only the newest token on each generation step.
 This avoids rerunning the transformer over all earlier tokens at every step.
-The cache remains in process memory and currently grows by concatenating
-PyTorch tensors; it is not a preallocated or paged cache. Inference is still
-full-depth PyTorch with no quantized kernels, physical expert paging, or
-adaptive halting at generation time. No measured speedup or low-memory
-improvement is claimed. A valid checkpoint may still produce
+The runtime allocates fixed-capacity K/V buffers once per request, sized to
+the prompt plus the tokens that may be fed back during decoding. Each step
+writes into the next slot in place; cache storage does not grow or change its
+tensor addresses during generation. The cache is still held in process memory
+and is not paged or quantized. Inference remains full-depth PyTorch with no
+native CPU kernels, physical expert paging, or adaptive halting at generation
+time. Cache capacity is request-bounded, but no measured speedup or overall
+low-memory improvement is claimed. A valid checkpoint may still produce
 poor or unusable agent actions until it has been trained and evaluated. Kiln's
 existing parser, workspace guardrails, verifier and repair loop remain active,
 but they cannot turn low-quality generations into a capable model.
