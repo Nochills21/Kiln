@@ -73,7 +73,7 @@ def test_bpe_tokenizer_trainer_integrates_with_first_party_model_checkpoint(tmp_
 
     data = tmp_path / "text.jsonl"
     data.write_text(
-        "".join(json.dumps({"text": "def build_widget(): return widget"}) + "\\n" for _ in range(4)),
+        "".join(json.dumps({"text": "def build_widget(): return widget"}) + "\n" for _ in range(4)),
         encoding="utf-8",
     )
     tokenizer_path = tmp_path / "tokenizer.json"
