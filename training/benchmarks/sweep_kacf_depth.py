@@ -65,6 +65,7 @@ def load_sweep_records(path: Path, *, vocab_size: int, max_seq_len: int) -> list
                 or any(
                     isinstance(value, bool)
                     or not isinstance(value, (int, float))
+                    or not math.isfinite(float(value))
                     or not 0.0 <= float(value) <= 1.0
                     for value in risk
                 )
