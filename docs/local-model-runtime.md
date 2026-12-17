@@ -1,9 +1,6 @@
 # Local model runtime
 
-Kiln's Node coding agent can run with a model served on the same machine. This
-mode keeps the existing perception, routing, context packing, planning,
-building, debugging, workspace tools and verification loop. Only the inference
-transport changes.
+Kiln's Node coding agent can run with a model served on the same machine. It now has two local modes: `local` connects to an already-running loopback server, while `managed` starts and supervises a local llama.cpp server for the duration of an agent run. Both keep the existing perception, routing, context packing, planning, building, debugging, workspace tools and verification loop.
 
 It is intended for offline and privacy-sensitive use: the adapter accepts only
 loopback model-server URLs, sends requests to that local endpoint, omits bearer
@@ -17,7 +14,47 @@ This first local runtime applies to the **Node coding agent**. The deployed
 Cloudflare Worker chat is a separate retrieval-based runtime and is not
 converted into an on-device language model by this change.
 
-## 1. Start a local OpenAI-compatible server
+## 1. Kiln-managed local inference
+
+The `managed` adapter removes the need to open a separate terminal and start the model server yourself. Install a compatible llama.cpp build that includes `llama-server`, and provide a local GGUF file. Put these settings in the repository `.env` file (do not commit model paths that reveal private locations):
+
+~~~dotenv
+KILN_LLAMA_SERVER_PATH=C:\\tools\\llama.cpp\\llama-server.exe
+KILN_MANAGED_MODEL_PATH=D:\\models\\your-model.gguf
+KILN_MANAGED_MODEL_ALIAS=kiln-local
+KILN_MANAGED_PORT=18080
+KILN_MANAGED_CONTEXT=4096
+KILN_MANAGED_THREADS=4
+KILN_MANAGED_GPU_LAYERS=0
+KILN_MANAGED_PARALLEL=1
+KILN_MANAGED_STARTUP_TIMEOUT_MS=120000
+~~~
+
+Then run:
+
+~~~bash
+npm run agent -- run . --adapter managed --brief "Fix the failing tests and explain the changes"
+~~~
+
+Kiln starts the executable without a shell, forces the bind address to `127.0.0.1`, creates a per-run API key, disables the server Web UI, waits for both `/health` and the configured model alias at `/v1/models`, and only then creates the existing local model adapters. The model server is stopped after the agent run, including when orchestration fails. If the server exits or never becomes ready, the run fails with its bounded startup diagnostics; there is no hosted fallback.
+
+Supported managed settings:
+
+| Variable | Default | Purpose |
+|---|---:|---|
+| `KILN_LLAMA_SERVER_PATH` | Required | Path to `llama-server` or its executable name on PATH |
+| `KILN_MANAGED_MODEL_PATH` | Required | Existing local `.gguf` model file |
+| `KILN_MANAGED_MODEL_ALIAS` | `kiln-local` | Model identifier advertised by the server |
+| `KILN_MANAGED_PORT` | `18080` | Dedicated loopback port (1024–65535) |
+| `KILN_MANAGED_CONTEXT` | `4096` | Context size |
+| `KILN_MANAGED_THREADS` | Up to 8 CPU threads | CPU thread limit |
+| `KILN_MANAGED_GPU_LAYERS` | `0` | Layers to offload to a supported GPU |
+| `KILN_MANAGED_PARALLEL` | `1` | Maximum parallel server slots (1–8) |
+| `KILN_MANAGED_STARTUP_TIMEOUT_MS` | `120000` | Model load/readiness deadline |
+
+This is process management, not model packaging: the llama.cpp executable and GGUF weights must already exist on the machine. It does not yet download, verify or install model files, and it does not mean a trained Kiln first-party checkpoint is available. The same model adapter and agent verification loop are used after startup. For an already-running Ollama or llama.cpp server, continue using `--adapter local`.
+
+## 2. Manual local-server mode
 
 Use a local inference server that exposes:
 
@@ -38,7 +75,7 @@ For llama.cpp, a typical local base URL is:
 Bind the server to loopback (127.0.0.1 or ::1), not a public interface. Kiln
 rejects configured model URLs that are not localhost/loopback addresses.
 
-## 2. Configure Kiln
+## 3. Configure Kiln
 
 The simplest setup uses one model for both fast and strong work:
 
@@ -68,7 +105,7 @@ The environment variables are:
 No DeepSeek or Nemotron keys are read in local mode. `--adapter live` remains
 unchanged and continues to use the configured hosted providers.
 
-## 3. Hardware-aware resource planning
+## 4. Hardware-aware resource planning
 
 Inspect the host and produce a conservative inference budget:
 
@@ -106,7 +143,7 @@ can load. This planner does not auto-download, load, quantize or switch models,
 and it does not claim to measure inference quality or GPU utilization. Compare
 actual installed models with the local-agent benchmark before changing defaults.
 
-## 4. Routing and model sizing
+## 5. Routing and model sizing
 
 Kiln continues to classify work into fast, standard and deep effort. The fast
 and strong model names above are mapped onto the same tiers used by the existing
@@ -124,7 +161,7 @@ format as the hosted adapters. The model still must return a valid blueprint or
 action stream. Kiln applies the edits and runs its normal verification gates;
 a fluent answer is not treated as proof that the project works.
 
-## 5. Benchmark local models on real agent work
+## 6. Benchmark local models on real agent work
 
 Use the included fixed benchmark suite to compare installed local models through
 Kiln's actual **perceive → route → plan → build → verify → repair** orchestration
@@ -166,7 +203,7 @@ results. One pass over three tasks is a smoke benchmark, not a statistically
 strong ranking; use repeated runs and a larger held-out task suite before
 changing the default model router.
 
-## 6. Bounded reasoning contract
+## 7. Bounded reasoning contract
 
 The coding agent now builds a deterministic reasoning frame for each planning
 cycle and passes it to the planner, builder and debugger through the context
@@ -191,7 +228,7 @@ The first implementation improves consistency and grounding, but it is not
 proof of better model quality. Its impact must be measured on held-out tasks
 and compared against the same model without the frame.
 
-## 7. Verified persistent learning
+## 8. Verified persistent learning
 
 The Node coding agent maintains a local lesson ledger at
 `.kiln/brain/lessons.jsonl`. Lessons are admitted only after the orchestrator
@@ -226,7 +263,7 @@ The next evaluation should compare repeated held-out tasks with learning enabled
 and disabled, tracking success rate, regressions, false lesson matches and
 latency.
 
-## 8. Evaluate and calibrate lesson retrieval
+## 9. Evaluate and calibrate lesson retrieval
 
 Kiln includes a deterministic retrieval-quality suite at
 `eval/lesson-retrieval.json`. It uses synthetic lesson signatures and labelled
@@ -257,7 +294,7 @@ Compare local models and end-to-end task outcomes separately with
 `npm run benchmark:local-agent`; retrieval metrics alone do not establish
 coding-agent quality.
 
-## 9. Measured model selection
+## 10. Measured model selection
 
 After running the local-agent benchmark with enough repetitions, rank models using measured end-to-end task outcomes:
 
