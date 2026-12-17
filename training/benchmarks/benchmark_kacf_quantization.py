@@ -1,4 +1,4 @@
-"""Compare FP32 and dynamic-INT8 KACF checkpoints on the same held-out text.
+"""Compare FP32, dynamic-INT8 and reference group-wise INT4 KACF on held-out text.
 
 Dataset format: JSONL, one object with a non-empty "text" field per line.
 Each mode is loaded from the same checkpoint and evaluated on identical samples.
@@ -133,7 +133,7 @@ def compare_modes(
     reports = []
     checkpoint_hash: str | None = None
     prompts = texts[: min(4, len(texts))]
-    for mode in ("none", "int8-dynamic"):
+    for mode in ("none", "int8-dynamic", "int4-groupwise"):
         model, tokenizer, device, identity = load_runtime(
             checkpoint, device_name="cpu", threads=threads, quantization=mode
         )
@@ -161,11 +161,12 @@ def compare_modes(
         })
         del model, tokenizer
         gc.collect()
-    fp32, int8 = reports
+    fp32, int8, int4 = reports
     fp32_bytes = fp32["model_weight_bytes"]
     int8_bytes = int8["model_weight_bytes"]
+    int4_bytes = int4["model_weight_bytes"]
     return {
-        "benchmark": "KACF FP32 vs dynamic INT8 CPU comparison",
+        "benchmark": "KACF FP32 vs dynamic INT8 vs reference group-wise INT4 CPU comparison",
         "warning": "Token-level LM metrics are not coding-agent quality evidence.",
         "checkpoint_sha256": checkpoint_hash,
         "hardware": __import__("platform").platform(),
@@ -178,6 +179,11 @@ def compare_modes(
             "model_tensor_bytes_reduction_fraction": (
                 (fp32_bytes - int8_bytes) / fp32_bytes if fp32_bytes else 0.0
             ),
+            "int4_model_tensor_bytes_saved": fp32_bytes - int4_bytes,
+            "int4_model_tensor_bytes_reduction_fraction": ((fp32_bytes - int4_bytes) / fp32_bytes if fp32_bytes else 0.0),
+            "mean_token_nll_delta_int4_minus_fp32": (int4["quality"]["mean_token_nll"] - fp32["quality"]["mean_token_nll"]),
+            "next_token_accuracy_delta_int4_minus_fp32": (int4["quality"]["next_token_accuracy"] - fp32["quality"]["next_token_accuracy"]),
+            "generation_tokens_per_second_ratio_int4_over_fp32": (int4["generation"]["generated_tokens_per_second"] / fp32["generation"]["generated_tokens_per_second"] if fp32["generation"]["generated_tokens_per_second"] else None),
             "mean_token_nll_delta_int8_minus_fp32": (
                 int8["quality"]["mean_token_nll"] - fp32["quality"]["mean_token_nll"]
             ),
