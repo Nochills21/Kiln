@@ -4,7 +4,8 @@ on:
   pull_request:
     paths:
       - "training/kacf/**"
-      - "training/train/train_kacf.py"\n      - "training/benchmarks/**"
+      - "training/train/train_kacf.py"
+      - "training/benchmarks/**"
       - "training/tests/test_kacf_*.py"
       - "training/requirements-kacf.txt"
       - ".github/workflows/kacf-python.yml"
@@ -14,6 +15,7 @@ on:
     paths:
       - "training/kacf/**"
       - "training/train/train_kacf.py"
+      - "training/benchmarks/**"
       - "training/tests/test_kacf_*.py"
       - "training/requirements-kacf.txt"
       - ".github/workflows/kacf-python.yml"
