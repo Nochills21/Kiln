@@ -95,10 +95,26 @@ def test_int8_cache_rejects_missing_or_invalid_scales_before_writing():
         heads=1, experts=1, expert_top_k=1,
     )).eval()
     prompt = torch.tensor([[1, 2]], dtype=torch.long)
-    cache = model.forward_with_cache(
+    token = torch.tensor([[3]], dtype=torch.long)
+
+    missing = model.forward_with_cache(
         prompt, cache_capacity=4, cache_dtype=torch.int8
     )["cache"]
-    cache.key_value_scales = None
+    missing.key_value_scales = None
     with pytest.raises(ValueError, match="missing per-layer scales"):
-        model.forward_step(torch.tensor([[3]]), cache)
-    assert cache.length == 2
+        model.forward_step(token, missing)
+    assert missing.length == 2
+
+    for invalid_value in (0.0, float("nan")):
+        cache = model.forward_with_cache(
+            prompt, cache_capacity=4, cache_dtype=torch.int8
+        )["cache"]
+        key_scale, value_scale = cache.key_value_scales[0]
+        key_scale[:, :, 0, :] = invalid_value
+        before_keys = cache.key_values[0][0].clone()
+        before_values = cache.key_values[0][1].clone()
+        with pytest.raises(ValueError, match="invalid active scales"):
+            model.forward_step(token, cache)
+        assert cache.length == 2
+        assert torch.equal(cache.key_values[0][0], before_keys)
+        assert torch.equal(cache.key_values[0][1], before_values)
