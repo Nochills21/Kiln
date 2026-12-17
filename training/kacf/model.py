@@ -103,6 +103,41 @@ class CausalSelfAttention(nn.Module):
         return scattered.view(batch, length, width)
 
 
+    def forward_with_cache(self, x: Tensor) -> tuple[Tensor, tuple[Tensor, Tensor]]:
+        """Run a causal prefill and return per-layer-ready K/V tensors."""
+        batch, length, width = x.shape
+        qkv = self.qkv(x).view(batch, length, 3, self.heads, self.head_dim)
+        q, k, v = qkv.unbind(dim=2)
+        q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
+        attended = F.scaled_dot_product_attention(
+            q, k, v, is_causal=True, dropout_p=0.0,
+        )
+        attended = attended.transpose(1, 2).contiguous().view(batch, length, width)
+        return self.proj(attended), (k, v)
+
+    def forward_step(
+        self, x: Tensor, cache: tuple[Tensor, Tensor]
+    ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
+        """Decode one token against cached keys/values from earlier positions."""
+        batch, length, width = x.shape
+        if length != 1:
+            raise ValueError("cached attention accepts exactly one new token")
+        cached_keys, cached_values = cache
+        qkv = self.qkv(x).view(batch, 1, 3, self.heads, self.head_dim)
+        q, k, v = qkv.unbind(dim=2)
+        q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
+        keys = torch.cat((cached_keys, k), dim=-2)
+        values = torch.cat((cached_values, v), dim=-2)
+        # The one-token query is at the end of the causal sequence, so every
+        # cached key and the new key are valid. A triangular mask would
+        # incorrectly treat the query as position zero.
+        attended = F.scaled_dot_product_attention(
+            q, keys, values, is_causal=False, dropout_p=0.0,
+        )
+        attended = attended.transpose(1, 2).contiguous().view(batch, 1, width)
+        return self.proj(attended), (keys, values)
+
+
 class SwiGLU(nn.Module):
     def __init__(self, width: int, hidden: int, bias: bool) -> None:
         super().__init__()
@@ -217,6 +252,29 @@ class KACFBlock(nn.Module):
         return updated, router_logits, expert_counts, balance_loss
 
 
+    def forward_with_cache(
+        self, x: Tensor
+    ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
+        attended, cache = self.attention.forward_with_cache(self.attn_norm(x))
+        x = x + self.dropout(attended)
+        normalized = self.ffn_norm(x)
+        shared = self.shared_ffn(normalized)
+        specialist, _, _, _ = self.experts(normalized)
+        return x + self.dropout(shared + specialist), cache
+
+    def forward_step(
+        self, x: Tensor, cache: tuple[Tensor, Tensor]
+    ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
+        attended, updated_cache = self.attention.forward_step(
+            self.attn_norm(x), cache
+        )
+        x = x + self.dropout(attended)
+        normalized = self.ffn_norm(x)
+        shared = self.shared_ffn(normalized)
+        specialist, _, _, _ = self.experts(normalized)
+        return x + self.dropout(shared + specialist), updated_cache
+
+
 class KACFModel(nn.Module):
     """Compact decoder with shared computation and sparse specialist capacity.
 
@@ -261,6 +319,86 @@ class KACFModel(nn.Module):
             "parameter_count": self.parameter_count,
             "tied_embeddings": self.lm_head.weight.data_ptr() == self.token_embedding.weight.data_ptr(),
             "external_checkpoint_required": False,
+        }
+
+
+    @torch.inference_mode()
+    def forward_with_cache(self, input_ids: Tensor) -> dict[str, Any]:
+        """Prefill a prompt once and return logits plus per-layer K/V caches.
+
+        Cache APIs are inference-only and require eval mode. The ordinary
+        forward method remains the training/reference implementation.
+        """
+        if self.training:
+            raise RuntimeError("call model.eval() before cached inference")
+        if input_ids.ndim != 2:
+            raise ValueError("input_ids must have shape [batch, sequence]")
+        batch, length = input_ids.shape
+        if length < 1 or length > self.config.max_seq_len:
+            raise ValueError("sequence length is outside the configured limit")
+        if input_ids.dtype not in (torch.int32, torch.int64):
+            raise TypeError("input_ids must contain integer token IDs")
+        if torch.any(input_ids < 0) or torch.any(input_ids >= self.config.vocab_size):
+            raise ValueError("input_ids contain an out-of-vocabulary token")
+
+        positions = torch.arange(length, device=input_ids.device)
+        x = self.token_embedding(input_ids) + self.position_embedding(positions)[None, :, :]
+        caches: list[tuple[Tensor, Tensor]] = []
+        for block in self.blocks:
+            x, cache = block.forward_with_cache(x)
+            caches.append(cache)
+        return {
+            "logits": self.lm_head(self.final_norm(x)),
+            "past_key_values": tuple(caches),
+            "cache_length": length,
+        }
+
+    @torch.inference_mode()
+    def forward_step(
+        self, input_ids: Tensor, past_key_values: tuple[tuple[Tensor, Tensor], ...]
+    ) -> dict[str, Any]:
+        """Append exactly one token using the per-layer K/V cache."""
+        if self.training:
+            raise RuntimeError("call model.eval() before cached inference")
+        if input_ids.ndim != 2 or input_ids.shape[1] != 1:
+            raise ValueError("cached decoding requires input_ids shaped [batch, 1]")
+        if input_ids.dtype not in (torch.int32, torch.int64):
+            raise TypeError("input_ids must contain integer token IDs")
+        if torch.any(input_ids < 0) or torch.any(input_ids >= self.config.vocab_size):
+            raise ValueError("input_ids contain an out-of-vocabulary token")
+        if not isinstance(past_key_values, (tuple, list)) or len(past_key_values) != self.config.layers:
+            raise ValueError("cache must contain one key/value pair per model layer")
+
+        batch = input_ids.shape[0]
+        cache_length: int | None = None
+        for keys, values in past_key_values:
+            if keys.ndim != 4 or values.shape != keys.shape:
+                raise ValueError("cache tensors must have matching [batch, heads, time, head_dim] shapes")
+            if keys.shape[0] != batch or keys.shape[1] != self.config.heads:
+                raise ValueError("cache batch or head dimensions do not match the model input")
+            if keys.shape[3] != self.config.width // self.config.heads:
+                raise ValueError("cache head dimension does not match the model")
+            if keys.device != input_ids.device or values.device != input_ids.device:
+                raise ValueError("cache and input must be on the same device")
+            if cache_length is None:
+                cache_length = keys.shape[2]
+            elif keys.shape[2] != cache_length:
+                raise ValueError("all layer caches must have the same sequence length")
+        if cache_length is None or cache_length < 1:
+            raise ValueError("cache must contain at least one prompt token")
+        if cache_length >= self.config.max_seq_len:
+            raise ValueError("cached decoding would exceed the model context window")
+
+        position = torch.tensor([cache_length], device=input_ids.device)
+        x = self.token_embedding(input_ids) + self.position_embedding(position)[None, :, :]
+        updated_caches: list[tuple[Tensor, Tensor]] = []
+        for block, cache in zip(self.blocks, past_key_values):
+            x, updated_cache = block.forward_step(x, cache)
+            updated_caches.append(updated_cache)
+        return {
+            "logits": self.lm_head(self.final_norm(x)),
+            "past_key_values": tuple(updated_caches),
+            "cache_length": cache_length + 1,
         }
 
     def forward(
