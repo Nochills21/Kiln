@@ -487,10 +487,10 @@ The byte tokenizer remains the no-training fallback. To learn a compact,
 reproducible vocabulary from a local JSONL corpus, run:
 
 ```bash
-python -m training.train.train_kacf_tokenizer \\
-  --data training/data/kacf_text.jsonl \\
-  --output artifacts/kiln-bpe-tokenizer.json \\
-  --vocab-size 4096 \\
+python -m training.train.train_kacf_tokenizer \
+  --data training/data/kacf_text.jsonl \
+  --output artifacts/kiln-bpe-tokenizer.json \
+  --vocab-size 4096 \
   --min-frequency 2
 ```
 
@@ -500,9 +500,9 @@ reuse another model's tokenizer. Its artifact is versioned JSON and can be
 embedded in a KACF checkpoint. Train the model with it using:
 
 ```bash
-python -m training.train.train_kacf \\
-  --data training/data/kacf_text.jsonl \\
-  --tokenizer artifacts/kiln-bpe-tokenizer.json \\
+python -m training.train.train_kacf \
+  --data training/data/kacf_text.jsonl \
+  --tokenizer artifacts/kiln-bpe-tokenizer.json \
   --steps 100
 ```
 
