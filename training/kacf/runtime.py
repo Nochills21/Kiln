@@ -75,7 +75,10 @@ def load_runtime(
     device_name: str = "auto",
     threads: int | None = None,
     quantization: str = "none",
+    int4_tile_groups: int = 4,
 ) -> tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]]:
+    if type(int4_tile_groups) is not int or not 1 <= int4_tile_groups <= 256:
+        raise ValueError("int4_tile_groups must be an integer from 1 to 256")
     if quantization not in {"none", "int8-dynamic", "int4-groupwise"}:
         raise ValueError("quantization must be none, int8-dynamic or int4-groupwise")
     if quantization in {"int8-dynamic", "int4-groupwise"} and device_name not in {"auto", "cpu"}:
@@ -134,7 +137,7 @@ def load_runtime(
     model.eval()
     parameter_count = model.parameter_count
     if quantization == "int4-groupwise":
-        quantize_model_int4(model)
+        quantize_model_int4(model, tile_groups=int4_tile_groups)
     elif quantization == "int8-dynamic":
         quantized_names = {
             name: default_dynamic_qconfig
@@ -155,6 +158,7 @@ def load_runtime(
         "quantization": quantization,
         "quantized_linear_count": sum(1 for module in model.modules() if isinstance(module, (torch.ao.nn.quantized.dynamic.Linear, Int4Linear))),
         "int4_group_size": 64 if quantization == "int4-groupwise" else None,
+        "int4_tile_groups": int4_tile_groups if quantization == "int4-groupwise" else None,
         "vocab_size": config.vocab_size,
         "max_seq_len": config.max_seq_len,
         "layers": config.layers,
@@ -373,9 +377,10 @@ def main() -> None:
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--threads", type=int, default=None)
     parser.add_argument("--quantization", choices=("none", "int8-dynamic", "int4-groupwise"), default="none")
+    parser.add_argument("--int4-tile-groups", type=int, default=4)
     args = parser.parse_args()
     try:
-        runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads, quantization=args.quantization)
+        runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads, quantization=args.quantization, int4_tile_groups=args.int4_tile_groups)
     except Exception as error:
         _write({"type": "startup_error", "error": f"{type(error).__name__}: {error}"})
         raise SystemExit(2) from error
