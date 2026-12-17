@@ -253,9 +253,9 @@ def generate(
     ):
         raise ValueError("stop must be an array of at most 16 non-empty strings")
 
-    if cache_precision not in {"fp32", "fp16", "bf16"}:
-        raise ValueError("cache_precision must be fp32, fp16 or bf16")
-    cache_dtype = {"fp32": torch.float32, "fp16": torch.float16, "bf16": torch.bfloat16}[cache_precision]
+    if cache_precision not in {"fp32", "fp16", "bf16", "int8"}:
+        raise ValueError("cache_precision must be fp32, fp16, bf16 or int8")
+    cache_dtype = {"fp32": torch.float32, "fp16": torch.float16, "bf16": torch.bfloat16, "int8": torch.int8}[cache_precision]
     config = model.config
     # Reserve room for generation instead of silently overflowing the learned
     # positional embedding table. Small prototypes cap generation to half the
@@ -324,6 +324,12 @@ def generate(
         + (values.numel() * values.element_size())
         for keys, values in cache.key_values
     )
+    if cache.key_value_scales is not None:
+        kv_cache_bytes += sum(
+            key_scale.numel() * key_scale.element_size()
+            + value_scale.numel() * value_scale.element_size()
+            for key_scale, value_scale in cache.key_value_scales
+        )
 
     text = tokenizer.decode(generated)
     for marker in stop or []:
@@ -403,7 +409,7 @@ def main() -> None:
     parser.add_argument("--quantization", choices=("none", "int8-dynamic", "int4-groupwise"), default="none")
     parser.add_argument("--int4-tile-groups", type=int, default=4)
     parser.add_argument("--int4-backend", choices=("pytorch", "native"), default="pytorch")
-    parser.add_argument("--kv-cache-precision", choices=("fp32", "fp16", "bf16"), default="fp32")
+    parser.add_argument("--kv-cache-precision", choices=("fp32", "fp16", "bf16", "int8"), default="fp32")
     args = parser.parse_args()
     try:
         runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads, quantization=args.quantization, int4_tile_groups=args.int4_tile_groups, int4_backend=args.int4_backend)
