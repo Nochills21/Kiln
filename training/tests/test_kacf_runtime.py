@@ -378,3 +378,14 @@ def test_runtime_rejects_unknown_quantization_mode(tmp_path):
         load_runtime(
             checkpoint, device_name="cpu", threads=1, quantization="int4"
         )
+
+
+def test_runtime_int8_auto_device_selects_cpu_even_when_cuda_is_available(tmp_path, monkeypatch):
+    checkpoint = tmp_path / "kacf-int8-auto.pt"
+    write_checkpoint(checkpoint)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    _, _, device, identity = load_runtime(
+        checkpoint, device_name="auto", threads=1, quantization="int8-dynamic"
+    )
+    assert device.type == "cpu"
+    assert identity["device"] == "cpu"
