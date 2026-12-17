@@ -81,13 +81,15 @@ def test_runtime_keeps_system_and_user_roles_within_a_short_context(tmp_path):
             self.config = inner.config
             self.first_input = None
 
-        def forward_with_cache(self, input_ids):
+        def forward_with_cache(self, input_ids, *, cache_capacity=None):
             if self.first_input is None:
                 self.first_input = input_ids[0].detach().cpu().tolist()
-            return self.inner.forward_with_cache(input_ids)
+            return self.inner.forward_with_cache(
+                input_ids, cache_capacity=cache_capacity
+            )
 
-        def forward_step(self, input_ids, past_key_values):
-            return self.inner.forward_step(input_ids, past_key_values)
+        def forward_step(self, input_ids, cache):
+            return self.inner.forward_step(input_ids, cache)
 
     captured = CaptureModel(model)
     system = "SYS"
@@ -208,16 +210,20 @@ def test_cached_prefill_and_incremental_logits_match_full_causal_forward():
     ], dtype=torch.long)
 
     prompt = input_ids[:, :3]
-    cached = model.forward_with_cache(prompt)
+    cached = model.forward_with_cache(prompt, cache_capacity=8)
     reference = model(prompt)
     torch.testing.assert_close(
         cached["logits"], reference["logits"], rtol=1e-4, atol=1e-5
     )
-    assert cached["cache_length"] == prompt.shape[1]
-    assert len(cached["past_key_values"]) == model.config.layers
-    assert all(pair[0].shape[2] == prompt.shape[1] for pair in cached["past_key_values"])
+    cache = cached["cache"]
+    assert cached["past_key_values"] is cache
+    assert cache.length == prompt.shape[1]
+    assert cache.capacity == 8
+    assert len(cache.key_values) == model.config.layers
+    assert all(pair[0].shape[2] == cache.capacity for pair in cache.key_values)
+    key_storage = [pair[0].data_ptr() for pair in cache.key_values]
+    value_storage = [pair[1].data_ptr() for pair in cache.key_values]
 
-    cache = cached["past_key_values"]
     for position in range(prompt.shape[1], input_ids.shape[1]):
         cached_step = model.forward_step(input_ids[:, position:position + 1], cache)
         dense = model(input_ids[:, :position + 1])
@@ -227,12 +233,16 @@ def test_cached_prefill_and_incremental_logits_match_full_causal_forward():
             rtol=1e-4,
             atol=1e-5,
         )
-        cache = cached_step["past_key_values"]
-        assert cached_step["cache_length"] == position + 1
-        assert all(pair[0].shape[2] == position + 1 for pair in cache)
+        assert cached_step["cache"] is cache
+        assert cache.length == position + 1
+        assert cache.capacity == 8
+        assert [pair[0].data_ptr() for pair in cache.key_values] == key_storage
+        assert [pair[1].data_ptr() for pair in cache.key_values] == value_storage
 
 
-def test_cached_decode_rejects_malformed_or_overflowing_cache():
+def test_cached_decode_rejects_malformed_or_full_preallocated_cache():
+    from training.kacf.model import KACFCache
+
     model = KACFModel(KACFConfig(
         vocab_size=32,
         max_seq_len=4,
@@ -242,11 +252,34 @@ def test_cached_decode_rejects_malformed_or_overflowing_cache():
         experts=2,
         expert_top_k=1,
     )).eval()
-    prompt = torch.tensor([[1, 2, 3, 4]], dtype=torch.long)
-    full = model.forward_with_cache(prompt)
-    with pytest.raises(ValueError, match="exceed"):
-        model.forward_step(torch.tensor([[5]]), full["past_key_values"])
+    prompt = torch.tensor([[1, 2, 3]], dtype=torch.long)
+    full = model.forward_with_cache(prompt, cache_capacity=3)
+    cache = full["cache"]
+    with pytest.raises(ValueError, match="preallocated KV cache is full"):
+        model.forward_step(torch.tensor([[5]]), cache)
+    malformed = KACFCache(
+        key_values=cache.key_values[:1],
+        length=cache.length,
+        capacity=cache.capacity,
+        batch_size=cache.batch_size,
+        device=cache.device,
+        dtype=cache.dtype,
+    )
     with pytest.raises(ValueError, match="one key/value pair"):
-        model.forward_step(torch.tensor([[5]]), full["past_key_values"][:1])
+        model.forward_step(torch.tensor([[5]]), malformed)
     with pytest.raises(ValueError, match="exactly one new token|shaped"):
-        model.forward_step(torch.tensor([[5, 6]]), full["past_key_values"])
+        model.forward_step(torch.tensor([[5, 6]]), cache)
+
+
+def test_cached_prefill_rejects_capacity_smaller_than_prompt():
+    model = KACFModel(KACFConfig(
+        vocab_size=32,
+        max_seq_len=8,
+        width=16,
+        layers=2,
+        heads=2,
+        experts=2,
+        expert_top_k=1,
+    )).eval()
+    with pytest.raises(ValueError, match="fit the prompt"):
+        model.forward_with_cache(torch.tensor([[1, 2, 3]]), cache_capacity=2)
