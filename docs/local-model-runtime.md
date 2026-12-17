@@ -131,10 +131,14 @@ providers.
 
 **Important prototype limits:** use longer sequence lengths and a locally trained BPE tokenizer for serious experiments; the 128-token default trainer setting is only a smoke-test scale. The existing KACF trainer initializes weights
 from scratch and is a smoke/research trainer, not a recipe that produces a
-capable assistant after a small number of steps. This runtime currently uses
-full-depth PyTorch inference and recomputes the causal context for each token;
-it does not yet implement a KV cache, quantized kernels, physical expert paging,
-or adaptive halting at generation time. A valid checkpoint may still produce
+capable assistant after a small number of steps. The native runtime now uses a per-layer key/value (KV) cache: it prefills
+the prompt once, then processes only the newest token on each generation step.
+This avoids rerunning the transformer over all earlier tokens at every step.
+The cache remains in process memory and currently grows by concatenating
+PyTorch tensors; it is not a preallocated or paged cache. Inference is still
+full-depth PyTorch with no quantized kernels, physical expert paging, or
+adaptive halting at generation time. No measured speedup or low-memory
+improvement is claimed. A valid checkpoint may still produce
 poor or unusable agent actions until it has been trained and evaluated. Kiln's
 existing parser, workspace guardrails, verifier and repair loop remain active,
 but they cannot turn low-quality generations into a capable model.
