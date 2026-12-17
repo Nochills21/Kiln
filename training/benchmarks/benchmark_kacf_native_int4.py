@@ -1,0 +1,146 @@
+"""Microbenchmark native INT4 Linear execution against the PyTorch reference.
+
+Both backends reuse the exact same packed weights, scales and bias from one
+checkpoint. This isolates the Linear kernel more directly than full-model
+generation; it is still a microbenchmark, not a workload-level speedup claim.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import statistics
+import time
+from pathlib import Path
+from typing import Any
+
+import torch
+
+from training.kacf.quantization import Int4Linear
+from training.kacf.runtime import load_runtime
+
+
+def _measure(layer: Int4Linear, inputs: torch.Tensor, *, warmup: int, iterations: int) -> dict[str, Any]:
+    for _ in range(warmup):
+        layer(inputs)
+    timings: list[float] = []
+    output = None
+    with torch.inference_mode():
+        for _ in range(iterations):
+            start = time.perf_counter()
+            output = layer(inputs)
+            # Force completion before stopping the timer if a future backend
+            # becomes asynchronous; CPU currently completes synchronously.
+            if output.device.type == "cuda":
+                torch.cuda.synchronize(output.device)
+            timings.append((time.perf_counter() - start) * 1000.0)
+    ordered = sorted(timings)
+    median_ms = statistics.median(timings)
+    p90_ms = ordered[min(len(ordered) - 1, int((len(ordered) - 1) * 0.9 + 0.5))]
+    return {
+        "iterations": iterations,
+        "median_latency_ms": median_ms,
+        "p90_latency_ms": p90_ms,
+        "vectors_per_second": (
+            inputs.shape[0] * 1000.0 / median_ms if median_ms > 0 else None
+        ),
+        "output": output,
+    }
+
+
+def benchmark_native_int4_linear(
+    checkpoint: Path,
+    *,
+    threads: int = 1,
+    warmup: int = 5,
+    iterations: int = 30,
+    batch_sizes: list[int] | None = None,
+    layer_index: int = 0,
+) -> dict[str, Any]:
+    if warmup < 0 or warmup > 10_000:
+        raise ValueError("warmup must be between 0 and 10000")
+    if iterations < 1 or iterations > 100_000:
+        raise ValueError("iterations must be between 1 and 100000")
+    if type(layer_index) is not int or layer_index < 0:
+        raise ValueError("layer_index must be a non-negative integer")
+    batch_sizes = [1, 8, 32] if batch_sizes is None else batch_sizes
+    if not batch_sizes or any(type(size) is not int or size < 1 or size > 65536 for size in batch_sizes):
+        raise ValueError("batch_sizes must contain integers from 1 to 65536")
+
+    model, _, device, identity = load_runtime(
+        checkpoint,
+        device_name="cpu",
+        threads=threads,
+        quantization="int4-groupwise",
+        int4_backend="native",
+    )
+    layers = [module for module in model.modules() if isinstance(module, Int4Linear)]
+    if layer_index >= len(layers):
+        raise ValueError(f"layer_index {layer_index} is out of range for {len(layers)} INT4 layers")
+    layer = layers[layer_index]
+    native_backend = layer.backend
+    results = []
+
+    for batch_size in batch_sizes:
+        inputs = torch.randn(batch_size, layer.in_features, device=device)
+        layer.backend = "native"
+        native = _measure(layer, inputs, warmup=warmup, iterations=iterations)
+        layer.backend = "pytorch"
+        reference = _measure(layer, inputs, warmup=warmup, iterations=iterations)
+        native_output = native.pop("output")
+        reference_output = reference.pop("output")
+        difference = (native_output - reference_output).float()
+        max_abs_error = float(difference.abs().max().item())
+        rmse = float(torch.sqrt(torch.mean(difference.square())).item())
+        results.append({
+            "batch_size": batch_size,
+            "input_features": layer.in_features,
+            "output_features": layer.out_features,
+            "group_size": layer.group_size,
+            "native": native,
+            "pytorch_reference": reference,
+            "native_over_reference_latency_ratio": (
+                native["median_latency_ms"] / reference["median_latency_ms"]
+                if reference["median_latency_ms"] else None
+            ),
+            "max_abs_error": max_abs_error,
+            "rmse": rmse,
+        })
+
+    return {
+        "benchmark": "Kiln native INT4 Linear microbenchmark",
+        "warning": "Microbenchmark results do not establish end-to-end agent speedups.",
+        "checkpoint_sha256": identity["checkpoint_sha256"],
+        "hardware": platform.platform(),
+        "processor": platform.processor() or "unknown",
+        "torch_version": torch.__version__,
+        "threads": threads,
+        "kernel": identity["int4_kernel"],
+        "model_weight_bytes": identity["model_weight_bytes"],
+        "selected_layer_index": layer_index,
+        "results": results,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--threads", type=int, default=1)
+    parser.add_argument("--warmup", type=int, default=5)
+    parser.add_argument("--iterations", type=int, default=30)
+    parser.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 8, 32])
+    parser.add_argument("--layer-index", type=int, default=0)
+    args = parser.parse_args()
+    report = benchmark_native_int4_linear(
+        args.checkpoint,
+        threads=args.threads,
+        warmup=args.warmup,
+        iterations=args.iterations,
+        batch_sizes=args.batch_sizes,
+        layer_index=args.layer_index,
+    )
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()
