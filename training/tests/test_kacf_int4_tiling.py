@@ -239,3 +239,31 @@ def test_native_int4_vector_and_scalar_group_tails_match_reference(group_size):
     inputs = torch.randn(5, 137)
     expected = F.linear(inputs, layer.dequantize_weight(), layer.bias)
     torch.testing.assert_close(layer(inputs), expected, rtol=2e-4, atol=2e-5)
+
+
+def test_native_int4_microbenchmark_compares_same_packed_weights(tmp_path):
+    import shutil
+    from torch.utils.cpp_extension import is_ninja_available
+    from training.tests.test_kacf_runtime import write_checkpoint
+    from training.benchmarks.benchmark_kacf_native_int4 import benchmark_native_int4_linear
+
+    if not is_ninja_available() or not (
+        shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
+    ):
+        pytest.skip("native INT4 test requires Ninja and a C++ compiler")
+    checkpoint = tmp_path / "native-int4-microbenchmark.pt"
+    write_checkpoint(checkpoint)
+    report = benchmark_native_int4_linear(
+        checkpoint,
+        threads=1,
+        warmup=0,
+        iterations=1,
+        batch_sizes=[1, 2],
+    )
+    assert report["kernel"] in {"avx2", "scalar"}
+    assert len(report["results"]) == 2
+    for result in report["results"]:
+        assert result["native"]["median_latency_ms"] > 0
+        assert result["pytorch_reference"]["median_latency_ms"] > 0
+        assert result["native_over_reference_latency_ratio"] > 0
+        assert result["max_abs_error"] < 1e-3
