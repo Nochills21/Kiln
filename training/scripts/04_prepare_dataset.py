@@ -40,6 +40,13 @@ from schemas.trajectory import (  # noqa: E402
     scrub_blueprint,
     scrub_text,
 )
+from scripts.corpus_gate import (  # noqa: E402
+    DEFAULT_CORPUS,
+    DEFAULT_MANIFEST,
+    CorpusGate,
+    payload_pair,
+    verified_corpus_messages,
+)
 
 DEFAULT_OPEN_SYSTEM = (
     "You are a precise senior software engineer. Produce complete, runnable code "
@@ -298,6 +305,12 @@ def main() -> int:
     parser.add_argument("--tokenizer", default=None, help="HF tokenizer name/path; estimates chars/4 otherwise")
     parser.add_argument("--no-near-dedupe", action="store_true")
     parser.add_argument("--open-system-prompt", default=None)
+    parser.add_argument(
+        "--corpus-manifest",
+        type=Path,
+        default=DEFAULT_MANIFEST,
+        help="model/corpus-verification.json; unreviewed corpus pairs are always dropped",
+    )
     args = parser.parse_args()
 
     config = load_config(args.config)
@@ -316,21 +329,35 @@ def main() -> int:
     if not isinstance(sources_config, dict) or not sources_config:
         raise SystemExit("config.sources must define at least one source")
 
+    # The corpus gate is not optional: an unreviewed Kiln corpus pair must not
+    # reach a training file, whichever source it arrives through.
+    if not args.corpus_manifest.is_file():
+        raise SystemExit(f"corpus manifest not found: {args.corpus_manifest} (run `npm run corpus:tag`)")
+    gate = CorpusGate.load(args.corpus_manifest)
+
     out_dir = args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Build the source -> paths plan. --input overrides paths for a single
     # "override" source while retaining configured weights if present.
     plans: dict[str, list[Path]] = {}
+    corpus_sources: dict[str, Path] = {}
     weights: dict[str, float] = {}
     priorities: dict[str, int] = {}
     for name, spec in sources_config.items():
         spec = spec if isinstance(spec, dict) else {}
+        if spec.get("type") == "kiln_corpus":
+            corpus = spec.get("corpus")
+            corpus_path = (
+                DEFAULT_CORPUS if not corpus else Path(corpus) if Path(corpus).is_absolute() else TRAINING / corpus
+            )
+            corpus_sources[name] = corpus_path
         paths = spec.get("paths") or []
         plans[name] = [Path(item) if Path(item).is_absolute() else TRAINING / item for item in paths]
         weights[name] = float(spec.get("weight", 1.0))
         priorities[name] = int(spec.get("priority", 0))
     if args.input:
+        corpus_sources = {}
         plans = {"override": []}
         for item in args.input:
             if item.is_dir():
@@ -349,27 +376,46 @@ def main() -> int:
     def drop(reason: str, count: int = 1) -> None:
         drops[reason] = drops.get(reason, 0) + count
 
-    for name, paths in plans.items():
+    def gated(payload: dict[str, Any]) -> bool:
+        pair = payload_pair(payload)
+        if pair is not None and gate.blocks(*pair):
+            drop("unverified_corpus_pair")
+            return True
+        return False
+
+    def source_payloads(name: str, paths: list[Path]) -> Iterable[dict[str, Any]]:
+        if name in corpus_sources:
+            corpus_path = corpus_sources[name]
+            if not corpus_path.is_file():
+                drop("missing_input_file")
+            else:
+                file_hashes[str(corpus_path)] = sha256_file(corpus_path)
+                yield from verified_corpus_messages(corpus_path, args.corpus_manifest)
         for path in paths:
             if not path.is_file():
                 drop("missing_input_file")
                 continue
             file_hashes[str(path)] = sha256_file(path)
-            for payload in iter_jsonl(path):
-                if "__parse_error__" in payload:
-                    drop("invalid_jsonl")
-                    continue
-                kind = payload.get("kind")
-                try:
-                    if kind == "dpo" or (payload.get("chosen") and payload.get("rejected")):
-                        record = normalize_dpo(payload, source=name, open_system=open_system)
-                        dpo_records.append(record)
-                    else:
-                        record = normalize_sft(payload, source=name, open_system=open_system)
-                        sft_records.append(record)
-                    source_counts[name] = source_counts.get(name, 0) + 1
-                except Exception as error:
-                    drop(f"schema:{type(error).__name__}")
+            yield from iter_jsonl(path)
+
+    for name, paths in plans.items():
+        for payload in source_payloads(name, paths):
+            if "__parse_error__" in payload:
+                drop("invalid_jsonl")
+                continue
+            if gated(payload):
+                continue
+            kind = payload.get("kind")
+            try:
+                if kind == "dpo" or (payload.get("chosen") and payload.get("rejected")):
+                    record = normalize_dpo(payload, source=name, open_system=open_system)
+                    dpo_records.append(record)
+                else:
+                    record = normalize_sft(payload, source=name, open_system=open_system)
+                    sft_records.append(record)
+                source_counts[name] = source_counts.get(name, 0) + 1
+            except Exception as error:
+                drop(f"schema:{type(error).__name__}")
 
     # DPO files are configured separately from SFT sources. Load them after
     # the source pass, skipping files already read through a source path.
@@ -393,6 +439,8 @@ def main() -> int:
         for payload in iter_jsonl(path):
             if "__parse_error__" in payload:
                 drop("invalid_dpo_jsonl")
+                continue
+            if gated(payload):
                 continue
             try:
                 dpo_records.append(normalize_dpo(payload, source=dpo_source, open_system=open_system))
@@ -503,6 +551,12 @@ def main() -> int:
         "token_stats": {"sft": token_stats(sft_lengths), "dpo": token_stats(dpo_lengths)},
         "outputs": outputs,
         "dedupe_threshold": threshold,
+        "corpus_gate": {
+            "manifest": str(args.corpus_manifest),
+            "manifest_sha256": sha256_file(args.corpus_manifest),
+            "verified_pairs": len(gate.verified_exact),
+            "blocked_pairs": len(gate.blocked_exact),
+        },
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 

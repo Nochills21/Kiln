@@ -34,6 +34,14 @@ sources:
       - data/open/open_sft.jsonl
     weight: 0.20
     priority: 50
+  # Reviewed pairs from model/corpus.json. Only rows marked "verified" with a
+  # review record in model/corpus-verification.json are read; every other
+  # corpus pair is dropped from all sources by training/scripts/corpus_gate.py.
+  kiln_corpus:
+    type: kiln_corpus
+    corpus: ../model/corpus.json
+    weight: 0.10
+    priority: 95
 
 dpo:
   paths:
