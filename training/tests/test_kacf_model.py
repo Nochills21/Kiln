@@ -112,3 +112,33 @@ def test_per_token_depth_rejects_invalid_maps(tiny_model):
         tiny_model(tokens, depth=1, token_depths=torch.ones_like(tokens))
     with pytest.raises(ValueError, match="between 1"):
         tiny_model(tokens, token_depths=torch.zeros_like(tokens))
+
+
+
+def test_halting_controller_emits_per_token_layer_logits(tiny_model):
+    tokens = torch.randint(0, 97, (2, 7))
+    result = tiny_model(tokens)
+    assert result["halting_logits"].shape == (2, 7, tiny_model.config.layers)
+    assert result["halting_loss"] is None
+
+
+def test_supervised_halting_loss_trains_controller_and_model(tiny_model):
+    tokens = torch.randint(0, 97, (2, 7))
+    targets = torch.tensor([
+        [1, 2, 3, 1, 2, 3, 1],
+        [3, 2, 1, 3, 2, 1, 3],
+    ])
+    result = tiny_model(tokens, labels=tokens, depth_targets=targets)
+    assert result["halting_loss"] is not None
+    assert torch.isfinite(result["halting_loss"])
+    (result["loss"] + result["halting_loss"]).backward()
+    assert tiny_model.halting_heads[0].weight.grad is not None
+    assert torch.isfinite(tiny_model.halting_heads[0].weight.grad).all()
+
+
+def test_halting_targets_validate_shape_and_bounds(tiny_model):
+    tokens = torch.randint(0, 97, (1, 5))
+    with pytest.raises(ValueError, match="same shape"):
+        tiny_model(tokens, depth_targets=torch.ones((1, 4), dtype=torch.long))
+    with pytest.raises(ValueError, match="between 1"):
+        tiny_model(tokens, depth_targets=torch.zeros_like(tokens))
