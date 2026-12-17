@@ -85,3 +85,20 @@ def test_controller_policy_rejects_invalid_probability_shapes_and_values():
             torch.tensor([[[float("nan"), 0.2]]]),
             torch.zeros((1, 1)), calibrated=True
         )
+
+
+
+def test_controller_policy_respects_minimum_depth():
+    policy = AdaptiveDepthPolicy(min_depth=2, max_depth=4)
+    decision = policy.decide_from_continue_probabilities(
+        torch.zeros((1, 1, 3)), torch.zeros((1, 1)), calibrated=True
+    )
+    assert decision.token_depths.item() == 2
+
+
+def test_single_layer_controller_is_valid():
+    policy = AdaptiveDepthPolicy(min_depth=1, max_depth=1)
+    decision = policy.decide_from_continue_probabilities(
+        torch.zeros((1, 2, 0)), torch.zeros((1, 2)), calibrated=True
+    )
+    assert decision.token_depths.tolist() == [[1, 1]]
