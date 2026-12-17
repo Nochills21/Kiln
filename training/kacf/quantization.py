@@ -41,9 +41,43 @@ class Int4Linear(nn.Module):
         return restored.reshape(self.out_features, self.padded_in_features)[:, :self.in_features].to(dtype=dtype)
 
     def forward(self, inputs: Tensor) -> Tensor:
-        weight = self.dequantize_weight(dtype=inputs.dtype)
-        bias = self.bias.to(dtype=inputs.dtype) if self.bias is not None else None
-        return F.linear(inputs, weight, bias)
+        """Execute one group at a time without materializing a full FP32 matrix.
+
+        This is a portable PyTorch reference path, not a fused native INT4 GEMM.
+        Each tile is unpacked and dequantized immediately before its matmul.
+        """
+        if inputs.shape[-1] != self.in_features:
+            raise ValueError(
+                f"expected input feature width {self.in_features}, got {inputs.shape[-1]}"
+            )
+        output = None
+        groups = self.padded_in_features // self.group_size
+        for group_index in range(groups):
+            start = group_index * self.group_size
+            end = min(start + self.group_size, self.in_features)
+            if start >= end:
+                break
+            byte_start = start // 2
+            byte_end = (start + self.group_size) // 2
+            packed = self.packed_weight[:, byte_start:byte_end]
+            low = (packed & 0x0F).to(torch.int16)
+            high = ((packed >> 4) & 0x0F).to(torch.int16)
+            unpacked = torch.stack((low, high), dim=-1).reshape(
+                self.out_features, self.group_size
+            )
+            signed = torch.where(unpacked >= 8, unpacked - 16, unpacked).to(
+                dtype=inputs.dtype
+            )
+            scale = self.scales[:, group_index].to(dtype=inputs.dtype).unsqueeze(-1)
+            tile_weight = signed[:, : end - start] * scale
+            tile_bias = None
+            if output is None and self.bias is not None:
+                tile_bias = self.bias.to(dtype=inputs.dtype)
+            partial = F.linear(inputs[..., start:end], tile_weight, tile_bias)
+            output = partial if output is None else output + partial
+        if output is None:
+            raise RuntimeError("INT4 linear has no executable input groups")
+        return output
 
 def quantize_model_int4(model: nn.Module, *, group_size: int = 64) -> int:
     """Replace eligible Linear children in-place, excluding tied LM output head."""
