@@ -230,6 +230,11 @@ class KACFModel(nn.Module):
         self.token_embedding = nn.Embedding(self.config.vocab_size, self.config.width)
         self.position_embedding = nn.Embedding(self.config.max_seq_len, self.config.width)
         self.blocks = nn.ModuleList(KACFBlock(self.config) for _ in range(self.config.layers))
+        # Predict whether each token needs another layer. This head is trained
+        # only against explicit depth targets; it is not confidence estimation.
+        self.halting_heads = nn.ModuleList(
+            nn.Linear(self.config.width, 1, bias=True) for _ in range(self.config.layers)
+        )
         self.final_norm = RMSNorm(self.config.width)
         self.lm_head = nn.Linear(self.config.width, self.config.vocab_size, bias=False)
         self.lm_head.weight = self.token_embedding.weight
@@ -261,6 +266,7 @@ class KACFModel(nn.Module):
         self, input_ids: Tensor, *, depth: int | None = None,
         token_depths: Tensor | None = None,
         labels: Tensor | None = None,
+        depth_targets: Tensor | None = None,
     ) -> dict[str, Any]:
         if input_ids.ndim != 2:
             raise ValueError("input_ids must have shape [batch, sequence]")
@@ -286,17 +292,41 @@ class KACFModel(nn.Module):
         elif not isinstance(active_depth, int) or not 1 <= active_depth <= self.config.layers:
             raise ValueError("depth must be between 1 and configured layers")
 
+        if depth_targets is not None:
+            if depth_targets.shape != input_ids.shape:
+                raise ValueError("depth_targets must have the same shape as input_ids")
+            if depth_targets.dtype not in (torch.int32, torch.int64):
+                raise TypeError("depth_targets must contain integer depths")
+            if torch.any(depth_targets < 1) or torch.any(depth_targets > self.config.layers):
+                raise ValueError("depth_targets must be between 1 and configured layers")
+            depth_targets = depth_targets.to(device=input_ids.device)
+
         positions = torch.arange(length, device=input_ids.device)
         x = self.token_embedding(input_ids) + self.position_embedding(positions)[None, :, :]
-        routing_logits, expert_counts, balance_losses = [], [], []
+        routing_logits, expert_counts, balance_losses, halting_logits = [], [], [], []
         executed_depth = self.config.layers if token_depths is not None else active_depth
         for layer_index, block in enumerate(self.blocks[:executed_depth], start=1):
             active_mask = None if token_depths is None else token_depths >= layer_index
             x, route_logits, counts, balance_loss = block(x, active_mask)
+            halting_logits.append(self.halting_heads[layer_index - 1](x).squeeze(-1))
             routing_logits.append(route_logits)
             expert_counts.append(counts)
             balance_losses.append(balance_loss)
         router_aux_loss = torch.stack(balance_losses).mean()
+        halting_logits_tensor = torch.stack(halting_logits, dim=-1)
+        halting_loss = None
+        if depth_targets is not None:
+            if token_depths is not None:
+                raise ValueError("depth_targets training requires full-depth execution")
+            # At layer d, continue iff the target requires a deeper layer.
+            # The final layer is always a stop; its target is therefore zero.
+            layer_numbers = torch.arange(1, self.config.layers + 1, device=input_ids.device)
+            continue_targets = (depth_targets.unsqueeze(-1) > layer_numbers).to(
+                dtype=halting_logits_tensor.dtype
+            )
+            halting_loss = F.binary_cross_entropy_with_logits(
+                halting_logits_tensor, continue_targets
+            )
 
         logits = self.lm_head(self.final_norm(x))
         loss = None
@@ -314,4 +344,6 @@ class KACFModel(nn.Module):
             "token_depths": token_depths,
             "routing_logits": routing_logits, "expert_counts": expert_counts,
             "router_aux_loss": router_aux_loss,
+            "halting_logits": halting_logits_tensor,
+            "halting_loss": halting_loss,
         }
