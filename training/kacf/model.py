@@ -97,9 +97,21 @@ class SparseSpecialists(nn.Module):
         self.top_k = config.expert_top_k
         self.expert_count = config.experts
 
-    def forward(self, x: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+    def forward(
+        self, x: Tensor, active_mask: Tensor | None = None
+    ) -> tuple[Tensor, Tensor, Tensor, Tensor]:
         batch, length, width = x.shape
-        flat = x.reshape(batch * length, width)
+        flat_all = x.reshape(batch * length, width)
+        if active_mask is None:
+            active_rows = torch.arange(flat_all.shape[0], device=x.device)
+        else:
+            active_rows = torch.where(active_mask.reshape(-1))[0]
+        flat = flat_all.index_select(0, active_rows)
+        if flat.shape[0] == 0:
+            zero = x.sum() * 0.0
+            return torch.zeros_like(x), x.new_zeros((0, self.expert_count)), torch.zeros(
+                self.expert_count, device=x.device, dtype=torch.long
+            ), zero
         router_logits = self.router(flat)
         probabilities = F.softmax(router_logits.float(), dim=-1)
         top_values, top_indices = torch.topk(router_logits, self.top_k, dim=-1)
@@ -123,8 +135,9 @@ class SparseSpecialists(nn.Module):
         load_balance_loss = self.expert_count * torch.sum(
             probabilities.mean(dim=0) * assignment_fraction
         )
+        scattered = torch.zeros_like(flat_all).index_copy(0, active_rows, routed)
         return (
-            routed.view(batch, length, width),
+            scattered.view(batch, length, width),
             router_logits,
             counts,
             load_balance_loss,
@@ -141,12 +154,36 @@ class KACFBlock(nn.Module):
         self.experts = SparseSpecialists(config)
         self.dropout = nn.Dropout(config.dropout)
 
-    def forward(self, x: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
-        x = x + self.dropout(self.attention(self.attn_norm(x)))
+    def forward(
+        self, x: Tensor, active_mask: Tensor | None = None
+    ) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+        # Every token remains available as a causal key/value. Only active
+        # token queries are committed, and inactive tokens keep their state.
+        attended = self.attention(self.attn_norm(x))
+        if active_mask is None:
+            x = x + self.dropout(attended)
+        else:
+            x = torch.where(
+                active_mask.unsqueeze(-1),
+                x + self.dropout(attended),
+                x,
+            )
         normalized = self.ffn_norm(x)
-        shared = self.shared_ffn(normalized)
-        specialist, router_logits, expert_counts, balance_loss = self.experts(normalized)
-        return x + self.dropout(shared + specialist), router_logits, expert_counts, balance_loss
+        if active_mask is None:
+            shared = self.shared_ffn(normalized)
+        else:
+            flat = normalized.reshape(-1, normalized.shape[-1])
+            active_rows = torch.where(active_mask.reshape(-1))[0]
+            active_values = self.shared_ffn(flat.index_select(0, active_rows))
+            shared = torch.zeros_like(flat).index_copy(0, active_rows, active_values)
+            shared = shared.view_as(normalized)
+        specialist, router_logits, expert_counts, balance_loss = self.experts(
+            normalized, active_mask
+        )
+        updated = x + self.dropout(shared + specialist)
+        if active_mask is not None:
+            updated = torch.where(active_mask.unsqueeze(-1), updated, x)
+        return updated, router_logits, expert_counts, balance_loss
 
 
 class KACFModel(nn.Module):
@@ -203,15 +240,27 @@ class KACFModel(nn.Module):
         if torch.any(input_ids < 0) or torch.any(input_ids >= self.config.vocab_size):
             raise ValueError("input_ids contain an out-of-vocabulary token")
 
-        active_depth = self.config.layers if depth is None else depth
-        if not isinstance(active_depth, int) or not 1 <= active_depth <= self.config.layers:
+        if depth is not None and token_depths is not None:
+            raise ValueError("provide either depth or token_depths, not both")
+        active_depth = self.config.layers if depth is None and token_depths is None else depth
+        if token_depths is not None:
+            if token_depths.shape != input_ids.shape:
+                raise ValueError("token_depths must have the same shape as input_ids")
+            if token_depths.dtype not in (torch.int32, torch.int64):
+                raise TypeError("token_depths must contain integer depths")
+            if torch.any(token_depths < 1) or torch.any(token_depths > self.config.layers):
+                raise ValueError("token_depths must be between 1 and configured layers")
+            token_depths = token_depths.to(device=input_ids.device)
+        elif not isinstance(active_depth, int) or not 1 <= active_depth <= self.config.layers:
             raise ValueError("depth must be between 1 and configured layers")
 
         positions = torch.arange(length, device=input_ids.device)
         x = self.token_embedding(input_ids) + self.position_embedding(positions)[None, :, :]
         routing_logits, expert_counts, balance_losses = [], [], []
-        for block in self.blocks[:active_depth]:
-            x, route_logits, counts, balance_loss = block(x)
+        executed_depth = self.config.layers if token_depths is not None else active_depth
+        for layer_index, block in enumerate(self.blocks[:executed_depth], start=1):
+            active_mask = None if token_depths is None else token_depths >= layer_index
+            x, route_logits, counts, balance_loss = block(x, active_mask)
             routing_logits.append(route_logits)
             expert_counts.append(counts)
             balance_losses.append(balance_loss)
@@ -230,6 +279,7 @@ class KACFModel(nn.Module):
 
         return {
             "logits": logits, "loss": loss, "depth": active_depth,
+            "token_depths": token_depths,
             "routing_logits": routing_logits, "expert_counts": expert_counts,
             "router_aux_loss": router_aux_loss,
         }
