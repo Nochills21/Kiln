@@ -540,7 +540,7 @@ reports zero dequantized weight-tile bytes because weights are unpacked and
 consumed directly by the kernel; this is not a whole-process memory measure.
 
 This native C++ kernel performs runtime CPU-feature detection. On x86 systems,
-dispatch prefers AVX-512F for groups with at least sixteen remaining features,
+dispatch prefers AVX-512F (with AVX2 also available) for groups with at least sixteen remaining features,
 then AVX2 for groups with at least eight, then scalar for shorter groups and
 vector tails. CPUs without these features use scalar execution. The translation
 unit is compiled for the baseline target; AVX-512F and AVX2 functions are
@@ -559,7 +559,9 @@ and the AVX2 path unpacks eight values from four packed bytes entirely in SIMD
 registers. Both vectorize conversion, scaling and floating-point dot-product
 accumulation. Groups shorter than the selected vector width and vector tails
 use scalar operations. CPU capability detection is performed at runtime; the extension is compiled without global AVX-512F or AVX2 compiler flags and
-isolates each instruction set in a target-attributed function. This avoids
+isolates each instruction set in a target-attributed function; AVX-512F is only
+used when the CPU also advertises AVX2 because its unpack stage uses 256-bit
+integer conversion instructions. This avoids
 requiring either feature on the machine that imports the extension. The selected path is exposed as `int4_kernel` in
 the runtime identity and benchmark output. Numerical tests cover group sizes
 from 2 through 64, including vector tails.
