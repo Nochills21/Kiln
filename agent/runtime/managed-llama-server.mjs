@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
+import net from 'node:net';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 
 const DEFAULT_STARTUP_TIMEOUT_MS = 120_000;
 const MAX_LOG_CHARS = 12_000;
@@ -289,3 +290,121 @@ export async function startManagedLlamaServer({
     },
   });
 }
+
+async function inspectLoopbackPort(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+    server.once('error', (error) => {
+      finish({ available: false, error: error.code || error.message });
+    });
+    server.listen(port, '127.0.0.1', () => {
+      server.close((error) => {
+        finish({ available: !error, error: error ? error.message : null });
+      });
+    });
+  });
+}
+
+/** Local preflight. It does not start the model server or load model weights. */
+export async function inspectManagedRuntime({
+  env = process.env,
+  spawnSyncImpl = spawnSync,
+} = {}) {
+  let config;
+  try {
+    config = resolveManagedRuntimeConfig(env);
+  } catch (error) {
+    return {
+      format: 'kiln-managed-runtime-doctor-v1',
+      ok: false,
+      checks: [{
+        name: 'configuration',
+        ok: false,
+        detail: error instanceof Error ? error.message : String(error),
+      }],
+    };
+  }
+
+  let modelBytes = 0;
+  try {
+    modelBytes = fs.statSync(config.modelPath).size;
+  } catch {
+    // resolveManagedRuntimeConfig already checks this; keep the report defensive.
+  }
+
+  let binaryProbe;
+  try {
+    binaryProbe = spawnSyncImpl(config.binaryPath, ['--help'], {
+      cwd: path.dirname(config.modelPath),
+      encoding: 'utf8',
+      timeout: 5_000,
+      maxBuffer: 512 * 1024,
+      windowsHide: true,
+      shell: false,
+    });
+  } catch (error) {
+    binaryProbe = { error };
+  }
+  const helpText = String(binaryProbe?.stdout || '') + '\n' + String(binaryProbe?.stderr || '');
+  const executableReady = !binaryProbe?.error
+    && (binaryProbe?.status === 0 || binaryProbe?.status === 1)
+    && helpText.includes('--model')
+    && helpText.includes('--host')
+    && helpText.includes('--port');
+
+  const port = await inspectLoopbackPort(config.port);
+  const freeRamGb = Number((os.freemem() / (1024 ** 3)).toFixed(2));
+  const modelFileGb = Number((modelBytes / (1024 ** 3)).toFixed(3));
+  const checks = [
+    {
+      name: 'model-file',
+      ok: modelBytes > 0,
+      detail: config.modelPath + ' (' + modelBytes + ' bytes)',
+    },
+    {
+      name: 'llama-server',
+      ok: executableReady,
+      detail: executableReady
+        ? config.binaryPath + ' exposes model/host/port options'
+        : (binaryProbe?.error?.message || 'binary could not be verified as a compatible llama-server; run llama-server --help'),
+    },
+    {
+      name: 'loopback-port',
+      ok: port.available,
+      detail: port.available
+        ? '127.0.0.1:' + config.port + ' is available'
+        : '127.0.0.1:' + config.port + ' is unavailable (' + String(port.error || 'bind failed') + ')',
+    },
+  ];
+
+  return {
+    format: 'kiln-managed-runtime-doctor-v1',
+    ok: checks.every((check) => check.ok),
+    checks,
+    config: {
+      executable: config.binaryPath,
+      modelPath: config.modelPath,
+      modelAlias: config.alias,
+      host: config.host,
+      port: config.port,
+      contextSize: config.contextSize,
+      threads: config.threads,
+      gpuLayers: config.gpuLayers,
+      parallel: config.parallel,
+      startupTimeoutMs: config.startupTimeoutMs,
+    },
+    resources: {
+      freeRamGb,
+      modelFileGb,
+      note: 'GGUF file size is not a complete RAM estimate. A successful preflight does not guarantee the model will load on this machine.',
+    },
+    sideEffects: 'No model server started; no weights loaded; no network requests made.',
+  };
+}
+
