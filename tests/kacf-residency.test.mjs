@@ -43,7 +43,7 @@ test('explicitly pinned modules are loaded even when they are not hot', () => {
 test('currently resident modules win exact heat ties to avoid needless churn', () => {
   const plan = planWeightResidency({
     modules: [
-      { id: 'core', role: 'core', bytes: 100 },
+      { id: 'core', role: 'core', bytes: 100, resident: true },
       { id: 'resident-b', bytes: 300, accessCount: 5, lastUsedAt: 9_000, predictedNeed: 0.5 },
       { id: 'candidate-a', bytes: 300, accessCount: 5, lastUsedAt: 9_000, predictedNeed: 0.5 },
     ],
