@@ -202,6 +202,13 @@ torch::Tensor int4_linear_forward(
                 const int64_t group_end = std::min(group_begin + group_size, in_features);
                 if (group_begin >= group_end) break;
 #if KILN_X86_TARGETS
+                if (use_avx512 && group_end - group_begin >= 16) {
+                    accumulator += dot_avx512(
+                        input_row, weight_row, &scale_row[group],
+                        group_begin, group_end
+                    );
+                    continue;
+                }
                 if (use_avx2 && group_end - group_begin >= 8) {
                     accumulator += dot_avx2(
                         input_row, weight_row, &scale_row[group],
