@@ -354,6 +354,38 @@ and random tokens, so it measures systems behavior only. It does not establish
 task quality, production throughput, or that a quantized cache is beneficial
 for every workload.
 
+### Opt-in inference memory budget
+
+The runtime can enforce a hard accounting budget for **model parameter storage
+plus preallocated KV-cache tensors**. It keeps the selected cache precision,
+reserves the measured model bytes first, then reduces prompt/generation capacity
+to fit the remaining cache budget. If even a two-token cache cannot fit, it
+fails closed rather than silently allocating beyond the cap.
+
+For direct Python callers:
+
+```python
+result = generate(
+    model, tokenizer, device,
+    prompt="Your local task",
+    max_new_tokens=128,
+    cache_precision="fp16",
+    memory_budget_mb=512,
+)
+```
+
+For the resident JSONL runtime, set `"memory_budget_mb": 512` on an individual
+generation request. The response's `usage.memory_plan` reports the model
+bytes, estimated cache bytes and remaining accounting headroom. When prompt
+truncation is required, the planner keeps the tail of the encoded prompt.
+
+**Important:** this is an explicit model-plus-KV accounting cap, not a promise
+that total process RSS stays below that number. Python, PyTorch, activations,
+temporary attention/dequantization buffers, allocator fragmentation and other
+processes require additional RAM. Leave substantial system headroom and use
+the RSS benchmark on the target machine. Cache precision is never silently
+changed by the planner.
+
 
 ### Per-token adaptive inference (experimental)
 
