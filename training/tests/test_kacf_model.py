@@ -78,3 +78,37 @@ def test_router_balance_loss_is_finite_for_single_expert(tiny_model):
         block.experts.top_k = 1
     result = tiny_model(torch.randint(0, 97, (1, 1)))
     assert torch.isfinite(result["router_aux_loss"])
+
+
+
+def test_per_token_depth_skips_later_specialist_compute(tiny_model):
+    tokens = torch.randint(0, 97, (2, 6))
+    depths = torch.tensor([
+        [1, 2, 3, 1, 2, 3],
+        [3, 1, 1, 2, 2, 3],
+    ])
+    result = tiny_model(tokens, token_depths=depths)
+    assert result["depth"] is None
+    assert torch.equal(result["token_depths"], depths)
+    assert len(result["routing_logits"]) == 3
+    for layer, counts in enumerate(result["expert_counts"], start=1):
+        active_tokens = int((depths >= layer).sum())
+        assert int(counts.sum()) == active_tokens * tiny_model.config.expert_top_k
+
+
+def test_per_token_depth_preserves_halted_token_states(tiny_model):
+    tokens = torch.randint(0, 97, (1, 5))
+    all_shallow = torch.ones_like(tokens)
+    result = tiny_model(tokens, token_depths=all_shallow)
+    uniform_shallow = tiny_model(tokens, depth=1)
+    torch.testing.assert_close(result["logits"], uniform_shallow["logits"])
+
+
+def test_per_token_depth_rejects_invalid_maps(tiny_model):
+    tokens = torch.randint(0, 97, (1, 5))
+    with pytest.raises(ValueError, match="same shape"):
+        tiny_model(tokens, token_depths=torch.ones((1, 4), dtype=torch.long))
+    with pytest.raises(ValueError, match="both"):
+        tiny_model(tokens, depth=1, token_depths=torch.ones_like(tokens))
+    with pytest.raises(ValueError, match="between 1"):
+        tiny_model(tokens, token_depths=torch.zeros_like(tokens))
