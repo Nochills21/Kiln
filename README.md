@@ -78,6 +78,8 @@ sub-second subprocess startup.
 
 ### 2. Coding agent
 
+The planner can emit a validated dependency-aware task DAG for multi-part changes; independent tasks run within a concurrency cap, dependent tasks wait for prerequisites, and the normal whole-run verifier still decides success. See [`docs/agent-planning.md`](docs/agent-planning.md).
+
 For an already-running local model server use `--adapter local`. To have Kiln manage a local llama.cpp process for one run, use `--adapter managed`; run `npm run agent -- runtime doctor` first to check the executable, GGUF path and loopback port. Managed mode still requires an installed llama-server binary and local GGUF file.
 
 `agent/orchestrator.mjs` runs a bounded state machine:
