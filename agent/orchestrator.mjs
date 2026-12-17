@@ -754,7 +754,9 @@ export function createOrchestrator(options) {
     const breaker =
       circuitBreakerOption ||
       createEscalationCircuitBreaker({
-        maxRepeatedFailures: 2,
+        // Let the loop guard observe the second identical action stream and
+        // request one strategy change before the breaker opens on repetition.
+        maxRepeatedFailures: 3,
         maxConsecutiveFailures: 4,
         maxTotalFailures: 6,
         workspaceRoot: root,
