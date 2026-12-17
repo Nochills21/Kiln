@@ -163,3 +163,23 @@ def test_native_int4_backend_is_rejected_for_non_int4_quantization(tmp_path):
             checkpoint, device_name="cpu", threads=1,
             quantization="none", int4_backend="native",
         )
+
+
+def test_runtime_reports_native_backend_and_no_dequantized_tile(tmp_path):
+    from training.tests.test_kacf_runtime import write_checkpoint
+    from training.kacf.runtime import load_runtime
+
+    checkpoint = tmp_path / "native-int4-identity.pt"
+    write_checkpoint(checkpoint)
+    model, _, _, identity = load_runtime(
+        checkpoint,
+        device_name="cpu",
+        threads=1,
+        quantization="int4-groupwise",
+        int4_backend="native",
+    )
+    layers = [module for module in model.modules() if isinstance(module, Int4Linear)]
+    assert layers
+    assert all(layer.backend == "native" for layer in layers)
+    assert identity["int4_backend"] == "native"
+    assert identity["int4_max_temp_tile_weight_bytes"] == 0
