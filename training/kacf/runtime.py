@@ -177,14 +177,14 @@ def generate(
     output_limit = max(1, min(max_new_tokens, config.max_seq_len // 2, config.max_seq_len - 1))
     prompt_limit = config.max_seq_len - output_limit
     if split_prompt:
-        system_ids = tokenizer.encode("<|system|>\n" + system + "\\n", add_bos=True)
-        user_ids = tokenizer.encode("<|user|>\\n" + user + "\\n<|assistant|>\\n")
+        system_ids = tokenizer.encode("<|system|>\n" + system + "\n")
+        user_ids = tokenizer.encode("<|user|>\n" + user + "\n<|assistant|>\n")
         system_budget = min(len(system_ids), max(1, prompt_limit // 4))
         user_budget = max(0, prompt_limit - system_budget)
         truncated = len(system_ids) > system_budget or len(user_ids) > user_budget
         encoded = system_ids[:system_budget] + user_ids[:user_budget]
     else:
-        encoded = tokenizer.encode(prompt, add_bos=True)
+        encoded = tokenizer.encode(prompt)
         truncated = len(encoded) > prompt_limit
         if truncated:
             encoded = encoded[:prompt_limit]
