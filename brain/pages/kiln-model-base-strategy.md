@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [model, training, hardware]
 created: "2026-12-17T14:28:59"
-updated: "2026-12-17T16:38:41"
+updated: "2026-12-17T17:05:13"
 ---
 
 <!-- compiled_truth -->
@@ -41,5 +41,11 @@ Kiln's model will start from a permissive (Apache 2.0), well-documented open-wei
 - time: 2026-12-17T16:38:41
   kind: decision
   summary: "Training moved to free cloud notebooks (Colab now, Kaggle once the account is old enough): the laptop GPU is a Radeon 840M (half an 860M) and its first ROCm check crashed. Stage 3 learns from verified code: MBPP (google-research, Apache-2.0) translated to JavaScript with Node tests; tasks 11-510 are held-out eval, 511-974 learning. MultiPL-E is NOT usable for training (its licence adds a no-ML-training clause), so it is at most an eval set."
+  source: 2026-12-17
+  affects: [kiln-model-base-strategy]
+
+- time: 2026-12-17T17:05:13
+  kind: decision
+  summary: "The coding agent gained --adapter local: every role runs on Kiln's own model through an OpenAI-compatible server on this computer (llama-server), loopback-only by default, no API keys. DeepSeek/Nemotron remain available as --adapter live for development comparison, not as a runtime dependency."
   source: 2026-12-17
   affects: [kiln-model-base-strategy]

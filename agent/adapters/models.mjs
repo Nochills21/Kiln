@@ -229,6 +229,47 @@ function createChatClient({ provider, baseUrl, apiKey, model, fetchImpl, timeout
   };
 }
 
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
+/**
+ * The role prompts name the hosted models they were written for. Kiln's own
+ * model is told it is Kiln; the contract text that follows is unchanged.
+ */
+export function localIdentity(system) {
+  return String(system || '').replace(/^You are (?:DeepSeek|Nemotron Ultra),/, 'You are Kiln,');
+}
+
+/**
+ * Kiln's own model behind an OpenAI-compatible server on this machine, such as
+ * llama.cpp's llama-server started by the desktop app. Loopback only unless
+ * KILN_LOCAL_ALLOW_REMOTE=1, so a misconfigured URL cannot send code away.
+ */
+export function createLocalClient({ env = process.env, fetchImpl, timeoutMs }) {
+  const baseUrl = String(env.KILN_LOCAL_URL || 'http://127.0.0.1:8080/v1');
+  let host;
+  try {
+    host = new URL(baseUrl).hostname;
+  } catch {
+    throw new Error(`KILN_LOCAL_URL is not a URL: ${baseUrl}`);
+  }
+  if (!LOOPBACK.has(host) && env.KILN_LOCAL_ALLOW_REMOTE !== '1') {
+    throw new Error(`KILN_LOCAL_URL must point at this computer (got ${host}); set KILN_LOCAL_ALLOW_REMOTE=1 to override.`);
+  }
+  const model = String(env.KILN_LOCAL_MODEL || 'kiln').trim();
+  const maxTokens = Number(env.KILN_LOCAL_MAX_TOKENS) || 2048;
+  const client = createChatClient({
+    provider: 'Kiln (local)',
+    baseUrl,
+    apiKey: String(env.KILN_LOCAL_API_KEY || 'local'),
+    model,
+    fetchImpl,
+    timeoutMs,
+  });
+  const complete = (request) =>
+    client({ ...request, system: localIdentity(request.system), maxTokens: Math.min(request.maxTokens || maxTokens, maxTokens) });
+  return { complete, model, baseUrl };
+}
+
 function blueprintContext(blueprint) {
   if (!blueprint) return '';
   return JSON.stringify(blueprint, null, 2).slice(0, 16_000);
@@ -279,8 +320,10 @@ export function createModelAdapters({
   env = process.env,
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  mode = 'live',
 } = {}) {
   if (typeof fetchImpl !== 'function') throw new Error('a fetch implementation is required');
+  if (mode === 'local') return createAdaptersWith({ root, local: createLocalClient({ env, fetchImpl, timeoutMs }) });
 
   const deepseekKey = requireValue(
     env.DEEPSEEK_API_KEY,
@@ -318,6 +361,21 @@ export function createModelAdapters({
     fetchImpl,
     timeoutMs,
   });
+  return createAdaptersWith({ root, deepseek, nemotron, deepseekModel, nemotronModel });
+}
+
+/**
+ * The planner/builder/debugger roles over a pair of chat clients. Live mode
+ * uses DeepSeek (fast) and Nemotron (strong); local mode uses Kiln's own model
+ * for every role and reports that it has no separate strong tier.
+ */
+function createAdaptersWith({ root, deepseek, nemotron, deepseekModel, nemotronModel, local = null }) {
+  if (local) {
+    deepseek = local.complete;
+    nemotron = local.complete;
+    deepseekModel = `kiln-local:${local.model}`;
+    nemotronModel = deepseekModel;
+  }
 
   // One repo scan per adapters instance, refreshed only when the workspace has
   // actually changed (a repair or a re-plan), instead of on every model call.
@@ -361,8 +419,8 @@ export function createModelAdapters({
   }
 
   return {
-    kind: 'live',
-    capabilities: { fast: true, strong: true },
+    kind: local ? 'local' : 'live',
+    capabilities: { fast: true, strong: !local },
     models: {
       planner: nemotronModel,
       plannerFast: deepseekModel,

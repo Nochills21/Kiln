@@ -342,7 +342,16 @@ npm run agent -- snapshots <root> list       # shadow-git checkpoints
 npm run agent -- failures .kiln/failures     # summarize recorded failures
 ```
 
-Live runs need the DeepSeek and Nemotron keys above. `--effort fast|standard|deep`,
+Live runs need the DeepSeek and Nemotron keys above.
+
+**Local runs use Kiln's own model and need no keys.** Start llama.cpp's server with the trained GGUF (see `desktop/README-local.md`), then:
+
+```bash
+llama-server -m kiln-360m-q8_0.gguf --port 8080 -ngl 99 --jinja
+npm run agent -- run <root> --adapter local --brief "Add a settings page"
+```
+
+`--adapter local` sends every role (planner, builder, debugger) to `KILN_LOCAL_URL` (default `http://127.0.0.1:8080/v1`). It refuses non-loopback URLs unless `KILN_LOCAL_ALLOW_REMOTE=1`. The role prompts tell the model it is Kiln, and their contracts are unchanged. A small model will fail more often, and the verifier still decides what counts as done. `--effort fast|standard|deep`,
 `--max-attempts`, `--strong-builder`, `--no-ui-qa`, `--viewports`,
 `--visual-threshold`, `--interaction-limit`, `--trace` and `--no-checkpoints`
 are documented in `npm run agent --` usage output.

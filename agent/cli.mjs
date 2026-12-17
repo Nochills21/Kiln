@@ -46,6 +46,11 @@ function usage() {
   verify <root>              run the configured verification stages
   run <root> --adapter dry-run --turns <file>
                              plan, build, verify and repair with scripted turns
+  run <root> --adapter local --brief "…"
+                             use Kiln's own model on this computer for every role
+                             (an OpenAI-compatible server such as llama-server at
+                              KILN_LOCAL_URL, default http://127.0.0.1:8080/v1;
+                              loopback only; no API keys)
   run <root> --adapter live --brief "…"
                              use DeepSeek builder/debugger and Nemotron planner
                              (requires DEEPSEEK_API_KEY, NVIDIA_API_KEY,
@@ -101,8 +106,8 @@ switch (command) {
   }
   case 'run': {
     const adapterName = flag('--adapter', 'dry-run');
-    if (!['dry-run', 'live'].includes(adapterName)) {
-      console.error(`unknown adapter: ${adapterName} (use dry-run or live)`);
+    if (!['dry-run', 'live', 'local'].includes(adapterName)) {
+      console.error(`unknown adapter: ${adapterName} (use dry-run, live or local)`);
       process.exitCode = 2;
       break;
     }
@@ -149,14 +154,14 @@ switch (command) {
     } else {
       brief = flag('--brief');
       if (!brief) {
-        console.error('run needs --brief when using the live adapter');
+        console.error(`run needs --brief when using the ${adapterName} adapter`);
         process.exitCode = 2;
         break;
       }
       try {
-        adapter = createModelAdapters({ root: target });
+        adapter = createModelAdapters({ root: target, mode: adapterName === 'local' ? 'local' : 'live' });
       } catch (error) {
-        console.error(`live adapter unavailable: ${error.message}`);
+        console.error(`${adapterName} adapter unavailable: ${error.message}`);
         process.exitCode = 2;
         break;
       }
