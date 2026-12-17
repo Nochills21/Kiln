@@ -90,7 +90,7 @@ Implementation: `engine/kacf/compute.mjs`.
 
 The neural prototype now includes a small continuation head at each layer. For each token, the head predicts whether another layer is needed. It is supervised with explicit depth targets: a target of `d` labels continuation after layers below `d` and stopping after `d`. This separates the compute controller from the language-model next-token distribution.
 
-At inference, the adaptive policy accepts continuation probabilities only when they have been calibrated on held-out data. It selects the first eligible stop layer, enforces a minimum depth, and forces maximum depth for high-risk tokens. Without calibration it fails closed to maximum depth. The current code provides the trainable head and loss API, not a trained controller, calibration dataset, or demonstrated quality/latency improvement. Depth targets must come from a documented external supervision/evaluation procedure.
+At inference, the adaptive policy accepts continuation probabilities only when they have been calibrated on held-out data. It selects the first eligible stop layer, enforces a minimum depth, and forces maximum depth for high-risk tokens. Without calibration it fails closed to maximum depth. The controller-only trainer freezes the language-model backbone and learns the continuation heads from provenance-bearing depth labels. A separate calibration tool fits per-layer temperature scaling and a false-stop-constrained threshold on a different dataset. Adaptive inference verifies that the calibration artifact belongs to the exact checkpoint; absent, stale, undersized or mismatched artifacts fall back to full depth. These tools do not establish task-quality parity or a speedup. Depth targets must come from a documented external supervision/evaluation procedure.
 
 Implementation: `training/kacf/model.py`, `training/kacf/adaptive.py`, and `training/kacf/controller.py`.
 
@@ -189,7 +189,7 @@ and hardware measurements from reproducible runs.
 
 ## 6. Current prototype scope
 
-Version 0.1.0 provides:
+The current 0.5.0 prototype provides:
 - normalized compute-demand scoring with missing-signal handling;
 - bounded token-level depth planning and specialist scheduling;
 - a calibrated-evidence gate for early exit;
@@ -198,7 +198,10 @@ Version 0.1.0 provides:
 - a from-scratch PyTorch decoder prototype with shared attention/FFN blocks,
   sparse top-k specialist MLPs, explicit depth control, and tied embeddings;
 - a deterministic UTF-8 byte tokenizer for bootstrap experiments;
-- per-token, per-layer continuation heads with a supervised halting loss;\n- a controller-only trainer that freezes the language-model backbone;\n- a held-out temperature-scaling calibrator with a false-stop-constrained threshold;\n- checkpoint-bound calibration artifacts and layer-by-layer adaptive inference with minimum-depth and high-risk overrides;
+- per-token, per-layer continuation heads with a supervised halting loss;
+- a controller-only trainer that freezes the language-model backbone;
+- a held-out temperature-scaling calibrator with a false-stop-constrained threshold;
+- checkpoint-bound calibration artifacts and layer-by-layer adaptive inference with minimum-depth and high-risk overrides;
 - a CPU-capable JSONL training script that initializes weights randomly and
   writes a versioned Kiln checkpoint envelope;
 - tests for scheduler limits, residency, model gradients, routing, depth and
@@ -206,9 +209,11 @@ Version 0.1.0 provides:
 
 The neural model is a **small architecture prototype**, not a trained capable
 assistant. The byte tokenizer is intentionally inefficient for language and is
-only a bootstrap. The trainer does not yet implement validation splitting,
-packing across documents, learning-rate scheduling, checkpoint resume,
-distributed training, or large-corpus quality controls.
+only a bootstrap. The base language-model smoke trainer does not yet implement
+validation splitting, packing across documents, learning-rate scheduling,
+checkpoint resume, distributed training, or large-corpus quality controls.
+Controller training has a separate train/calibration split, but requires
+externally curated labels and an independent task-quality evaluation set.
 
 Install the optional dependencies using a CPU-only PyTorch build appropriate
 for the machine, then install training/requirements-kacf.txt. A tiny run uses:
