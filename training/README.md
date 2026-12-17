@@ -524,3 +524,12 @@ This halves K/V tensor storage versus FP32 but casts cached values back to the
 query dtype for attention. It is a cache-storage experiment, not a fused low-
 precision attention kernel; compare held-out next-token quality and process
 peak RSS on target hardware before choosing a default. FP32 remains default.
+
+
+The cache also supports experimental symmetric INT8 storage using independent
+FP32 scales for each token/head and separately for keys and values. Select it
+with `--kv-cache-precision int8` or the adapter environment variable.
+The cache reports include both INT8 payload and scale-buffer bytes. Attention
+currently dequantizes cached values to model precision before the standard
+PyTorch attention operation; this is not a quantized attention kernel. Treat
+INT8 as an opt-in memory experiment and validate held-out output quality.
