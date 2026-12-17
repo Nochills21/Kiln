@@ -75,15 +75,31 @@ def test_runtime_keeps_system_and_user_roles_within_a_short_context(tmp_path):
     model, tokenizer, device, _ = load_runtime(
         checkpoint, device_name="cpu", threads=1
     )
+    class CaptureModel:
+        def __init__(self, inner):
+            self.inner = inner
+            self.config = inner.config
+            self.first_input = None
+
+        def __call__(self, input_ids):
+            if self.first_input is None:
+                self.first_input = input_ids[0].detach().cpu().tolist()
+            return self.inner(input_ids)
+
+    captured = CaptureModel(model)
+    system = "SYS"
+    user = "USER_TASK_MUST_REACH_THE_MODEL " * 10
     result = generate(
-        model,
+        captured,
         tokenizer,
         device,
-        system="You are Kiln. Follow the output contract. " * 20,
-        user="The user asks for a concise local coding task. " * 30,
+        system=system,
+        user=user,
         max_new_tokens=12,
         temperature=0,
     )
+    prompt_text = tokenizer.decode(captured.first_input)
+    assert prompt_text.startswith("SYS\\nUSER_TASK_MUST")
     assert result["usage"]["context_truncated"] is True
     assert result["usage"]["prompt_tokens"] == 20
     assert result["usage"]["generation_limit"] == 12
