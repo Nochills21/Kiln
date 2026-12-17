@@ -360,6 +360,7 @@ class KACFModel(nn.Module):
         *,
         risk: Tensor,
         calibration: dict[str, Any] | None,
+        model_fingerprint: str | None = None,
         labels: Tensor | None = None,
         min_depth: int = 1,
         high_risk_threshold: float = 0.30,
@@ -394,6 +395,8 @@ class KACFModel(nn.Module):
             isinstance(calibration, dict)
             and calibration.get("format") == "kiln-kacf-controller-calibration-v1"
             and calibration.get("ready_for_inference") is True
+            and isinstance(model_fingerprint, str)
+            and calibration.get("checkpoint_sha256") == model_fingerprint
         )
         temperatures: Tensor | None = None
         threshold = 0.5
