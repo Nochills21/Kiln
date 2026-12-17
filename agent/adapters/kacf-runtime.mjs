@@ -66,6 +66,8 @@ export function createKacfRuntimeClient({
 
   function processFailure(error) {
     const message = error instanceof Error ? error.message : String(error);
+    clearTimeout(startupTimer);
+    startupTimer = null;
     processError = new Error(
       'Kiln KACF runtime failed: ' + message
         + (stderrTail ? '\n' + stderrTail.slice(-4_000) : ''),
