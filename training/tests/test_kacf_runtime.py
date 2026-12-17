@@ -337,3 +337,43 @@ def test_fixed_cache_capacity_is_request_sized_and_does_not_grow():
     assert before == after
     with pytest.raises(ValueError, match="cache is full"):
         model.forward_step(torch.tensor([[8]]), cache)
+
+
+def test_runtime_dynamic_int8_quantizes_linear_layers_without_breaking_tied_embeddings(tmp_path):
+    checkpoint = tmp_path / "kacf-int8.pt"
+    write_checkpoint(checkpoint)
+    model, tokenizer, device, identity = load_runtime(
+        checkpoint, device_name="cpu", threads=1, quantization="int8-dynamic"
+    )
+    assert device.type == "cpu"
+    assert identity["quantization"] == "int8-dynamic"
+    assert identity["quantized_linear_count"] > 0
+    assert model.lm_head.weight.data_ptr() == model.token_embedding.weight.data_ptr()
+    assert any(
+        isinstance(module, torch.ao.nn.quantized.dynamic.Linear)
+        for module in model.modules()
+    )
+    result = generate(
+        model, tokenizer, device, prompt="Kiln local inference",
+        max_new_tokens=4, temperature=0,
+    )
+    assert isinstance(result["text"], str)
+    assert result["usage"]["completion_tokens"] <= 4
+
+
+def test_runtime_rejects_int8_dynamic_quantization_on_cuda(tmp_path):
+    checkpoint = tmp_path / "kacf-int8-device.pt"
+    write_checkpoint(checkpoint)
+    with pytest.raises(ValueError, match="CPU only"):
+        load_runtime(
+            checkpoint, device_name="cuda", threads=1, quantization="int8-dynamic"
+        )
+
+
+def test_runtime_rejects_unknown_quantization_mode(tmp_path):
+    checkpoint = tmp_path / "kacf-int8-mode.pt"
+    write_checkpoint(checkpoint)
+    with pytest.raises(ValueError, match="quantization must be"):
+        load_runtime(
+            checkpoint, device_name="cpu", threads=1, quantization="int4"
+        )
