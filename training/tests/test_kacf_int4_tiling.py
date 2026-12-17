@@ -23,7 +23,7 @@ def test_multi_group_tiles_match_full_dequantized_reference(tile_groups, in_feat
 def test_tiled_forward_never_calls_full_matrix_dequantizer(monkeypatch):
     layer = Int4Linear(torch.nn.Linear(257, 31), group_size=32, tile_groups=3)
     inputs = torch.randn(4, 257)
-    expected = F.linear(inputs, layer.dequantize_weight())
+    expected = F.linear(inputs, layer.dequantize_weight(), layer.bias)
 
     def forbidden(*args, **kwargs):
         raise AssertionError("forward attempted full-matrix dequantization")
