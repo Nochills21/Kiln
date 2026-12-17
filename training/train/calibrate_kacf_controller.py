@@ -72,6 +72,12 @@ def main() -> None:
         max_seq_len=config.max_seq_len,
         max_depth=config.layers,
     )
+    training_ids = set(training.get("training_sample_ids", []))
+    overlap = training_ids.intersection(record["sample_id"] for record in records)
+    if overlap:
+        parser.error(
+            f"calibration data overlaps controller training IDs ({len(overlap)} shared samples)"
+        )
     all_logits: list[torch.Tensor] = []
     all_targets: list[torch.Tensor] = []
     label_sources = Counter(record["label_source"] for record in records)
