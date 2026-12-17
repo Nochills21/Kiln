@@ -56,12 +56,12 @@ function usage() {
                              use hosted DeepSeek/Nemotron inference
   run <root> --adapter local --brief "…"
                              use a local OpenAI-compatible model server
-  run <root> --adapter kacf --brief "…"
-                             run Kiln's native KACF checkpoint (PyTorch; no server)
                              (requires KILN_LOCAL_MODEL; default Ollama URL)
-                             (kacf requires KILN_KACF_CHECKPOINT and local PyTorch)
                              optional KILN_LOCAL_FAST_MODEL and
                              KILN_LOCAL_STRONG_MODEL select separate tiers
+  run <root> --adapter kacf --brief "…"
+                             run a native KACF checkpoint via PyTorch stdio
+                             (requires KILN_KACF_CHECKPOINT; no model server)
                              --effort fast|standard|deep  override model routing
                              --strong-builder  spend on the strong builder; the
                                                default deep run builds fast
