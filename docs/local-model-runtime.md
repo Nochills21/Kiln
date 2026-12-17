@@ -437,7 +437,8 @@ settings in both modes before choosing it for a deployment.
 Use a held-out JSONL dataset with one object containing a `text` field per
 line. The benchmark loads the same local checkpoint in FP32 and dynamic INT8
 CPU modes, reports next-token NLL/accuracy on identical text, measures greedy
-generation latency, and reports the change in model tensor-storage bytes.
+generation latency and throughput, reports per-request KV-cache memory, and
+reports the change in model tensor-storage bytes.
 
 ```bash
 python -m training.benchmarks.benchmark_kacf_quantization \
