@@ -156,6 +156,23 @@ test('actions write new files, patch existing ones, and guard overwrites', () =>
   assert.deepEqual(result.packages, ['zod']);
   assert.deepEqual(result.touched.sort(), ['src/App.tsx', 'src/new.ts']);
 
+  const replay = applyActions(
+    '<file_write path="src/new.ts">export const created = true;</file_write>',
+    { root: dir },
+  );
+  assert.equal(replay.ok, true, 'replaying an identical create is safe');
+  assert.equal(replay.results[0].unchanged, true);
+  assert.deepEqual(replay.touched, [], 'an idempotent replay does not report a file change');
+  assert.equal(fs.readFileSync(path.join(dir, 'src/new.ts'), 'utf8'), 'export const created = true;');
+
+  const conflictingReplay = applyActions(
+    '<file_write path="src/new.ts">export const created = false;</file_write>',
+    { root: dir },
+  );
+  assert.equal(conflictingReplay.ok, false, 'a create cannot silently replace different content');
+  assert.match(conflictingReplay.results[0].error, /different content/);
+  assert.equal(fs.readFileSync(path.join(dir, 'src/new.ts'), 'utf8'), 'export const created = true;');
+
   const overwrite = applyActions('<file_write path="src/App.tsx">gone</file_write>', { root: dir });
   assert.equal(overwrite.ok, false);
   assert.match(overwrite.results[0].error, /file exists/);
