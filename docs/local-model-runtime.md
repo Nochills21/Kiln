@@ -504,8 +504,10 @@ python -m training.benchmarks.benchmark_kacf_quantization \
   --threads 2 --int4-tile-groups 4 --iterations 10
 ```
 
-The report records the selected tile-group count alongside same-checkpoint
-FP32/INT8/INT4 quality and latency measurements. The new regression suite
+The runtime identity and benchmark report record both the selected tile-group
+count and the largest temporary FP32 weight-tile estimate (not total process
+RSS). The report records these alongside same-checkpoint FP32/INT8/INT4 quality
+and latency measurements. The new regression suite
 checks numerical equivalence for odd and non-aligned feature widths, proves
 that forward does not call the full-matrix dequantizer, measures the maximum
 temporary tile width, and checks runtime configuration validation. These are
