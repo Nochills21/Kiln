@@ -9,10 +9,12 @@
 #if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
 #include <immintrin.h>
 #define KILN_X86_TARGETS 1
-#define KILN_AVX2_TARGET __attribute__((target("avx2")))\n#define KILN_AVX512_TARGET __attribute__((target("avx512f")))
+#define KILN_AVX2_TARGET __attribute__((target("avx2")))
+#define KILN_AVX512_TARGET __attribute__((target("avx512f")))
 #else
 #define KILN_X86_TARGETS 0
 #define KILN_AVX2_TARGET
+#define KILN_AVX512_TARGET
 #endif
 
 static inline int32_t unpack_signed_int4(const uint8_t* row, int64_t feature) {
@@ -24,7 +26,15 @@ static inline int32_t unpack_signed_int4(const uint8_t* row, int64_t feature) {
 }
 
 #if KILN_X86_TARGETS
-static bool cpu_has_avx512f() {\n    static const bool supported = []() {\n        __builtin_cpu_init();\n        return __builtin_cpu_supports("avx512f");\n    }();\n    return supported;\n}\n\nstatic bool cpu_has_avx2() {
+static bool cpu_has_avx512f() {
+    static const bool supported = []() {
+        __builtin_cpu_init();
+        return __builtin_cpu_supports("avx512f");
+    }();
+    return supported;
+}
+
+static bool cpu_has_avx2() {
     static const bool supported = []() {
         __builtin_cpu_init();
         return __builtin_cpu_supports("avx2");
@@ -94,7 +104,8 @@ static float dot_avx512(
         const __m128i high_bytes = _mm_and_si128(_mm_srli_epi16(bytes, 4), nibble_mask);
         const __m256i low_values = _mm256_cvtepu8_epi32(low_bytes);
         const __m256i high_values = _mm256_cvtepu8_epi32(high_bytes);
-        __m512i streams = _mm512_castsi256_si512(low_values);\n        streams = _mm512_inserti64x4(streams, high_values, 1);
+        __m512i streams = _mm512_castsi256_si512(low_values);
+        streams = _mm512_inserti64x4(streams, high_values, 1);
         __m512i qints = _mm512_permutexvar_epi32(order, streams);
         const __mmask16 negative = _mm512_cmpgt_epi32_mask(qints, _mm512_set1_epi32(7));
         qints = _mm512_mask_sub_epi32(qints, negative, qints, _mm512_set1_epi32(16));
@@ -170,9 +181,11 @@ torch::Tensor int4_linear_forward(
     const int64_t rows = input_rows.size(0);
     const int64_t packed_row_bytes = packed.size(1);
 #if KILN_X86_TARGETS
-    const bool use_avx512 = cpu_has_avx512f();\n    const bool use_avx2 = !use_avx512 && cpu_has_avx2();
+    const bool use_avx512 = cpu_has_avx512f();
+    const bool use_avx2 = !use_avx512 && cpu_has_avx2();
 #else
-    const bool use_avx512 = false;\n    const bool use_avx2 = false;
+    const bool use_avx512 = false;
+    const bool use_avx2 = false;
 #endif
 
     at::parallel_for(0, rows * out_features, 0, [&](int64_t begin, int64_t end) {
@@ -211,7 +224,8 @@ torch::Tensor int4_linear_forward(
 
 std::string int4_backend_info() {
 #if KILN_X86_TARGETS
-    if (cpu_has_avx512f()) return "avx512f";\n    return cpu_has_avx2() ? "avx2" : "scalar";
+    if (cpu_has_avx512f()) return "avx512f";
+    return cpu_has_avx2() ? "avx2" : "scalar";
 #else
     return "scalar";
 #endif
