@@ -8,6 +8,7 @@ import torch
 
 from training.kacf import KACFCache, KACFConfig, KACFModel, BytePairTokenizer
 from training.kacf.runtime import generate, load_runtime
+from training.kacf.quantization import Int4Linear
 from training.benchmarks.benchmark_kacf_quantization import (
     compare_modes, evaluate_lm, read_dataset,
 )
@@ -403,12 +404,13 @@ def test_quantization_benchmark_compares_same_checkpoint_and_reports_quality_and
         checkpoint, texts, threads=1, max_new_tokens=2, warmup=0, iterations=1
     )
     assert report["checkpoint_sha256"]
-    assert [item["mode"] for item in report["modes"]] == ["none", "int8-dynamic"]
+    assert [item["mode"] for item in report["modes"]] == ["none", "int8-dynamic", "int4-groupwise"]
     assert all(item["quality"]["prediction_tokens"] > 0 for item in report["modes"])
     assert all(item["generation"]["iterations"] == 1 for item in report["modes"])
     assert all(item["generation"]["median_kv_cache_bytes"] >= 0 for item in report["modes"])
     assert "model_tensor_bytes_saved" in report["comparison"]
     assert "mean_token_nll_delta_int8_minus_fp32" in report["comparison"]
+    assert "mean_token_nll_delta_int4_minus_fp32" in report["comparison"]
 
 
 def test_quantization_benchmark_dataset_reader_validates_jsonl(tmp_path):
@@ -437,3 +439,48 @@ def test_quantization_benchmark_lm_evaluation_counts_next_token_targets(tmp_path
     assert metrics["prediction_tokens"] > 0
     assert metrics["mean_token_nll"] >= 0
     assert 0 <= metrics["next_token_accuracy"] <= 1
+
+
+def test_int4_linear_round_trip_packs_two_signed_values_per_byte():
+    torch.manual_seed(91)
+    source = torch.nn.Linear(32, 12, bias=True)
+    quantized = Int4Linear(source, group_size=16)
+    restored = quantized.dequantize_weight()
+    assert quantized.packed_weight.dtype == torch.uint8
+    assert quantized.packed_weight.numel() * 2 == source.weight.numel()
+    assert restored.shape == source.weight.shape
+    assert torch.isfinite(restored).all()
+    assert (restored - source.weight).abs().max().item() < 0.25
+    inputs = torch.randn(2, 5, 32)
+    output = quantized(inputs)
+    assert output.shape == (2, 5, 12)
+    assert torch.isfinite(output).all()
+
+
+def test_runtime_groupwise_int4_reduces_resident_weight_storage_and_generates(tmp_path):
+    checkpoint = tmp_path / "kacf-int4.pt"
+    write_checkpoint(checkpoint)
+    model, tokenizer, device, identity = load_runtime(
+        checkpoint, device_name="cpu", threads=1, quantization="int4-groupwise"
+    )
+    assert device.type == "cpu"
+    assert identity["quantization"] == "int4-groupwise"
+    assert identity["quantized_linear_count"] > 0
+    assert 0 < identity["model_weight_bytes"] < identity["fp32_parameter_bytes_estimate"]
+    assert any(isinstance(module, Int4Linear) for module in model.modules())
+    assert model.lm_head.weight.data_ptr() == model.token_embedding.weight.data_ptr()
+    result = generate(
+        model, tokenizer, device, prompt="Kiln local inference",
+        max_new_tokens=4, temperature=0,
+    )
+    assert isinstance(result["text"], str)
+    assert result["usage"]["completion_tokens"] <= 4
+
+
+def test_runtime_rejects_int4_groupwise_quantization_on_cuda(tmp_path):
+    checkpoint = tmp_path / "kacf-int4-device.pt"
+    write_checkpoint(checkpoint)
+    with pytest.raises(ValueError, match="CPU only"):
+        load_runtime(
+            checkpoint, device_name="cuda", threads=1, quantization="int4-groupwise"
+        )
