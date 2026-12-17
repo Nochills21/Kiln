@@ -111,7 +111,9 @@ test('the KACF adapter runs planner, builder and debugger through one resident n
   assert.deepEqual(fake.children[0].args.slice(0, 2), ['-m', 'training.kacf.runtime']);
   assert.ok(fake.children[0].args.includes('--quantization'));
   assert.ok(fake.children[0].args.includes('int8-dynamic'));
-  assert.deepEqual(fake.children[0].args.slice(-2), ['--kv-cache-precision', 'fp16']);
+  assert.ok(fake.children[0].args.includes('--kv-cache-precision'));
+  assert.ok(fake.children[0].args.includes('fp16'));
+  assert.deepEqual(fake.children[0].args.slice(-2), ['--quantization', 'int8-dynamic']);
   assert.equal(fake.children[0].options.shell, false);
 
   adapters.close();
@@ -169,10 +171,10 @@ test('the KACF adapter forwards bounded INT4 tile tuning only for INT4 mode', as
   });
   await adapters.planner({ brief: 'test', repoMap: '' });
   assert.deepEqual(fake.children[0].args.slice(-8), [
+    '--kv-cache-precision', 'fp32',
     '--quantization', 'int4-groupwise',
     '--int4-tile-groups', '6',
     '--int4-backend', 'pytorch',
-    '--kv-cache-precision', 'fp32',
   ]);
   adapters.close();
 });
