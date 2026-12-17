@@ -8,16 +8,46 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import statistics
+import sys
 import time
 from pathlib import Path
 from typing import Any
 
 import torch
 
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
+
 from training.kacf.quantization import Int4Linear
 from training.kacf.runtime import load_runtime
+
+
+def _process_peak_rss_bytes() -> int | None:
+    """Return whole-process peak RSS; this is not model-only memory."""
+    if resource is None:
+        return None
+    try:
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    except (AttributeError, OSError, ValueError):
+        return None
+    # macOS reports bytes; Linux and the other supported Unix targets report KiB.
+    return int(peak if sys.platform == "darwin" else peak * 1024)
+
+
+def _process_cpu_affinity_count() -> int | None:
+    """Return CPUs available to this process when the OS exposes affinity."""
+    getter = getattr(os, "sched_getaffinity", None)
+    if getter is None:
+        return None
+    try:
+        return len(getter(0))
+    except (OSError, NotImplementedError):
+        return None
 
 
 def _summarize(timings: list[float], output: torch.Tensor, batch_size: int) -> dict[str, Any]:
@@ -132,7 +162,10 @@ def benchmark_native_int4_linear(
         "hardware": platform.platform(),
         "processor": platform.processor() or "unknown",
         "machine": platform.machine(),
-        "logical_cpu_count": __import__("os").cpu_count(),
+        "logical_cpu_count": os.cpu_count(),
+        "process_cpu_affinity_count": _process_cpu_affinity_count(),
+        "process_peak_rss_bytes": _process_peak_rss_bytes(),
+        "process_peak_rss_scope": "whole Python benchmark process high-water mark; includes interpreter, PyTorch, extension and model; not model-only RAM",
         "torch_version": torch.__version__,
         "threads": threads,
         "torch_threads": torch.get_num_threads(),
