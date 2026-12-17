@@ -39,6 +39,57 @@ class AdaptiveDepthPolicy:
         if not 0 <= self.low_risk <= self.high_risk:
             raise ValueError("risk thresholds must be ordered in [0, 1]")
 
+    def decide_from_continue_probabilities(
+        self,
+        continue_probabilities: Tensor,
+        risk: Tensor,
+        *,
+        calibrated: bool,
+        continue_threshold: float = 0.5,
+    ) -> AdaptiveDepthDecision:
+        """Convert calibrated per-layer continuation probabilities to budgets.
+
+        Column zero means "continue after layer 1". The first calibrated
+        probability at or below the threshold halts that token. Missing
+        calibration or high risk always selects maximum depth.
+        """
+        if risk.ndim < 1 or continue_probabilities.shape[:-1] != risk.shape:
+            raise ValueError("probability leading dimensions must match risk")
+        if continue_probabilities.shape[-1] != self.max_depth - 1:
+            raise ValueError("probabilities must contain max_depth - 1 continuation steps")
+        if not 0.0 <= continue_threshold <= 1.0:
+            raise ValueError("continue_threshold must be in [0, 1]")
+        if not continue_probabilities.is_floating_point() or not risk.is_floating_point():
+            raise TypeError("probabilities and risk must be floating-point tensors")
+        if not torch.isfinite(continue_probabilities).all() or not torch.isfinite(risk).all():
+            raise ValueError("signals must be finite")
+        if torch.any(continue_probabilities < 0) or torch.any(continue_probabilities > 1):
+            raise ValueError("probabilities must be in [0, 1]")
+        if torch.any(risk < 0) or torch.any(risk > 1):
+            raise ValueError("risk must be in [0, 1]")
+
+        deep = torch.full_like(risk, self.max_depth, dtype=torch.long)
+        if not calibrated:
+            return AdaptiveDepthDecision(deep, 0, 0, deep.numel(), False)
+
+        # Find the first layer whose controller predicts that further work
+        # is unnecessary. No such layer means continue to maximum depth.
+        should_stop = continue_probabilities <= continue_threshold
+        has_stop = should_stop.any(dim=-1)
+        first_stop = should_stop.to(torch.int64).argmax(dim=-1) + 1
+        depths = torch.where(has_stop, first_stop, deep)
+        # A risk signal above the established high-risk threshold overrides
+        # the controller and forces the full available depth.
+        depths = torch.where(risk > self.high_risk, deep, depths)
+        shallow = depths < self.max_depth
+        return AdaptiveDepthDecision(
+            token_depths=depths,
+            shallow_tokens=int(shallow.sum().item()),
+            medium_tokens=0,
+            deep_tokens=int((~shallow).sum().item()),
+            calibration_used=True,
+        )
+
     def decide(
         self,
         uncertainty: Tensor,
