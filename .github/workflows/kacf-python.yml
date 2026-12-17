@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "training/kacf/**"
-      - "training/train/train_kacf.py"
+      - "training/train/train_kacf.py"\n      - "training/benchmarks/**"
       - "training/tests/test_kacf_*.py"
       - "training/requirements-kacf.txt"
       - ".github/workflows/kacf-python.yml"
@@ -39,3 +39,5 @@ jobs:
           python -m pip install "pytest>=8,<9"
       - name: Run first-party model and tokenizer tests
         run: python -m pytest -q training/tests/test_kacf_model.py training/tests/test_kacf_tokenizer.py
+      - name: Smoke-test CPU benchmark
+        run: python training/benchmarks/benchmark_kacf.py --device cpu --width 32 --heads 4 --layers 2 --experts 2 --top-k 1 --sequence-length 8 --warmup 0 --iterations 2
