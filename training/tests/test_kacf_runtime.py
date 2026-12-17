@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from training.kacf import KACFConfig, KACFModel, BytePairTokenizer
+from training.kacf import KACFCache, KACFConfig, KACFModel, BytePairTokenizer
 from training.kacf.runtime import generate, load_runtime
 from training.kacf.tokenizer import ByteTokenizer
 
@@ -66,6 +66,9 @@ def test_runtime_loads_local_byte_checkpoint_and_generates_with_bounded_context(
     assert result["usage"]["context_truncated"] is True
     assert result["usage"]["prompt_tokens"] <= 20
     assert result["usage"]["generation_limit"] == 12
+    assert result["usage"]["kv_cache_capacity"] <= 32
+    assert result["usage"]["kv_cache_tokens"] <= result["usage"]["kv_cache_capacity"]
+    assert result["usage"]["kv_cache_bytes"] > 0
     assert result["usage"]["completion_tokens"] <= 12
 
 
@@ -241,8 +244,6 @@ def test_cached_prefill_and_incremental_logits_match_full_causal_forward():
 
 
 def test_cached_decode_rejects_malformed_or_full_preallocated_cache():
-    from training.kacf.model import KACFCache
-
     model = KACFModel(KACFConfig(
         vocab_size=32,
         max_seq_len=4,
@@ -264,6 +265,7 @@ def test_cached_decode_rejects_malformed_or_full_preallocated_cache():
         batch_size=cache.batch_size,
         device=cache.device,
         dtype=cache.dtype,
+        model_identity=cache.model_identity,
     )
     with pytest.raises(ValueError, match="one key/value pair"):
         model.forward_step(torch.tensor([[5]]), malformed)
@@ -283,3 +285,55 @@ def test_cached_prefill_rejects_capacity_smaller_than_prompt():
     )).eval()
     with pytest.raises(ValueError, match="fit the prompt"):
         model.forward_with_cache(torch.tensor([[1, 2, 3]]), cache_capacity=2)
+
+
+
+def test_preallocated_cache_is_bound_to_the_model_instance():
+    config = KACFConfig(
+        vocab_size=32,
+        max_seq_len=8,
+        width=16,
+        layers=2,
+        heads=2,
+        experts=2,
+        expert_top_k=1,
+    )
+    first = KACFModel(config).eval()
+    second = KACFModel(config).eval()
+    cache = first.forward_with_cache(
+        torch.tensor([[1, 2, 3]]), cache_capacity=5
+    )["cache"]
+    with pytest.raises(ValueError, match="different model instance"):
+        second.forward_step(torch.tensor([[4]]), cache)
+
+
+def test_fixed_cache_capacity_is_request_sized_and_does_not_grow():
+    model = KACFModel(KACFConfig(
+        vocab_size=32,
+        max_seq_len=64,
+        width=16,
+        layers=2,
+        heads=2,
+        experts=2,
+        expert_top_k=1,
+    )).eval()
+    result = model.forward_with_cache(
+        torch.tensor([[1, 2, 3, 4]]), cache_capacity=7
+    )
+    cache = result["cache"]
+    assert cache.capacity == 7
+    assert cache.length == 4
+    before = [
+        (keys.data_ptr(), values.data_ptr(), tuple(keys.shape))
+        for keys, values in cache.key_values
+    ]
+    for token_id in (5, 6, 7):
+        model.forward_step(torch.tensor([[token_id]]), cache)
+    after = [
+        (keys.data_ptr(), values.data_ptr(), tuple(keys.shape))
+        for keys, values in cache.key_values
+    ]
+    assert cache.length == 7
+    assert before == after
+    with pytest.raises(ValueError, match="cache is full"):
+        model.forward_step(torch.tensor([[8]]), cache)
