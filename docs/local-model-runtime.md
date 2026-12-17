@@ -553,11 +553,10 @@ does not silently fall back when native mode was explicitly requested. The
 default PyTorch backend remains available on systems without a compiler or Ninja.
 ### Native CPU kernel dispatch details
 
-The AVX2 path uses vector float accumulation over values decoded from packed
-signed INT4 bytes. Quantized nibble extraction is currently scalar within each
-eight-value vector, while conversion, scaling and multiply/accumulate are
-vectorized. Groups shorter than eight values and vector tails use scalar
-operations. CPU capability detection is performed at runtime; the extension
+The AVX2 path unpacks eight signed INT4 values from four packed bytes entirely
+in SIMD registers, then vectorizes conversion, scaling and floating-point
+dot-product accumulation. Groups shorter than eight values and vector tails
+use scalar operations. CPU capability detection is performed at runtime; the extension
 is compiled without a global AVX2 compiler flag and isolates AVX2 instructions
 to a target-attributed function. This avoids requiring AVX2 on the machine
 that imports the extension. The selected path is exposed as `int4_kernel` in
