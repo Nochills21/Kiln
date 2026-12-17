@@ -65,6 +65,7 @@ test('the KACF adapter runs planner, builder and debugger through one resident n
       KILN_KACF_THREADS: '2',
       KILN_KACF_QUANTIZATION: 'int8-dynamic',
       KILN_KACF_INT4_TILE_GROUPS: '3',
+      KILN_KACF_KV_CACHE_PRECISION: 'fp16',
     },
     fetchImpl: () => {
       assert.fail('KACF must not perform HTTP inference');
@@ -108,7 +109,9 @@ test('the KACF adapter runs planner, builder and debugger through one resident n
   assert.match(fake.calls[2].system, /Repair observed diagnostics/);
   assert.equal(fake.children[0].executable, process.platform === 'win32' ? 'python' : 'python3');
   assert.deepEqual(fake.children[0].args.slice(0, 2), ['-m', 'training.kacf.runtime']);
-  assert.deepEqual(fake.children[0].args.slice(-2), ['--quantization', 'int8-dynamic']);
+  assert.ok(fake.children[0].args.includes('--quantization'));
+  assert.ok(fake.children[0].args.includes('int8-dynamic'));
+  assert.deepEqual(fake.children[0].args.slice(-2), ['--kv-cache-precision', 'fp16']);
   assert.equal(fake.children[0].options.shell, false);
 
   adapters.close();
@@ -165,10 +168,11 @@ test('the KACF adapter forwards bounded INT4 tile tuning only for INT4 mode', as
     spawnImpl: fake.spawnImpl,
   });
   await adapters.planner({ brief: 'test', repoMap: '' });
-  assert.deepEqual(fake.children[0].args.slice(-6), [
+  assert.deepEqual(fake.children[0].args.slice(-8), [
     '--quantization', 'int4-groupwise',
     '--int4-tile-groups', '6',
     '--int4-backend', 'pytorch',
+    '--kv-cache-precision', 'fp32',
   ]);
   adapters.close();
 });
@@ -218,5 +222,16 @@ test('native INT4 backend cannot be selected without INT4 quantization', () => {
       },
     }),
     /requires KILN_KACF_QUANTIZATION=int4-groupwise/,
+  );
+});
+
+
+test('the KACF adapter validates reduced-precision KV cache settings', () => {
+  assert.throws(
+    () => createModelAdapters({
+      mode: 'kacf',
+      env: { KILN_KACF_CHECKPOINT: 'model.pt', KILN_KACF_KV_CACHE_PRECISION: 'int8' },
+    }),
+    /KILN_KACF_KV_CACHE_PRECISION must be/,
   );
 });
