@@ -20,32 +20,52 @@ from training.kacf.quantization import Int4Linear
 from training.kacf.runtime import load_runtime
 
 
-def _measure(layer: Int4Linear, inputs: torch.Tensor, *, warmup: int, iterations: int) -> dict[str, Any]:
-    for _ in range(warmup):
-        layer(inputs)
-    timings: list[float] = []
-    output = None
-    with torch.inference_mode():
-        for _ in range(iterations):
-            start = time.perf_counter()
-            output = layer(inputs)
-            # Force completion before stopping the timer if a future backend
-            # becomes asynchronous; CPU currently completes synchronously.
-            if output.device.type == "cuda":
-                torch.cuda.synchronize(output.device)
-            timings.append((time.perf_counter() - start) * 1000.0)
+def _summarize(timings: list[float], output: torch.Tensor, batch_size: int) -> dict[str, Any]:
     ordered = sorted(timings)
     median_ms = statistics.median(timings)
     p90_ms = ordered[min(len(ordered) - 1, int((len(ordered) - 1) * 0.9 + 0.5))]
     return {
-        "iterations": iterations,
+        "iterations": len(timings),
         "median_latency_ms": median_ms,
         "p90_latency_ms": p90_ms,
         "vectors_per_second": (
-            inputs.shape[0] * 1000.0 / median_ms if median_ms > 0 else None
+            batch_size * 1000.0 / median_ms if median_ms > 0 else None
         ),
         "output": output,
     }
+
+
+def _measure_pair(
+    layer: Int4Linear,
+    inputs: torch.Tensor,
+    *,
+    warmup: int,
+    iterations: int,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Interleave backend timings to reduce systematic order and thermal bias."""
+    for backend in ("native", "pytorch"):
+        layer.backend = backend
+        for _ in range(warmup):
+            layer(inputs)
+
+    timings = {"native": [], "pytorch": []}
+    outputs: dict[str, torch.Tensor] = {}
+    with torch.inference_mode():
+        for iteration in range(iterations):
+            order = ("native", "pytorch") if iteration % 2 == 0 else ("pytorch", "native")
+            for backend in order:
+                layer.backend = backend
+                start = time.perf_counter()
+                output = layer(inputs)
+                if output.device.type == "cuda":
+                    torch.cuda.synchronize(output.device)
+                timings[backend].append((time.perf_counter() - start) * 1000.0)
+                outputs[backend] = output
+
+    return (
+        _summarize(timings["native"], outputs["native"], inputs.shape[0]),
+        _summarize(timings["pytorch"], outputs["pytorch"], inputs.shape[0]),
+    )
 
 
 def benchmark_native_int4_linear(
@@ -78,15 +98,11 @@ def benchmark_native_int4_linear(
     if layer_index >= len(layers):
         raise ValueError(f"layer_index {layer_index} is out of range for {len(layers)} INT4 layers")
     layer = layers[layer_index]
-    native_backend = layer.backend
     results = []
 
     for batch_size in batch_sizes:
         inputs = torch.randn(batch_size, layer.in_features, device=device)
-        layer.backend = "native"
-        native = _measure(layer, inputs, warmup=warmup, iterations=iterations)
-        layer.backend = "pytorch"
-        reference = _measure(layer, inputs, warmup=warmup, iterations=iterations)
+        native, reference = _measure_pair(\n            layer, inputs, warmup=warmup, iterations=iterations\n        )
         native_output = native.pop("output")
         reference_output = reference.pop("output")
         difference = (native_output - reference_output).float()
@@ -112,7 +128,7 @@ def benchmark_native_int4_linear(
         "warning": "Microbenchmark results do not establish end-to-end agent speedups.",
         "checkpoint_sha256": identity["checkpoint_sha256"],
         "hardware": platform.platform(),
-        "processor": platform.processor() or "unknown",
+        "processor": platform.processor() or "unknown",\n        "machine": platform.machine(),\n        "logical_cpu_count": __import__("os").cpu_count(),
         "torch_version": torch.__version__,
         "threads": threads,
         "kernel": identity["int4_kernel"],
