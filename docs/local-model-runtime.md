@@ -642,3 +642,19 @@ held-out prompts before enabling it by default. The default remains FP32.
 Usage reports include `kv_cache_precision` and actual allocated
 `kv_cache_bytes`. These bytes cover only the K/V tensor buffers, not total
 process RSS, temporary cast buffers, activations, weights or allocator overhead.
+
+
+### Per-token scaled INT8 KV cache
+
+The runtime also supports opt-in `int8` K/V storage through
+`--kv-cache-precision int8` or
+`KILN_KACF_KV_CACHE_PRECISION=int8`. Each token and attention head gets
+separate symmetric K and V scales (FP32), avoiding a single global scale that
+could clip later tokens. Quantized K/V are dequantized to the model query dtype
+for the current PyTorch attention operation. This is not an INT8 attention
+kernel. The scale buffers are included in `kv_cache_bytes`; because scales
+consume memory, total cache reduction is less than 4x. On a head dimension of
+8, INT8 payload plus FP32 per-token K/V scales uses 37.5% of FP32 K/V storage
+before allocator overhead. Actual ratios depend on head dimension. Quantization
+is lossy: validate logits and held-out task quality before use. FP32 remains
+the default.
