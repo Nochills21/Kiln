@@ -134,8 +134,8 @@ class CausalSelfAttention(nn.Module):
         value_buffer = torch.empty((batch, self.heads, cache_capacity, self.head_dim), device=x.device, dtype=storage_dtype)
         scales = None
         if storage_dtype == torch.int8:
-            key_scales = torch.empty((batch, self.heads, cache_capacity, 1), device=x.device, dtype=torch.float32)
-            value_scales = torch.empty_like(key_scales)
+            key_scales = torch.ones((batch, self.heads, cache_capacity, 1), device=x.device, dtype=torch.float32)
+            value_scales = torch.ones_like(key_scales)
             key_scale = k.float().abs().amax(dim=-1, keepdim=True).clamp_min(1e-8) / 127.0
             value_scale = v.float().abs().amax(dim=-1, keepdim=True).clamp_min(1e-8) / 127.0
             key_buffer[:, :, :length, :].copy_(torch.round(k.float() / key_scale).clamp(-127, 127).to(torch.int8))
