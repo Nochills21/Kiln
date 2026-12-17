@@ -46,3 +46,42 @@ def test_policy_validates_depth_and_threshold_configuration():
         AdaptiveDepthPolicy(min_depth=0, max_depth=4)
     with pytest.raises(ValueError, match="ordered"):
         AdaptiveDepthPolicy(min_depth=1, max_depth=4, low_risk=0.5, high_risk=0.2)
+
+
+
+def test_calibrated_controller_stops_at_first_low_continue_probability():
+    policy = AdaptiveDepthPolicy(min_depth=1, max_depth=4, high_risk=0.3)
+    probabilities = torch.tensor([
+        [[0.9, 0.8, 0.7], [0.2, 0.9, 0.9], [0.9, 0.3, 0.9]],
+    ])
+    risk = torch.tensor([[0.1, 0.1, 0.8]])
+    decision = policy.decide_from_continue_probabilities(
+        probabilities, risk, calibrated=True, continue_threshold=0.5
+    )
+    assert decision.token_depths.tolist() == [[4, 1, 4]]
+    assert decision.shallow_tokens == 1
+    assert decision.deep_tokens == 2
+
+
+def test_uncalibrated_controller_always_uses_maximum_depth():
+    policy = AdaptiveDepthPolicy(min_depth=1, max_depth=4)
+    probabilities = torch.zeros((1, 3, 3))
+    risk = torch.zeros((1, 3))
+    decision = policy.decide_from_continue_probabilities(
+        probabilities, risk, calibrated=False
+    )
+    assert decision.token_depths.tolist() == [[4, 4, 4]]
+    assert decision.calibration_used is False
+
+
+def test_controller_policy_rejects_invalid_probability_shapes_and_values():
+    policy = AdaptiveDepthPolicy(min_depth=1, max_depth=3)
+    with pytest.raises(ValueError, match="max_depth - 1"):
+        policy.decide_from_continue_probabilities(
+            torch.zeros((1, 2, 1)), torch.zeros((1, 2)), calibrated=True
+        )
+    with pytest.raises(ValueError, match="finite"):
+        policy.decide_from_continue_probabilities(
+            torch.tensor([[[float("nan"), 0.2]]]),
+            torch.zeros((1, 1)), calibrated=True
+        )
