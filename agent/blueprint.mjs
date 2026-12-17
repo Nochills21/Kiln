@@ -138,7 +138,7 @@ export function validateBlueprint(value) {
           id,
           title: title.slice(0, MAX_TASK_TEXT),
           targetFiles: [...new Set(targetFiles)],
-          dependsOn: [...new Set(dependsOn)],
+          dependsOn,
           contractSummary: contractSummary.slice(0, MAX_TASK_TEXT),
           instructions: instructions.slice(0, MAX_TASK_TEXT),
           acceptance: taskAcceptance.slice(0, 12),
