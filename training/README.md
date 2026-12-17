@@ -512,3 +512,15 @@ corpus-wide pair counting is not yet optimized for multi-billion-token
 pretraining. Measure token-count reduction on representative multilingual
 code/text before selecting a production vocabulary size. BPE compression
 reduces sequence length; it does not by itself improve model quality.
+
+
+### Reduced-precision inference KV cache
+
+The native runtime supports optional FP16 and BF16 storage for its fixed-size
+per-layer KV buffers while retaining the model's normal compute dtype. Use
+`--kv-cache-precision fp16` or `--kv-cache-precision bf16` with the
+Python runtime, or set `KILN_KACF_KV_CACHE_PRECISION` for the Node adapter.
+This halves K/V tensor storage versus FP32 but casts cached values back to the
+query dtype for attention. It is a cache-storage experiment, not a fused low-
+precision attention kernel; compare held-out next-token quality and process
+peak RSS on target hardware before choosing a default. FP32 remains default.
