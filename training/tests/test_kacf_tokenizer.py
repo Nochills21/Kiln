@@ -63,3 +63,37 @@ def test_bpe_training_is_deterministic_and_rejects_invalid_artifacts():
 
     with pytest.raises(ValueError):
         BytePairTokenizer.train(["only once"], vocab_size=258)
+
+
+def test_bpe_tokenizer_trainer_integrates_with_first_party_model_checkpoint(tmp_path):
+    import json
+    import subprocess
+    import sys
+    import torch
+
+    data = tmp_path / "text.jsonl"
+    data.write_text(
+        "".join(json.dumps({"text": "def build_widget(): return widget"}) + "\\n" for _ in range(4)),
+        encoding="utf-8",
+    )
+    tokenizer_path = tmp_path / "tokenizer.json"
+    checkpoint_path = tmp_path / "kacf.pt"
+
+    subprocess.run([
+        sys.executable, "-m", "training.train.train_kacf_tokenizer",
+        "--data", str(data), "--output", str(tokenizer_path),
+        "--vocab-size", "270",
+    ], check=True, capture_output=True, text=True)
+    subprocess.run([
+        sys.executable, "-m", "training.train.train_kacf",
+        "--data", str(data), "--tokenizer", str(tokenizer_path),
+        "--output", str(checkpoint_path), "--steps", "1",
+        "--batch-size", "1", "--sequence-length", "8",
+        "--width", "8", "--layers", "1", "--heads", "1", "--experts", "2",
+        "--device", "cpu",
+    ], check=True, capture_output=True, text=True)
+
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+    assert checkpoint["tokenizer"]["kind"] == "utf8-byte-bpe"
+    assert checkpoint["config"]["config"]["vocab_size"] == checkpoint["tokenizer"]["vocab_size"]
+    assert checkpoint["tokenizer_artifact"]["format"] == "kiln-kacf-bpe-tokenizer-v1"
