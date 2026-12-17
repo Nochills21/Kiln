@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildRepoMap } from './repo-map.mjs';
+import { createBlueprintBuildDAG } from './blueprint.mjs';
 import { applyActions, parseActions } from './patch.mjs';
 import { detectStages, runVerification } from './verify.mjs';
 import { buildRecord, readFailures, recordFailure, summarize } from './failures.mjs';
@@ -352,6 +353,9 @@ switch (command) {
         planner: adapter.planner,
         builder: adapter.builder,
         debugger: adapter.debugger,
+        // Large, multi-layer blueprints are built in bounded dependency stages.
+        // Small edits retain the original single-builder-turn path.
+        buildDag: ({ blueprint }) => createBlueprintBuildDAG(blueprint),
         verify,
         qa,
         uiqa,
