@@ -267,7 +267,6 @@ export async function startManagedLlamaServer({
     ...config,
     apiKey,
     pid: child.pid ?? null,
-    args: Object.freeze([...args]),
     stop,
     status() {
       return {
