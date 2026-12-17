@@ -325,6 +325,35 @@ stack. These measurements do not indicate model quality, trained-model
 performance, or a production speedup. Use a representative trained checkpoint
 and task-quality evaluation before making release decisions.
 
+### Process RSS and cached-decode memory benchmark
+
+Run each cache precision in a **fresh process** so the operating system's
+process high-water mark and allocator state do not contaminate comparisons:
+
+```bash
+for precision in fp32 fp16 bf16 int8; do
+  python -m training.benchmarks.benchmark_kacf_memory \
+    --device cpu --cache-precision "$precision" \
+    --prompt-tokens 128 --decode-tokens 32 --context 256 \
+    --warmup 2 --iterations 5 \
+    --output "artifacts/kacf-memory-$precision.json"
+done
+```
+
+The report separates model parameter/buffer storage, KV payload, INT8 scale
+buffers, current/peak process RSS snapshots, prefill latency and incremental
+per-token decode latency. CUDA runs also report peak allocated and reserved
+device memory. RSS deltas include PyTorch runtime temporaries and allocator
+effects; they are **not** a direct measurement of activation memory, and
+process RSS may not fall when tensors are freed. `/proc` metrics are used when
+available, with optional `psutil` and platform resource fallbacks.
+
+Use the same machine, Python/PyTorch build, model dimensions, prompt length,
+thread count and warmup/iteration counts. The benchmark uses random weights
+and random tokens, so it measures systems behavior only. It does not establish
+task quality, production throughput, or that a quantized cache is beneficial
+for every workload.
+
 
 ### Per-token adaptive inference (experimental)
 
