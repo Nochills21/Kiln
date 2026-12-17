@@ -97,10 +97,11 @@ class SparseSpecialists(nn.Module):
         self.top_k = config.expert_top_k
         self.expert_count = config.experts
 
-    def forward(self, x: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+    def forward(self, x: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
         batch, length, width = x.shape
         flat = x.reshape(batch * length, width)
         router_logits = self.router(flat)
+        probabilities = F.softmax(router_logits.float(), dim=-1)
         top_values, top_indices = torch.topk(router_logits, self.top_k, dim=-1)
         top_weights = F.softmax(top_values.float(), dim=-1).to(dtype=x.dtype)
         routed = torch.zeros_like(flat)
@@ -115,7 +116,19 @@ class SparseSpecialists(nn.Module):
             routed = routed.index_add(0, token_rows, expert_output * weights)
             counts[expert_id] = token_rows.numel()
 
-        return routed.view(batch, length, width), router_logits, counts
+        # Switch-style auxiliary objective: align probability mass with the
+        # observed top-k assignment distribution. Counts are diagnostics only;
+        # the probability term carries gradients into the router.
+        assignment_fraction = counts.float() / max(flat.shape[0] * self.top_k, 1)
+        load_balance_loss = self.expert_count * torch.sum(
+            probabilities.mean(dim=0) * assignment_fraction
+        )
+        return (
+            routed.view(batch, length, width),
+            router_logits,
+            counts,
+            load_balance_loss,
+        )
 
 
 class KACFBlock(nn.Module):
@@ -128,12 +141,12 @@ class KACFBlock(nn.Module):
         self.experts = SparseSpecialists(config)
         self.dropout = nn.Dropout(config.dropout)
 
-    def forward(self, x: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+    def forward(self, x: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
         x = x + self.dropout(self.attention(self.attn_norm(x)))
         normalized = self.ffn_norm(x)
         shared = self.shared_ffn(normalized)
-        specialist, router_logits, expert_counts = self.experts(normalized)
-        return x + self.dropout(shared + specialist), router_logits, expert_counts
+        specialist, router_logits, expert_counts, balance_loss = self.experts(normalized)
+        return x + self.dropout(shared + specialist), router_logits, expert_counts, balance_loss
 
 
 class KACFModel(nn.Module):
@@ -196,11 +209,13 @@ class KACFModel(nn.Module):
 
         positions = torch.arange(length, device=input_ids.device)
         x = self.token_embedding(input_ids) + self.position_embedding(positions)[None, :, :]
-        routing_logits, expert_counts = [], []
+        routing_logits, expert_counts, balance_losses = [], [], []
         for block in self.blocks[:active_depth]:
-            x, route_logits, counts = block(x)
+            x, route_logits, counts, balance_loss = block(x)
             routing_logits.append(route_logits)
             expert_counts.append(counts)
+            balance_losses.append(balance_loss)
+        router_aux_loss = torch.stack(balance_losses).mean()
 
         logits = self.lm_head(self.final_norm(x))
         loss = None
@@ -216,4 +231,5 @@ class KACFModel(nn.Module):
         return {
             "logits": logits, "loss": loss, "depth": active_depth,
             "routing_logits": routing_logits, "expert_counts": expert_counts,
+            "router_aux_loss": router_aux_loss,
         }
