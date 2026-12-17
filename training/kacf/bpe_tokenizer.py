@@ -18,8 +18,10 @@ BASE_VOCAB_SIZE = 256
 
 class BytePairTokenizer:
     def __init__(self, vocab: list[bytes], merges: list[tuple[int, int]]) -> None:
-        if len(vocab) < BASE_VOCAB_SIZE:
-            raise ValueError("vocabulary must contain all 256 byte symbols")
+        if len(vocab) != BASE_VOCAB_SIZE + len(merges):
+            raise ValueError("vocabulary size must equal base bytes plus merge count")
+        if any(not isinstance(token, bytes) or not token for token in vocab):
+            raise ValueError("vocabulary entries must be non-empty byte strings")
         if vocab[:BASE_VOCAB_SIZE] != [bytes([i]) for i in range(BASE_VOCAB_SIZE)]:
             raise ValueError("base vocabulary must be the canonical byte alphabet")
         if len(set(vocab)) != len(vocab):
