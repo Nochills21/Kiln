@@ -68,6 +68,14 @@ export function createKacfRuntimeClient({
   if (!['fp32', 'fp16', 'bf16', 'int8'].includes(cachePrecision)) {
     throw new Error('KILN_KACF_KV_CACHE_PRECISION must be fp32, fp16, bf16 or int8');
   }
+  const rawMemoryBudget = env.KILN_KACF_MEMORY_BUDGET_MB;
+  const memoryBudgetMb = rawMemoryBudget === undefined || rawMemoryBudget === ''
+    ? null
+    : Number(rawMemoryBudget);
+  if (memoryBudgetMb !== null
+    && (!Number.isInteger(memoryBudgetMb) || memoryBudgetMb < 1 || memoryBudgetMb > 1_048_576)) {
+    throw new Error('KILN_KACF_MEMORY_BUDGET_MB must be an integer from 1 to 1048576');
+  }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
     ? null
@@ -127,6 +135,7 @@ export function createKacfRuntimeClient({
       ];
       if (threads !== null) args.push('--threads', String(threads));
       args.push('--kv-cache-precision', cachePrecision);
+      if (memoryBudgetMb !== null) args.push('--memory-budget-mb', String(memoryBudgetMb));
       if (quantization !== 'none') args.push('--quantization', quantization);
       if (quantization === 'int4-groupwise') {
         args.push('--int4-tile-groups', String(int4TileGroups));
