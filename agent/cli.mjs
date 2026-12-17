@@ -9,6 +9,7 @@ import { createSnapshots } from './snapshots.mjs';
 import { StaticVerificationGate } from '../src/core/verification/static-verification.mjs';
 import { createDryRunAdapter } from './adapters/dry-run.mjs';
 import { createModelAdapters } from './adapters/models.mjs';
+import { startManagedLlamaServer } from './runtime/managed-llama-server.mjs';
 import { createOrchestrator } from './orchestrator.mjs';
 import { createMemoryRecall } from './planning-memory.mjs';
 import {
@@ -153,8 +154,8 @@ switch (command) {
   }
   case 'run': {
     const adapterName = flag('--adapter', 'dry-run');
-    if (!['dry-run', 'live', 'local'].includes(adapterName)) {
-      console.error(`unknown adapter: ${adapterName} (use dry-run, live or local)`);
+    if (!['dry-run', 'live', 'local', 'managed'].includes(adapterName)) {
+      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local or managed)`);
       process.exitCode = 2;
       break;
     }
@@ -198,6 +199,14 @@ switch (command) {
         process.exitCode = 2;
         break;
       }
+    } else if (adapterName === 'managed') {
+      brief = flag('--brief');
+      if (!brief) {
+        console.error('run needs --brief when using the managed adapter');
+        process.exitCode = 2;
+        break;
+      }
+      // Start the server only after CLI validation, immediately before orchestration.
     } else {
       brief = flag('--brief');
       if (!brief) {
@@ -346,7 +355,21 @@ switch (command) {
     const staticGate = new StaticVerificationGate({ root: target, budgetMs: staticBudgetMs });
 
     let run;
+    let managedRuntime = null;
     try {
+      if (adapterName === 'managed') {
+        managedRuntime = await startManagedLlamaServer();
+        const managedEnv = {
+          ...process.env,
+          KILN_LOCAL_MODEL: managedRuntime.alias,
+          KILN_LOCAL_FAST_MODEL: managedRuntime.alias,
+          KILN_LOCAL_STRONG_MODEL: managedRuntime.alias,
+          KILN_LOCAL_MODEL_BASE_URL: managedRuntime.baseUrl,
+          KILN_LOCAL_API_KEY: managedRuntime.apiKey,
+        };
+        adapter = createModelAdapters({ root: target, mode: 'local', env: managedEnv });
+        console.log('managed local model ready: ' + managedRuntime.alias);
+      }
       run = await createOrchestrator({
         root: target,
         planner: adapter.planner,
