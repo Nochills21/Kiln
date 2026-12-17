@@ -406,6 +406,7 @@ def test_quantization_benchmark_compares_same_checkpoint_and_reports_quality_and
     assert [item["mode"] for item in report["modes"]] == ["none", "int8-dynamic"]
     assert all(item["quality"]["prediction_tokens"] > 0 for item in report["modes"])
     assert all(item["generation"]["iterations"] == 1 for item in report["modes"])
+    assert all(item["generation"]["median_kv_cache_bytes"] >= 0 for item in report["modes"])
     assert "model_tensor_bytes_saved" in report["comparison"]
     assert "mean_token_nll_delta_int8_minus_fp32" in report["comparison"]
 
