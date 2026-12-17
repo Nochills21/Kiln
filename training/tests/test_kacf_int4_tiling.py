@@ -261,6 +261,9 @@ def test_native_int4_microbenchmark_compares_same_packed_weights(tmp_path):
         batch_sizes=[1, 2],
     )
     assert report["kernel"] in {"avx512f", "avx2", "scalar"}
+    assert report["timing_method"] == "paired alternating backend order"
+    assert report["machine"]
+    assert report["torch_threads"] == 1
     assert len(report["results"]) == 2
     for result in report["results"]:
         assert result["native"]["median_latency_ms"] > 0
