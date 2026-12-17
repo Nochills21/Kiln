@@ -46,7 +46,7 @@ def load_controller_records(
                 raise ValueError(f"invalid JSON on line {line_number}: {error}") from error
             if not isinstance(item, dict):
                 raise ValueError(f"line {line_number} must be a JSON object")
-            if item.get("format", DATA_FORMAT) != DATA_FORMAT:
+            if item.get("format") != DATA_FORMAT:
                 raise ValueError(f"line {line_number} has an unsupported data format")
 
             sample_id = item.get("sample_id")
@@ -58,7 +58,7 @@ def load_controller_records(
 
             source = item.get("label_source")
             evidence = item.get("label_evidence")
-            if source not in ALLOWED_LABEL_SOURCES:
+            if not isinstance(source, str) or source not in ALLOWED_LABEL_SOURCES:
                 raise ValueError(
                     f"line {line_number} label_source must be one of "
                     f"{sorted(ALLOWED_LABEL_SOURCES)}"
