@@ -131,17 +131,28 @@ def generate(
     tokenizer: ByteTokenizer | BytePairTokenizer,
     device: torch.device,
     *,
-    prompt: str,
+    prompt: str | None = None,
+    system: str | None = None,
+    user: str | None = None,
     max_new_tokens: int = 64,
     temperature: float = 0.0,
     top_p: float = 0.95,
     stop: list[str] | None = None,
     seed: int | None = None,
 ) -> dict[str, Any]:
-    if not isinstance(prompt, str) or not prompt.strip():
-        raise ValueError("prompt must be a non-empty string")
-    if len(prompt) > 1_000_000:
-        raise ValueError("prompt exceeds the 1,000,000-character limit")
+    split_prompt = system is not None or user is not None
+    if split_prompt:
+        if not isinstance(system, str) or not isinstance(user, str):
+            raise ValueError("system and user must both be strings when using split prompts")
+        if not user.strip():
+            raise ValueError("user prompt must be non-empty")
+        if len(system) + len(user) > 1_000_000:
+            raise ValueError("prompt exceeds the 1,000,000-character limit")
+    else:
+        if not isinstance(prompt, str) or not prompt.strip():
+            raise ValueError("prompt must be a non-empty string")
+        if len(prompt) > 1_000_000:
+            raise ValueError("prompt exceeds the 1,000,000-character limit")
     if type(max_new_tokens) is not int or max_new_tokens < 1 or max_new_tokens > 4096:
         raise ValueError("max_new_tokens must be an integer from 1 to 4096")
     if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
@@ -165,12 +176,18 @@ def generate(
     # context so the prompt still has meaningful room.
     output_limit = max(1, min(max_new_tokens, config.max_seq_len // 2, config.max_seq_len - 1))
     prompt_limit = config.max_seq_len - output_limit
-    encoded = tokenizer.encode(prompt, add_bos=True)
-    truncated = len(encoded) > prompt_limit
-    if truncated:
-        # Keep the system/brief prefix. Agent prompts are already priority-packed
-        # by the Node context packer before they reach this runtime.
-        encoded = encoded[:prompt_limit]
+    if split_prompt:
+        system_ids = tokenizer.encode("<|system|>\\n" + system + "\\n", add_bos=True)
+        user_ids = tokenizer.encode("<|user|>\\n" + user + "\\n<|assistant|>\\n")
+        system_budget = min(len(system_ids), max(1, prompt_limit // 4))
+        user_budget = max(0, prompt_limit - system_budget)
+        truncated = len(system_ids) > system_budget or len(user_ids) > user_budget
+        encoded = system_ids[:system_budget] + user_ids[:user_budget]
+    else:
+        encoded = tokenizer.encode(prompt, add_bos=True)
+        truncated = len(encoded) > prompt_limit
+        if truncated:
+            encoded = encoded[:prompt_limit]
     if not encoded:
         raise ValueError("prompt produced no model tokens")
 
@@ -247,6 +264,8 @@ def run_stdio(runtime: tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch
                 tokenizer,
                 device,
                 prompt=request.get("prompt"),
+                system=request.get("system"),
+                user=request.get("user"),
                 max_new_tokens=request.get("max_new_tokens", 64),
                 temperature=request.get("temperature", 0.0),
                 top_p=request.get("top_p", 0.95),
