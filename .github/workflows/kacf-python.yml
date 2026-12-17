@@ -48,7 +48,7 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<3"
           python -m pip install "pytest>=8,<9" ninja
       - name: Run first-party model and tokenizer tests
-        run: python -m pytest -q training/tests/test_kacf_model.py training/tests/test_kacf_tokenizer.py training/tests/test_kacf_adaptive.py training/tests/test_kacf_controller.py training/tests/test_kacf_sweep.py training/tests/test_kacf_runtime.py training/tests/test_kacf_int4_tiling.py training/tests/test_kacf_native_int4_scaling.py
+        run: python -m pytest -q training/tests/test_kacf_model.py training/tests/test_kacf_tokenizer.py training/tests/test_kacf_adaptive.py training/tests/test_kacf_controller.py training/tests/test_kacf_sweep.py training/tests/test_kacf_runtime.py training/tests/test_kacf_cache_precision.py training/tests/test_kacf_int4_tiling.py training/tests/test_kacf_native_int4_scaling.py
       - name: Smoke-test CPU benchmark
         run: python -m training.benchmarks.benchmark_kacf --device cpu --width 32 --heads 4 --layers 2 --experts 2 --top-k 1 --sequence-length 8 --warmup 0 --iterations 2
 
