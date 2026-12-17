@@ -408,3 +408,24 @@ node scripts/eval-run-outcomes.mjs .kiln/brain/runs
 ```
 
 The report separates run success from final verification success, counts runs that recovered from an earlier failed verification, flags a pass-then-fail sequence as a regression, and reports mean attempts/re-plans. Traces without an explicit `run-outcome` event are excluded. The evaluator is descriptive: it does not infer causation, change model routing, modify verified lessons, or train weights. Compare equivalent task sets and retain a separate holdout before treating a change as an improvement.
+
+
+## CPU dynamic INT8 weight-only inference (experimental)
+
+The native runtime can opt into PyTorch dynamic INT8 quantization for eligible
+Linear layers while retaining floating-point embeddings and the tied
+embedding/LM head. This avoids duplicating the large tied output matrix.
+Dynamic quantization is CPU-only in this runtime; CUDA requests are rejected
+rather than silently falling back.
+
+```bash
+python -m training.kacf.runtime \
+  --checkpoint training/outputs/kacf-local.pt \
+  --device cpu --threads 2 --quantization int8-dynamic
+```
+
+The default remains `--quantization none`. Dynamic INT8 changes numerical
+outputs and may change task quality. It is not INT4, does not quantize the
+embedding table, and is not a claim of a measured end-to-end RAM or latency
+improvement. Benchmark the same checkpoint, prompts, hardware and thread
+settings in both modes before choosing it for a deployment.
