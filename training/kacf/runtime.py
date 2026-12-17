@@ -27,6 +27,7 @@ from training.kacf import KACFConfig, KACFModel
 from training.kacf.bpe_tokenizer import BytePairTokenizer
 from training.kacf.tokenizer import ByteTokenizer
 from training.kacf.quantization import Int4Linear, quantize_model_int4
+from training.kacf.memory import plan_inference_memory
 
 
 def model_storage_bytes(model: nn.Module) -> int:
@@ -222,6 +223,7 @@ def generate(
     stop: list[str] | None = None,
     seed: int | None = None,
     cache_precision: str = "fp32",
+    memory_budget_mb: int | None = None,
 ) -> dict[str, Any]:
     split_prompt = system is not None or user is not None
     if split_prompt:
@@ -256,6 +258,8 @@ def generate(
     if cache_precision not in {"fp32", "fp16", "bf16", "int8"}:
         raise ValueError("cache_precision must be fp32, fp16, bf16 or int8")
     cache_dtype = {"fp32": torch.float32, "fp16": torch.float16, "bf16": torch.bfloat16, "int8": torch.int8}[cache_precision]
+    if memory_budget_mb is not None and (type(memory_budget_mb) is not int or memory_budget_mb < 1 or memory_budget_mb > 1_048_576):
+        raise ValueError("memory_budget_mb must be an integer from 1 to 1048576")
     config = model.config
     # Reserve room for generation instead of silently overflowing the learned
     # positional embedding table. Small prototypes cap generation to half the
@@ -282,6 +286,27 @@ def generate(
     if not encoded:
         raise ValueError("prompt produced no model tokens")
 
+    memory_plan = None
+    if memory_budget_mb is not None:
+        memory_plan = plan_inference_memory(
+            layers=config.layers,
+            heads=config.heads,
+            head_dim=config.width // config.heads,
+            batch_size=1,
+            model_bytes=model_storage_bytes(model),
+            budget_bytes=memory_budget_mb * 1024 * 1024,
+            prompt_tokens=len(encoded),
+            requested_new_tokens=output_limit,
+            max_context=config.max_seq_len,
+            precision=cache_precision,
+        )
+        if memory_plan.prompt_truncated:
+            # Keep the tail: the most recent task/repository instructions are
+            # generally more useful than the beginning of a long context.
+            encoded = encoded[-memory_plan.prompt_capacity:]
+            truncated = True
+        output_limit = memory_plan.generation_limit
+
     input_ids = torch.tensor([encoded], dtype=torch.long, device=device)
     generated: list[int] = []
     generator = None
@@ -294,9 +319,10 @@ def generate(
     eos_id = tokenizer.eos_id
     # Allocate only the cache capacity this request can consume. The final
     # sampled token does not need to be fed back through the model.
-    cache_capacity = min(
-        config.max_seq_len,
-        len(encoded) + max(output_limit - 1, 0),
+    cache_capacity = (
+        memory_plan.cache_capacity
+        if memory_plan is not None
+        else min(config.max_seq_len, len(encoded) + max(output_limit - 1, 0))
     )
     output = model.forward_with_cache(
         input_ids, cache_capacity=cache_capacity, cache_dtype=cache_dtype
@@ -349,6 +375,17 @@ def generate(
             "kv_cache_capacity": cache.capacity,
             "kv_cache_bytes": kv_cache_bytes,
             "kv_cache_precision": cache_precision,
+            "memory_budget_mb": memory_budget_mb,
+            "memory_plan": (
+                {
+                    "model_bytes": memory_plan.model_bytes,
+                    "estimated_cache_bytes": memory_plan.estimated_cache_bytes,
+                    "headroom_bytes": memory_plan.headroom_bytes,
+                    "prompt_capacity": memory_plan.prompt_capacity,
+                    "generation_limit": memory_plan.generation_limit,
+                }
+                if memory_plan is not None else None
+            ),
         },
     }
 
@@ -390,6 +427,7 @@ def run_stdio(runtime: tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch
                 stop=request.get("stop"),
                 seed=request.get("seed"),
                 cache_precision=request.get("cache_precision", cache_precision),
+                memory_budget_mb=request.get("memory_budget_mb"),
             )
             _write({"type": "result", "id": request_id, **result})
         except Exception as error:  # one bad request must not kill the resident model
