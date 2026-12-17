@@ -10,7 +10,7 @@ DPO/ORPO alignment, and offline evaluation for the Kiln coding agent.
 > dependency. The proposed first-party architecture and scaling gates live in
 > [KACF architecture](../docs/kacf-architecture.md). KACF's from-scratch
 > trainer and tokenizer are experimental prototypes, not production-ready. A
-> native optimized inference runtime is not implemented; this README must not
+> a correctness-first native PyTorch stdio runtime now loads experimental KACF checkpoints directly for local inference; it is not optimized; this README must not
 > be read as evidence that these prototypes are a capable assistant.
 
 
