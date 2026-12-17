@@ -1,6 +1,6 @@
 """Kiln Adaptive Compute Fabric from-scratch neural prototype."""
 from .adaptive import AdaptiveDepthDecision, AdaptiveDepthPolicy
-from .controller import (
+from .bpe_tokenizer import BytePairTokenizer\nfrom .controller import (
     apply_controller_calibration,
     continuation_targets,
     fit_controller_calibration,
@@ -10,7 +10,7 @@ from .model import KACFConfig, KACFModel, RMSNorm, SparseSpecialists
 from .sweep import select_depth_targets, sweep_quality_metrics
 
 __all__ = [
-    "AdaptiveDepthDecision",
+    "BytePairTokenizer",\n    "AdaptiveDepthDecision",
     "AdaptiveDepthPolicy",
     "apply_controller_calibration",
     "continuation_targets",
