@@ -78,6 +78,8 @@ sub-second subprocess startup.
 
 ### 2. Coding agent
 
+For an already-running local model server use `--adapter local`. To have Kiln manage a local llama.cpp process for one run, use `--adapter managed`; run `npm run agent -- runtime doctor` first to check the executable, GGUF path and loopback port. Managed mode still requires an installed llama-server binary and local GGUF file.
+
 `agent/orchestrator.mjs` runs a bounded state machine:
 `perceive → route → recall → plan → execute → verify → heal|replan → synthesize`.
 
