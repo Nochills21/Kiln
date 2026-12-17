@@ -1,0 +1,219 @@
+"""First-party KACF neural model prototype.
+
+From-scratch PyTorch implementation: no imported model classes, external
+checkpoints, tokenizer, or pretrained weights. Architecture prototype only.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any
+
+import torch
+from torch import Tensor, nn
+from torch.nn import functional as F
+
+
+@dataclass(frozen=True)
+class KACFConfig:
+    vocab_size: int = 4096
+    max_seq_len: int = 512
+    width: int = 256
+    layers: int = 6
+    heads: int = 4
+    experts: int = 4
+    expert_top_k: int = 2
+    dropout: float = 0.0
+    bias: bool = False
+
+    def __post_init__(self) -> None:
+        if self.vocab_size < 2 or self.max_seq_len < 1:
+            raise ValueError("vocab_size must be >= 2 and max_seq_len >= 1")
+        if self.width < 8 or self.layers < 1 or self.heads < 1:
+            raise ValueError("width, layers and heads must be positive")
+        if self.width % self.heads:
+            raise ValueError("width must be divisible by heads")
+        if self.experts < 1 or not 1 <= self.expert_top_k <= self.experts:
+            raise ValueError("expert_top_k must be between 1 and experts")
+        if not 0.0 <= self.dropout < 1.0:
+            raise ValueError("dropout must be in [0, 1)")
+
+
+class RMSNorm(nn.Module):
+    def __init__(self, width: int, eps: float = 1e-6) -> None:
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(width))
+        self.eps = eps
+
+    def forward(self, x: Tensor) -> Tensor:
+        scale = torch.rsqrt(x.float().pow(2).mean(dim=-1, keepdim=True) + self.eps)
+        return (x * scale.to(dtype=x.dtype)) * self.weight
+
+
+class CausalSelfAttention(nn.Module):
+    def __init__(self, config: KACFConfig) -> None:
+        super().__init__()
+        self.heads = config.heads
+        self.head_dim = config.width // config.heads
+        self.qkv = nn.Linear(config.width, 3 * config.width, bias=config.bias)
+        self.proj = nn.Linear(config.width, config.width, bias=config.bias)
+        self.dropout = config.dropout
+
+    def forward(self, x: Tensor) -> Tensor:
+        batch, length, width = x.shape
+        qkv = self.qkv(x).view(batch, length, 3, self.heads, self.head_dim)
+        q, k, v = qkv.unbind(dim=2)
+        q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
+        attended = F.scaled_dot_product_attention(
+            q, k, v, is_causal=True,
+            dropout_p=self.dropout if self.training else 0.0,
+        )
+        attended = attended.transpose(1, 2).contiguous().view(batch, length, width)
+        return self.proj(attended)
+
+
+class SwiGLU(nn.Module):
+    def __init__(self, width: int, hidden: int, bias: bool) -> None:
+        super().__init__()
+        self.gate = nn.Linear(width, hidden, bias=bias)
+        self.value = nn.Linear(width, hidden, bias=bias)
+        self.down = nn.Linear(hidden, width, bias=bias)
+
+    def forward(self, x: Tensor) -> Tensor:
+        return self.down(F.silu(self.gate(x)) * self.value(x))
+
+
+class SparseSpecialists(nn.Module):
+    """Top-k token routing; only selected expert modules execute per token."""
+
+    def __init__(self, config: KACFConfig) -> None:
+        super().__init__()
+        hidden = 4 * config.width
+        self.router = nn.Linear(config.width, config.experts, bias=False)
+        self.experts = nn.ModuleList(
+            SwiGLU(config.width, hidden, config.bias)
+            for _ in range(config.experts)
+        )
+        self.top_k = config.expert_top_k
+        self.expert_count = config.experts
+
+    def forward(self, x: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        batch, length, width = x.shape
+        flat = x.reshape(batch * length, width)
+        router_logits = self.router(flat)
+        top_values, top_indices = torch.topk(router_logits, self.top_k, dim=-1)
+        top_weights = F.softmax(top_values.float(), dim=-1).to(dtype=x.dtype)
+        routed = torch.zeros_like(flat)
+        counts = torch.zeros(self.expert_count, device=x.device, dtype=torch.long)
+
+        for expert_id, expert in enumerate(self.experts):
+            token_rows, route_slots = torch.where(top_indices == expert_id)
+            if token_rows.numel() == 0:
+                continue
+            expert_output = expert(flat.index_select(0, token_rows))
+            weights = top_weights[token_rows, route_slots].unsqueeze(-1)
+            routed = routed.index_add(0, token_rows, expert_output * weights)
+            counts[expert_id] = token_rows.numel()
+
+        return routed.view(batch, length, width), router_logits, counts
+
+
+class KACFBlock(nn.Module):
+    def __init__(self, config: KACFConfig) -> None:
+        super().__init__()
+        self.attn_norm = RMSNorm(config.width)
+        self.attention = CausalSelfAttention(config)
+        self.ffn_norm = RMSNorm(config.width)
+        self.shared_ffn = SwiGLU(config.width, 4 * config.width, config.bias)
+        self.experts = SparseSpecialists(config)
+        self.dropout = nn.Dropout(config.dropout)
+
+    def forward(self, x: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        x = x + self.dropout(self.attention(self.attn_norm(x)))
+        normalized = self.ffn_norm(x)
+        shared = self.shared_ffn(normalized)
+        specialist, router_logits, expert_counts = self.experts(normalized)
+        return x + self.dropout(shared + specialist), router_logits, expert_counts
+
+
+class KACFModel(nn.Module):
+    """Compact decoder with shared computation and sparse specialist capacity.
+
+    The explicit depth argument is controlled by KACF's calibrated scheduler.
+    This prototype does not make its own uncalibrated early-exit decisions.
+    """
+
+    def __init__(self, config: KACFConfig | None = None) -> None:
+        super().__init__()
+        self.config = config or KACFConfig()
+        self.token_embedding = nn.Embedding(self.config.vocab_size, self.config.width)
+        self.position_embedding = nn.Embedding(self.config.max_seq_len, self.config.width)
+        self.blocks = nn.ModuleList(KACFBlock(self.config) for _ in range(self.config.layers))
+        self.final_norm = RMSNorm(self.config.width)
+        self.lm_head = nn.Linear(self.config.width, self.config.vocab_size, bias=False)
+        self.lm_head.weight = self.token_embedding.weight
+        self.apply(self._init_weights)
+
+    @staticmethod
+    def _init_weights(module: nn.Module) -> None:
+        if isinstance(module, nn.Linear):
+            nn.init.normal_(module.weight, mean=0.0, std=0.02)
+            if module.bias is not None:
+                nn.init.zeros_(module.bias)
+        elif isinstance(module, nn.Embedding):
+            nn.init.normal_(module.weight, mean=0.0, std=0.02)
+
+    @property
+    def parameter_count(self) -> int:
+        return sum(parameter.numel() for parameter in self.parameters())
+
+    def architecture_manifest(self) -> dict[str, Any]:
+        return {
+            "architecture": "KACF-Decoder-Prototype",
+            "config": asdict(self.config),
+            "parameter_count": self.parameter_count,
+            "tied_embeddings": self.lm_head.weight.data_ptr() == self.token_embedding.weight.data_ptr(),
+            "external_checkpoint_required": False,
+        }
+
+    def forward(
+        self, input_ids: Tensor, *, depth: int | None = None,
+        labels: Tensor | None = None,
+    ) -> dict[str, Any]:
+        if input_ids.ndim != 2:
+            raise ValueError("input_ids must have shape [batch, sequence]")
+        _, length = input_ids.shape
+        if length < 1 or length > self.config.max_seq_len:
+            raise ValueError("sequence length is outside the configured limit")
+        if input_ids.dtype not in (torch.int32, torch.int64):
+            raise TypeError("input_ids must contain integer token IDs")
+        if torch.any(input_ids < 0) or torch.any(input_ids >= self.config.vocab_size):
+            raise ValueError("input_ids contain an out-of-vocabulary token")
+
+        active_depth = self.config.layers if depth is None else depth
+        if not isinstance(active_depth, int) or not 1 <= active_depth <= self.config.layers:
+            raise ValueError("depth must be between 1 and configured layers")
+
+        positions = torch.arange(length, device=input_ids.device)
+        x = self.token_embedding(input_ids) + self.position_embedding(positions)[None, :, :]
+        routing_logits, expert_counts = [], []
+        for block in self.blocks[:active_depth]:
+            x, route_logits, counts = block(x)
+            routing_logits.append(route_logits)
+            expert_counts.append(counts)
+
+        logits = self.lm_head(self.final_norm(x))
+        loss = None
+        if labels is not None:
+            if labels.shape != input_ids.shape:
+                raise ValueError("labels must have the same shape as input_ids")
+            loss = F.cross_entropy(
+                logits[:, :-1, :].contiguous().view(-1, logits.size(-1)),
+                labels[:, 1:].contiguous().view(-1),
+                ignore_index=-100,
+            ) if length > 1 else logits.sum() * 0.0
+
+        return {
+            "logits": logits, "loss": loss, "depth": active_depth,
+            "routing_logits": routing_logits, "expert_counts": expert_counts,
+        }
