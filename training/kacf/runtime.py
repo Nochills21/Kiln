@@ -206,11 +206,16 @@ def generate(
         generator.manual_seed(seed)
 
     eos_id = tokenizer.eos_id
-    # Prefill once, then process only the newly generated token at each step.
-    # This keeps all prior per-layer keys/values instead of rerunning the
-    # complete prompt through every transformer layer for every token.
-    output = model.forward_with_cache(input_ids)
-    past_key_values = output["past_key_values"]
+    # Allocate only the cache capacity this request can consume. The final
+    # sampled token does not need to be fed back through the model.
+    cache_capacity = min(
+        config.max_seq_len,
+        len(encoded) + max(output_limit - 1, 0),
+    )
+    output = model.forward_with_cache(
+        input_ids, cache_capacity=cache_capacity
+    )
+    cache = output["cache"]
     next_logits = output["logits"][0, -1].float()
     for step_index in range(output_limit):
         next_id = _sample_next(
@@ -224,9 +229,15 @@ def generate(
         generated.append(next_id)
         if step_index + 1 < output_limit:
             next_tensor = torch.tensor([[next_id]], dtype=torch.long, device=device)
-            output = model.forward_step(next_tensor, past_key_values)
-            past_key_values = output["past_key_values"]
+            output = model.forward_step(next_tensor, cache)
+            cache = output["cache"]
             next_logits = output["logits"][0, -1].float()
+
+    kv_cache_bytes = sum(
+        (keys.numel() * keys.element_size())
+        + (values.numel() * values.element_size())
+        for keys, values in cache.key_values
+    )
 
     text = tokenizer.decode(generated)
     for marker in stop or []:
@@ -242,6 +253,9 @@ def generate(
             "context_truncated": truncated,
             "context_limit": config.max_seq_len,
             "generation_limit": output_limit,
+            "kv_cache_tokens": cache.length,
+            "kv_cache_capacity": cache.capacity,
+            "kv_cache_bytes": kv_cache_bytes,
         },
     }
 
