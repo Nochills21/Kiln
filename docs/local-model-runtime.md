@@ -68,6 +68,77 @@ The environment variables are:
 No DeepSeek or Nemotron keys are read in local mode. `--adapter live` remains
 unchanged and continues to use the configured hosted providers.
 
+### Native KACF mode (experimental, no model server)
+
+Kiln can load a first-party KACF checkpoint directly into a resident Python
+process. It does not require Ollama, llama.cpp server mode, an OpenAI-compatible
+endpoint, a listening port, or a hosted fallback. The Node agent and Python
+runtime communicate over the child process's private stdin/stdout pipes.
+
+Install the optional CPU-capable KACF dependencies from the Kiln repository:
+
+```bash
+python -m pip install -r training/requirements-kacf.txt
+```
+
+Train a local experimental checkpoint from a JSONL file containing one
+`{"text":"..."}` record per line:
+
+```bash
+python -m training.train.train_kacf \
+  --data training/data/kiln-training.jsonl \
+  --output training/outputs/kacf-local.pt \
+  --steps 1000 --sequence-length 128 --device cpu
+```
+
+You can first train a Kiln byte-pair tokenizer from the same local corpus and
+pass it to the trainer:
+
+```bash
+python -m training.train.train_kacf_tokenizer \
+  --data training/data/kiln-training.jsonl \
+  --output training/outputs/kiln-tokenizer.json --vocab-size 2048
+python -m training.train.train_kacf \
+  --data training/data/kiln-training.jsonl \
+  --tokenizer training/outputs/kiln-tokenizer.json \
+  --output training/outputs/kacf-local.pt
+```
+
+Run the normal Kiln coding-agent loop against that checkpoint:
+
+```bash
+KILN_KACF_CHECKPOINT=training/outputs/kacf-local.pt \
+KILN_KACF_DEVICE=cpu KILN_KACF_THREADS=2 \
+npm run agent -- run . --adapter kacf \
+  --brief "Add a settings page with account preferences"
+```
+
+Environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `KILN_KACF_CHECKPOINT` | Required path to a local `kiln-kacf-state-dict-v1` checkpoint. Relative paths resolve from the target workspace. |
+| `KILN_PYTHON` | Optional Python executable override; defaults to `python` on Windows and `python3` elsewhere. |
+| `KILN_KACF_DEVICE` | `auto`, `cpu` or `cuda`; default `auto`. |
+| `KILN_KACF_THREADS` | CPU thread cap from 1 to 256; defaults to at most four threads. |
+
+The runtime loads model weights and the embedded tokenizer once per agent run,
+then handles planner, builder and debugger requests in the same process. The
+process is closed when the CLI run ends. It validates checkpoint format and
+vocabulary compatibility, bounds prompt/output tokens to the checkpoint's
+context window, and reports startup/generation failures instead of switching
+providers.
+
+**Important prototype limits:** the existing KACF trainer initializes weights
+from scratch and is a smoke/research trainer, not a recipe that produces a
+capable assistant after a small number of steps. This runtime currently uses
+full-depth PyTorch inference and recomputes the causal context for each token;
+it does not yet implement a KV cache, quantized kernels, physical expert paging,
+or adaptive halting at generation time. A valid checkpoint may still produce
+poor or unusable agent actions until it has been trained and evaluated. Kiln's
+existing parser, workspace guardrails, verifier and repair loop remain active,
+but they cannot turn low-quality generations into a capable model.
+
 ## 3. Hardware-aware resource planning
 
 Inspect the host and produce a conservative inference budget:
