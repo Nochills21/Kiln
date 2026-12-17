@@ -33,6 +33,7 @@ import { readCollectivePreference, setCollectivePreference } from './brain/colle
  * node agent/cli.mjs run <root> --adapter dry-run --turns <file> [--brief "…"]
  * node agent/cli.mjs run <root> --adapter live --brief "…" [--max-attempts N]
  * node agent/cli.mjs run <root> --adapter local --brief "…" [--max-attempts N]
+ * node agent/cli.mjs run <root> --adapter managed --brief "…" [--max-attempts N]
  * node agent/cli.mjs failures <failures.jsonl>
  * node agent/cli.mjs lessons <root> [list | rate <lesson-id> helpful|harmful|neutral [reason]]
  * node agent/cli.mjs snapshots <root> [commit <label> | list | diff <id> | restore <id>]
@@ -55,8 +56,11 @@ function usage() {
   run <root> --adapter live --brief "…"
                              use hosted DeepSeek/Nemotron inference
   run <root> --adapter local --brief "…"
-                             use a local OpenAI-compatible model server
+                             use an already running local OpenAI-compatible server
                              (requires KILN_LOCAL_MODEL; default Ollama URL)
+  run <root> --adapter managed --brief "…"
+                             start and supervise a local llama-server for this run
+                             (requires KILN_LLAMA_SERVER_PATH and KILN_MANAGED_MODEL_PATH)
                              optional KILN_LOCAL_FAST_MODEL and
                              KILN_LOCAL_STRONG_MODEL select separate tiers
                              --effort fast|standard|deep  override model routing
