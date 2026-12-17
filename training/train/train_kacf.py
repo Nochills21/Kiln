@@ -17,7 +17,6 @@ import torch
 from training.kacf import KACFConfig, KACFModel
 from training.kacf.tokenizer import ByteTokenizer
 from training.kacf.bpe_tokenizer import BytePairTokenizer
-from training.kacf.bpe_tokenizer import BytePairTokenizer
 
 
 def load_text(path: Path) -> list[str]:
