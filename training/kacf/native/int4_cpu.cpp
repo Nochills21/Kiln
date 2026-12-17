@@ -1,0 +1,95 @@
+#include <torch/extension.h>
+#include <ATen/Parallel.h>
+#include <cstdint>
+#include <vector>
+
+// Scalar native CPU reference kernel. It unpacks each signed INT4 weight
+// directly from its packed byte and accumulates into FP32 output; no dense
+// FP32 weight matrix or per-group tensor tiles are materialized.
+torch::Tensor int4_linear_forward(
+    torch::Tensor input,
+    torch::Tensor packed_weight,
+    torch::Tensor scales,
+    c10::optional<torch::Tensor> bias,
+    int64_t in_features,
+    int64_t group_size
+) {
+    TORCH_CHECK(input.device().is_cpu(), "native INT4 input must be on CPU");
+    TORCH_CHECK(packed_weight.device().is_cpu(), "native INT4 weights must be on CPU");
+    TORCH_CHECK(scales.device().is_cpu(), "native INT4 scales must be on CPU");
+    TORCH_CHECK(input.scalar_type() == torch::kFloat32, "native INT4 currently requires float32 inputs");
+    TORCH_CHECK(packed_weight.scalar_type() == torch::kUInt8, "packed INT4 weights must be uint8");
+    TORCH_CHECK(scales.scalar_type() == torch::kFloat32, "INT4 scales must be float32");
+    TORCH_CHECK(input.dim() >= 1, "input must have at least one dimension");
+    TORCH_CHECK(in_features > 0 && input.size(-1) == in_features, "input feature width mismatch");
+    TORCH_CHECK(group_size > 0 && group_size % 2 == 0, "group_size must be positive and even");
+    TORCH_CHECK(packed_weight.dim() == 2, "packed_weight must be a 2D tensor");
+    TORCH_CHECK(scales.dim() == 2, "scales must be a 2D tensor");
+
+    const int64_t out_features = packed_weight.size(0);
+    const int64_t padded_features = packed_weight.size(1) * 2;
+    const int64_t group_count = scales.size(1);
+    TORCH_CHECK(out_features > 0, "packed_weight has no output features");
+    TORCH_CHECK(padded_features >= in_features, "packed weight storage is narrower than input");
+    TORCH_CHECK(padded_features == group_count * group_size, "packed weight and scale group shapes disagree");
+    TORCH_CHECK((padded_features % 2) == 0, "packed feature width must be even");
+    if (bias.has_value() && bias->defined()) {
+        TORCH_CHECK(bias->device().is_cpu(), "native INT4 bias must be on CPU");
+        TORCH_CHECK(bias->scalar_type() == torch::kFloat32, "native INT4 bias must be float32");
+        TORCH_CHECK(bias->dim() == 1 && bias->numel() == out_features, "native INT4 bias shape mismatch");
+    }
+
+    auto input_contiguous = input.contiguous();
+    auto input_rows = input_contiguous.view({-1, in_features});
+    auto packed = packed_weight.contiguous();
+    auto scale_values = scales.contiguous();
+    auto output_sizes = input.sizes().vec();
+    output_sizes.back() = out_features;
+    auto output = torch::empty(output_sizes, input.options());
+    auto output_rows = output.view({-1, out_features});
+
+    const float* input_data = input_rows.data_ptr<float>();
+    const uint8_t* packed_data = packed.data_ptr<uint8_t>();
+    const float* scale_data = scale_values.data_ptr<float>();
+    const float* bias_data = nullptr;
+    torch::Tensor bias_contiguous;
+    if (bias.has_value() && bias->defined()) {
+        bias_contiguous = bias->contiguous();
+        bias_data = bias_contiguous.data_ptr<float>();
+    }
+    float* output_data = output_rows.data_ptr<float>();
+    const int64_t rows = input_rows.size(0);
+    const int64_t packed_row_bytes = packed.size(1);
+
+    at::parallel_for(0, rows * out_features, 0, [&](int64_t begin, int64_t end) {
+        for (int64_t linear_index = begin; linear_index < end; ++linear_index) {
+            const int64_t row = linear_index / out_features;
+            const int64_t out = linear_index % out_features;
+            const uint8_t* weight_row = packed_data + out * packed_row_bytes;
+            const float* scale_row = scale_data + out * group_count;
+            const float* input_row = input_data + row * in_features;
+            float accumulator = bias_data ? bias_data[out] : 0.0f;
+
+            for (int64_t feature = 0; feature < in_features; ++feature) {
+                const uint8_t packed_byte = weight_row[feature >> 1];
+                int32_t quantized = (feature & 1)
+                    ? static_cast<int32_t>((packed_byte >> 4) & 0x0F)
+                    : static_cast<int32_t>(packed_byte & 0x0F);
+                if (quantized >= 8) quantized -= 16;
+                const int64_t group = feature / group_size;
+                const float weight = static_cast<float>(quantized) * scale_row[group];
+                accumulator += input_row[feature] * weight;
+            }
+            output_data[linear_index] = accumulator;
+        }
+    });
+    return output;
+}
+
+PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
+    module.def(
+        "int4_linear_forward",
+        &int4_linear_forward,
+        "Native CPU group-wise INT4 linear forward"
+    );
+}
