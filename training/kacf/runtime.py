@@ -179,7 +179,7 @@ def generate(
     if split_prompt:
         system_ids = tokenizer.encode("<|system|>\n" + system + "\n")
         user_ids = tokenizer.encode("<|user|>\n" + user + "\n<|assistant|>\n")
-        system_budget = min(len(system_ids), max(1, prompt_limit // 4))
+        system_budget = min(len(system_ids), max(1, (prompt_limit * 3) // 5))
         user_budget = max(0, prompt_limit - system_budget)
         truncated = len(system_ids) > system_budget or len(user_ids) > user_budget
         encoded = system_ids[:system_budget] + user_ids[:user_budget]
