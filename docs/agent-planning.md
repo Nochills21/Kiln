@@ -54,7 +54,7 @@ Kiln's coding-agent planner may include an optional \`tasks\` array in its \`<ki
 - Missing dependencies, duplicate IDs, self-dependencies, duplicate edges, and dependency cycles reject the whole blueprint before execution.
 - A task DAG is optional. Existing flat blueprints continue through the existing single-turn builder path.
 - Validated task plans are converted to the existing \`TaskDAGExecutor\` contract. Dependency waves run with the configured concurrency ceiling; dependent tasks wait for prerequisites. Failed nodes propagate skips to dependents while independent nodes can finish.
-- Every node gets one builder call with its own title, target files, dependencies, contract summary, instructions and task acceptance criteria. The existing whole-run verification, acceptance, repair, model-call budget and loop guard remain authoritative after the DAG build.
+- Every node gets one builder call with its own title, target files, dependencies, contract summary, instructions and task acceptance criteria. Before applying any output, the host rejects the entire node response if it writes outside its assigned files or omits an assigned file. The existing whole-run verification, acceptance, repair, model-call budget and loop guard remain authoritative after the DAG build.
 
 ## Boundaries
 
