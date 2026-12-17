@@ -38,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from cpt_core import decide, is_heldout, plan_tokens, steps_for, wsd_lr_factor  # noqa: E402
+from cpt_core import choose_precision, decide, is_heldout, plan_tokens, steps_for, wsd_lr_factor  # noqa: E402
 
 TRAINING = HERE.parent
 DEFAULT_DOMAIN = TRAINING / "data" / "domain"
@@ -74,6 +74,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--device", default="auto")
     p.add_argument("--no-grad-checkpointing", action="store_true")
     p.add_argument("--seed", type=int, default=1234)
+    p.add_argument("--precision", choices=["auto", "bf16", "fp16", "fp32"], default="auto")
     p.add_argument("--smoke", action="store_true", help="tiny random model and local tokenizer (offline test)")
     return p.parse_args(argv)
 
@@ -238,11 +239,16 @@ def main(argv: list[str] | None = None) -> int:
     torch.manual_seed(args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
     device = pick_device(args.device)
-    use_bf16 = device.type == "cuda" and torch.cuda.is_bf16_supported()
+    capability = torch.cuda.get_device_capability(device) if device.type == "cuda" and not getattr(torch.version, "hip", None) else None
+    precision = choose_precision(args.precision, device.type, capability)
+    compute_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}.get(precision)
+    # fp16 needs loss scaling; bf16 and fp32 do not.
+    scaler = torch.amp.GradScaler("cuda", enabled=precision == "fp16")
+    print(f"precision: {precision}")
 
     def autocast():
-        if use_bf16:
-            return torch.autocast(device_type="cuda", dtype=torch.bfloat16)
+        if compute_dtype is not None:
+            return torch.autocast(device_type="cuda", dtype=compute_dtype)
         return torch.autocast(device_type=device.type, enabled=False)
 
     domain_train = [row["text"] for row in read_jsonl(args.domain_dir / "domain_train.jsonl")]
@@ -328,11 +334,13 @@ def main(argv: list[str] | None = None) -> int:
             batch = torch.tensor(rows, dtype=torch.long, device=device)
             with autocast():
                 loss = model(input_ids=batch, labels=batch).loss / args.grad_accum
-            loss.backward()
+            scaler.scale(loss).backward()
             step_loss += float(loss)
             state["tokens_seen"] += batch.numel()
+        scaler.unscale_(optimizer)
         grad_norm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0))
-        optimizer.step()
+        scaler.step(optimizer)
+        scaler.update()
         state["step"] += 1
         state["seconds"] = time.time() - started
         record = {"step": state["step"], "loss": round(step_loss, 4), "lr": args.lr * factor, "grad_norm": round(grad_norm, 3),

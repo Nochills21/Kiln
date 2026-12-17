@@ -16,7 +16,7 @@ if str(CPT) not in sys.path:
     sys.path.insert(0, str(CPT))
 
 import build_domain_corpus as bdc  # noqa: E402
-from cpt_core import decide, is_heldout, plan_tokens, steps_for, wsd_lr_factor  # noqa: E402
+from cpt_core import choose_precision, decide, is_heldout, plan_tokens, steps_for, wsd_lr_factor  # noqa: E402
 
 try:
     import torch  # noqa: F401
@@ -217,3 +217,12 @@ def test_benchmark_smoke_reports_throughput_and_plan(tmp_path: Path) -> None:
     assert done.returncode == 0, done.stderr[-2000:]
     result = json.loads(out.read_text())
     assert result["tokens_per_s"] > 0 and result["planned_cpt_tokens"] == 15_000_000
+
+
+def test_precision_matches_the_gpu() -> None:
+    assert choose_precision("auto", "cuda", (7, 5)) == "fp16"  # Kaggle T4
+    assert choose_precision("auto", "cuda", (6, 0)) == "fp16"  # Kaggle P100
+    assert choose_precision("auto", "cuda", (9, 0)) == "bf16"
+    assert choose_precision("auto", "cuda", None) == "bf16"  # AMD ROCm
+    assert choose_precision("auto", "cpu", None) == "fp32"
+    assert choose_precision("fp32", "cuda", (9, 0)) == "fp32"

@@ -34,7 +34,7 @@ for extra in (TRAINING / "kiln_cpt", TRAINING):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
-from cpt_core import wsd_lr_factor  # noqa: E402
+from cpt_core import choose_precision, wsd_lr_factor  # noqa: E402
 from train_cpt import hardware, keep_awake, pick_device, read_jsonl, smoke_model_and_tokenizer  # noqa: E402
 
 SYSTEM = (
@@ -68,6 +68,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--device", default="auto")
     p.add_argument("--seed", type=int, default=1234)
+    p.add_argument("--precision", choices=["auto", "bf16", "fp16", "fp32"], default="auto")
     p.add_argument("--smoke", action="store_true")
     return p.parse_args(argv)
 
@@ -174,11 +175,16 @@ def main(argv: list[str] | None = None) -> int:
     torch.manual_seed(args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
     device = pick_device(args.device)
-    use_bf16 = device.type == "cuda" and torch.cuda.is_bf16_supported()
+    capability = torch.cuda.get_device_capability(device) if device.type == "cuda" and not getattr(torch.version, "hip", None) else None
+    precision = choose_precision(args.precision, device.type, capability)
+    compute_dtype = {"bf16": torch.bfloat16, "fp16": torch.float16}.get(precision)
+    # fp16 needs loss scaling; bf16 and fp32 do not.
+    scaler = torch.amp.GradScaler("cuda", enabled=precision == "fp16")
+    print(f"precision: {precision}")
 
     def autocast():
-        if use_bf16:
-            return torch.autocast(device_type="cuda", dtype=torch.bfloat16)
+        if compute_dtype is not None:
+            return torch.autocast(device_type="cuda", dtype=compute_dtype)
         return torch.autocast(device_type=device.type, enabled=False)
 
     train_rows = read_jsonl(args.data_dir / "sft_train.jsonl")
@@ -244,10 +250,12 @@ def main(argv: list[str] | None = None) -> int:
         for ids, labels, mask in batches(rows, args.micro_batch, tokenizer.pad_token_id, device):
             with autocast():
                 loss = model(input_ids=ids, attention_mask=mask, labels=labels).loss / args.grad_accum
-            loss.backward()
+            scaler.scale(loss).backward()
             step_loss += float(loss)
+        scaler.unscale_(optimizer)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        optimizer.step()
+        scaler.step(optimizer)
+        scaler.update()
         state["step"] += 1
         state["seconds"] = time.time() - started
         metrics.write(json.dumps({"step": state["step"], "loss": round(step_loss, 4), "lr": args.lr * factor}) + "\n")

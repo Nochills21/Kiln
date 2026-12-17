@@ -90,3 +90,15 @@ def decide(before: dict[str, float], after: dict[str, float], max_general_increa
     if not all(math.isfinite(v) for v in (*before.values(), *after.values())):
         reasons.append("a perplexity is not finite")
     return Acceptance(accept=not reasons, domain_change=domain, general_change=general, reasons=tuple(reasons))
+
+
+def choose_precision(requested: str, device_type: str, capability: tuple[int, int] | None) -> str:
+    """bf16 on GPUs that do it natively (compute capability 8+ or ROCm), fp16
+    with loss scaling on older NVIDIA GPUs such as Kaggle's T4/P100, fp32 on CPU."""
+    if requested != "auto":
+        return requested
+    if device_type != "cuda":
+        return "fp32"
+    if capability is None or capability[0] >= 8:  # ROCm reports no NVIDIA capability
+        return "bf16"
+    return "fp16"
