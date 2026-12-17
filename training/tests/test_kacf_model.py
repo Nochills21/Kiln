@@ -118,7 +118,7 @@ def test_per_token_depth_rejects_invalid_maps(tiny_model):
 def test_halting_controller_emits_per_token_layer_logits(tiny_model):
     tokens = torch.randint(0, 97, (2, 7))
     result = tiny_model(tokens)
-    assert result["halting_logits"].shape == (2, 7, tiny_model.config.layers)
+    assert result["halting_logits"].shape == (2, 7, tiny_model.config.layers - 1)
     assert result["halting_loss"] is None
 
 
@@ -142,3 +142,78 @@ def test_halting_targets_validate_shape_and_bounds(tiny_model):
         tiny_model(tokens, depth_targets=torch.ones((1, 4), dtype=torch.long))
     with pytest.raises(ValueError, match="between 1"):
         tiny_model(tokens, depth_targets=torch.zeros_like(tokens))
+
+
+
+def test_one_layer_model_has_empty_but_finite_halting_loss():
+    model = KACFModel(KACFConfig(
+        vocab_size=32, max_seq_len=8, width=8, layers=1,
+        heads=2, experts=1, expert_top_k=1,
+    ))
+    tokens = torch.randint(0, 32, (1, 4))
+    result = model(tokens, depth_targets=torch.ones_like(tokens))
+    assert result["halting_logits"].shape == (1, 4, 0)
+    assert result["halting_loss"].item() == 0.0
+
+
+def test_adaptive_forward_uses_checkpoint_bound_calibration_and_risk_override(tiny_model):
+    tokens = torch.randint(0, 97, (1, 2))
+    risk = torch.tensor([[0.05, 0.95]])
+    fingerprint = "a" * 64
+    calibration = {
+        "format": "kiln-kacf-controller-calibration-v1",
+        "ready_for_inference": True,
+        "checkpoint_sha256": fingerprint,
+        "sample_count": 1000,
+        "temperatures": [1.0] * (tiny_model.config.layers - 1),
+        "continue_threshold": 1.0,
+        "high_risk_threshold": 0.3,
+    }
+    result = tiny_model.forward_adaptive(
+        tokens, risk=risk, calibration=calibration, model_fingerprint=fingerprint
+    )
+    assert result["token_depths"].tolist() == [[1, tiny_model.config.layers]]
+    assert result["adaptive_fallback"] is False
+    assert result["calibration_used"] is True
+
+
+def test_adaptive_forward_fails_closed_for_missing_or_mismatched_calibration(tiny_model):
+    tokens = torch.randint(0, 97, (1, 3))
+    risk = torch.zeros((1, 3))
+    result = tiny_model.forward_adaptive(
+        tokens, risk=risk, calibration=None, model_fingerprint=None
+    )
+    assert result["token_depths"].tolist() == [[3, 3, 3]]
+    assert result["adaptive_fallback"] is True
+    stale = {
+        "format": "kiln-kacf-controller-calibration-v1",
+        "ready_for_inference": True,
+        "checkpoint_sha256": "b" * 64,
+        "sample_count": 1000,
+        "temperatures": [1.0, 1.0],
+        "continue_threshold": 1.0,
+        "high_risk_threshold": 0.3,
+    }
+    mismatch = tiny_model.forward_adaptive(
+        tokens, risk=risk, calibration=stale, model_fingerprint="c" * 64
+    )
+    assert mismatch["token_depths"].tolist() == [[3, 3, 3]]
+    assert mismatch["adaptive_fallback"] is True
+
+
+def test_adaptive_forward_respects_minimum_depth(tiny_model):
+    tokens = torch.randint(0, 97, (1, 2))
+    calibration = {
+        "format": "kiln-kacf-controller-calibration-v1",
+        "ready_for_inference": True,
+        "checkpoint_sha256": "d" * 64,
+        "sample_count": 1000,
+        "temperatures": [1.0, 1.0],
+        "continue_threshold": 1.0,
+        "high_risk_threshold": 0.3,
+    }
+    result = tiny_model.forward_adaptive(
+        tokens, risk=torch.zeros((1, 2)), calibration=calibration,
+        model_fingerprint="d" * 64, min_depth=2,
+    )
+    assert result["token_depths"].tolist() == [[2, 2]]
