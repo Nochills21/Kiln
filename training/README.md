@@ -479,3 +479,36 @@ python -m training.benchmarks.sweep_kacf_depth \
 The sweep measures gold-token mean NLL, token accuracy, median latency and p90 latency for every depth using the **same checkpoint weights and prompts**. It exports token-level targets with the accepted `same_weight_quality_sweep_v1` provenance. A token receives the shallowest depth that predicts its gold token correctly and whose NLL is within the configured delta of the full-depth model. If full depth is wrong, or the position is unscored, it receives maximum depth.
 
 This is deliberately conservative language-model supervision. It does not prove that code edits, tool calls, safety decisions or multi-step tasks remain equivalent at shallow depth. Use separate end-task evaluators and human-reviewed labels for those tasks. Keep controller-training and calibration sample IDs disjoint; the calibration command rejects overlapping IDs even when the files have different hashes.
+
+
+### First-party BPE tokenizer (experimental)
+
+The byte tokenizer remains the no-training fallback. To learn a compact,
+reproducible vocabulary from a local JSONL corpus, run:
+
+```bash
+python -m training.train.train_kacf_tokenizer \\
+  --data training/data/kacf_text.jsonl \\
+  --output artifacts/kiln-bpe-tokenizer.json \\
+  --vocab-size 4096 \\
+  --min-frequency 2
+```
+
+The tokenizer starts from the 256 UTF-8 byte symbols and learns deterministic
+pair merges from the supplied corpus. It does not download a vocabulary or
+reuse another model's tokenizer. Its artifact is versioned JSON and can be
+embedded in a KACF checkpoint. Train the model with it using:
+
+```bash
+python -m training.train.train_kacf \\
+  --data training/data/kacf_text.jsonl \\
+  --tokenizer artifacts/kiln-bpe-tokenizer.json \\
+  --steps 100
+```
+
+If `--tokenizer` is omitted, the trainer uses the original byte tokenizer.
+The BPE trainer is a correctness-first reference implementation; its simple
+corpus-wide pair counting is not yet optimized for multi-billion-token
+pretraining. Measure token-count reduction on representative multilingual
+code/text before selecting a production vocabulary size. BPE compression
+reduces sequence length; it does not by itself improve model quality.
