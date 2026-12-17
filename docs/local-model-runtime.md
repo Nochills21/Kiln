@@ -470,12 +470,13 @@ npm run agent -- run . --adapter kacf \
   --brief "Implement the requested change"
 \`\`\`
 
-This first implementation is a **storage-format correctness prototype**, not
-an optimized INT4 inference engine. It dequantizes each Linear weight to FP32
-when that layer runs, then uses the ordinary PyTorch Linear operation. The
-packed weights reduce persistent model-weight storage, but temporary
-dequantized tensors add memory traffic and can make inference slower. No
-latency, whole-process RAM, or coding-task-quality improvement is claimed.
+This implementation is a **group-tiled PyTorch reference path**, not an
+optimized native INT4 inference engine. Forward execution unpacks and
+dequantizes one input-feature group at a time, multiplies that tile, and
+accumulates the output; it does not reconstruct the full FP32 weight matrix.
+It still creates temporary per-group tiles and launches multiple small matrix
+operations, so it may be slower than FP32 or INT8 on real hardware. No latency,
+whole-process RAM, or coding-task-quality improvement is claimed.
 CUDA is rejected rather than silently falling back. The benchmark now compares
 FP32, dynamic INT8 and reference INT4 on the exact same checkpoint and held-out
 text, reporting model tensor bytes, token NLL/accuracy and generation latency.
