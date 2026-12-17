@@ -77,9 +77,13 @@ def load_runtime(
     if device_name == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is not available")
     device = (
-        torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        if device_name == "auto"
-        else torch.device(device_name)
+        torch.device("cpu")
+        if quantization == "int8-dynamic" and device_name == "auto"
+        else (
+            torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            if device_name == "auto"
+            else torch.device(device_name)
+        )
     )
     if threads is None:
         threads = max(1, min(4, os.cpu_count() or 1))
