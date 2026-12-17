@@ -8,6 +8,9 @@ import torch
 
 from training.kacf import KACFCache, KACFConfig, KACFModel, BytePairTokenizer
 from training.kacf.runtime import generate, load_runtime
+from training.benchmarks.benchmark_kacf_quantization import (
+    compare_modes, evaluate_lm, read_dataset,
+)
 from training.kacf.tokenizer import ByteTokenizer
 
 
@@ -389,3 +392,47 @@ def test_runtime_int8_auto_device_selects_cpu_even_when_cuda_is_available(tmp_pa
     )
     assert device.type == "cpu"
     assert identity["device"] == "cpu"
+
+
+
+def test_quantization_benchmark_compares_same_checkpoint_and_reports_quality_and_storage(tmp_path):
+    checkpoint = tmp_path / "kacf-compare.pt"
+    write_checkpoint(checkpoint)
+    texts = ["Kiln builds local models.", "Reliable software needs tests."]
+    report = compare_modes(
+        checkpoint, texts, threads=1, max_new_tokens=2, warmup=0, iterations=1
+    )
+    assert report["checkpoint_sha256"]
+    assert [item["mode"] for item in report["modes"]] == ["none", "int8-dynamic"]
+    assert all(item["quality"]["prediction_tokens"] > 0 for item in report["modes"])
+    assert all(item["generation"]["iterations"] == 1 for item in report["modes"])
+    assert "model_tensor_bytes_saved" in report["comparison"]
+    assert "mean_token_nll_delta_int8_minus_fp32" in report["comparison"]
+
+
+def test_quantization_benchmark_dataset_reader_validates_jsonl(tmp_path):
+    dataset = tmp_path / "heldout.jsonl"
+    dataset.write_text(
+        json.dumps({"text": "Kiln task one"}) + "\\n"
+        + json.dumps({"text": "Kiln task two"}) + "\\n",
+        encoding="utf-8",
+    )
+    assert read_dataset(dataset, 1) == ["Kiln task one"]
+    dataset.write_text('{"wrong": "field"}\\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="non-empty text"):
+        read_dataset(dataset, 10)
+
+
+def test_quantization_benchmark_lm_evaluation_counts_next_token_targets(tmp_path):
+    checkpoint = tmp_path / "kacf-eval.pt"
+    write_checkpoint(checkpoint)
+    model, tokenizer, device, identity = load_runtime(
+        checkpoint, device_name="cpu", threads=1
+    )
+    metrics = evaluate_lm(
+        model, tokenizer, device, ["Kiln benchmark"], identity["max_seq_len"]
+    )
+    assert metrics["samples"] == 1
+    assert metrics["prediction_tokens"] > 0
+    assert metrics["mean_token_nll"] >= 0
+    assert 0 <= metrics["next_token_accuracy"] <= 1
