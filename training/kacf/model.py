@@ -329,8 +329,9 @@ class KACFModel(nn.Module):
             continue_targets = (depth_targets.unsqueeze(-1) > layer_numbers).to(
                 dtype=halting_logits_tensor.dtype
             )
-            halting_loss = F.binary_cross_entropy_with_logits(
-                halting_logits_tensor, continue_targets
+            halting_loss = (
+                F.binary_cross_entropy_with_logits(halting_logits_tensor, continue_targets)
+                if halting_logits_tensor.shape[-1] > 0 else halting_logits_tensor.sum()
             )
 
         logits = self.lm_head(self.final_norm(x))
@@ -352,3 +353,162 @@ class KACFModel(nn.Module):
             "halting_logits": halting_logits_tensor,
             "halting_loss": halting_loss,
         }
+
+    def forward_adaptive(
+        self,
+        input_ids: Tensor,
+        *,
+        risk: Tensor,
+        calibration: dict[str, Any] | None,
+        labels: Tensor | None = None,
+        min_depth: int = 1,
+        high_risk_threshold: float = 0.30,
+    ) -> dict[str, Any]:
+        """Run layer-by-layer token halting using a verified calibration artifact.
+
+        Invalid or unavailable calibration fails closed to ordinary full-depth
+        inference. Risk is an external [0, 1] signal; high-risk tokens cannot
+        halt early. Halted token states remain causal context for later tokens.
+        """
+        if input_ids.ndim != 2:
+            raise ValueError("input_ids must have shape [batch, sequence]")
+        batch, length = input_ids.shape
+        if length < 1 or length > self.config.max_seq_len:
+            raise ValueError("sequence length is outside the configured limit")
+        if input_ids.dtype not in (torch.int32, torch.int64):
+            raise TypeError("input_ids must contain integer token IDs")
+        if torch.any(input_ids < 0) or torch.any(input_ids >= self.config.vocab_size):
+            raise ValueError("input_ids contain an out-of-vocabulary token")
+        if risk.shape != input_ids.shape:
+            raise ValueError("risk must have the same shape as input_ids")
+        if not risk.is_floating_point() or not torch.isfinite(risk).all():
+            raise ValueError("risk must be finite floating-point values")
+        if torch.any(risk < 0) or torch.any(risk > 1):
+            raise ValueError("risk must be in [0, 1]")
+        if not 1 <= min_depth <= self.config.layers:
+            raise ValueError("min_depth must be between 1 and configured layers")
+        if not 0.0 <= high_risk_threshold <= 1.0:
+            raise ValueError("high_risk_threshold must be in [0, 1]")
+
+        calibration_ready = (
+            isinstance(calibration, dict)
+            and calibration.get("format") == "kiln-kacf-controller-calibration-v1"
+            and calibration.get("ready_for_inference") is True
+        )
+        temperatures: Tensor | None = None
+        threshold = 0.5
+        if calibration_ready:
+            raw_temperatures = calibration.get("temperatures")
+            threshold = calibration.get("continue_threshold")
+            if (
+                not isinstance(raw_temperatures, list)
+                or len(raw_temperatures) != max(self.config.layers - 1, 0)
+                or not isinstance(threshold, (int, float))
+                or not 0.0 <= float(threshold) <= 1.0
+                or any(
+                    not isinstance(value, (int, float))
+                    or not 0.05 <= float(value) <= 20.0
+                    for value in raw_temperatures
+                )
+            ):
+                calibration_ready = False
+            else:
+                temperatures = torch.tensor(
+                    raw_temperatures, dtype=torch.float32, device=input_ids.device
+                )
+                threshold = float(threshold)
+
+        # An untrusted, stale, absent, or undersized calibration artifact must
+        # never activate speculative early exit.
+        if not calibration_ready or self.config.layers == 1:
+            result = self.forward(input_ids, labels=labels)
+            result["token_depths"] = torch.full_like(input_ids, self.config.layers)
+            result["calibration_used"] = False
+            result["adaptive_fallback"] = True
+            return result
+
+        positions = torch.arange(length, device=input_ids.device)
+        x = self.token_embedding(input_ids) + self.position_embedding(positions)[None, :, :]
+        active = torch.ones((batch, length), dtype=torch.bool, device=input_ids.device)
+        token_depths = torch.zeros((batch, length), dtype=torch.long, device=input_ids.device)
+        routing_logits, expert_counts, balance_losses = [], [], []
+        controller_scores, controller_masks = [], []
+
+        for layer_index, block in enumerate(self.blocks, start=1):
+            x, route_logits, counts, balance_loss = block(x, active)
+            routing_logits.append(route_logits)
+            expert_counts.append(counts)
+            balance_losses.append(balance_loss)
+
+            if layer_index < self.config.layers:
+                flat = x.reshape(batch * length, -1)
+                active_rows = torch.where(active.reshape(-1))[0]
+                scores = x.new_zeros((batch * length,))
+                if active_rows.numel() > 0:
+                    active_scores = self.halting_heads[layer_index - 1](
+                        flat.index_select(0, active_rows)
+                    ).squeeze(-1)
+                    scores = scores.index_copy(0, active_rows, active_scores)
+                scores = scores.view(batch, length)
+                controller_scores.append(scores)
+                controller_masks.append(active.clone())
+
+                if layer_index >= min_depth:
+                    probabilities = torch.sigmoid(
+                        scores.float() / temperatures[layer_index - 1]
+                    )
+                    can_stop = (
+                        (probabilities <= threshold)
+                        & (risk.to(device=input_ids.device) <= high_risk_threshold)
+                    )
+                    next_active = active & ~can_stop
+                else:
+                    next_active = active
+
+                newly_halted = active & ~next_active
+                token_depths = torch.where(
+                    newly_halted,
+                    torch.full_like(token_depths, layer_index),
+                    token_depths,
+                )
+                active = next_active
+                if not bool(active.any()):
+                    break
+            else:
+                token_depths = torch.where(
+                    active,
+                    torch.full_like(token_depths, self.config.layers),
+                    token_depths,
+                )
+
+        # Pad diagnostics for layers skipped after every token halted.
+        missing = max(self.config.layers - 1 - len(controller_scores), 0)
+        for _ in range(missing):
+            controller_scores.append(x.new_zeros((batch, length)))
+            controller_masks.append(torch.zeros_like(active))
+
+        logits = self.lm_head(self.final_norm(x))
+        loss = None
+        if labels is not None:
+            if labels.shape != input_ids.shape:
+                raise ValueError("labels must have the same shape as input_ids")
+            loss = F.cross_entropy(
+                logits[:, :-1, :].contiguous().view(-1, logits.size(-1)),
+                labels[:, 1:].contiguous().view(-1),
+                ignore_index=-100,
+            ) if length > 1 else logits.sum() * 0.0
+
+        return {
+            "logits": logits,
+            "loss": loss,
+            "depth": None,
+            "token_depths": token_depths,
+            "routing_logits": routing_logits,
+            "expert_counts": expert_counts,
+            "router_aux_loss": torch.stack(balance_losses).mean(),
+            "halting_logits": torch.stack(controller_scores, dim=-1),
+            "halting_evaluated_mask": torch.stack(controller_masks, dim=-1),
+            "calibration_used": True,
+            "adaptive_fallback": False,
+        }
+
