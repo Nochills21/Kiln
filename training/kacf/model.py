@@ -49,6 +49,7 @@ class KACFCache:
     batch_size: int
     device: torch.device
     dtype: torch.dtype
+    model_identity: object
 
 
 class RMSNorm(nn.Module):
@@ -318,6 +319,7 @@ class KACFModel(nn.Module):
     def __init__(self, config: KACFConfig | None = None) -> None:
         super().__init__()
         self.config = config or KACFConfig()
+        self._cache_identity = object()
         self.token_embedding = nn.Embedding(self.config.vocab_size, self.config.width)
         self.position_embedding = nn.Embedding(self.config.max_seq_len, self.config.width)
         self.blocks = nn.ModuleList(KACFBlock(self.config) for _ in range(self.config.layers))
@@ -389,6 +391,7 @@ class KACFModel(nn.Module):
             batch_size=batch,
             device=input_ids.device,
             dtype=x.dtype,
+            model_identity=self._cache_identity,
         )
         return {
             "logits": self.lm_head(self.final_norm(x)),
@@ -414,6 +417,8 @@ class KACFModel(nn.Module):
             raise ValueError("input_ids contain an out-of-vocabulary token")
         if not isinstance(cache, KACFCache):
             raise TypeError("cache must be a KACFCache created by this model")
+        if cache.model_identity is not self._cache_identity:
+            raise ValueError("cache belongs to a different model instance")
         if cache.batch_size != input_ids.shape[0]:
             raise ValueError("cache batch size does not match the model input")
         if cache.device != input_ids.device:
@@ -427,22 +432,25 @@ class KACFModel(nn.Module):
         if len(cache.key_values) != self.config.layers:
             raise ValueError("cache must contain one key/value pair per model layer")
 
-        position = torch.tensor([cache.length], device=input_ids.device)
-        x = self.token_embedding(input_ids) + self.position_embedding(position)[None, :, :]
-        for block, layer_cache in zip(self.blocks, cache.key_values):
-            keys, values = layer_cache
-            expected = (
-                cache.batch_size,
-                self.config.heads,
-                cache.capacity,
-                self.config.width // self.config.heads,
-            )
+        expected = (
+            cache.batch_size,
+            self.config.heads,
+            cache.capacity,
+            self.config.width // self.config.heads,
+        )
+        # Validate every layer before writing any cache slot. A malformed cache
+        # therefore fails without partially advancing or modifying earlier layers.
+        for keys, values in cache.key_values:
             if tuple(keys.shape) != expected or tuple(values.shape) != expected:
                 raise ValueError("preallocated cache tensor shape does not match the model")
             if keys.device != cache.device or values.device != cache.device:
                 raise ValueError("preallocated cache tensors are on the wrong device")
             if keys.dtype != cache.dtype or values.dtype != cache.dtype:
                 raise ValueError("preallocated cache tensor dtype does not match the model")
+
+        position = torch.tensor([cache.length], device=input_ids.device)
+        x = self.token_embedding(input_ids) + self.position_embedding(position)[None, :, :]
+        for block, layer_cache in zip(self.blocks, cache.key_values):
             x, _ = block.forward_step(x, layer_cache, cache.length)
 
         cache.length += 1
