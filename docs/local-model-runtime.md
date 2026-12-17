@@ -471,12 +471,42 @@ npm run agent -- run . --adapter kacf \
 \`\`\`
 
 This implementation is a **group-tiled PyTorch reference path**, not an
-optimized native INT4 inference engine. Forward execution unpacks and
-dequantizes one input-feature group at a time, multiplies that tile, and
-accumulates the output; it does not reconstruct the full FP32 weight matrix.
-It still creates temporary per-group tiles and launches multiple small matrix
-operations, so it may be slower than FP32 or INT8 on real hardware. No latency,
+optimized native INT4 inference engine. Forward execution unpacks and dequantizes a bounded tile of input-feature
+groups, multiplies that tile, and accumulates the output; it does not
+reconstruct the full FP32 weight matrix. The default tile contains four
+64-feature groups (256 input features) and can be tuned with
+`--int4-tile-groups` (1–256) or the corresponding `int4_tile_groups` runtime
+argument. Larger tiles reduce Python/PyTorch matmul launches at the cost of
+larger temporary buffers. This remains a portable PyTorch reference path, not
+a fused native INT4 GEMM/SIMD kernel, and may still be slower than FP32 or INT8. No latency,
 whole-process RAM, or coding-task-quality improvement is claimed.
 CUDA is rejected rather than silently falling back. The benchmark now compares
 FP32, dynamic INT8 and reference INT4 on the exact same checkpoint and held-out
 text, reporting model tensor bytes, token NLL/accuracy and generation latency.
+
+
+### Bounded INT4 execution tile tuning
+
+The reference INT4 path now processes several quantization groups per matrix
+operation rather than launching one small operation for every group. The
+temporary dequantized weight tile is bounded by:
+
+`out_features × min(tile_groups × group_size, remaining_features)`
+
+It never creates the complete FP32 weight matrix during forward execution.
+The default is four groups per tile; benchmark alternate values on the target
+CPU rather than assuming a larger tile is faster:
+
+```bash
+python -m training.benchmarks.benchmark_kacf_quantization \
+  --checkpoint training/outputs/kacf-local.pt \
+  --dataset training/data/heldout.jsonl \
+  --threads 2 --int4-tile-groups 4 --iterations 10
+```
+
+The report records the selected tile-group count alongside same-checkpoint
+FP32/INT8/INT4 quality and latency measurements. The new regression suite
+checks numerical equivalence for odd and non-aligned feature widths, proves
+that forward does not call the full-matrix dequantizer, measures the maximum
+temporary tile width, and checks runtime configuration validation. These are
+correctness and bounded-temporary guarantees—not evidence of a speedup.
