@@ -807,7 +807,7 @@ test('the orchestrator uses generated stages and verifies their combined workspa
   ]);
   assert.deepEqual(run.dag.completed, builderStages);
   assert.equal(run.dag.failed.length, 0);
-  assert.equal(run.verifications.at(-1).ok, true);
+  assert.equal(run.verifications.at(-1).verification.ok, true);
   for (const [file, expected] of Object.entries(contents)) {
     assert.equal(fs.readFileSync(path.join(dir, file), 'utf8'), expected);
   }
