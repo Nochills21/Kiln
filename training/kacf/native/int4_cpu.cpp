@@ -94,7 +94,7 @@ static float dot_avx512(
         const __m128i high_bytes = _mm_and_si128(_mm_srli_epi16(bytes, 4), nibble_mask);
         const __m256i low_values = _mm256_cvtepu8_epi32(low_bytes);
         const __m256i high_values = _mm256_cvtepu8_epi32(high_bytes);
-        const __m512i streams = _mm512_set_m512i(high_values, low_values);
+        __m512i streams = _mm512_castsi256_si512(low_values);\n        streams = _mm512_inserti64x4(streams, high_values, 1);
         __m512i qints = _mm512_permutexvar_epi32(order, streams);
         const __mmask16 negative = _mm512_cmpgt_epi32_mask(qints, _mm512_set1_epi32(7));
         qints = _mm512_mask_sub_epi32(qints, negative, qints, _mm512_set1_epi32(16));
