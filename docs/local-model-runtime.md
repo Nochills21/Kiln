@@ -516,7 +516,7 @@ correctness and bounded-temporary guarantees—not evidence of a speedup.
 ### Optional native CPU INT4 backend
 
 The portable PyTorch implementation remains the default. Linux/macOS users
-with a working C++17 compiler and Ninja can opt into Kiln's first-party native
+with a working C++20 compiler and Ninja can opt into Kiln's first-party native
 CPU kernel. It unpacks signed INT4 nibbles directly from packed storage and
 accumulates into FP32 outputs; it does not construct a dense FP32 weight
 matrix or allocate dequantized group tiles. The extension is compiled locally
