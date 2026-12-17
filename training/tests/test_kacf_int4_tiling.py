@@ -183,3 +183,28 @@ def test_runtime_reports_native_backend_and_no_dequantized_tile(tmp_path):
     assert all(layer.backend == "native" for layer in layers)
     assert identity["int4_backend"] == "native"
     assert identity["int4_max_temp_tile_weight_bytes"] == 0
+
+
+def test_same_checkpoint_benchmark_executes_native_int4_end_to_end(tmp_path):
+    from training.tests.test_kacf_runtime import write_checkpoint
+    from training.benchmarks.benchmark_kacf_quantization import compare_modes
+
+    checkpoint = tmp_path / "native-int4-benchmark.pt"
+    write_checkpoint(checkpoint)
+    report = compare_modes(
+        checkpoint,
+        ["Kiln builds local models.", "Reliable local inference needs tests."],
+        threads=1,
+        max_new_tokens=2,
+        warmup=0,
+        iterations=1,
+        int4_tile_groups=2,
+        int4_backend="native",
+    )
+    native = report["modes"][2]
+    assert report["int4_backend"] == "native"
+    assert native["mode"] == "int4-groupwise"
+    assert native["int4_backend"] == "native"
+    assert native["int4_max_temp_tile_weight_bytes"] == 0
+    assert native["quality"]["prediction_tokens"] > 0
+    assert native["generation"]["generated_tokens_total"] >= 0
