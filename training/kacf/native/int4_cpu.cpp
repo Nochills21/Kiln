@@ -9,7 +9,7 @@
 #if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
 #include <immintrin.h>
 #define KILN_X86_TARGETS 1
-#define KILN_AVX2_TARGET __attribute__((target("avx2")))
+#define KILN_AVX2_TARGET __attribute__((target("avx2")))\n#define KILN_AVX512_TARGET __attribute__((target("avx512f")))
 #else
 #define KILN_X86_TARGETS 0
 #define KILN_AVX2_TARGET
@@ -24,7 +24,7 @@ static inline int32_t unpack_signed_int4(const uint8_t* row, int64_t feature) {
 }
 
 #if KILN_X86_TARGETS
-static bool cpu_has_avx2() {
+static bool cpu_has_avx512f() {\n    static const bool supported = []() {\n        __builtin_cpu_init();\n        return __builtin_cpu_supports("avx512f");\n    }();\n    return supported;\n}\n\nstatic bool cpu_has_avx2() {
     static const bool supported = []() {
         __builtin_cpu_init();
         return __builtin_cpu_supports("avx2");
@@ -72,6 +72,47 @@ static float dot_avx2(
     }
     return result;
 }
+
+KILN_AVX512_TARGET
+static float dot_avx512(
+    const float* input, const uint8_t* packed, const float* scale,
+    int64_t begin, int64_t end
+) {
+    __m512 sum = _mm512_setzero_ps();
+    int64_t feature = begin;
+    const __m512i order = _mm512_setr_epi32(
+        0, 8, 1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15
+    );
+    for (; feature + 16 <= end; feature += 16) {
+        // Sixteen features occupy eight packed bytes. Expand each nibble
+        // stream to eight 32-bit lanes, interleave, then sign-extend in SIMD.
+        uint64_t packed_word = 0;
+        std::memcpy(&packed_word, packed + (feature >> 1), sizeof(packed_word));
+        const __m128i bytes = _mm_cvtsi64_si128(static_cast<long long>(packed_word));
+        const __m128i nibble_mask = _mm_set1_epi8(0x0F);
+        const __m128i low_bytes = _mm_and_si128(bytes, nibble_mask);
+        const __m128i high_bytes = _mm_and_si128(_mm_srli_epi16(bytes, 4), nibble_mask);
+        const __m256i low_values = _mm256_cvtepu8_epi32(low_bytes);
+        const __m256i high_values = _mm256_cvtepu8_epi32(high_bytes);
+        const __m512i streams = _mm512_set_m512i(high_values, low_values);
+        __m512i qints = _mm512_permutexvar_epi32(order, streams);
+        const __mmask16 negative = _mm512_cmpgt_epi32_mask(qints, _mm512_set1_epi32(7));
+        qints = _mm512_mask_sub_epi32(qints, negative, qints, _mm512_set1_epi32(16));
+        const __m512 qf = _mm512_cvtepi32_ps(qints);
+        const __m512 xv = _mm512_loadu_ps(input + feature);
+        const __m512 sv = _mm512_set1_ps(*scale);
+        sum = _mm512_add_ps(sum, _mm512_mul_ps(_mm512_mul_ps(qf, sv), xv));
+    }
+    alignas(64) float lanes[16];
+    _mm512_store_ps(lanes, sum);
+    float result = 0.0f;
+    for (float lane : lanes) result += lane;
+    for (; feature < end; ++feature) {
+        result += input[feature] * static_cast<float>(unpack_signed_int4(packed, feature)) * (*scale);
+    }
+    return result;
+}
+
 #endif
 
 torch::Tensor int4_linear_forward(
@@ -129,9 +170,9 @@ torch::Tensor int4_linear_forward(
     const int64_t rows = input_rows.size(0);
     const int64_t packed_row_bytes = packed.size(1);
 #if KILN_X86_TARGETS
-    const bool use_avx2 = cpu_has_avx2();
+    const bool use_avx512 = cpu_has_avx512f();\n    const bool use_avx2 = !use_avx512 && cpu_has_avx2();
 #else
-    const bool use_avx2 = false;
+    const bool use_avx512 = false;\n    const bool use_avx2 = false;
 #endif
 
     at::parallel_for(0, rows * out_features, 0, [&](int64_t begin, int64_t end) {
@@ -170,7 +211,7 @@ torch::Tensor int4_linear_forward(
 
 std::string int4_backend_info() {
 #if KILN_X86_TARGETS
-    return cpu_has_avx2() ? "avx2" : "scalar";
+    if (cpu_has_avx512f()) return "avx512f";\n    return cpu_has_avx2() ? "avx2" : "scalar";
 #else
     return "scalar";
 #endif
