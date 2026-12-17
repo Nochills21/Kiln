@@ -49,8 +49,8 @@ class KACFCache:
     batch_size: int
     device: torch.device
     dtype: torch.dtype
-    cache_dtype: torch.dtype
     model_identity: object
+    cache_dtype: torch.dtype | None = None
 
 
 class RMSNorm(nn.Module):
@@ -453,7 +453,8 @@ class KACFModel(nn.Module):
                 raise ValueError("preallocated cache tensor shape does not match the model")
             if keys.device != cache.device or values.device != cache.device:
                 raise ValueError("preallocated cache tensors are on the wrong device")
-            if keys.dtype != cache.cache_dtype or values.dtype != cache.cache_dtype:
+            expected_cache_dtype = cache.cache_dtype or cache.dtype
+            if keys.dtype != expected_cache_dtype or values.dtype != expected_cache_dtype:
                 raise ValueError("preallocated cache tensor dtype does not match the cache format")
 
         position = torch.tensor([cache.length], device=input_ids.device)
