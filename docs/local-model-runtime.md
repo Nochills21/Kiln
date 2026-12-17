@@ -596,3 +596,16 @@ python -m training.benchmarks.benchmark_kacf_native_int4_scaling \
 ```
 
 The report includes repeat-level latencies, median native latency, speedup and parallel efficiency relative to one thread (when a one-thread baseline is included), and native/reference ratios. These are measurements for one INT4 Linear layer, not whole-model or agent throughput. Run on the target machine with otherwise idle CPU resources; thread scaling can plateau or regress due to memory bandwidth, scheduling overhead, and batch shape. Do not select defaults from a single run or extrapolate these results to coding-task quality.
+
+
+### Native INT4 benchmark process-memory and CPU-affinity metadata
+
+The native INT4 Linear microbenchmark also records the Python process peak RSS
+when the operating system exposes it, plus the number of CPUs available through
+process affinity. Peak RSS is a whole-process high-water mark: it includes the
+interpreter, PyTorch, the compiled extension, model and benchmark allocations.
+It is **not** model-only RAM and should not be compared directly with the
+packed-weight tensor byte count. Windows may report RSS as unavailable because
+the standard-library resource API is not present. CPU affinity is reported
+separately from machine logical CPU count so container or scheduler limits are
+visible in benchmark reports.
