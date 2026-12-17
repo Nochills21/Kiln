@@ -88,7 +88,7 @@ class CausalSelfAttention(nn.Module):
         keys = F.linear(flat, k_weight, k_bias).view(batch, length, self.heads, self.head_dim)
         values = F.linear(flat, v_weight, v_bias).view(batch, length, self.heads, self.head_dim)
         queries = F.linear(flat.index_select(0, active_rows), q_weight, q_bias)
-        queries = queries.view(-1, self.heads, 1, self.head_dim).transpose(1, 2)
+        queries = queries.view(-1, self.heads, 1, self.head_dim)
         keys = keys.index_select(0, batch_rows).transpose(1, 2)
         values = values.index_select(0, batch_rows).transpose(1, 2)
         key_positions = torch.arange(length, device=x.device)
