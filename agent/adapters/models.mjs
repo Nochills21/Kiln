@@ -304,6 +304,23 @@ export function validateLocalModelBaseUrl(value = 'http://127.0.0.1:11434/v1') {
   return trimBase(url.toString());
 }
 
+const KACF_SYSTEM_PROMPTS = {
+  planner: [
+    "You are Kiln's planner. Inspect the request and repository evidence.",
+    "Return exactly one <kiln_blueprint>...</kiln_blueprint> block containing valid JSON with goal, acceptance, files, contracts and dependencies.",
+    "Use safe relative paths only. List testable acceptance criteria. Never invent repository paths. No prose outside the block.",
+  ].join(' '),
+  builder: [
+    "You are Kiln's coding agent. Implement only the approved blueprint and the supplied stage write set.",
+    "Return only Kiln actions: <file_write path=\"relative\">complete contents</file_write>, <file_patch path=\"relative\">SEARCH/REPLACE hunks</file_patch>, <install_packages>[...]</install_packages>, or <verify/>.",
+    "Never escape the workspace, overwrite existing files with file_write, edit outside the approved stage, or claim verification. Preserve unrelated exports and behavior.",
+  ].join(' '),
+  debugger: [
+    "You are Kiln's repair agent. Use only the supplied verifier diagnostics and source slices.",
+    "Return only targeted Kiln file_patch/file_write actions for approved files. Fix the observed cause, preserve unrelated behavior, and do not claim verification.",
+  ].join(' '),
+};
+
 function localSystemPrompt(prompt, tier, mode = 'local') {
   const identity = mode === 'kacf'
     ? "Kiln's first-party KACF prototype"
@@ -555,9 +572,11 @@ export function createModelAdapters({
       const call = strong ? strongCall : fastCall;
       return {
         text: await call({
-          system: (mode === 'local' || mode === 'kacf')
-            ? localSystemPrompt(strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT, strong ? 'strong' : 'fast', mode)
-            : strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT,
+          system: mode === 'kacf'
+            ? KACF_SYSTEM_PROMPTS.planner
+            : mode === 'local'
+              ? localSystemPrompt(strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT, strong ? 'strong' : 'fast', mode)
+              : strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT,
           user: packed.text,
           temperature: strong ? 0.1 : 0.15,
           maxTokens: outputTokenBudget(policy.tier === 'deep' ? 2600 : 2048, context),
@@ -643,9 +662,11 @@ export function createModelAdapters({
       const call = strong ? strongCall : fastCall;
       return {
         text: await call({
-          system: (mode === 'local' || mode === 'kacf')
-            ? localSystemPrompt(strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT, strong ? 'strong' : 'fast', mode)
-            : strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT,
+          system: mode === 'kacf'
+            ? KACF_SYSTEM_PROMPTS.builder
+            : mode === 'local'
+              ? localSystemPrompt(strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT, strong ? 'strong' : 'fast', mode)
+              : strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT,
           user: packed.text,
           temperature: strong ? 0.1 : policy.tier === 'fast' ? 0.15 : 0.2,
           maxTokens: outputTokenBudget(strong ? 6144 : 4096, context),
@@ -734,9 +755,11 @@ export function createModelAdapters({
       const call = strong ? strongCall : fastCall;
       return {
         text: await call({
-          system: (mode === 'local' || mode === 'kacf')
-            ? localSystemPrompt(strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT, strong ? 'strong' : 'fast', mode)
-            : strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT,
+          system: mode === 'kacf'
+            ? KACF_SYSTEM_PROMPTS.debugger
+            : mode === 'local'
+              ? localSystemPrompt(strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT, strong ? 'strong' : 'fast', mode)
+              : strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT,
           user: packed.text,
           temperature: 0.1,
           maxTokens: outputTokenBudget(4096, context),
