@@ -56,7 +56,10 @@ function usage() {
                              use hosted DeepSeek/Nemotron inference
   run <root> --adapter local --brief "…"
                              use a local OpenAI-compatible model server
+  run <root> --adapter kacf --brief "…"
+                             run Kiln's native KACF checkpoint (PyTorch; no server)
                              (requires KILN_LOCAL_MODEL; default Ollama URL)
+                             (kacf requires KILN_KACF_CHECKPOINT and local PyTorch)
                              optional KILN_LOCAL_FAST_MODEL and
                              KILN_LOCAL_STRONG_MODEL select separate tiers
                              --effort fast|standard|deep  override model routing
@@ -154,8 +157,8 @@ switch (command) {
   }
   case 'run': {
     const adapterName = flag('--adapter', 'dry-run');
-    if (!['dry-run', 'live', 'local'].includes(adapterName)) {
-      console.error(`unknown adapter: ${adapterName} (use dry-run, live or local)`);
+    if (!['dry-run', 'live', 'local', 'kacf'].includes(adapterName)) {
+      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local or kacf)`);
       process.exitCode = 2;
       break;
     }
@@ -396,11 +399,13 @@ switch (command) {
       }).run(brief);
     } catch (error) {
       previewTelemetryFeed?.stop();
+      adapter?.close?.();
       console.error(`agent run failed: ${error.message}`);
       process.exitCode = 1;
       break;
     }
     previewTelemetryFeed?.stop();
+    adapter?.close?.();
 
     for (const [index, verification] of verifications.entries()) {
       console.log(`verification ${index + 1} ${verification.ok ? '(pass)' : '(fail)'}`);
