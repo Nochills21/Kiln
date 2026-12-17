@@ -75,6 +75,10 @@ class AdaptiveDepthPolicy:
         # Find the first layer whose controller predicts that further work
         # is unnecessary. No such layer means continue to maximum depth.
         should_stop = continue_probabilities <= continue_threshold
+        if self.min_depth > 1:
+            should_stop[..., : self.min_depth - 1] = False
+        if self.max_depth == 1:
+            return AdaptiveDepthDecision(deep, 0, 0, deep.numel(), True)
         has_stop = should_stop.any(dim=-1)
         first_stop = should_stop.to(torch.int64).argmax(dim=-1) + 1
         depths = torch.where(has_stop, first_stop, deep)
