@@ -176,6 +176,7 @@ def test_adaptive_forward_uses_checkpoint_bound_calibration_and_risk_override(ti
     assert result["token_depths"].tolist() == [[1, tiny_model.config.layers]]
     assert result["adaptive_fallback"] is False
     assert result["calibration_used"] is True
+    assert result["logits"].requires_grad is False
 
 
 def test_adaptive_forward_fails_closed_for_missing_or_mismatched_calibration(tiny_model):
