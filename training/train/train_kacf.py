@@ -65,6 +65,8 @@ def main() -> None:
     parser.add_argument("--heads", type=int, default=4)
     parser.add_argument("--experts", type=int, default=4)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--router-aux-coefficient", type=float, default=0.01,
+                        help="weight for the expert load-balancing auxiliary loss")
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     args = parser.parse_args()
@@ -75,6 +77,8 @@ def main() -> None:
         parser.error("--sequence-length must be at least 2")
     if args.learning_rate <= 0:
         parser.error("--learning-rate must be positive")
+    if args.router_aux_coefficient < 0:
+        parser.error("--router-aux-coefficient must be non-negative")
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -110,13 +114,20 @@ def main() -> None:
         result = model(batch, labels=batch)
         if result["loss"] is None or not torch.isfinite(result["loss"]):
             raise RuntimeError(f"non-finite training loss at step {step + 1}")
+        total_loss = result["loss"] + args.router_aux_coefficient * result["router_aux_loss"]
+        if not torch.isfinite(total_loss):
+            raise RuntimeError(f"non-finite combined loss at step {step + 1}")
         optimizer.zero_grad(set_to_none=True)
-        result["loss"].backward()
+        total_loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
         losses.append(float(result["loss"].detach().cpu()))
         if (step + 1) % 10 == 0 or step == 0:
-            print(f"step={step + 1} loss={losses[-1]:.4f} device={device}")
+            balance = float(result["router_aux_loss"].detach().cpu())
+            print(
+                f"step={step + 1} lm_loss={losses[-1]:.4f} "
+                f"router_balance={balance:.4f} device={device}"
+            )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     checkpoint = {
@@ -129,6 +140,7 @@ def main() -> None:
             "seed": args.seed,
             "device": str(device),
             "final_loss": losses[-1],
+            "router_aux_coefficient": args.router_aux_coefficient,
             "data_records": len(texts),
             "training_windows": len(windows),
         },
