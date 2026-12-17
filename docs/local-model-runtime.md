@@ -512,3 +512,36 @@ checks numerical equivalence for odd and non-aligned feature widths, proves
 that forward does not call the full-matrix dequantizer, measures the maximum
 temporary tile width, and checks runtime configuration validation. These are
 correctness and bounded-temporary guarantees—not evidence of a speedup.
+
+### Optional native CPU INT4 backend
+
+The portable PyTorch implementation remains the default. Linux/macOS users
+with a working C++17 compiler and Ninja can opt into Kiln's first-party native
+CPU kernel. It unpacks signed INT4 nibbles directly from packed storage and
+accumulates into FP32 outputs; it does not construct a dense FP32 weight
+matrix or allocate dequantized group tiles. The extension is compiled locally
+on first use and cached by PyTorch outside the repository.
+
+Install the build helper and select the native backend:
+
+```bash
+python -m pip install ninja
+KILN_KACF_CHECKPOINT=training/outputs/kacf-local.pt \
+KILN_KACF_DEVICE=cpu \
+KILN_KACF_QUANTIZATION=int4-groupwise \
+KILN_KACF_INT4_BACKEND=native \
+npm run agent -- run . --adapter kacf
+```
+
+For direct runtime use, pass `--quantization int4-groupwise --int4-backend native`.
+The same-checkpoint benchmark accepts `--int4-backend native` to compare
+native INT4 with the portable PyTorch INT4, FP32 and INT8 paths. Native mode
+reports zero dequantized weight-tile bytes because weights are unpacked and
+consumed directly by the kernel; this is not a whole-process memory measure.
+
+This first native kernel is a portable scalar C++ baseline parallelized over
+output rows. It is not yet an AVX2/AVX-512/NEON SIMD kernel, does not use
+architecture-specific packed dot-product instructions, and has no claimed
+latency advantage. Compilation failures are surfaced; Kiln does not silently
+fall back when native mode was explicitly requested. The default PyTorch
+backend remains available on systems without a compiler or Ninja.
