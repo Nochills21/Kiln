@@ -2,7 +2,7 @@
 #include <ATen/Parallel.h>
 #include <algorithm>
 #include <cstdint>
-#include <cstring>
+#include <string>
 #include <vector>
 
 #if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
@@ -34,7 +34,7 @@ static bool cpu_has_avx2() {
 KILN_AVX2_TARGET
 static float dot_avx2(
     const float* input, const uint8_t* packed, const float* scale,
-    int64_t begin, int64_t end, int64_t group_size
+    int64_t begin, int64_t end
 ) {
     __m256 sum = _mm256_setzero_ps();
     int64_t feature = begin;
@@ -140,7 +140,7 @@ torch::Tensor int4_linear_forward(
                 if (use_avx2 && group_end - group_begin >= 8) {
                     accumulator += dot_avx2(
                         input_row, weight_row, &scale_row[group],
-                        group_begin, group_end, group_size
+                        group_begin, group_end
                     );
                     continue;
                 }
