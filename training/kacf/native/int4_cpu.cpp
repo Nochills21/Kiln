@@ -182,7 +182,7 @@ torch::Tensor int4_linear_forward(
     const int64_t packed_row_bytes = packed.size(1);
 #if KILN_X86_TARGETS
     const bool use_avx512 = cpu_has_avx512f();
-    const bool use_avx2 = !use_avx512 && cpu_has_avx2();
+    const bool use_avx2 = cpu_has_avx2();
 #else
     const bool use_avx512 = false;
     const bool use_avx2 = false;
