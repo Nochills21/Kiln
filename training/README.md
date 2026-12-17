@@ -454,3 +454,28 @@ The controller's observed false-stop rate is a calibration-set statistic,
 not a guarantee on new or adversarial inputs. This pipeline does not yet
 prove that early-exited outputs preserve task quality or produce a speedup
 on any particular CPU.
+
+
+### Same-checkpoint depth sweep and supervision labels
+
+Before training a controller, run the frozen KACF checkpoint on a held-out language-model evaluation set at every uniform depth. Input JSONL records use one expected next-token target per model output position; use `-100` for unscored positions:
+
+```json
+{"sample_id":"eval-0001","input_ids":[12,44,81,9],"target_ids":[44,81,9,-100],"risk":[0.0,0.0,0.0,0.0]}
+```
+
+Run:
+
+```bash
+python -m training.benchmarks.sweep_kacf_depth \
+  --checkpoint artifacts/kacf-small.pt \
+  --dataset training/data/kacf_eval.jsonl \
+  --report artifacts/kacf-depth-sweep.json \
+  --labels-out artifacts/kacf-controller-labels.jsonl \
+  --max-nll-delta 0.05 \
+  --device cpu
+```
+
+The sweep measures gold-token mean NLL, token accuracy, median latency and p90 latency for every depth using the **same checkpoint weights and prompts**. It exports token-level targets with the accepted `same_weight_quality_sweep_v1` provenance. A token receives the shallowest depth that predicts its gold token correctly and whose NLL is within the configured delta of the full-depth model. If full depth is wrong, or the position is unscored, it receives maximum depth.
+
+This is deliberately conservative language-model supervision. It does not prove that code edits, tool calls, safety decisions or multi-step tasks remain equivalent at shallow depth. Use separate end-task evaluators and human-reviewed labels for those tasks. Keep controller-training and calibration sample IDs disjoint; the calibration command rejects overlapping IDs even when the files have different hashes.
