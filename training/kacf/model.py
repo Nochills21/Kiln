@@ -120,7 +120,7 @@ class CausalSelfAttention(nn.Module):
 
     def forward_with_cache(
         self, x: Tensor, cache_capacity: int, cache_dtype: torch.dtype | None = None
-    ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
+    ) -> tuple[Tensor, tuple[Tensor, Tensor], tuple[Tensor, Tensor] | None]:
         """Prefill once into fixed-capacity K/V buffers."""
         batch, length, width = x.shape
         if not length <= cache_capacity:
@@ -320,7 +320,7 @@ class KACFBlock(nn.Module):
 
     def forward_with_cache(
         self, x: Tensor, cache_capacity: int, cache_dtype: torch.dtype | None = None
-    ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
+    ) -> tuple[Tensor, tuple[Tensor, Tensor], tuple[Tensor, Tensor] | None]:
         attended, cache, scales = self.attention.forward_with_cache(
             self.attn_norm(x), cache_capacity, cache_dtype
         )
