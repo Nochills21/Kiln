@@ -129,13 +129,17 @@ def compare_modes(
     max_new_tokens: int,
     warmup: int,
     iterations: int,
+    int4_tile_groups: int = 4,
 ) -> dict[str, Any]:
+    if type(int4_tile_groups) is not int or not 1 <= int4_tile_groups <= 256:
+        raise ValueError("int4_tile_groups must be an integer from 1 to 256")
     reports = []
     checkpoint_hash: str | None = None
     prompts = texts[: min(4, len(texts))]
     for mode in ("none", "int8-dynamic", "int4-groupwise"):
         model, tokenizer, device, identity = load_runtime(
-            checkpoint, device_name="cpu", threads=threads, quantization=mode
+            checkpoint, device_name="cpu", threads=threads, quantization=mode,
+            int4_tile_groups=int4_tile_groups,
         )
         if checkpoint_hash is None:
             checkpoint_hash = identity["checkpoint_sha256"]
@@ -172,6 +176,7 @@ def compare_modes(
         "hardware": __import__("platform").platform(),
         "torch_version": torch.__version__,
         "threads": threads,
+        "int4_tile_groups": int4_tile_groups,
         "dataset_samples": len(texts),
         "modes": reports,
         "comparison": {
@@ -208,10 +213,13 @@ def main() -> None:
     parser.add_argument("--generation-tokens", type=int, default=16)
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--iterations", type=int, default=5)
+    parser.add_argument("--int4-tile-groups", type=int, default=4)
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
     if min(args.max_samples, args.threads, args.generation_tokens, args.iterations) < 1:
         parser.error("sample, thread, token and iteration counts must be positive")
+    if not 1 <= args.int4_tile_groups <= 256:
+        parser.error("--int4-tile-groups must be between 1 and 256")
     if args.warmup < 0:
         parser.error("--warmup must be non-negative")
     texts = read_dataset(args.dataset, args.max_samples)
@@ -222,6 +230,7 @@ def main() -> None:
         max_new_tokens=args.generation_tokens,
         warmup=args.warmup,
         iterations=args.iterations,
+        int4_tile_groups=args.int4_tile_groups,
     )
     rendered = json.dumps(report, indent=2)
     if args.output:
