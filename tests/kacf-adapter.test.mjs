@@ -64,6 +64,7 @@ test('the KACF adapter runs planner, builder and debugger through one resident n
       KILN_KACF_DEVICE: 'cpu',
       KILN_KACF_THREADS: '2',
       KILN_KACF_QUANTIZATION: 'int8-dynamic',
+      KILN_KACF_INT4_TILE_GROUPS: '3',
     },
     fetchImpl: () => {
       assert.fail('KACF must not perform HTTP inference');
@@ -148,5 +149,38 @@ test('the KACF adapter validates quantization and rejects INT8 with explicit CUD
       },
     }),
     /requires KILN_KACF_DEVICE=cpu or auto/,
+  );
+});
+
+
+test('the KACF adapter forwards bounded INT4 tile tuning only for INT4 mode', async () => {
+  const fake = fakeRuntimeSpawn();
+  const adapters = createModelAdapters({
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'model.pt',
+      KILN_KACF_QUANTIZATION: 'int4-groupwise',
+      KILN_KACF_INT4_TILE_GROUPS: '6',
+    },
+    spawnImpl: fake.spawnImpl,
+  });
+  await adapters.planner({ brief: 'test', repoMap: '' });
+  assert.deepEqual(fake.children[0].args.slice(-4), [
+    '--quantization', 'int4-groupwise', '--int4-tile-groups', '6',
+  ]);
+  adapters.close();
+});
+
+test('the KACF adapter rejects invalid INT4 tile group settings', () => {
+  assert.throws(
+    () => createModelAdapters({
+      mode: 'kacf',
+      env: {
+        KILN_KACF_CHECKPOINT: 'model.pt',
+        KILN_KACF_QUANTIZATION: 'int4-groupwise',
+        KILN_KACF_INT4_TILE_GROUPS: '0',
+      },
+    }),
+    /KILN_KACF_INT4_TILE_GROUPS/,
   );
 });
