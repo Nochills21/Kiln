@@ -182,7 +182,7 @@ def test_runtime_reports_native_backend_and_no_dequantized_tile(tmp_path):
     assert layers
     assert all(layer.backend == "native" for layer in layers)
     assert identity["int4_backend"] == "native"
-    assert identity["int4_kernel"] in {"avx2", "scalar"}
+    assert identity["int4_kernel"] in {"avx512f", "avx2", "scalar"}
     assert identity["int4_max_temp_tile_weight_bytes"] == 0
 
 
@@ -221,7 +221,7 @@ def test_native_int4_kernel_dispatch_is_reported_by_extension():
     ):
         pytest.skip("native INT4 test requires Ninja and a C++ compiler")
     extension = load_native_int4()
-    assert extension.int4_backend_info() in {"avx2", "scalar"}
+    assert extension.int4_backend_info() in {"avx512f", "avx2", "scalar"}
 
 
 @pytest.mark.parametrize("group_size", [2, 4, 6, 8, 10, 16, 32, 64])
@@ -260,7 +260,7 @@ def test_native_int4_microbenchmark_compares_same_packed_weights(tmp_path):
         iterations=1,
         batch_sizes=[1, 2],
     )
-    assert report["kernel"] in {"avx2", "scalar"}
+    assert report["kernel"] in {"avx512f", "avx2", "scalar"}
     assert len(report["results"]) == 2
     for result in report["results"]:
         assert result["native"]["median_latency_ms"] > 0
