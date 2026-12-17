@@ -17,6 +17,7 @@ import torch
 from training.kacf import KACFConfig, KACFModel
 from training.kacf.tokenizer import ByteTokenizer
 from training.kacf.bpe_tokenizer import BytePairTokenizer
+from training.kacf.bpe_tokenizer import BytePairTokenizer
 
 
 def load_text(path: Path) -> list[str]:
@@ -58,6 +59,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True, help="JSONL file with text fields")
     parser.add_argument("--output", type=Path, default=Path("artifacts/kacf-small.pt"))
+    parser.add_argument("--tokenizer", type=Path, help="optional locally trained Kiln BPE tokenizer JSON")
     parser.add_argument("--steps", type=int, default=100)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--sequence-length", type=int, default=128)
@@ -90,7 +92,7 @@ def main() -> None:
         if args.device == "auto" else torch.device(args.device)
     )
 
-    tokenizer = ByteTokenizer()
+    tokenizer = BytePairTokenizer.load(args.tokenizer) if args.tokenizer else ByteTokenizer()
     texts = load_text(args.data)
     windows = make_windows(texts, tokenizer, args.sequence_length)
     if len(windows) == 0:
@@ -136,6 +138,9 @@ def main() -> None:
         "model": model.state_dict(),
         "config": model.architecture_manifest(),
         "tokenizer": tokenizer.manifest(),
+        "tokenizer_artifact": (
+            tokenizer.to_dict() if isinstance(tokenizer, BytePairTokenizer) else None
+        ),
         "training": {
             "steps": args.steps,
             "seed": args.seed,
