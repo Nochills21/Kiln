@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [model, training, hardware]
 created: "2026-12-17T14:28:59"
-updated: "2026-12-17T14:28:59"
+updated: "2026-12-17T14:56:42"
 ---
 
 <!-- compiled_truth -->
@@ -30,4 +30,10 @@ Kiln's model will start from a permissive (Apache 2.0), well-documented open-wei
   kind: decision
   summary: "Start from a permissive open-weight base (SmolLM2 first) and adapt it on a Ryzen AI 7 laptop; 6B is deferred"
   source: owner decision 2026-12-17
+  affects: [kiln-model-base-strategy]
+
+- time: 2026-12-17T14:56:42
+  kind: decision
+  summary: "Stage 1 kit: owner trains on the laptop (cloud GPU offer declined). training/kiln_cpt builds a pinned, licence-checked web-dev corpus (~3.5M tokens: React/TS/Vue docs CC-BY-4.0, Vue/Svelte MIT, WHATWG HTML CC-BY-4.0) and runs full CPT of SmolLM2-360M with 40% FineWeb-Edu replay, WSD LR, resumable checkpoints and an accept rule (domain ppl -2%, general ppl +5% max). Training stages after this: SFT for chat and building, then verified-attempt training on Kiln's own plan-build-test loop."
+  source: owner 2026-12-17
   affects: [kiln-model-base-strategy]

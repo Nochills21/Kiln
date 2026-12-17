@@ -81,6 +81,8 @@ jobs:
           cache: pip
           cache-dependency-path: training/requirements.txt
       - run: pip install -r training/requirements.txt
+      # CPU PyTorch runs the laptop training kit's smoke tests (tiny model).
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       # Includes the corpus gate: no unreviewed corpus pair may reach training.
       - name: Run training tests
         working-directory: training

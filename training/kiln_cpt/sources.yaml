@@ -1,0 +1,115 @@
+# Domain corpus for Kiln continued pretraining (CPT).
+#
+# Every source is human-written, permissively licensed and pinned to a commit.
+# build_domain_corpus.py fetches exactly that commit, refuses to continue if
+# the licence file is missing or no longer contains `licence_marker`, and
+# records repo, commit, path and licence on every document it writes.
+#
+# Licences were read from each repository's own licence file on 2026-12-17.
+# Excluded on purpose: MDN prose (CC-BY-SA, share-alike), any model-generated
+# text, and the old 20,120-pair Kiln corpus (set aside until reviewed).
+#
+# To move a source forward, change `commit`, rebuild, and review the diff in
+# the build manifest. Never point a source at a branch name.
+
+sources:
+  - id: react-docs
+    repo: https://github.com/reactjs/react.dev
+    commit: 3d9862bce9612a3aefb110d6e1f623e907e8bce2
+    licence: CC-BY-4.0
+    licence_file: LICENSE-DOCS.md
+    licence_marker: "Attribution 4.0 International"
+    attribution: "React documentation, © Meta Platforms, Inc. and contributors, CC BY 4.0, https://react.dev"
+    kind: docs
+    format: markdown
+    include:
+      - "src/content/learn/**/*.md"
+      - "src/content/reference/**/*.md"
+      - "src/content/blog/**/*.md"
+
+  - id: typescript-docs
+    repo: https://github.com/microsoft/TypeScript-Website
+    commit: 901a3821bed47ea8f2e5eaa749f3f4f381a05f42
+    licence: CC-BY-4.0
+    licence_file: LICENSE
+    licence_marker: "Attribution 4.0 International"
+    attribution: "TypeScript documentation, © Microsoft Corporation, CC BY 4.0, https://www.typescriptlang.org/docs"
+    kind: docs
+    format: markdown
+    include:
+      - "packages/documentation/copy/en/get-started/**/*.md"
+      - "packages/documentation/copy/en/handbook-v2/**/*.md"
+      - "packages/documentation/copy/en/reference/**/*.md"
+      - "packages/documentation/copy/en/declaration-files/**/*.md"
+      - "packages/documentation/copy/en/modules-reference/**/*.md"
+      - "packages/documentation/copy/en/project-config/**/*.md"
+      - "packages/documentation/copy/en/javascript/**/*.md"
+      - "packages/documentation/copy/en/tutorials/**/*.md"
+
+  - id: vue-docs
+    repo: https://github.com/vuejs/docs
+    commit: f66b5825d64a722ea6abc6eaae9974aa09c0c109
+    # The repository licence: contents except images are CC BY 4.0.
+    licence: CC-BY-4.0
+    licence_file: LICENSE
+    licence_marker: "CC BY 4.0"
+    attribution: "Vue.js documentation, © Yuxi (Evan) You and Vue documentation contributors, CC BY 4.0, https://vuejs.org"
+    kind: docs
+    format: markdown
+    include:
+      - "src/guide/**/*.md"
+      - "src/api/**/*.md"
+      - "src/tutorial/**/*.md"
+      - "src/examples/**/*.md"
+      - "src/glossary/**/*.md"
+      - "src/style-guide/**/*.md"
+
+  - id: vue-core-code
+    repo: https://github.com/vuejs/core
+    commit: ede97e29f65bf635c08136a35b2b36d0eb6eb23e
+    licence: MIT
+    licence_file: LICENSE
+    licence_marker: "The MIT License"
+    attribution: "Vue.js core, © Yuxi (Evan) You and Vue contributors, MIT License"
+    kind: code
+    format: code
+    include:
+      - "packages/*/src/**/*.ts"
+    exclude:
+      - "**/__tests__/**"
+
+  - id: svelte-docs
+    repo: https://github.com/sveltejs/svelte
+    commit: 5732c5a28ffa2abe51a9fe214044e9eac0405b5d
+    licence: MIT
+    licence_file: LICENSE.md
+    licence_marker: "Permission is hereby granted, free of charge"
+    attribution: "Svelte documentation and source, © Svelte contributors, MIT License"
+    kind: docs
+    format: markdown
+    include:
+      - "documentation/docs/**/*.md"
+
+  - id: svelte-code
+    repo: https://github.com/sveltejs/svelte
+    commit: 5732c5a28ffa2abe51a9fe214044e9eac0405b5d
+    licence: MIT
+    licence_file: LICENSE.md
+    licence_marker: "Permission is hereby granted, free of charge"
+    attribution: "Svelte documentation and source, © Svelte contributors, MIT License"
+    kind: code
+    format: code
+    include:
+      - "packages/svelte/src/**/*.js"
+
+  - id: whatwg-html
+    repo: https://github.com/whatwg/html
+    commit: 29c0250f039c956376be19d1bd62310935c1cec5
+    licence: CC-BY-4.0
+    licence_file: LICENSE
+    licence_marker: "Creative Commons Attribution 4.0"
+    attribution: "HTML Living Standard, © WHATWG (Apple, Google, Mozilla, Microsoft), CC BY 4.0, https://html.spec.whatwg.org"
+    kind: spec
+    format: whatwg-source
+    include:
+      - "source"

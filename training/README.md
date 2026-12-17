@@ -11,6 +11,13 @@ and debugger sample contains only `file_write`, `file_patch`,
 to `agent/adapters/models.mjs`, `agent/blueprint.mjs`, `agent/patch.mjs`,
 `agent/orchestrator.mjs`, and the verification/QA modules.
 
+## Laptop training (stage 1: continued pretraining)
+
+The model itself is trained on the owner's Windows laptop (Radeon 860M) with
+the kit in `kiln_cpt/` and `windows/`. Start with
+[`windows/README.md`](windows/README.md). The pipeline below remains the
+fine-tuning toolkit for later stages.
+
 ## Layout
 
 ```text

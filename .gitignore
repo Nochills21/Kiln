@@ -22,3 +22,10 @@ studio/dist/
 public/vendor/transformers.min.js
 # Local Cloudflare deploy token (never commit)
 .cf-token
+
+# Training: fetched sources, built data, checkpoints and the laptop venv.
+# Small result files are copied to training/results/ (tracked) by kiln.ps1.
+training/data/
+training/runs/
+training/.venv*/
+__pycache__/
