@@ -259,6 +259,7 @@ class KACFModel(nn.Module):
 
     def forward(
         self, input_ids: Tensor, *, depth: int | None = None,
+        token_depths: Tensor | None = None,
         labels: Tensor | None = None,
     ) -> dict[str, Any]:
         if input_ids.ndim != 2:
