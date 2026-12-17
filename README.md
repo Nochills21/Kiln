@@ -174,6 +174,11 @@ any auth variables; deployed hosts require a real session.
 | `BROWSER_SERVICE_URL` | optional | Sidecar URL when using `--preview` |
 | `KILN_RUNTIME_CHECK` | optional | Extra runtime check command for verification |
 | `KILN_STATIC_BUDGET_MS` | optional | Static-gate budget override in ms; the interactive default is 1500 |
+| `KILN_LLAMA_SERVER_PATH` | for `--adapter managed` | Installed llama-server executable (or executable name on PATH) |
+| `KILN_MANAGED_MODEL_PATH` | for `--adapter managed` | Existing local GGUF model file |
+| `KILN_MANAGED_MODEL_ALIAS`, `KILN_MANAGED_PORT` | optional | Local model id and loopback port; defaults to `kiln-local` and `18080` |
+| `KILN_MANAGED_CONTEXT`, `KILN_MANAGED_THREADS`, `KILN_MANAGED_GPU_LAYERS`, `KILN_MANAGED_PARALLEL` | optional | Managed llama-server context, CPU, GPU offload and concurrency limits |
+| `KILN_MANAGED_STARTUP_TIMEOUT_MS` | optional | Model readiness deadline; default 120000 ms
 
 Dry-run agent runs need no keys.
 
