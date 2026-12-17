@@ -367,10 +367,13 @@ class KACFModel(nn.Module):
     ) -> dict[str, Any]:
         """Run layer-by-layer token halting using a verified calibration artifact.
 
-        Invalid or unavailable calibration fails closed to ordinary full-depth
+        The caller must put the model in eval mode. Invalid or unavailable calibration
+        fails closed to ordinary full-depth
         inference. Risk is an external [0, 1] signal; high-risk tokens cannot
         halt early. Halted token states remain causal context for later tokens.
         """
+        if self.training:
+            raise RuntimeError("call model.eval() before adaptive inference")
         if input_ids.ndim != 2:
             raise ValueError("input_ids must have shape [batch, sequence]")
         batch, length = input_ids.shape
