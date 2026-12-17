@@ -50,6 +50,13 @@ export function createKacfRuntimeClient({
   if (quantization !== 'none' && device === 'cuda') {
     throw new Error('KILN_KACF_QUANTIZATION requires KILN_KACF_DEVICE=cpu or auto');
   }
+  const int4TileGroups = env.KILN_KACF_INT4_TILE_GROUPS === undefined
+    || env.KILN_KACF_INT4_TILE_GROUPS === ''
+    ? 4
+    : Number(env.KILN_KACF_INT4_TILE_GROUPS);
+  if (!Number.isInteger(int4TileGroups) || int4TileGroups < 1 || int4TileGroups > 256) {
+    throw new Error('KILN_KACF_INT4_TILE_GROUPS must be an integer from 1 to 256');
+  }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
     ? null
@@ -109,6 +116,9 @@ export function createKacfRuntimeClient({
       ];
       if (threads !== null) args.push('--threads', String(threads));
       if (quantization !== 'none') args.push('--quantization', quantization);
+      if (quantization === 'int4-groupwise') {
+        args.push('--int4-tile-groups', String(int4TileGroups));
+      }
 
       try {
         child = spawnImpl(pythonExecutable(env), args, {
