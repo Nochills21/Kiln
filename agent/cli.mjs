@@ -418,6 +418,8 @@ switch (command) {
       console.error(`agent run failed: ${error.message}`);
       process.exitCode = 1;
       break;
+    } finally {
+      if (managedRuntime) await managedRuntime.stop();
     }
     previewTelemetryFeed?.stop();
 
