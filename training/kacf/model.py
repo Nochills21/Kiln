@@ -502,6 +502,15 @@ class KACFModel(nn.Module):
                     raise ValueError("INT8 KV cache scale shape does not match the model")
                 if key_scale.dtype != torch.float32 or value_scale.dtype != torch.float32 or key_scale.device != cache.device or value_scale.device != cache.device:
                     raise ValueError("INT8 KV cache scales have invalid dtype or device")
+                active_key_scales = key_scale[:, :, :cache.length, :]
+                active_value_scales = value_scale[:, :, :cache.length, :]
+                if (
+                    not torch.isfinite(active_key_scales).all()
+                    or not torch.isfinite(active_value_scales).all()
+                    or torch.any(active_key_scales <= 0)
+                    or torch.any(active_value_scales <= 0)
+                ):
+                    raise ValueError("INT8 KV cache contains invalid active scales")
 
         position = torch.tensor([cache.length], device=input_ids.device)
         x = self.token_embedding(input_ids) + self.position_embedding(position)[None, :, :]
