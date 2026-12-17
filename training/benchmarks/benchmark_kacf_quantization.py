@@ -160,6 +160,7 @@ def compare_modes(
             "model_weight_bytes": identity["model_weight_bytes"],
             "fp32_parameter_bytes_estimate": identity["fp32_parameter_bytes_estimate"],
             "quantized_linear_count": identity["quantized_linear_count"],
+            "int4_max_temp_tile_weight_bytes": identity["int4_max_temp_tile_weight_bytes"],
             "quality": quality,
             "generation": generation,
         })
