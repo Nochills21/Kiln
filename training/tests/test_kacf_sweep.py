@@ -23,7 +23,7 @@ def test_depth_targets_select_earliest_correct_depth_within_nll_margin():
         [4, 3, 7, 8],
         [4, 3, 6, 9],
     ])
-    targets = torch.tensor([4, 3, 6, -100])
+    targets = torch.tensor([4, 3, 7, -100])
     # Token 0 can stop at depth 1; token 1 needs depth 2; token 2's
     # full-depth prediction is wrong; masked token 3 uses maximum depth.
     selected = select_depth_targets(losses, predictions, targets, max_nll_delta=0.15)
@@ -32,7 +32,7 @@ def test_depth_targets_select_earliest_correct_depth_within_nll_margin():
 
 def test_depth_targets_require_full_depth_correctness():
     losses = torch.tensor([[0.1], [0.2]])
-    predictions = torch.tensor([[7], [8]])
+    predictions = torch.tensor([[9], [8]])
     target = torch.tensor([9])
     assert select_depth_targets(losses, predictions, target, max_nll_delta=1.0).tolist() == [2]
 
