@@ -76,6 +76,41 @@ def test_runtime_loads_local_byte_checkpoint_and_generates_with_bounded_context(
     assert result["usage"]["completion_tokens"] <= 12
 
 
+def test_runtime_memory_budget_bounds_cache_and_generation(tmp_path):
+    checkpoint = tmp_path / "kacf-budget.pt"
+    write_checkpoint(checkpoint)
+    model, tokenizer, device, identity = load_runtime(
+        checkpoint, device_name="cpu", threads=1
+    )
+    # The tiny fixture model is well below this explicit 1 MiB model+KV cap.
+    result = generate(
+        model, tokenizer, device,
+        prompt="Kiln memory budget " * 10,
+        max_new_tokens=12, temperature=0,
+        memory_budget_mb=1,
+    )
+    usage = result["usage"]
+    assert usage["memory_budget_mb"] == 1
+    assert usage["memory_plan"]["model_bytes"] == identity["model_weight_bytes"]
+    assert usage["memory_plan"]["estimated_cache_bytes"] <= 1024 * 1024
+    assert usage["kv_cache_capacity"] <= model.config.max_seq_len
+    assert usage["completion_tokens"] <= usage["generation_limit"]
+    assert usage["memory_plan"]["headroom_bytes"] >= 0
+
+
+def test_runtime_rejects_invalid_memory_budget(tmp_path):
+    checkpoint = tmp_path / "kacf-bad-budget.pt"
+    write_checkpoint(checkpoint)
+    model, tokenizer, device, _ = load_runtime(
+        checkpoint, device_name="cpu", threads=1
+    )
+    with pytest.raises(ValueError, match="memory_budget_mb"):
+        generate(
+            model, tokenizer, device, prompt="hello",
+            max_new_tokens=2, memory_budget_mb=0,
+        )
+
+
 def test_runtime_keeps_system_and_user_roles_within_a_short_context(tmp_path):
     checkpoint = tmp_path / "kacf-split.pt"
     write_checkpoint(checkpoint)
