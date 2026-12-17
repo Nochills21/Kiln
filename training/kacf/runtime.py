@@ -395,7 +395,7 @@ def _write(payload: dict[str, Any]) -> None:
     sys.stdout.flush()
 
 
-def run_stdio(runtime: tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]], *, cache_precision: str = "fp32") -> None:
+def run_stdio(runtime: tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]], *, cache_precision: str = "fp32", memory_budget_mb: int | None = None) -> None:
     model, tokenizer, device, identity = runtime
     _write({"type": "ready", "model": identity})
     for line_number, line in enumerate(sys.stdin, start=1):
@@ -427,7 +427,7 @@ def run_stdio(runtime: tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch
                 stop=request.get("stop"),
                 seed=request.get("seed"),
                 cache_precision=request.get("cache_precision", cache_precision),
-                memory_budget_mb=request.get("memory_budget_mb"),
+                memory_budget_mb=request.get("memory_budget_mb", memory_budget_mb),
             )
             _write({"type": "result", "id": request_id, **result})
         except Exception as error:  # one bad request must not kill the resident model
@@ -448,13 +448,16 @@ def main() -> None:
     parser.add_argument("--int4-tile-groups", type=int, default=4)
     parser.add_argument("--int4-backend", choices=("pytorch", "native"), default="pytorch")
     parser.add_argument("--kv-cache-precision", choices=("fp32", "fp16", "bf16", "int8"), default="fp32")
+    parser.add_argument("--memory-budget-mb", type=int, default=None, help="Optional model-plus-KV accounting budget per request")
     args = parser.parse_args()
     try:
         runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads, quantization=args.quantization, int4_tile_groups=args.int4_tile_groups, int4_backend=args.int4_backend)
     except Exception as error:
         _write({"type": "startup_error", "error": f"{type(error).__name__}: {error}"})
         raise SystemExit(2) from error
-    run_stdio(runtime, cache_precision=args.kv_cache_precision)
+    if args.memory_budget_mb is not None and not 1 <= args.memory_budget_mb <= 1_048_576:
+        parser.error("--memory-budget-mb must be between 1 and 1048576")
+    run_stdio(runtime, cache_precision=args.kv_cache_precision, memory_budget_mb=args.memory_budget_mb)
 
 
 if __name__ == "__main__":
