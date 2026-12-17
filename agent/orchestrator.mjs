@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseBlueprint, orderSteps } from './blueprint.mjs';
+import { blueprintBuildDAG, parseBlueprint, orderSteps } from './blueprint.mjs';
 import { applyActions } from './patch.mjs';
 import { signatureOf } from './verify.mjs';
 import { createMachine, TransitionError } from './brain/machine.mjs';
@@ -732,6 +732,7 @@ export function createOrchestrator(options) {
     trace.record('plan', {
       goal: blueprint.goal.slice(0, 200),
       files: blueprint.files.length,
+      tasks: blueprint.tasks?.length || 0,
       acceptance: blueprint.acceptance.length,
       replan: false,
     });
@@ -810,7 +811,7 @@ export function createOrchestrator(options) {
           const dagSpec =
             typeof buildDag === 'function'
               ? buildDag({ blueprint, brief, attempt, policy })
-              : buildDag;
+              : buildDag || blueprintBuildDAG(blueprint);
           if (dagSpec && Array.isArray(dagSpec.nodes) && !dagBuilt) {
             dagBuilt = true;
             const buildCheck = validateBuildDAG(dagSpec);
