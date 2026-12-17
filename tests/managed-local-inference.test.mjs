@@ -5,9 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
+import net from 'node:net';
 
 import {
   buildLlamaServerArgs,
+  inspectManagedRuntime,
   resolveManagedRuntimeConfig,
   startManagedLlamaServer,
 } from '../agent/runtime/managed-llama-server.mjs';
@@ -182,4 +184,56 @@ test('managed runtime startup timeout terminates a server that never becomes hea
   );
   assert.deepEqual(child.kills, ['SIGTERM']);
   assert.equal(processStub.listenerCount('exit'), 0);
+});
+
+
+
+async function allocateFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port;
+      server.close((error) => error ? reject(error) : resolve(port));
+    });
+  });
+}
+
+test('runtime doctor validates model, llama-server options and loopback port without starting inference', async () => {
+  const port = await allocateFreePort();
+  const calls = [];
+  const report = await inspectManagedRuntime({
+    env: validEnv({ KILN_MANAGED_PORT: String(port) }),
+    spawnSyncImpl: (command, args, options) => {
+      calls.push({ command, args, options });
+      return {
+        status: 0,
+        stdout: 'llama-server options: --model FNAME --host HOST --port PORT',
+        stderr: '',
+      };
+    },
+  });
+
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.checks.map((entry) => entry.ok), [true, true, true]);
+  assert.equal(report.config.host, '127.0.0.1');
+  assert.equal(report.config.port, port);
+  assert.equal(report.resources.modelFileGb >= 0, true);
+  assert.match(report.sideEffects, /No model server started/);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].args, ['--help']);
+  assert.equal(calls[0].options.shell, false);
+  assert.equal(calls[0].options.timeout, 5_000);
+});
+
+test('runtime doctor returns a failed report when managed configuration is absent', async () => {
+  let spawnCalls = 0;
+  const report = await inspectManagedRuntime({
+    env: {},
+    spawnSyncImpl: () => { spawnCalls += 1; return { status: 0, stdout: '--model --host --port' }; },
+  });
+  assert.equal(report.ok, false);
+  assert.equal(report.checks[0].name, 'configuration');
+  assert.match(report.checks[0].detail, /KILN_LLAMA_SERVER_PATH/);
+  assert.equal(spawnCalls, 0);
 });
