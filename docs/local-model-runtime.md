@@ -416,7 +416,8 @@ The native runtime can opt into PyTorch dynamic INT8 quantization for eligible
 Linear layers while retaining floating-point embeddings and the tied
 embedding/LM head. This avoids duplicating the large tied output matrix.
 Dynamic quantization is CPU-only in this runtime; CUDA requests are rejected
-rather than silently falling back.
+rather than silently falling back. The normal agent adapter exposes the same
+setting through `KILN_KACF_QUANTIZATION=int8-dynamic`.
 
 ```bash
 python -m training.kacf.runtime \
