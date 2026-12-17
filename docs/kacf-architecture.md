@@ -253,9 +253,9 @@ trains a tiny randomly initialized experiment; it does not produce the 6B model.
 It does **not** yet provide:
 - a trained production KACF neural network or a 6B checkpoint;
 - a subword tokenizer or first-party pretraining corpus;
-- native CPU kernels, fused operators, quantized inference, preallocated cache kernels, or optimized inference performance;
+- native CPU kernels, fused operators, quantized inference, preallocated native cache kernels, or optimized inference performance;
 - actual tensor paging or physical memory eviction;
 - trained production controller weights, a ready calibration artifact for a released checkpoint, or held-out task-quality parity evidence;
 - held-out accuracy, latency, RAM or CPU improvements.
 
-Those are the next engineering gates, not assumed capabilities. The stdio runtime now prefills the prompt once and uses a per-layer KV cache for incremental one-token decoding. The cache is held in process memory and extended by tensor concatenation; it is not preallocated, paged, quantized, or backed by native CPU kernels. Runtime execution remains full-depth. These correctness changes do not establish useful coding-agent quality, speedup, low-memory operation, or feasibility of the 6B target.
+Those are the next engineering gates, not assumed capabilities. The stdio runtime now prefills the prompt once and uses per-layer KV caching for incremental one-token decoding. It preallocates fixed-capacity K/V tensors sized to each request's prompt and generation budget, then writes new K/V values into the next slot without reallocating or changing tensor storage. The cache remains in process memory and is not paged or quantized; runtime execution remains full-depth PyTorch without native CPU kernels. This is a bounded-allocation improvement, not proof of a speedup, overall low-memory operation, useful coding-agent quality, or feasibility of the 6B target.
