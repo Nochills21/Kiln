@@ -539,10 +539,10 @@ native INT4 with the portable PyTorch INT4, FP32 and INT8 paths. Native mode
 reports zero dequantized weight-tile bytes because weights are unpacked and
 consumed directly by the kernel; this is not a whole-process memory measure.
 
-This native C++ kernel performs runtime CPU-feature detection. On x86 systems
-where the process supports AVX2, it uses an AVX2 vectorized INT4 dot-product
-path for groups with at least eight remaining features; group tails and
-unsupported CPUs use the scalar implementation. The translation unit is
+This native C++ kernel performs runtime CPU-feature detection. On x86 systems, dispatch prefers AVX-512F when the process supports it and the
+current group has at least sixteen remaining features. Otherwise, it uses an
+AVX2 vectorized INT4 dot-product path when AVX2 is supported and at least eight
+features remain. Group tails and unsupported CPUs use the scalar implementation. The translation unit is
 compiled for the baseline target and the AVX2 function is isolated behind a
 compiler target attribute, so the extension does not require AVX2 merely to
 load. Runtime identity and benchmark reports expose the selected kernel
@@ -553,9 +553,10 @@ does not silently fall back when native mode was explicitly requested. The
 default PyTorch backend remains available on systems without a compiler or Ninja.
 ### Native CPU kernel dispatch details
 
-The AVX2 path unpacks eight signed INT4 values from four packed bytes entirely
-in SIMD registers, then vectorizes conversion, scaling and floating-point
-dot-product accumulation. Groups shorter than eight values and vector tails
+The AVX-512 path unpacks sixteen signed INT4 values from eight packed bytes
+and the AVX2 path unpacks eight values from four packed bytes entirely in SIMD
+registers. Both vectorize conversion, scaling and floating-point dot-product
+accumulation. Groups shorter than the selected vector width and vector tails
 use scalar operations. CPU capability detection is performed at runtime; the extension
 is compiled without a global AVX2 compiler flag and isolates AVX2 instructions
 to a target-attributed function. This avoids requiring AVX2 on the machine
@@ -573,7 +574,7 @@ python -m training.benchmarks.benchmark_kacf_native_int4 \
   --threads 1 --warmup 5 --iterations 30 --batch-sizes 1 8 32
 ```
 
-The report includes the selected AVX2/scalar kernel, hardware and PyTorch
+The report includes the selected AVX-512F/AVX2/scalar kernel, hardware and PyTorch
 metadata, per-batch median/p90 latency, vectors per second, native/reference
 latency ratio, and output numerical error. This is a kernel microbenchmark;
 it must be paired with the full-model quantization benchmark and real agent
