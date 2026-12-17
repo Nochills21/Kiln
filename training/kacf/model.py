@@ -424,6 +424,7 @@ class KACFModel(nn.Module):
                     raw_temperatures, dtype=torch.float32, device=input_ids.device
                 )
                 threshold = float(threshold)
+                high_risk_threshold = float(calibration["high_risk_threshold"])
 
         # An untrusted, stale, absent, or undersized calibration artifact must
         # never activate speculative early exit.
