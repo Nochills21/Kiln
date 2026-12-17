@@ -19,3 +19,47 @@ def test_byte_tokenizer_rejects_bad_inputs():
         tokenizer.encode(123)
     with pytest.raises(ValueError):
         tokenizer.decode([260])
+
+
+def test_bpe_tokenizer_learns_merges_and_round_trips_unicode_and_code(tmp_path):
+    from training.kacf.bpe_tokenizer import BytePairTokenizer
+
+    corpus = [
+        "def build_widget(): return widget",
+        "def build_widget(): return widget",
+        "const widget = build_widget();",
+        "const widget = build_widget();",
+        "يلا نبدأ Kiln 🔥",
+        "يلا نبدأ Kiln 🔥",
+    ]
+    tokenizer = BytePairTokenizer.train(corpus, vocab_size=320, min_frequency=2)
+    sample = "def build_widget(): return widget\nيلا نبدأ Kiln 🔥"
+    encoded = tokenizer.encode(sample, add_bos=True, add_eos=True)
+
+    assert tokenizer.decode(encoded) == sample
+    assert encoded[0] == tokenizer.bos_id
+    assert encoded[-1] == tokenizer.eos_id
+    assert len(tokenizer.encode("widget widget widget")) < len("widget widget widget".encode("utf-8"))
+
+    path = tmp_path / "kiln-tokenizer.json"
+    tokenizer.save(path)
+    restored = BytePairTokenizer.load(path)
+    assert restored.manifest() == tokenizer.manifest()
+    assert restored.encode(sample, add_bos=True, add_eos=True) == encoded
+
+
+def test_bpe_training_is_deterministic_and_rejects_invalid_artifacts():
+    from training.kacf.bpe_tokenizer import BytePairTokenizer
+
+    corpus = ["alpha beta alpha beta", "alpha beta alpha beta"]
+    first = BytePairTokenizer.train(corpus, vocab_size=280)
+    second = BytePairTokenizer.train(corpus, vocab_size=280)
+    assert first.to_dict() == second.to_dict()
+
+    bad = first.to_dict()
+    bad["merges"] = [[9999, 9999]]
+    with pytest.raises(ValueError):
+        BytePairTokenizer.from_dict(bad)
+
+    with pytest.raises(ValueError):
+        BytePairTokenizer.train(["only once"], vocab_size=258)
