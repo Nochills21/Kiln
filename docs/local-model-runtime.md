@@ -452,3 +452,30 @@ Keep the dataset fixed and held out from training. Token-level NLL and accuracy
 are language-model diagnostics, not evidence of coding-agent task quality.
 Run multiple times on the target hardware before drawing latency conclusions;
 the benchmark reports measurements without asserting that INT8 is faster.
+
+
+## Reference group-wise INT4 weight storage (experimental)
+
+The native runtime now has an opt-in \`int4-groupwise\` CPU mode. Eligible
+Linear weights (excluding the tied embedding/output head) are quantized in
+groups along each output row. Each signed 4-bit value is packed with its
+neighbor into one byte, with one FP32 scale per group. The group size is
+currently 64 input features (or the largest even size for smaller layers).
+
+\`\`\`bash
+KILN_KACF_CHECKPOINT=training/outputs/kacf-local.pt \
+KILN_KACF_DEVICE=cpu KILN_KACF_THREADS=2 \
+KILN_KACF_QUANTIZATION=int4-groupwise \
+npm run agent -- run . --adapter kacf \
+  --brief "Implement the requested change"
+\`\`\`
+
+This first implementation is a **storage-format correctness prototype**, not
+an optimized INT4 inference engine. It dequantizes each Linear weight to FP32
+when that layer runs, then uses the ordinary PyTorch Linear operation. The
+packed weights reduce persistent model-weight storage, but temporary
+dequantized tensors add memory traffic and can make inference slower. No
+latency, whole-process RAM, or coding-task-quality improvement is claimed.
+CUDA is rejected rather than silently falling back. The benchmark now compares
+FP32, dynamic INT8 and reference INT4 on the exact same checkpoint and held-out
+text, reporting model tensor bytes, token NLL/accuracy and generation latency.
