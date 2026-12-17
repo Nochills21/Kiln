@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [model, training, hardware]
 created: "2026-12-17T14:28:59"
-updated: "2026-12-17T14:56:42"
+updated: "2026-12-17T16:38:41"
 ---
 
 <!-- compiled_truth -->
@@ -36,4 +36,10 @@ Kiln's model will start from a permissive (Apache 2.0), well-documented open-wei
   kind: decision
   summary: "Stage 1 kit: owner trains on the laptop (cloud GPU offer declined). training/kiln_cpt builds a pinned, licence-checked web-dev corpus (~3.5M tokens: React/TS/Vue docs CC-BY-4.0, Vue/Svelte MIT, WHATWG HTML CC-BY-4.0) and runs full CPT of SmolLM2-360M with 40% FineWeb-Edu replay, WSD LR, resumable checkpoints and an accept rule (domain ppl -2%, general ppl +5% max). Training stages after this: SFT for chat and building, then verified-attempt training on Kiln's own plan-build-test loop."
   source: owner 2026-12-17
+  affects: [kiln-model-base-strategy]
+
+- time: 2026-12-17T16:38:41
+  kind: decision
+  summary: "Training moved to free cloud notebooks (Colab now, Kaggle once the account is old enough): the laptop GPU is a Radeon 840M (half an 860M) and its first ROCm check crashed. Stage 3 learns from verified code: MBPP (google-research, Apache-2.0) translated to JavaScript with Node tests; tasks 11-510 are held-out eval, 511-974 learning. MultiPL-E is NOT usable for training (its licence adds a no-ML-training clause), so it is at most an eval set."
+  source: 2026-12-17
   affects: [kiln-model-base-strategy]
