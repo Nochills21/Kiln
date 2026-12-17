@@ -228,11 +228,23 @@ test('native INT4 backend cannot be selected without INT4 quantization', () => {
 });
 
 
-test('the KACF adapter validates reduced-precision KV cache settings', () => {
+test('the KACF adapter forwards INT8 KV cache precision', async () => {
+  const fake = fakeRuntimeSpawn();
+  const adapters = createModelAdapters({
+    mode: 'kacf',
+    env: { KILN_KACF_CHECKPOINT: 'model.pt', KILN_KACF_KV_CACHE_PRECISION: 'int8' },
+    spawnImpl: fake.spawnImpl,
+  });
+  await adapters.planner({ brief: 'int8 cache', repoMap: '' });
+  assert.deepEqual(fake.children[0].args.slice(-2), ['--kv-cache-precision', 'int8']);
+  adapters.close();
+});
+
+test('the KACF adapter rejects unknown KV cache precision settings', () => {
   assert.throws(
     () => createModelAdapters({
       mode: 'kacf',
-      env: { KILN_KACF_CHECKPOINT: 'model.pt', KILN_KACF_KV_CACHE_PRECISION: 'int8' },
+      env: { KILN_KACF_CHECKPOINT: 'model.pt', KILN_KACF_KV_CACHE_PRECISION: 'int4' },
     }),
     /KILN_KACF_KV_CACHE_PRECISION must be/,
   );
