@@ -1,11 +1,68 @@
 #include <torch/extension.h>
 #include <ATen/Parallel.h>
+#include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
-// Scalar native CPU reference kernel. It unpacks each signed INT4 weight
-// directly from its packed byte and accumulates into FP32 output; no dense
-// FP32 weight matrix or per-group tensor tiles are materialized.
+#if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
+#include <immintrin.h>
+#define KILN_X86_TARGETS 1
+#define KILN_AVX2_TARGET __attribute__((target("avx2")))
+#else
+#define KILN_X86_TARGETS 0
+#define KILN_AVX2_TARGET
+#endif
+
+static inline int32_t unpack_signed_int4(const uint8_t* row, int64_t feature) {
+    const uint8_t byte = row[feature >> 1];
+    int32_t value = (feature & 1)
+        ? static_cast<int32_t>((byte >> 4) & 0x0F)
+        : static_cast<int32_t>(byte & 0x0F);
+    return value >= 8 ? value - 16 : value;
+}
+
+#if KILN_X86_TARGETS
+static bool cpu_has_avx2() {
+    static const bool supported = []() {
+        __builtin_cpu_init();
+        return __builtin_cpu_supports("avx2");
+    }();
+    return supported;
+}
+
+KILN_AVX2_TARGET
+static float dot_avx2(
+    const float* input, const uint8_t* packed, const float* scale,
+    int64_t begin, int64_t end, int64_t group_size
+) {
+    __m256 sum = _mm256_setzero_ps();
+    int64_t feature = begin;
+    for (; feature + 8 <= end; feature += 8) {
+        // Nibble extraction is deliberately byte-safe and independent of
+        // alignment. AVX2 performs the conversion, scaling and dot product.
+        alignas(32) int32_t q[8];
+        for (int lane = 0; lane < 8; ++lane) {
+            q[lane] = unpack_signed_int4(packed, feature + lane);
+        }
+        const __m256 qf = _mm256_cvtepi32_ps(
+            _mm256_load_si256(reinterpret_cast<const __m256i*>(q))
+        );
+        const __m256 xv = _mm256_loadu_ps(input + feature);
+        const __m256 sv = _mm256_set1_ps(*scale);
+        sum = _mm256_add_ps(sum, _mm256_mul_ps(_mm256_mul_ps(qf, sv), xv));
+    }
+    alignas(32) float lanes[8];
+    _mm256_store_ps(lanes, sum);
+    float result = 0.0f;
+    for (float lane : lanes) result += lane;
+    for (; feature < end; ++feature) {
+        result += input[feature] * static_cast<float>(unpack_signed_int4(packed, feature)) * (*scale);
+    }
+    return result;
+}
+#endif
+
 torch::Tensor int4_linear_forward(
     torch::Tensor input,
     torch::Tensor packed_weight,
@@ -30,9 +87,9 @@ torch::Tensor int4_linear_forward(
     const int64_t padded_features = packed_weight.size(1) * 2;
     const int64_t group_count = scales.size(1);
     TORCH_CHECK(out_features > 0, "packed_weight has no output features");
+    TORCH_CHECK(scales.size(0) == out_features, "scale output width mismatch");
     TORCH_CHECK(padded_features >= in_features, "packed weight storage is narrower than input");
     TORCH_CHECK(padded_features == group_count * group_size, "packed weight and scale group shapes disagree");
-    TORCH_CHECK((padded_features % 2) == 0, "packed feature width must be even");
     if (bias.has_value() && bias->defined()) {
         TORCH_CHECK(bias->device().is_cpu(), "native INT4 bias must be on CPU");
         TORCH_CHECK(bias->scalar_type() == torch::kFloat32, "native INT4 bias must be float32");
@@ -60,6 +117,11 @@ torch::Tensor int4_linear_forward(
     float* output_data = output_rows.data_ptr<float>();
     const int64_t rows = input_rows.size(0);
     const int64_t packed_row_bytes = packed.size(1);
+#if KILN_X86_TARGETS
+    const bool use_avx2 = cpu_has_avx2();
+#else
+    const bool use_avx2 = false;
+#endif
 
     at::parallel_for(0, rows * out_features, 0, [&](int64_t begin, int64_t end) {
         for (int64_t linear_index = begin; linear_index < end; ++linear_index) {
@@ -70,15 +132,24 @@ torch::Tensor int4_linear_forward(
             const float* input_row = input_data + row * in_features;
             float accumulator = bias_data ? bias_data[out] : 0.0f;
 
-            for (int64_t feature = 0; feature < in_features; ++feature) {
-                const uint8_t packed_byte = weight_row[feature >> 1];
-                int32_t quantized = (feature & 1)
-                    ? static_cast<int32_t>((packed_byte >> 4) & 0x0F)
-                    : static_cast<int32_t>(packed_byte & 0x0F);
-                if (quantized >= 8) quantized -= 16;
-                const int64_t group = feature / group_size;
-                const float weight = static_cast<float>(quantized) * scale_row[group];
-                accumulator += input_row[feature] * weight;
+            for (int64_t group = 0; group < group_count; ++group) {
+                const int64_t group_begin = group * group_size;
+                const int64_t group_end = std::min(group_begin + group_size, in_features);
+                if (group_begin >= group_end) break;
+#if KILN_X86_TARGETS
+                if (use_avx2 && group_end - group_begin >= 8) {
+                    accumulator += dot_avx2(
+                        input_row, weight_row, &scale_row[group],
+                        group_begin, group_end, group_size
+                    );
+                    continue;
+                }
+#endif
+                for (int64_t feature = group_begin; feature < group_end; ++feature) {
+                    accumulator += input_row[feature]
+                        * static_cast<float>(unpack_signed_int4(weight_row, feature))
+                        * scale_row[group];
+                }
             }
             output_data[linear_index] = accumulator;
         }
@@ -86,10 +157,15 @@ torch::Tensor int4_linear_forward(
     return output;
 }
 
+std::string int4_backend_info() {
+#if KILN_X86_TARGETS
+    return cpu_has_avx2() ? "avx2" : "scalar";
+#else
+    return "scalar";
+#endif
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
-    module.def(
-        "int4_linear_forward",
-        &int4_linear_forward,
-        "Native CPU group-wise INT4 linear forward"
-    );
+    module.def("int4_linear_forward", &int4_linear_forward, "Native CPU group-wise INT4 linear forward");
+    module.def("int4_backend_info", &int4_backend_info, "Selected native INT4 CPU kernel");
 }
