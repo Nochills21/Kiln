@@ -27,6 +27,9 @@ def test_forward_returns_logits_and_sparse_router_activity(tiny_model):
     assert result["depth"] == 3
     assert len(result["routing_logits"]) == 3
     assert all(int(count.sum()) == 2 * 12 * 2 for count in result["expert_counts"])
+    assert result["router_aux_loss"].ndim == 0
+    assert torch.isfinite(result["router_aux_loss"])
+    assert result["router_aux_loss"].item() >= 0
 
 
 def test_depth_budget_executes_only_requested_blocks(tiny_model):
@@ -41,7 +44,7 @@ def test_loss_backpropagates_through_core_and_router(tiny_model):
     tokens = torch.randint(0, 97, (2, 10))
     result = tiny_model(tokens, labels=tokens)
     assert result["loss"] is not None and torch.isfinite(result["loss"])
-    result["loss"].backward()
+    (result["loss"] + 0.01 * result["router_aux_loss"]).backward()
     assert tiny_model.token_embedding.weight.grad is not None
     for block in tiny_model.blocks:
         assert block.experts.router.weight.grad is not None
@@ -55,3 +58,23 @@ def test_invalid_depth_and_token_inputs_fail_closed(tiny_model):
         tiny_model(torch.randint(0, 97, (1, 33)))
     with pytest.raises(ValueError, match="out-of-vocabulary"):
         tiny_model(torch.tensor([[97, 1]]))
+
+
+
+def test_router_balance_loss_backpropagates_to_every_router(tiny_model):
+    tokens = torch.randint(0, 97, (2, 12))
+    result = tiny_model(tokens)
+    result["router_aux_loss"].backward()
+    for block in tiny_model.blocks:
+        grad = block.experts.router.weight.grad
+        assert grad is not None
+        assert torch.isfinite(grad).all()
+        assert grad.abs().sum().item() > 0
+
+
+def test_router_balance_loss_is_finite_for_single_expert(tiny_model):
+    tiny_model.eval()
+    for block in tiny_model.blocks:
+        block.experts.top_k = 1
+    result = tiny_model(torch.randint(0, 97, (1, 1)))
+    assert torch.isfinite(result["router_aux_loss"])
