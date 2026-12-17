@@ -270,3 +270,15 @@ def test_native_int4_microbenchmark_compares_same_packed_weights(tmp_path):
         assert result["pytorch_reference"]["median_latency_ms"] > 0
         assert result["native_over_reference_latency_ratio"] > 0
         assert result["max_abs_error"] < 1e-3
+
+
+def test_native_int4_benchmark_reports_process_memory_and_cpu_affinity():
+    from training.benchmarks.benchmark_kacf_native_int4 import (
+        _process_cpu_affinity_count,
+        _process_peak_rss_bytes,
+    )
+
+    peak_rss = _process_peak_rss_bytes()
+    affinity = _process_cpu_affinity_count()
+    assert peak_rss is None or peak_rss > 0
+    assert affinity is None or affinity > 0
