@@ -6,6 +6,7 @@ record must carry a supported provenance tag and a short evidence description.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -251,3 +252,13 @@ def apply_controller_calibration(logits: Tensor, artifact: dict[str, Any]) -> Te
         raise ValueError("calibration contains invalid temperatures")
     temperatures = torch.tensor(values, dtype=logits.dtype, device=logits.device)
     return torch.sigmoid(logits / temperatures)
+
+
+
+def sha256_file(path: Path) -> str:
+    """Hash a local data/checkpoint file in bounded memory."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
