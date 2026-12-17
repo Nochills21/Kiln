@@ -356,10 +356,13 @@ model = KACFModel()
 output = model(input_ids, token_depths=decision.token_depths)
 ```
 
-This is an execution API and conservative policy prototype. It does not yet
-learn its own halting controller, calibrate confidence, or establish that
-shallower outputs preserve task quality. Those require trained calibration
-data, quality/latency trade-off evaluation, and adversarial verification.
+The static token_depths interface accepts an externally selected budget. For
+layer-by-layer learned halting, use KACFModel.forward_adaptive with a ready
+calibration artifact and the SHA-256 fingerprint of the exact checkpoint.
+The adaptive path updates only active tokens, retains halted token states as
+causal context, and falls back to full depth when calibration is absent or
+mismatched. It still requires same-weight task-quality evaluation and
+adversarial verification before release use.
 
 
 ### Supervised halting controller (experimental)
