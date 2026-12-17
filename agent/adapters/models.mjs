@@ -10,6 +10,7 @@ import { createResourceProfile, planInferenceBudget } from '../brain/resources.m
 import { designBriefText } from '../brain/design.mjs';
 import { uiDefectsPrompt } from '../brain/ui-defects.mjs';
 import { reasoningFramePrompt } from '../brain/reasoning.mjs';
+import { createKacfRuntimeClient } from './kacf-runtime.mjs';
 
 /**
  * Live model adapters for the agent runtime.
@@ -303,8 +304,10 @@ export function validateLocalModelBaseUrl(value = 'http://127.0.0.1:11434/v1') {
   return trimBase(url.toString());
 }
 
-function localSystemPrompt(prompt, tier) {
-  const identity = tier === 'strong' ? "Kiln's local strong model" : "Kiln's local fast model";
+function localSystemPrompt(prompt, tier, mode = 'local') {
+  const identity = mode === 'kacf'
+    ? "Kiln's first-party KACF prototype"
+    : tier === 'strong' ? "Kiln's local strong model" : "Kiln's local fast model";
   return String(prompt)
     .replaceAll('Nemotron Ultra', identity)
     .replaceAll('Nemotron', identity)
@@ -320,16 +323,32 @@ export function createModelAdapters({
   env = process.env,
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  runtimeTimeoutMs = 180_000,
+  spawnImpl,
   mode = 'live',
 } = {}) {
-  if (typeof fetchImpl !== 'function') throw new Error('a fetch implementation is required');
-  if (!['live', 'local'].includes(mode)) throw new Error("mode must be 'live' or 'local'");
+  if (mode !== 'kacf' && typeof fetchImpl !== 'function') throw new Error('a fetch implementation is required');
+  if (!['live', 'local', 'kacf'].includes(mode)) throw new Error("mode must be 'live', 'local' or 'kacf'");
 
   let fastModelName;
   let strongModelName;
   let fastCall;
   let strongCall;
-  if (mode === 'local') {
+  if (mode === 'kacf') {
+    const checkpoint = String(env.KILN_KACF_CHECKPOINT || '').trim();
+    if (!checkpoint) {
+      throw new Error('Set KILN_KACF_CHECKPOINT to a trained local KACF checkpoint before using the kacf adapter.');
+    }
+    fastModelName = 'kacf:' + path.basename(checkpoint);
+    strongModelName = fastModelName;
+    fastCall = createKacfRuntimeClient({
+      root,
+      env,
+      ...(spawnImpl ? { spawnImpl } : {}),
+      timeoutMs: runtimeTimeoutMs,
+    });
+    strongCall = fastCall;
+  } else if (mode === 'local') {
     const fastModel = String(env.KILN_LOCAL_FAST_MODEL || env.KILN_LOCAL_MODEL || '').trim();
     if (!fastModel) {
       throw new Error('Set KILN_LOCAL_MODEL (or KILN_LOCAL_FAST_MODEL) to a model installed in your local model server.');
@@ -420,7 +439,7 @@ export function createModelAdapters({
     ].join('\n');
   }
 
-  const localResourceProfile = mode === 'local' ? createResourceProfile({ env }) : null;
+  const localResourceProfile = (mode === 'local' || mode === 'kacf') ? createResourceProfile({ env }) : null;
 
   function localResourcePlan(context = {}) {
     if (!localResourceProfile) return null;
@@ -462,7 +481,7 @@ export function createModelAdapters({
     );
   }
 
-  return {
+  const adapter = {
     kind: mode,
     capabilities: { fast: true, strong: true },
     models: {
@@ -536,8 +555,8 @@ export function createModelAdapters({
       const call = strong ? strongCall : fastCall;
       return {
         text: await call({
-          system: mode === 'local'
-            ? localSystemPrompt(strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT, strong ? 'strong' : 'fast')
+          system: (mode === 'local' || mode === 'kacf')
+            ? localSystemPrompt(strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT, strong ? 'strong' : 'fast', mode)
             : strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT,
           user: packed.text,
           temperature: strong ? 0.1 : 0.15,
@@ -624,8 +643,8 @@ export function createModelAdapters({
       const call = strong ? strongCall : fastCall;
       return {
         text: await call({
-          system: mode === 'local'
-            ? localSystemPrompt(strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT, strong ? 'strong' : 'fast')
+          system: (mode === 'local' || mode === 'kacf')
+            ? localSystemPrompt(strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT, strong ? 'strong' : 'fast', mode)
             : strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT,
           user: packed.text,
           temperature: strong ? 0.1 : policy.tier === 'fast' ? 0.15 : 0.2,
@@ -715,8 +734,8 @@ export function createModelAdapters({
       const call = strong ? strongCall : fastCall;
       return {
         text: await call({
-          system: mode === 'local'
-            ? localSystemPrompt(strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT, strong ? 'strong' : 'fast')
+          system: (mode === 'local' || mode === 'kacf')
+            ? localSystemPrompt(strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT, strong ? 'strong' : 'fast', mode)
             : strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT,
           user: packed.text,
           temperature: 0.1,
@@ -727,4 +746,6 @@ export function createModelAdapters({
       };
     },
   };
+  if (mode === 'kacf') adapter.close = () => fastCall.close?.();
+  return adapter;
 }
