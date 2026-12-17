@@ -413,12 +413,12 @@ def test_quantization_benchmark_compares_same_checkpoint_and_reports_quality_and
 def test_quantization_benchmark_dataset_reader_validates_jsonl(tmp_path):
     dataset = tmp_path / "heldout.jsonl"
     dataset.write_text(
-        json.dumps({"text": "Kiln task one"}) + "\\n"
-        + json.dumps({"text": "Kiln task two"}) + "\\n",
+        json.dumps({"text": "Kiln task one"}) + "\n"
+        + json.dumps({"text": "Kiln task two"}) + "\n",
         encoding="utf-8",
     )
     assert read_dataset(dataset, 1) == ["Kiln task one"]
-    dataset.write_text('{"wrong": "field"}\\n', encoding="utf-8")
+    dataset.write_text('{"wrong": "field"}\n', encoding="utf-8")
     with pytest.raises(ValueError, match="non-empty text"):
         read_dataset(dataset, 10)
 
