@@ -129,11 +129,21 @@ export function resolveManagedRuntimeConfig(env = process.env, { cpuCount = os.c
   });
 }
 
+async function fetchProbe(fetchImpl, url, options, timeoutMs = 1_500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function checkReady({ fetchImpl, healthUrl, baseUrl, alias, apiKey }) {
-  const health = await fetchImpl(healthUrl, { method: 'GET', redirect: 'error' });
+  const health = await fetchProbe(fetchImpl, healthUrl, { method: 'GET', redirect: 'error' });
   if (health.status !== 200) return false;
 
-  const response = await fetchImpl(baseUrl + '/models', {
+  const response = await fetchProbe(fetchImpl, baseUrl + '/models', {
     method: 'GET',
     redirect: 'error',
     headers: { authorization: 'Bearer ' + apiKey },
