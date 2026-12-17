@@ -10,7 +10,7 @@
 #include <immintrin.h>
 #define KILN_X86_TARGETS 1
 #define KILN_AVX2_TARGET __attribute__((target("avx2")))
-#define KILN_AVX512_TARGET __attribute__((target("avx512f")))
+#define KILN_AVX512_TARGET __attribute__((target("avx2,avx512f")))
 #else
 #define KILN_X86_TARGETS 0
 #define KILN_AVX2_TARGET
@@ -29,7 +29,7 @@ static inline int32_t unpack_signed_int4(const uint8_t* row, int64_t feature) {
 static bool cpu_has_avx512f() {
     static const bool supported = []() {
         __builtin_cpu_init();
-        return __builtin_cpu_supports("avx512f");
+        return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx2");
     }();
     return supported;
 }
