@@ -49,6 +49,7 @@ class KACFCache:
     batch_size: int
     device: torch.device
     dtype: torch.dtype
+    cache_dtype: torch.dtype
     model_identity: object
 
 
@@ -117,7 +118,7 @@ class CausalSelfAttention(nn.Module):
 
 
     def forward_with_cache(
-        self, x: Tensor, cache_capacity: int
+        self, x: Tensor, cache_capacity: int, cache_dtype: torch.dtype | None = None
     ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
         """Prefill once into fixed-capacity K/V buffers."""
         batch, length, width = x.shape
@@ -127,14 +128,15 @@ class CausalSelfAttention(nn.Module):
         q, k, v = qkv.unbind(dim=2)
         q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
 
-        key_buffer = x.new_empty((batch, self.heads, cache_capacity, self.head_dim))
-        value_buffer = x.new_empty((batch, self.heads, cache_capacity, self.head_dim))
-        key_buffer[:, :, :length, :].copy_(k)
-        value_buffer[:, :, :length, :].copy_(v)
+        storage_dtype = cache_dtype or x.dtype
+        key_buffer = torch.empty((batch, self.heads, cache_capacity, self.head_dim), device=x.device, dtype=storage_dtype)
+        value_buffer = torch.empty((batch, self.heads, cache_capacity, self.head_dim), device=x.device, dtype=storage_dtype)
+        key_buffer[:, :, :length, :].copy_(k.to(storage_dtype))
+        value_buffer[:, :, :length, :].copy_(v.to(storage_dtype))
         attended = F.scaled_dot_product_attention(
             q,
-            key_buffer[:, :, :length, :],
-            value_buffer[:, :, :length, :],
+            key_buffer[:, :, :length, :].to(dtype=q.dtype),
+            value_buffer[:, :, :length, :].to(dtype=q.dtype),
             is_causal=True,
             dropout_p=0.0,
         )
@@ -157,12 +159,12 @@ class CausalSelfAttention(nn.Module):
         q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
 
         # In-place writes preserve the original fixed-capacity storage.
-        key_buffer[:, :, cache_length:cache_length + 1, :].copy_(k)
-        value_buffer[:, :, cache_length:cache_length + 1, :].copy_(v)
+        key_buffer[:, :, cache_length:cache_length + 1, :].copy_(k.to(key_buffer.dtype))
+        value_buffer[:, :, cache_length:cache_length + 1, :].copy_(v.to(value_buffer.dtype))
         attended = F.scaled_dot_product_attention(
             q,
-            key_buffer[:, :, :cache_length + 1, :],
-            value_buffer[:, :, :cache_length + 1, :],
+            key_buffer[:, :, :cache_length + 1, :].to(dtype=q.dtype),
+            value_buffer[:, :, :cache_length + 1, :].to(dtype=q.dtype),
             is_causal=False,
             dropout_p=0.0,
         )
@@ -359,7 +361,8 @@ class KACFModel(nn.Module):
 
     @torch.inference_mode()
     def forward_with_cache(
-        self, input_ids: Tensor, *, cache_capacity: int | None = None
+        self, input_ids: Tensor, *, cache_capacity: int | None = None,
+        cache_dtype: torch.dtype | None = None,
     ) -> dict[str, Any]:
         """Prefill a prompt into fixed-capacity per-layer KV buffers."""
         if self.training:
@@ -380,9 +383,13 @@ class KACFModel(nn.Module):
 
         positions = torch.arange(length, device=input_ids.device)
         x = self.token_embedding(input_ids) + self.position_embedding(positions)[None, :, :]
+        if cache_dtype is None:
+            cache_dtype = x.dtype
+        if cache_dtype not in (torch.float32, torch.float16, torch.bfloat16):
+            raise ValueError("cache_dtype must be float32, float16 or bfloat16")
         caches: list[tuple[Tensor, Tensor]] = []
         for block in self.blocks:
-            x, layer_cache = block.forward_with_cache(x, cache_capacity)
+            x, layer_cache = block.forward_with_cache(x, cache_capacity, cache_dtype)
             caches.append(layer_cache)
         cache = KACFCache(
             key_values=tuple(caches),
@@ -391,6 +398,7 @@ class KACFModel(nn.Module):
             batch_size=batch,
             device=input_ids.device,
             dtype=x.dtype,
+            cache_dtype=cache_dtype,
             model_identity=self._cache_identity,
         )
         return {
@@ -445,8 +453,8 @@ class KACFModel(nn.Module):
                 raise ValueError("preallocated cache tensor shape does not match the model")
             if keys.device != cache.device or values.device != cache.device:
                 raise ValueError("preallocated cache tensors are on the wrong device")
-            if keys.dtype != cache.dtype or values.dtype != cache.dtype:
-                raise ValueError("preallocated cache tensor dtype does not match the model")
+            if keys.dtype != cache.cache_dtype or values.dtype != cache.cache_dtype:
+                raise ValueError("preallocated cache tensor dtype does not match the cache format")
 
         position = torch.tensor([cache.length], device=input_ids.device)
         x = self.token_embedding(input_ids) + self.position_embedding(position)[None, :, :]
