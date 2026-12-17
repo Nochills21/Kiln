@@ -176,11 +176,16 @@ def generate(
     # context so the prompt still has meaningful room.
     output_limit = max(1, min(max_new_tokens, config.max_seq_len // 2, config.max_seq_len - 1))
     prompt_limit = config.max_seq_len - output_limit
+    if prompt_limit < 1:
+        raise ValueError("model context window must be at least two tokens")
     if split_prompt:
-        system_ids = tokenizer.encode("<|system|>\n" + system + "\n")
-        user_ids = tokenizer.encode("<|user|>\n" + user + "\n<|assistant|>\n")
-        system_budget = min(len(system_ids), max(1, (prompt_limit * 3) // 5))
-        user_budget = max(0, prompt_limit - system_budget)
+        # KACF is currently next-token pretrained, not ChatML instruction-tuned.
+        # Use ordinary text and reserve only a small prefix for the system
+        # contract; the packed task and repository context get most of the window.
+        system_ids = tokenizer.encode(system.strip() + "\\n")
+        user_ids = tokenizer.encode(user)
+        system_budget = min(len(system_ids), max(1, prompt_limit // 4))
+        user_budget = prompt_limit - system_budget
         truncated = len(system_ids) > system_budget or len(user_ids) > user_budget
         encoded = system_ids[:system_budget] + user_ids[:user_budget]
     else:
