@@ -31,7 +31,7 @@ def load_native_int4():
     return load(
         name="kiln_kacf_int4_cpu",
         sources=[str(source)],
-        extra_cflags=["-O3", "-std=c++17"],
+        extra_cflags=["-O3", "-std=c++20"],
         with_cuda=False,
         verbose=False,
     )
