@@ -348,6 +348,7 @@ def test_runtime_dynamic_int8_quantizes_linear_layers_without_breaking_tied_embe
     assert device.type == "cpu"
     assert identity["quantization"] == "int8-dynamic"
     assert identity["quantized_linear_count"] > 0
+    assert 0 < identity["model_weight_bytes"] < identity["fp32_parameter_bytes_estimate"]
     assert model.lm_head.weight.data_ptr() == model.token_embedding.weight.data_ptr()
     assert any(
         isinstance(module, torch.ao.nn.quantized.dynamic.Linear)
