@@ -5,6 +5,7 @@ on:
     paths:
       - "training/kacf/**"
       - "training/train/train_kacf.py"
+      - "training/train/train_kacf_tokenizer.py"
       - "training/train/train_kacf_controller.py"
       - "training/train/calibrate_kacf_controller.py"
       - "training/benchmarks/**"
@@ -19,10 +20,7 @@ on:
     paths:
       - "training/kacf/**"
       - "training/train/train_kacf.py"
-      - "training/train/train_kacf_controller.py"
-      - "training/train/calibrate_kacf_controller.py"
-      - "training/train/train_kacf_controller.py"
-      - "training/train/calibrate_kacf_controller.py"
+      - "training/train/train_kacf_tokenizer.py"
       - "training/benchmarks/**"
       - "training/tests/test_kacf_*.py"
       - "training/requirements-kacf.txt"
