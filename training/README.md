@@ -324,3 +324,39 @@ and expert assignment totals. Compare runs on the same machine and software
 stack. These measurements do not indicate model quality, trained-model
 performance, or a production speedup. Use a representative trained checkpoint
 and task-quality evaluation before making release decisions.
+
+
+### Per-token adaptive inference (experimental)
+
+The prototype accepts a `token_depths` tensor shaped like `input_ids`.
+Each value is the maximum transformer depth allocated to that token. A
+token's state is held constant after its assigned depth, while it remains
+available as a causal key/value for later tokens. During adaptive execution,
+Kiln computes K/V for all positions but computes attention queries, attention
+output projections, shared FFN rows, and specialist FFN rows only for tokens
+still active at that layer. This is selective execution, not physical tensor
+paging or a claim that all attention work disappears.
+
+`AdaptiveDepthPolicy` maps externally calibrated per-token uncertainty and
+risk signals to shallow, medium, or deep budgets. If calibration is not
+available, it fails closed to maximum depth. Raw model logits are not treated
+as calibrated confidence. Example:
+
+```python
+import torch
+from training.kacf import AdaptiveDepthPolicy, KACFModel
+
+policy = AdaptiveDepthPolicy(min_depth=1, max_depth=6)
+decision = policy.decide(
+    uncertainty=torch.tensor([[0.05, 0.30, 0.90]]),
+    risk=torch.tensor([[0.02, 0.20, 0.80]]),
+    calibrated=True,  # only set after a real calibration procedure
+)
+model = KACFModel()
+output = model(input_ids, token_depths=decision.token_depths)
+```
+
+This is an execution API and conservative policy prototype. It does not yet
+learn its own halting controller, calibrate confidence, or establish that
+shallower outputs preserve task quality. Those require trained calibration
+data, quality/latency trade-off evaluation, and adversarial verification.
