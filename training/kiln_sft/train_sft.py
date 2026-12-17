@@ -76,7 +76,7 @@ def ensure_chat_format(model, tokenizer) -> None:
     missing = [t for t in ("<|im_start|>", "<|im_end|>") if tokenizer.convert_tokens_to_ids(t) in (None, tokenizer.unk_token_id)]
     if missing:
         tokenizer.add_special_tokens({"additional_special_tokens": missing})
-        model.resize_token_embeddings(len(tokenizer))
+        model.resize_token_embeddings(len(tokenizer), mean_resizing=False)
     if not getattr(tokenizer, "chat_template", None):
         tokenizer.chat_template = CHATML
     if tokenizer.pad_token_id is None:
@@ -133,7 +133,9 @@ def ask(model, tokenizer, question: str, device, max_new_tokens: int) -> str:
     prompt = tokenizer.apply_chat_template(
         [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}], tokenize=False, add_generation_prompt=True
     )
-    ids = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(device)
+    encoded = tokenizer(prompt, return_tensors="pt", add_special_tokens=False)
+    # Only what a causal LM accepts (some tokenizers add token_type_ids).
+    ids = {key: encoded[key].to(device) for key in ("input_ids", "attention_mask") if key in encoded}
     model.eval()
     with torch.no_grad():
         out = model.generate(**ids, max_new_tokens=max_new_tokens, do_sample=False, pad_token_id=tokenizer.pad_token_id,
