@@ -17,6 +17,13 @@
 #define KILN_AVX512_TARGET
 #endif
 
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#define KILN_ARM_NEON 1
+#else
+#define KILN_ARM_NEON 0
+#endif
+
 static inline int32_t unpack_signed_int4(const uint8_t* row, int64_t feature) {
     const uint8_t byte = row[feature >> 1];
     int32_t value = (feature & 1)
@@ -126,6 +133,58 @@ static float dot_avx512(
 
 #endif
 
+#if KILN_ARM_NEON
+// AArch64 guarantees Advanced SIMD (NEON), so no optional runtime ISA probe
+// or global -march=native build flag is required.
+static float dot_neon(
+    const float* input, const uint8_t* packed, const float* scale,
+    int64_t begin, int64_t end
+) {
+    float32x4_t sum_low = vdupq_n_f32(0.0f);
+    float32x4_t sum_high = vdupq_n_f32(0.0f);
+    int64_t feature = begin;
+    const uint8x8_t nibble_mask = vdup_n_u8(0x0F);
+    const uint8x8_t sign_threshold = vdup_n_u8(7);
+    const uint8x8_t sign_value = vdup_n_u8(16);
+    const float32x4_t scale_vector = vdupq_n_f32(*scale);
+
+    for (; feature + 8 <= end; feature += 8) {
+        uint32_t packed_word = 0;
+        std::memcpy(&packed_word, packed + (feature >> 1), sizeof(packed_word));
+        const uint8x8_t bytes = vreinterpret_u8_u32(vdup_n_u32(packed_word));
+        const uint8x8_t low = vand_u8(bytes, nibble_mask);
+        const uint8x8_t high = vand_u8(vshr_n_u8(bytes, 4), nibble_mask);
+        const uint8x8x2_t interleaved = vzip_u8(low, high);
+        const uint8x8_t unsigned_values = interleaved.val[0];
+        const uint8x8_t negative = vcgt_u8(unsigned_values, sign_threshold);
+        const uint8x8_t signed_bits = vsub_u8(
+            unsigned_values, vand_u8(negative, sign_value)
+        );
+        const int8x8_t signed_values = vreinterpret_s8_u8(signed_bits);
+
+        const int16x8_t wide16 = vmovl_s8(signed_values);
+        const int32x4_t low32 = vmovl_s16(vget_low_s16(wide16));
+        const int32x4_t high32 = vmovl_s16(vget_high_s16(wide16));
+        const float32x4_t q_low = vcvtq_f32_s32(low32);
+        const float32x4_t q_high = vcvtq_f32_s32(high32);
+        const float32x4_t x_low = vld1q_f32(input + feature);
+        const float32x4_t x_high = vld1q_f32(input + feature + 4);
+        sum_low = vmlaq_f32(sum_low, vmulq_f32(q_low, scale_vector), x_low);
+        sum_high = vmlaq_f32(sum_high, vmulq_f32(q_high, scale_vector), x_high);
+    }
+
+    float lanes[8];
+    vst1q_f32(lanes, sum_low);
+    vst1q_f32(lanes + 4, sum_high);
+    float result = 0.0f;
+    for (float lane : lanes) result += lane;
+    for (; feature < end; ++feature) {
+        result += input[feature] * static_cast<float>(unpack_signed_int4(packed, feature)) * (*scale);
+    }
+    return result;
+}
+#endif
+
 torch::Tensor int4_linear_forward(
     torch::Tensor input,
     torch::Tensor packed_weight,
@@ -187,6 +246,11 @@ torch::Tensor int4_linear_forward(
     const bool use_avx512 = false;
     const bool use_avx2 = false;
 #endif
+#if KILN_ARM_NEON
+    const bool use_neon = true;
+#else
+    const bool use_neon = false;
+#endif
 
     at::parallel_for(0, rows * out_features, 0, [&](int64_t begin, int64_t end) {
         for (int64_t linear_index = begin; linear_index < end; ++linear_index) {
@@ -217,6 +281,15 @@ torch::Tensor int4_linear_forward(
                     continue;
                 }
 #endif
+#if KILN_ARM_NEON
+                if (use_neon && group_end - group_begin >= 8) {
+                    accumulator += dot_neon(
+                        input_row, weight_row, &scale_row[group],
+                        group_begin, group_end
+                    );
+                    continue;
+                }
+#endif
                 for (int64_t feature = group_begin; feature < group_end; ++feature) {
                     accumulator += input_row[feature]
                         * static_cast<float>(unpack_signed_int4(weight_row, feature))
@@ -233,6 +306,8 @@ std::string int4_backend_info() {
 #if KILN_X86_TARGETS
     if (cpu_has_avx512f()) return "avx512f";
     return cpu_has_avx2() ? "avx2" : "scalar";
+#elif KILN_ARM_NEON
+    return "neon";
 #else
     return "scalar";
 #endif
