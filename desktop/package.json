@@ -33,6 +33,7 @@
       "preload-local.js",
       "local-runtime.js",
       "retrieval.js",
+      "builder.js",
       "local/**",
       "build/icon.png"
     ],

@@ -81,7 +81,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * Start llama-server and wait until it answers /health.
  * Resolves to { port, model, stop(), log() }.
  */
-async function start({ server, model, contextSize = 4096, gpuLayers = 99, timeoutMs = 120_000, extraArgs = [] }) {
+async function start({ server, model, contextSize = 8192, gpuLayers = 99, timeoutMs = 120_000, extraArgs = [] }) {
   const port = await freePort();
   const apiKey = crypto.randomBytes(24).toString('hex');
   const args = [

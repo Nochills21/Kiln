@@ -26,9 +26,11 @@
  */
 
 const { app, BrowserWindow, Menu, ipcMain, shell, session } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const local = require('./local-runtime');
 const retrieval = require('./retrieval');
+const builder = require('./builder');
 
 const APP_URL = process.env.KILN_DESKTOP_URL || 'https://kiln.zaidthaersaadeh.workers.dev/app';
 const ORIGIN = new URL(APP_URL).origin;
@@ -124,7 +126,36 @@ function createWindow() {
 
 // --- local mode ---------------------------------------------------------------
 
-const localState = { runtime: null, error: null, modelName: null, window: null, docs: null };
+const localState = { runtime: null, error: null, modelName: null, window: null, docs: null, lastBuild: null, builds: new Map() };
+
+function projectsDir() {
+  return path.join(app.getPath('documents'), 'Kiln Projects');
+}
+
+/** Preview a built page with every network request blocked. */
+function previewWindow(file) {
+  const partition = 'kiln-preview';
+  const previewSession = session.fromPartition(partition);
+  if (!previewSession.__kilnOffline) {
+    previewSession.webRequest.onBeforeRequest((details, callback) => {
+      callback({ cancel: !/^(file|data|blob|devtools):/.test(details.url) });
+    });
+    previewSession.__kilnOffline = true;
+  }
+  const window = new BrowserWindow({
+    width: 1200,
+    height: 860,
+    title: 'Kiln preview',
+    autoHideMenuBar: true,
+    webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  window.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('file:')) event.preventDefault();
+  });
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.loadFile(file);
+  return window;
+}
 
 function localInstall() {
   const { runtimeDir, modelsDir } = local.paths(app.getPath('userData'));
@@ -132,7 +163,7 @@ function localInstall() {
   return {
     server: local.findServer(runtimeDir),
     model: local.findModel(modelsDir),
-    docs: require('node:fs').existsSync(docs) ? docs : null,
+    docs: fs.existsSync(docs) ? docs : null,
     runtimeDir,
     modelsDir,
   };
@@ -224,6 +255,40 @@ function registerLocalIpc() {
     if (!Number.isInteger(id) || !validMessages(messages)) throw new Error('bad request');
     // Look up the docs for the latest question and give the model the passages.
     const question = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+    const status = (text) => {
+      if (!event.sender.isDestroyed()) event.sender.send('kiln-local:token', id, `${text}\n`);
+    };
+
+    // Build or edit a page: write → check → repair, then save and preview.
+    const editing = localState.lastBuild && builder.isEditRequest(question) && !builder.isBuildRequest(question);
+    if (builder.isBuildRequest(question) || editing) {
+      const current = editing ? fs.readFileSync(localState.lastBuild.file, 'utf8') : null;
+      const result = await builder.buildPage({
+        request: question,
+        currentHtml: current,
+        onStatus: status,
+        complete: (msgs) => local.chat(localState.runtime, msgs, { maxTokens: 3500, temperature: 0.4 }),
+      });
+      if (!result.html) return { text: result.issues[0], sources: [] };
+      const saved = builder.savePage(projectsDir(), result.html, { dir: editing ? localState.lastBuild.dir : null });
+      const buildId = localState.builds.size + 1;
+      localState.lastBuild = saved;
+      localState.builds.set(buildId, saved);
+      previewWindow(saved.file);
+      return {
+        text: result.note || 'Done.',
+        sources: [],
+        build: {
+          id: buildId,
+          title: builder.titleOf(result.html),
+          folder: saved.dir,
+          attempts: result.attempts,
+          issues: result.issues,
+          edited: Boolean(editing),
+        },
+      };
+    }
+
     const { context, sources } = retrieval.groundingFor(localState.docs, question);
     const grounded = context ? withContext(messages, context) : messages;
     const text = await local.chat(localState.runtime, grounded, {
@@ -232,6 +297,16 @@ function registerLocalIpc() {
       },
     });
     return { text, sources };
+  });
+  ipcMain.handle('kiln-local:preview', (event, buildId) => {
+    if (!fromLocalPage(event)) throw new Error('not allowed');
+    const saved = localState.builds.get(buildId);
+    if (saved) previewWindow(saved.file);
+  });
+  ipcMain.handle('kiln-local:reveal', (event, buildId) => {
+    if (!fromLocalPage(event)) throw new Error('not allowed');
+    const saved = localState.builds.get(buildId);
+    if (saved) shell.showItemInFolder(saved.file);
   });
   ipcMain.handle('kiln-local:open-online', (event) => {
     if (!fromLocalPage(event)) throw new Error('not allowed');

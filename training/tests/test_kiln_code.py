@@ -118,3 +118,39 @@ def test_write_sft_mixes_in_chat_replay_and_holds_out_tasks(tmp_path: Path) -> N
     manifest = json.loads((tmp_path / "manifest.json").read_text())
     assert manifest["replay_rows"] == 100 - manifest["eval_rows"]
     assert len(train) == 2 * (100 - len(evals)) and 0 < len(evals) < 30
+
+
+@needs_node
+def test_page_requests_vary_and_the_app_checker_grades_them() -> None:
+    import pages
+
+    requests = pages.briefs(50)
+    assert len({r["request"] for r in requests}) == 50
+    system = pages.prompts()
+    assert system["kiln"].startswith("You are Kiln") and "Load nothing from the internet" in system["build"]
+    good = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+            "<title>Bakery</title></head><body><main><p>Bread</p></main></body></html>")
+    bad = '<html><body><img src="https://x.test/a.png"></body></html>'
+    issues = pages.check([good, bad])
+    assert issues[0] == [] and len(issues[1]) >= 4
+
+
+@needs_node
+def test_collect_pages_keeps_only_pages_that_pass(tmp_path) -> None:
+    import pages
+    from solve import collect_pages
+
+    good = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+            "<title>Bakery</title></head><body><main><p>Bread</p></main></body></html>")
+    requests = pages.briefs(2)
+    answers = {f"Build this: {requests[0]['request']}": ["```html\n<p>broken</p>\n```", f"```html\n{good}\n```"],
+               f"Build this: {requests[1]['request']}": ["no page", "```html\n<html></html>\n```"]}
+
+    def generate(prompts, k, temperature, system=None, max_tokens=None):
+        assert system == "RULES" and max_tokens
+        return [answers[p][:k] for p in prompts]
+
+    rows, stats = collect_pages(requests, generate, 2, 0.8, "RULES", pages.check)
+    assert stats == {"page_requests": 2, "pages_kept": 1}
+    assert rows[0]["messages"][0] == {"role": "system", "content": "RULES"}
+    assert good in rows[0]["messages"][2]["content"] and rows[0]["origin"] == "kiln-self-verified"
