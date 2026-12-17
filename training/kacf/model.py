@@ -293,6 +293,8 @@ class KACFModel(nn.Module):
             raise ValueError("depth must be between 1 and configured layers")
 
         if depth_targets is not None:
+            if token_depths is not None or (depth is not None and depth != self.config.layers):
+                raise ValueError("depth_targets training requires full-depth execution")
             if depth_targets.shape != input_ids.shape:
                 raise ValueError("depth_targets must have the same shape as input_ids")
             if depth_targets.dtype not in (torch.int32, torch.int64):
@@ -316,8 +318,6 @@ class KACFModel(nn.Module):
         halting_logits_tensor = torch.stack(halting_logits, dim=-1)
         halting_loss = None
         if depth_targets is not None:
-            if token_depths is not None:
-                raise ValueError("depth_targets training requires full-depth execution")
             # At layer d, continue iff the target requires a deeper layer.
             # The final layer is always a stop; its target is therefore zero.
             layer_numbers = torch.arange(1, self.config.layers + 1, device=input_ids.device)
