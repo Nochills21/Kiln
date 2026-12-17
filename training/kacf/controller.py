@@ -177,7 +177,7 @@ def fit_controller_calibration(
             losses = F.binary_cross_entropy_with_logits(
                 candidate_logits, expanded_labels, reduction="none"
             ).mean(dim=1)
-            temperature = float(grid[int(torch.argmin(losses))].item())
+            temperature = min(20.0, max(0.05, float(grid[int(torch.argmin(losses))].item())))
         temperatures.append(temperature)
         scaled_columns.append(column / temperature)
 
