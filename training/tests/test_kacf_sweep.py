@@ -14,7 +14,7 @@ from training.kacf.sweep import select_depth_targets, sweep_quality_metrics
 
 def test_depth_targets_select_earliest_correct_depth_within_nll_margin():
     losses = torch.tensor([
-        [0.8, 0.2, 0.4, 0.3],
+        [0.25, 0.2, 0.4, 0.3],
         [0.3, 0.3, 0.5, 0.4],
         [0.2, 0.2, 0.3, 0.5],
     ])
