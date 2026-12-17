@@ -188,18 +188,10 @@ export function createKacfRuntimeClient({
       throw new TypeError('KACF completion requires string system and user prompts');
     }
     const id = String(++sequence);
-    const prompt = [
-      '<|system|>',
-      system,
-      '',
-      '<|user|>',
-      user,
-      '',
-      '<|assistant|>',
-    ].join('\n');
     const request = {
       id,
-      prompt,
+      system,
+      user,
       max_new_tokens: Math.max(1, Math.min(4096, Math.floor(Number(maxTokens) || 128))),
       temperature: Math.max(0, Math.min(2, Number(temperature) || 0)),
       top_p: 0.95,
