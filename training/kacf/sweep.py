@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import torch
 from torch import Tensor
 
@@ -28,8 +30,8 @@ def select_depth_targets(
         raise ValueError("depth sweep inputs must be non-empty")
     if not per_depth_losses.is_floating_point() or not torch.isfinite(per_depth_losses).all():
         raise ValueError("per_depth_losses must be finite floating-point values")
-    if max_nll_delta < 0:
-        raise ValueError("max_nll_delta must be non-negative")
+    if not math.isfinite(max_nll_delta) or max_nll_delta < 0:
+        raise ValueError("max_nll_delta must be finite and non-negative")
 
     max_depth = per_depth_losses.shape[0]
     full_losses = per_depth_losses[-1]
