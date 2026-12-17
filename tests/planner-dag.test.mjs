@@ -78,6 +78,14 @@ test('planner task DAG rejects cycles, overlapping ownership, unknown files and 
   overlap.tasks[1].targetFiles.push('src/types.ts');
   assert.match(parseBlueprint(wrapped(overlap)).errors.join(' '), /ownership overlaps/);
 
+  const duplicateDependency = blueprint();
+  duplicateDependency.tasks[2].dependsOn = ['service', 'service'];
+  assert.match(parseBlueprint(wrapped(duplicateDependency)).errors.join(' '), /DAG_DUPLICATE_DEPENDENCY/);
+
+  const duplicateId = blueprint();
+  duplicateId.tasks[2].id = 'service';
+  assert.match(parseBlueprint(wrapped(duplicateId)).errors.join(' '), /DAG_DUPLICATE_ID/);
+
   const unknown = blueprint();
   unknown.tasks[0].targetFiles = ['../outside.ts'];
   assert.match(parseBlueprint(wrapped(unknown)).errors.join(' '), /safe relative file paths/);
