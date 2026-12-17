@@ -1,0 +1,141 @@
+"""Train a small KACF model from random initialization on JSONL text.
+
+Input format: one JSON object per line with a non-empty "text" string.
+This script never downloads a model, tokenizer, or dataset. It is a CPU-capable
+smoke trainer; serious runs need curated data, validation splits and profiling.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+from pathlib import Path
+
+import torch
+
+from training.kacf import KACFConfig, KACFModel
+from training.kacf.tokenizer import ByteTokenizer
+
+
+def load_text(path: Path) -> list[str]:
+    rows: list[str] = []
+    with path.open("r", encoding="utf-8") as handle:
+        for line_number, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"invalid JSON on line {line_number}: {error}") from error
+            text = record.get("text") if isinstance(record, dict) else None
+            if not isinstance(text, str) or not text.strip():
+                raise ValueError(f"line {line_number} must contain non-empty text")
+            rows.append(text.strip())
+    if not rows:
+        raise ValueError("training file contains no text records")
+    return rows
+
+
+def make_windows(texts: list[str], tokenizer: ByteTokenizer, sequence_length: int) -> torch.Tensor:
+    token_stream: list[int] = []
+    for text in texts:
+        token_stream.extend(tokenizer.encode(text, add_eos=True))
+    if len(token_stream) < sequence_length + 1:
+        raise ValueError(
+            f"need at least {sequence_length + 1} byte tokens; found {len(token_stream)}"
+        )
+    usable = (len(token_stream) // sequence_length) * sequence_length
+    windows = [
+        token_stream[start : start + sequence_length]
+        for start in range(0, usable - sequence_length + 1, sequence_length)
+    ]
+    return torch.tensor(windows, dtype=torch.long)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, required=True, help="JSONL file with text fields")
+    parser.add_argument("--output", type=Path, default=Path("artifacts/kacf-small.pt"))
+    parser.add_argument("--steps", type=int, default=100)
+    parser.add_argument("--batch-size", type=int, default=4)
+    parser.add_argument("--sequence-length", type=int, default=128)
+    parser.add_argument("--width", type=int, default=128)
+    parser.add_argument("--layers", type=int, default=4)
+    parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--experts", type=int, default=4)
+    parser.add_argument("--learning-rate", type=float, default=3e-4)
+    parser.add_argument("--seed", type=int, default=17)
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    args = parser.parse_args()
+
+    if args.steps < 1 or args.batch_size < 1:
+        parser.error("--steps and --batch-size must be positive")
+    if args.sequence_length < 2:
+        parser.error("--sequence-length must be at least 2")
+    if args.learning_rate <= 0:
+        parser.error("--learning-rate must be positive")
+
+    random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    if args.device == "cuda" and not torch.cuda.is_available():
+        parser.error("CUDA requested but unavailable")
+    device = (
+        torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        if args.device == "auto" else torch.device(args.device)
+    )
+
+    tokenizer = ByteTokenizer()
+    texts = load_text(args.data)
+    windows = make_windows(texts, tokenizer, args.sequence_length)
+    if len(windows) == 0:
+        parser.error("dataset did not produce any complete training windows")
+
+    config = KACFConfig(
+        vocab_size=tokenizer.vocab_size,
+        max_seq_len=args.sequence_length,
+        width=args.width,
+        layers=args.layers,
+        heads=args.heads,
+        experts=args.experts,
+    )
+    model = KACFModel(config).to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+
+    model.train()
+    losses: list[float] = []
+    for step in range(args.steps):
+        indices = torch.randint(0, len(windows), (args.batch_size,))
+        batch = windows.index_select(0, indices).to(device)
+        result = model(batch, labels=batch)
+        if result["loss"] is None or not torch.isfinite(result["loss"]):
+            raise RuntimeError(f"non-finite training loss at step {step + 1}")
+        optimizer.zero_grad(set_to_none=True)
+        result["loss"].backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimizer.step()
+        losses.append(float(result["loss"].detach().cpu()))
+        if (step + 1) % 10 == 0 or step == 0:
+            print(f"step={step + 1} loss={losses[-1]:.4f} device={device}")
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    checkpoint = {
+        "format": "kiln-kacf-state-dict-v1",
+        "model": model.state_dict(),
+        "config": model.architecture_manifest(),
+        "tokenizer": tokenizer.manifest(),
+        "training": {
+            "steps": args.steps,
+            "seed": args.seed,
+            "device": str(device),
+            "final_loss": losses[-1],
+            "data_records": len(texts),
+            "training_windows": len(windows),
+        },
+    }
+    torch.save(checkpoint, args.output)
+    print(f"saved={args.output} parameters={model.parameter_count} final_loss={losses[-1]:.4f}")
+
+
+if __name__ == "__main__":
+    main()
