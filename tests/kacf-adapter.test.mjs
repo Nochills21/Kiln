@@ -165,8 +165,10 @@ test('the KACF adapter forwards bounded INT4 tile tuning only for INT4 mode', as
     spawnImpl: fake.spawnImpl,
   });
   await adapters.planner({ brief: 'test', repoMap: '' });
-  assert.deepEqual(fake.children[0].args.slice(-4), [
-    '--quantization', 'int4-groupwise', '--int4-tile-groups', '6',
+  assert.deepEqual(fake.children[0].args.slice(-6), [
+    '--quantization', 'int4-groupwise',
+    '--int4-tile-groups', '6',
+    '--int4-backend', 'pytorch',
   ]);
   adapters.close();
 });
