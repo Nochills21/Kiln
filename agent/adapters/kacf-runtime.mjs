@@ -64,6 +64,10 @@ export function createKacfRuntimeClient({
   if (int4Backend === 'native' && quantization !== 'int4-groupwise') {
     throw new Error('KILN_KACF_INT4_BACKEND=native requires KILN_KACF_QUANTIZATION=int4-groupwise');
   }
+  const cachePrecision = String(env.KILN_KACF_KV_CACHE_PRECISION || 'fp32').trim();
+  if (!['fp32', 'fp16', 'bf16'].includes(cachePrecision)) {
+    throw new Error('KILN_KACF_KV_CACHE_PRECISION must be fp32, fp16 or bf16');
+  }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
     ? null
@@ -122,6 +126,7 @@ export function createKacfRuntimeClient({
         device,
       ];
       if (threads !== null) args.push('--threads', String(threads));
+      args.push('--kv-cache-precision', cachePrecision);
       if (quantization !== 'none') args.push('--quantization', quantization);
       if (quantization === 'int4-groupwise') {
         args.push('--int4-tile-groups', String(int4TileGroups));
