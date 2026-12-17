@@ -158,6 +158,7 @@ def test_controller_training_calibration_and_adaptive_inference_round_trip(tmp_p
 
     calibrated_model = KACFModel(KACFConfig(**trained_payload["config"]["config"]))
     calibrated_model.load_state_dict(trained_payload["model"], strict=True)
+    calibrated_model.eval()
     result = calibrated_model.forward_adaptive(
         torch.tensor([[1, 2, 3, 4]], dtype=torch.long),
         risk=torch.zeros((1, 4)),
