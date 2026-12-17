@@ -315,7 +315,7 @@ python -m training.train.train_kacf --data training/data/smoke.jsonl --steps 20
 Measure the randomly initialized prototype at every configured depth:
 
 ```bash
-python training/benchmarks/benchmark_kacf.py --device cpu --warmup 5 --iterations 30
+python -m training.benchmarks.benchmark_kacf --device cpu --warmup 5 --iterations 30
 ```
 
 The JSON report includes median and p90 latency, tokens/second, parameter
