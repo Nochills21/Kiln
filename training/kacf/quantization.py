@@ -89,7 +89,9 @@ class Int4Linear(nn.Module):
             raise RuntimeError("INT4 linear has no executable input groups")
         return output
 
-def quantize_model_int4(model: nn.Module, *, group_size: int = 64) -> int:
+def quantize_model_int4(
+    model: nn.Module, *, group_size: int = 64, tile_groups: int = 4
+) -> int:
     """Replace eligible Linear children in-place, excluding tied LM output head."""
     replaced = 0
     def visit(parent: nn.Module, prefix: str = "") -> None:
@@ -99,7 +101,7 @@ def quantize_model_int4(model: nn.Module, *, group_size: int = 64) -> int:
             if full_name == "lm_head":
                 continue
             if isinstance(child, nn.Linear):
-                setattr(parent, name, Int4Linear(child, group_size=group_size))
+                setattr(parent, name, Int4Linear(child, group_size=group_size, tile_groups=tile_groups))
                 replaced += 1
             else:
                 visit(child, full_name)
