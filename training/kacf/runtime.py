@@ -182,7 +182,7 @@ def generate(
         # KACF is currently next-token pretrained, not ChatML instruction-tuned.
         # Use ordinary text and reserve only a small prefix for the system
         # contract; the packed task and repository context get most of the window.
-        system_ids = tokenizer.encode(system.strip() + "\\n")
+        system_ids = tokenizer.encode(system.strip() + "\n")
         user_ids = tokenizer.encode(user)
         system_budget = min(len(system_ids), max(1, prompt_limit // 4))
         user_budget = prompt_limit - system_budget
@@ -206,10 +206,13 @@ def generate(
         generator.manual_seed(seed)
 
     eos_id = tokenizer.eos_id
-    for _ in range(output_limit):
-        context = input_ids[:, -config.max_seq_len :]
-        output = model(context)
-        next_logits = output["logits"][0, -1].float()
+    # Prefill once, then process only the newly generated token at each step.
+    # This keeps all prior per-layer keys/values instead of rerunning the
+    # complete prompt through every transformer layer for every token.
+    output = model.forward_with_cache(input_ids)
+    past_key_values = output["past_key_values"]
+    next_logits = output["logits"][0, -1].float()
+    for step_index in range(output_limit):
         next_id = _sample_next(
             next_logits,
             temperature=float(temperature),
@@ -219,8 +222,11 @@ def generate(
         if next_id == eos_id:
             break
         generated.append(next_id)
-        next_tensor = torch.tensor([[next_id]], dtype=torch.long, device=device)
-        input_ids = torch.cat((input_ids, next_tensor), dim=1)
+        if step_index + 1 < output_limit:
+            next_tensor = torch.tensor([[next_id]], dtype=torch.long, device=device)
+            output = model.forward_step(next_tensor, past_key_values)
+            past_key_values = output["past_key_values"]
+            next_logits = output["logits"][0, -1].float()
 
     text = tokenizer.decode(generated)
     for marker in stop or []:
