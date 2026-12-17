@@ -308,24 +308,25 @@ After running the local-agent benchmark with enough repetitions, rank models usi
 
 ```bash
 node agent/cli.mjs select-models .kiln/benchmarks/local-agent-latest.json
-node agent/cli.mjs resources . --effort deep > .kiln/resources.json\nnode agent/cli.mjs select-models .kiln/benchmarks/local-agent-latest.json --resources .kiln/resources.json --min-tasks 5
+node agent/cli.mjs resources . --effort deep > .kiln/resources.json
+node agent/cli.mjs select-models .kiln/benchmarks/local-agent-latest.json --resources .kiln/resources.json --min-tasks 5
 ```
 
 The selector validates the benchmark report and requires a minimum sample count (three runs per model by default). It ranks eligible candidates by the 95% Wilson lower confidence bound of observed task success, then p90 latency. It can exclude candidates that miss a supplied latency threshold or are marked as not fitting the supplied host-memory estimate. It abstains when no candidate meets the evidence thresholds.
 
 The report is advisory. It does not change the configured fast/strong model, download or load a model, or promote a candidate based on its name or size. Use the same held-out task suite and machine settings for comparisons; inspect per-task failures before changing defaults. A confidence bound cannot fix a biased or unrepresentative benchmark suite.
 
-## 10. Privacy and network boundary
+## 11. Privacy and network boundary
 
 - The base URL must use HTTP(S) with `127.0.0.1`, `::1` or `localhost`.
 - URL credentials, query strings and fragments are rejected.
 - Redirects are disabled for local inference requests.
-- No Authorization header is sent unless `KILN_LOCAL_API_KEY` is explicitly set.
+- Manual `--adapter local` sends no Authorization header unless `KILN_LOCAL_API_KEY` is explicitly set. Managed mode creates a random per-run key and passes it only to its loopback server/client pair.
 - A network error does not trigger a cloud-provider fallback.
 - Keep the model server bound to loopback. Other services on the same machine
   may still be able to contact it; Kiln's loopback check is not an OS firewall.
 
-## 11. What this does—and does not—mean
+## 12. What this does—and does not—mean
 
 A small local model will not have the raw breadth, pretraining scale or
 multimodal ability of a frontier hosted model simply because Kiln adds an agent
@@ -350,7 +351,7 @@ The next intelligence milestones should be measured, not guessed:
 The goal is not to pretend a small model is a data-center model. It is to make
 Kiln's complete local system unusually capable per byte, watt and second.
 
-## 12. Evidence-gated adaptive escalation
+## 13. Evidence-gated adaptive escalation
 
 During a run, Kiln classifies observed verification failures before spending a stronger reasoning tier. Repeated or stuck failures can justify a strategy change, but a tier escalation is allowed only when:
 
@@ -363,7 +364,7 @@ If escalation is not justified, Kiln may still re-plan within the existing tier 
 
 The policy is intentionally conservative. It does not claim that a higher tier is always better, and it does not automatically change the configured model ID. Use benchmark evidence from the model-selection report to decide which local models should occupy the fast and strong adapter slots.
 
-## 13. Run outcome evaluation
+## 14. Run outcome evaluation
 
 Kiln records one `run-outcome` event when an orchestrated run concludes. It captures the explicit run result, attempt/re-plan counts, final verifier state, acceptance gate and UI gate status. The event is derived from the orchestrator's verification state; synthesis prose is not used as evidence.
 
