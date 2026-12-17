@@ -354,6 +354,7 @@ class KACFModel(nn.Module):
             "halting_loss": halting_loss,
         }
 
+    @torch.inference_mode()
     def forward_adaptive(
         self,
         input_ids: Tensor,
