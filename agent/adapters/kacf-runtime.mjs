@@ -44,11 +44,11 @@ export function createKacfRuntimeClient({
     throw new Error('KILN_KACF_DEVICE must be auto, cpu or cuda');
   }
   const quantization = String(env.KILN_KACF_QUANTIZATION || 'none').trim();
-  if (!['none', 'int8-dynamic'].includes(quantization)) {
-    throw new Error('KILN_KACF_QUANTIZATION must be none or int8-dynamic');
+  if (!['none', 'int8-dynamic', 'int4-groupwise'].includes(quantization)) {
+    throw new Error('KILN_KACF_QUANTIZATION must be none, int8-dynamic or int4-groupwise');
   }
-  if (quantization === 'int8-dynamic' && device === 'cuda') {
-    throw new Error('KILN_KACF_QUANTIZATION=int8-dynamic requires KILN_KACF_DEVICE=cpu or auto');
+  if (quantization !== 'none' && device === 'cuda') {
+    throw new Error('KILN_KACF_QUANTIZATION requires KILN_KACF_DEVICE=cpu or auto');
   }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
