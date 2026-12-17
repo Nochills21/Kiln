@@ -15,7 +15,7 @@ from torch.utils.cpp_extension import load, is_ninja_available
 
 @lru_cache(maxsize=1)
 def load_native_int4():
-    """Compile and load the first-party scalar CPU kernel once per process."""
+    """Compile and load the first-party CPU kernel with runtime AVX2 dispatch once per process."""
     if not is_ninja_available():
         raise RuntimeError(
             "native INT4 requires Ninja; install it with 'python -m pip install ninja'"
@@ -23,7 +23,7 @@ def load_native_int4():
     compiler = shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
     if compiler is None:
         raise RuntimeError(
-            "native INT4 requires a C++17 compiler (g++, clang++ or c++)"
+            "native INT4 requires a C++20 compiler (g++, clang++ or c++)"
         )
     source = Path(__file__).resolve().parent / "native" / "int4_cpu.cpp"
     if not source.is_file():
