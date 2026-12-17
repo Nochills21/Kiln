@@ -1473,6 +1473,7 @@ export function createOrchestrator(options) {
           if (
             wantsStrategyChange &&
             (!breakerDecision.shouldEscalate || guardResult.stuck) &&
+            !breakerDecision.tripped &&
             replans < policy.maxReplans
           ) {
             replans += 1;
