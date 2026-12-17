@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { PassThrough, Writable } from 'node:stream';
+
+import { createModelAdapters } from '../agent/adapters/models.mjs';
+
+function fakeRuntimeSpawn() {
+  const calls = [];
+  const children = [];
+  const spawnImpl = (executable, args, options) => {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new Writable({
+      write(chunk, encoding, callback) {
+        try {
+          const request = JSON.parse(String(chunk).trim());
+          calls.push(request);
+          queueMicrotask(() => {
+            child.stdout.write(JSON.stringify({
+              type: 'result',
+              id: request.id,
+              text: '<kiln_blueprint>{}</kiln_blueprint>',
+              usage: { prompt_tokens: 12, completion_tokens: 4 },
+            }) + '\n');
+          });
+          callback();
+        } catch (error) {
+          callback(error);
+        }
+      },
+    });
+    child.kill = () => {
+      child.stdout.end();
+      child.stderr.end();
+      child.emit('exit', null, 'SIGTERM');
+      return true;
+    };
+    children.push({ child, executable, args, options });
+    queueMicrotask(() => {
+      child.stdout.write(JSON.stringify({
+        type: 'ready',
+        model: {
+          id: 'kacf:fixture',
+          parameter_count: 1234,
+          device: 'cpu',
+          max_seq_len: 32,
+        },
+      }) + '\n');
+    });
+    return child;
+  };
+  return { spawnImpl, calls, children };
+}
+
+test('the KACF adapter runs planner, builder and debugger through one resident native process', async () => {
+  const fake = fakeRuntimeSpawn();
+  const adapters = createModelAdapters({
+    root: import.meta.dirname,
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'artifacts/kacf-fixture.pt',
+      KILN_KACF_DEVICE: 'cpu',
+      KILN_KACF_THREADS: '2',
+    },
+    fetchImpl: () => {
+      assert.fail('KACF must not perform HTTP inference');
+    },
+    spawnImpl: fake.spawnImpl,
+  });
+
+  assert.equal(adapters.kind, 'kacf');
+  assert.equal(adapters.models.planner, 'kacf:kacf-fixture.pt');
+
+  const planner = await adapters.planner({
+    brief: 'Add a small helper',
+    repoMap: 'src/helper.ts exports helper',
+  });
+  const builder = await adapters.builder({
+    brief: 'Add a small helper',
+    blueprint: {
+      goal: 'Add helper',
+      files: [{ path: 'src/helper.ts', action: 'create' }],
+      contracts: [],
+      dependencies: { add: [], remove: [] },
+    },
+    repoMap: 'src/helper.ts',
+  });
+  const debuggerResult = await adapters.debugger({
+    brief: 'Fix helper',
+    diagnostics: [{ file: 'src/helper.ts', line: 1, code: 'TS1000', message: 'syntax' }],
+    repoMap: 'src/helper.ts',
+  });
+
+  assert.match(planner.text, /<kiln_blueprint>/);
+  assert.match(builder.text, /<kiln_blueprint>/);
+  assert.match(debuggerResult.text, /<kiln_blueprint>/);
+  assert.equal(fake.children.length, 1, 'the model process starts only once');
+  assert.equal(fake.calls.length, 3);
+  assert.deepEqual(fake.calls.map((entry) => entry.id), ['1', '2', '3']);
+  assert.ok(fake.calls.every((entry) => entry.prompt.includes('<|assistant|>')));
+  assert.equal(fake.children[0].executable, process.platform === 'win32' ? 'python' : 'python3');
+  assert.deepEqual(fake.children[0].args.slice(0, 2), ['-m', 'training.kacf.runtime']);
+  assert.equal(fake.children[0].options.shell, false);
+
+  adapters.close();
+});
+
+
+test('the KACF adapter requires a local checkpoint and never requires a model-server URL', () => {
+  assert.throws(
+    () => createModelAdapters({ mode: 'kacf', env: {} }),
+    /KILN_KACF_CHECKPOINT/,
+  );
+  const fake = fakeRuntimeSpawn();
+  const adapters = createModelAdapters({
+    mode: 'kacf',
+    env: { KILN_KACF_CHECKPOINT: 'model.pt' },
+    spawnImpl: fake.spawnImpl,
+  });
+  assert.equal(adapters.kind, 'kacf');
+  adapters.close();
+});
