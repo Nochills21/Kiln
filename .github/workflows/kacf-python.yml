@@ -18,6 +18,8 @@ on:
     branches:
       - "feat/kacf-first-party-compute-fabric"
     paths:
+      - "training/train/train_kacf_controller.py"
+      - "training/train/calibrate_kacf_controller.py"
       - "training/kacf/**"
       - "training/train/train_kacf.py"
       - "training/train/train_kacf_tokenizer.py"
