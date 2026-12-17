@@ -408,6 +408,10 @@ class KACFModel(nn.Module):
                 or len(raw_temperatures) != max(self.config.layers - 1, 0)
                 or not isinstance(threshold, (int, float))
                 or not 0.0 <= float(threshold) <= 1.0
+                or not isinstance(calibration.get("high_risk_threshold"), (int, float))
+                or not 0.0 <= float(calibration.get("high_risk_threshold")) <= 1.0
+                or not isinstance(calibration.get("sample_count"), int)
+                or calibration.get("sample_count", 0) < 1
                 or any(
                     not isinstance(value, (int, float))
                     or not 0.05 <= float(value) <= 20.0
