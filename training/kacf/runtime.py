@@ -147,6 +147,12 @@ def load_runtime(
         if not quantized_names:
             raise ValueError("model has no eligible Linear layers to quantize")
         model = quantize_dynamic(model, qconfig_spec=quantized_names, dtype=torch.qint8, inplace=True)
+    int4_tile_weight_bytes = max((
+        module.out_features
+        * min(module.tile_groups * module.group_size, module.in_features)
+        * torch.empty((), dtype=torch.float32).element_size()
+        for module in model.modules() if isinstance(module, Int4Linear)
+    ), default=0)
     identity = {
         "id": f"kacf:{checkpoint_path.stem}",
         "checkpoint": str(checkpoint_path.resolve()),
@@ -159,6 +165,7 @@ def load_runtime(
         "quantized_linear_count": sum(1 for module in model.modules() if isinstance(module, (torch.ao.nn.quantized.dynamic.Linear, Int4Linear))),
         "int4_group_size": 64 if quantization == "int4-groupwise" else None,
         "int4_tile_groups": int4_tile_groups if quantization == "int4-groupwise" else None,
+        "int4_max_temp_tile_weight_bytes": int4_tile_weight_bytes,
         "vocab_size": config.vocab_size,
         "max_seq_len": config.max_seq_len,
         "layers": config.layers,
