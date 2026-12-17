@@ -376,4 +376,78 @@ Each target must be in `[1, model.config.layers]`. A target of `d` means continu
 
 At inference, `AdaptiveDepthPolicy.decide_from_continue_probabilities` uses held-out-calibrated continuation probabilities. It stops at the first layer whose continuation probability is at or below the calibrated threshold, respects the configured minimum depth, and overrides stopping for high-risk tokens. If calibration is unavailable, it always selects maximum depth.
 
-This is a trainable controller interface, not yet a trained or calibrated controller. The smoke trainer does not manufacture depth labels, and no quality/latency gain is claimed. A production gate still needs curated depth supervision, held-out calibration, same-weight dense/adaptive quality tests, and adversarial risk evaluation.
+This is a trainable and runnable controller pipeline, but not a production-validated controller. The scripts do not manufacture depth labels, and no quality/latency gain is claimed. A release gate still needs independently curated depth supervision, held-out task-quality evaluation, same-weight dense/adaptive comparisons, and adversarial risk testing.
+
+
+
+### Controller dataset, training and calibration
+
+The controller dataset is local JSONL. Each line has one tokenized sequence,
+one externally justified depth target per token, and label provenance:
+
+{
+  "format":"kiln-kacf-controller-data-v1",
+  "sample_id":"sample-0001",
+  "input_ids":[12,44,81,9],
+  "depth_targets":[1,2,3,3],
+  "label_source":"same_weight_quality_sweep_v1",
+  "label_evidence":"earliest depth passing the frozen same-weight quality gate"
+}
+
+label_source must be same_weight_quality_sweep_v1 or human_review_v1.
+label_evidence is required. IDs and targets must have equal non-zero length;
+token IDs and depths are range-checked against the checkpoint. Optional risk
+is a [0,1] value per token. Do not create targets from the controller's own
+uncalibrated predictions. A quality-sweep label should represent the earliest
+depth that passes the same frozen task-quality criteria as full-depth output.
+
+Train only the controller heads while freezing all language-model weights:
+
+```bash
+python -m training.train.train_kacf_controller \
+  --checkpoint artifacts/kacf-small.pt \
+  --train-data training/data/controller_train.jsonl \
+  --output artifacts/kacf-controller.pt \
+  --steps 500 --device cpu
+```
+
+Use a separate, non-overlapping calibration file. Calibration fits per-layer
+temperature scaling and selects the largest continuation threshold whose
+observed false-stop rate on that calibration set stays within the requested
+limit:
+
+```bash
+python -m training.train.calibrate_kacf_controller \
+  --checkpoint artifacts/kacf-controller.pt \
+  --calibration-data training/data/controller_calibration.jsonl \
+  --output artifacts/kacf-controller-calibration.json \
+  --min-samples 100 --max-false-stop-rate 0.01 --device cpu
+```
+
+The calibration command checks that the calibration file hash differs from
+the controller-training file hash. The artifact records the exact checkpoint
+SHA-256; adaptive inference requires that fingerprint as well as a ready
+calibration artifact. Example:
+
+```python
+from pathlib import Path
+import json
+from training.kacf.controller import sha256_file
+
+calibration = json.loads(Path("artifacts/kacf-controller-calibration.json").read_text())
+fingerprint = sha256_file(Path("artifacts/kacf-controller.pt"))
+result = model.forward_adaptive(
+    input_ids,
+    risk=risk_scores,  # one externally estimated [0, 1] value per token
+    calibration=calibration,
+    model_fingerprint=fingerprint,
+)
+```
+
+A calibration artifact below its minimum sample count, lacking positive or
+negative continuation examples, or belonging to another checkpoint is not
+usable. The model then runs full depth. High-risk tokens also run full depth.
+The controller's observed false-stop rate is a calibration-set statistic,
+not a guarantee on new or adversarial inputs. This pipeline does not yet
+prove that early-exited outputs preserve task quality or produce a speedup
+on any particular CPU.
