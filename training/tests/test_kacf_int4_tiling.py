@@ -98,3 +98,24 @@ def test_runtime_rejects_invalid_int4_tile_group_setting(tmp_path):
             quantization="int4-groupwise",
             int4_tile_groups=0,
         )
+
+
+def test_runtime_reports_bounded_fp32_weight_tile_memory(tmp_path):
+    from training.tests.test_kacf_runtime import write_checkpoint
+    from training.kacf.runtime import load_runtime
+
+    checkpoint = tmp_path / "int4-memory-estimate.pt"
+    write_checkpoint(checkpoint)
+    model, _, _, identity = load_runtime(
+        checkpoint,
+        device_name="cpu",
+        threads=1,
+        quantization="int4-groupwise",
+        int4_tile_groups=2,
+    )
+    expected = max(
+        layer.out_features * min(2 * layer.group_size, layer.in_features) * 4
+        for layer in model.modules() if isinstance(layer, Int4Linear)
+    )
+    assert identity["int4_max_temp_tile_weight_bytes"] == expected
+    assert expected > 0
