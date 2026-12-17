@@ -64,3 +64,37 @@ def test_default_tile_groups_reduce_matmul_launch_count_from_one_per_group():
     layer = Int4Linear(torch.nn.Linear(1024, 16), group_size=32)
     assert layer.tile_groups == 4
     assert layer.padded_in_features // layer.group_size == 32
+
+def test_runtime_exposes_and_reports_int4_tile_group_setting(tmp_path):
+    from training.tests.test_kacf_runtime import write_checkpoint
+    from training.kacf.runtime import load_runtime
+
+    checkpoint = tmp_path / "int4-tiles.pt"
+    write_checkpoint(checkpoint)
+    model, _, _, identity = load_runtime(
+        checkpoint,
+        device_name="cpu",
+        threads=1,
+        quantization="int4-groupwise",
+        int4_tile_groups=2,
+    )
+    layers = [module for module in model.modules() if isinstance(module, Int4Linear)]
+    assert layers
+    assert all(layer.tile_groups == 2 for layer in layers)
+    assert identity["int4_tile_groups"] == 2
+
+
+def test_runtime_rejects_invalid_int4_tile_group_setting(tmp_path):
+    from training.tests.test_kacf_runtime import write_checkpoint
+    from training.kacf.runtime import load_runtime
+
+    checkpoint = tmp_path / "int4-invalid-tiles.pt"
+    write_checkpoint(checkpoint)
+    with pytest.raises(ValueError, match="int4_tile_groups"):
+        load_runtime(
+            checkpoint,
+            device_name="cpu",
+            threads=1,
+            quantization="int4-groupwise",
+            int4_tile_groups=0,
+        )
