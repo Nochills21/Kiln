@@ -28,6 +28,7 @@
 const { app, BrowserWindow, Menu, ipcMain, shell, session } = require('electron');
 const path = require('node:path');
 const local = require('./local-runtime');
+const retrieval = require('./retrieval');
 
 const APP_URL = process.env.KILN_DESKTOP_URL || 'https://kiln.zaidthaersaadeh.workers.dev/app';
 const ORIGIN = new URL(APP_URL).origin;
@@ -123,15 +124,29 @@ function createWindow() {
 
 // --- local mode ---------------------------------------------------------------
 
-const localState = { runtime: null, error: null, modelName: null, window: null };
+const localState = { runtime: null, error: null, modelName: null, window: null, docs: null };
 
 function localInstall() {
   const { runtimeDir, modelsDir } = local.paths(app.getPath('userData'));
-  return { server: local.findServer(runtimeDir), model: local.findModel(modelsDir), runtimeDir, modelsDir };
+  const docs = path.join(modelsDir, 'kiln-docs.jsonl');
+  return {
+    server: local.findServer(runtimeDir),
+    model: local.findModel(modelsDir),
+    docs: require('node:fs').existsSync(docs) ? docs : null,
+    runtimeDir,
+    modelsDir,
+  };
 }
 
-async function startLocalModel(server, model) {
+async function startLocalModel(server, model, docs) {
   localState.modelName = path.basename(model);
+  if (docs) {
+    try {
+      localState.docs = retrieval.loadIndex(docs);
+    } catch (error) {
+      console.error(`docs index unavailable: ${error.message}`);
+    }
+  }
   try {
     localState.runtime = await local.start({ server, model });
   } catch (error) {
@@ -186,20 +201,37 @@ function validMessages(messages) {
   );
 }
 
+function withContext(messages, context) {
+  if (messages[0]?.role === 'system') {
+    return [{ role: 'system', content: `${messages[0].content}\n\n${context}` }, ...messages.slice(1)];
+  }
+  return [{ role: 'system', content: context }, ...messages];
+}
+
 function registerLocalIpc() {
   ipcMain.handle('kiln-local:status', (event) => {
     if (!fromLocalPage(event)) throw new Error('not allowed');
-    return { ready: Boolean(localState.runtime), error: localState.error, modelName: localState.modelName };
+    return {
+      ready: Boolean(localState.runtime),
+      error: localState.error,
+      modelName: localState.modelName,
+      docs: localState.docs?.size || 0,
+    };
   });
   ipcMain.handle('kiln-local:chat', async (event, id, messages) => {
     if (!fromLocalPage(event)) throw new Error('not allowed');
     if (!localState.runtime) throw new Error(localState.error || 'the model is still starting');
     if (!Number.isInteger(id) || !validMessages(messages)) throw new Error('bad request');
-    return local.chat(localState.runtime, messages, {
+    // Look up the docs for the latest question and give the model the passages.
+    const question = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+    const { context, sources } = retrieval.groundingFor(localState.docs, question);
+    const grounded = context ? withContext(messages, context) : messages;
+    const text = await local.chat(localState.runtime, grounded, {
       onToken: (piece) => {
         if (!event.sender.isDestroyed()) event.sender.send('kiln-local:token', id, piece);
       },
     });
+    return { text, sources };
   });
   ipcMain.handle('kiln-local:open-online', (event) => {
     if (!fromLocalPage(event)) throw new Error('not allowed');
@@ -238,9 +270,9 @@ function menu() {
         {
           label: 'Kiln on this computer (offline)',
           click: () => {
-            const { server, model } = localInstall();
+            const { server, model, docs } = localInstall();
             if (server && model) {
-              if (!localState.runtime && !localState.error) startLocalModel(server, model);
+              if (!localState.runtime && !localState.error) startLocalModel(server, model, docs);
               createLocalWindow();
             } else {
               shell.openExternal('https://github.com/Nochills21/Kiln/blob/main/desktop/README-local.md').catch(() => {});
@@ -275,9 +307,9 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setUserAgent(browserUserAgent());
     menu();
     registerLocalIpc();
-    const { server, model } = localInstall();
+    const { server, model, docs } = localInstall();
     if (!SMOKE && server && model && !process.env.KILN_DESKTOP_ONLINE) {
-      startLocalModel(server, model);
+      startLocalModel(server, model, docs);
       createLocalWindow();
     } else {
       createWindow();

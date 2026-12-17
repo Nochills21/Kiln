@@ -14,3 +14,5 @@ textarea { flex: 1; resize: none; background: var(--panel); color: var(--text); 
 button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 0 18px; font-weight: 600; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
 button.link { background: none; color: var(--muted); padding: 0; font-weight: 400; text-decoration: underline; }
+.sources { align-self: flex-start; max-width: 760px; font-size: 12px; color: var(--muted); margin-top: -8px; }
+.sources a { color: var(--muted); }

@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [model, training, hardware]
 created: "2026-12-17T14:28:59"
-updated: "2026-12-17T17:05:13"
+updated: "2026-12-17T20:56:17"
 ---
 
 <!-- compiled_truth -->
@@ -47,5 +47,11 @@ Kiln's model will start from a permissive (Apache 2.0), well-documented open-wei
 - time: 2026-12-17T17:05:13
   kind: decision
   summary: "The coding agent gained --adapter local: every role runs on Kiln's own model through an OpenAI-compatible server on this computer (llama-server), loopback-only by default, no API keys. DeepSeek/Nemotron remain available as --adapter live for development comparison, not as a runtime dependency."
+  source: 2026-12-17
+  affects: [kiln-model-base-strategy]
+
+- time: 2026-12-17T20:56:17
+  kind: decision
+  summary: "Default training target is now SmolLM2-1.7B with LoRA rank 64 (frozen 16-bit base, adapters merged at save) on Kaggle's free T4; 360M stays as the fast option. Kiln is also trained to use looked-up docs: ~28% of stage 2 rows carry 3 retrieved passages (the right one plus distractors) and cite the right one, matching the desktop app's offline BM25 lookup over 9,160 licensed passages."
   source: 2026-12-17
   affects: [kiln-model-base-strategy]

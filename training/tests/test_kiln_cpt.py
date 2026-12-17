@@ -226,3 +226,18 @@ def test_precision_matches_the_gpu() -> None:
     assert choose_precision("auto", "cuda", None) == "bf16"  # AMD ROCm
     assert choose_precision("auto", "cpu", None) == "fp32"
     assert choose_precision("fp32", "cuda", (9, 0)) == "fp32"
+
+
+@pytest.mark.skipif(not HAVE_TORCH, reason="PyTorch is not installed")
+def test_lora_training_merges_into_a_plain_model(tmp_path: Path) -> None:
+    domain, replay = write_fixture_data(tmp_path)
+    out = tmp_path / "lora"
+    done = subprocess.run([sys.executable, str(CPT / "train_cpt.py"), "--smoke", "--device", "cpu", "--domain-dir", str(domain),
+                           "--replay-file", str(replay), "--replay-heldout-percent", "30", "--tokens", "2000", "--seq-len", "64",
+                           "--micro-batch", "2", "--grad-accum", "2", "--eval-tokens", "300", "--lora-rank", "4",
+                           "--lr", "3e-3", "--out", str(out)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert "LoRA rank 4" in done.stdout
+    config = json.loads((out / "final" / "config.json").read_text())
+    assert config["architectures"] == ["LlamaForCausalLM"]  # merged: no adapter files needed downstream
+    assert not (out / "final" / "adapter_config.json").exists()

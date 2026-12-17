@@ -59,6 +59,12 @@ if ($Model) {
     if (-not $Model.ToLower().EndsWith(".gguf")) { throw "The model must be a .gguf file (it is in kiln-results.zip)." }
     Copy-Item $Model $Models -Force
     Write-Host "copied to $Models"
+    # The docs passages ship next to the model in kiln-results.
+    $docs = Join-Path (Split-Path $Model -Parent) "kiln-docs.jsonl"
+    if (Test-Path $docs) {
+        Copy-Item $docs $Models -Force
+        Write-Host "docs passages installed: Kiln will look things up before answering"
+    }
 }
 
 $server = Get-ChildItem $Runtime -Recurse -Filter "llama-server.exe" | Select-Object -First 1

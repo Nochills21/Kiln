@@ -34,6 +34,7 @@ for extra in (TRAINING / "kiln_cpt", TRAINING):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
+import lora  # noqa: E402
 from cpt_core import choose_precision, wsd_lr_factor  # noqa: E402
 from train_cpt import hardware, keep_awake, pick_device, read_jsonl, smoke_model_and_tokenizer  # noqa: E402
 
@@ -69,6 +70,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--device", default="auto")
     p.add_argument("--seed", type=int, default=1234)
     p.add_argument("--precision", choices=["auto", "bf16", "fp16", "fp32"], default="auto")
+    p.add_argument("--lora-rank", type=int, default=0, help="0 = full training; e.g. 64 for 1.7B on a 16 GB GPU")
     p.add_argument("--smoke", action="store_true")
     return p.parse_args(argv)
 
@@ -88,7 +90,14 @@ def encode(messages: list[dict[str, str]], tokenizer, seq_len: int) -> tuple[lis
     """Token ids and labels; only assistant content (and its end marker) is learned."""
     ids: list[int] = []
     labels: list[int] = []
-    for message in [{"role": "system", "content": SYSTEM}, *messages]:
+    # A row may bring its own system context (looked-up passages); it is added
+    # after Kiln's system prompt in one system turn, exactly as the desktop app does.
+    if messages and messages[0]["role"] == "system":
+        system = {"role": "system", "content": f"{SYSTEM}\n\n{messages[0]['content']}"}
+        messages = messages[1:]
+    else:
+        system = {"role": "system", "content": SYSTEM}
+    for message in [system, *messages]:
         head = tokenizer(f"<|im_start|>{message['role']}\n", add_special_tokens=False)["input_ids"]
         body = tokenizer(f"{message['content']}<|im_end|>\n", add_special_tokens=False)["input_ids"]
         ids += head + body
@@ -197,10 +206,13 @@ def main(argv: list[str] | None = None) -> int:
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(args.model)
-        model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.float32, attn_implementation="sdpa")
+        model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=lora.base_dtype(precision, args.lora_rank > 0),
+                                                     attn_implementation="sdpa")
         model.gradient_checkpointing_enable()
         model.config.use_cache = False
     ensure_chat_format(model, tokenizer)
+    if args.lora_rank > 0:
+        model = lora.apply(model, args.lora_rank)
     model.to(device)
 
     train = [encode(r["messages"], tokenizer, args.seq_len) for r in train_rows]
@@ -208,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
     per_step = args.micro_batch * args.grad_accum
     total_steps = max(1, int(len(train) * args.epochs / per_step))
     run_steps = min(total_steps, args.max_steps) if args.max_steps else total_steps
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=args.weight_decay)
+    optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.lr, betas=(0.9, 0.95), weight_decay=args.weight_decay)
 
     checkpoint = args.out / "checkpoint.pt"
     state: dict[str, Any] = {"step": 0, "seconds": 0.0, "before": None}
@@ -216,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
         saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
         if saved.get("total_steps") != total_steps:
             raise SystemExit("checkpoint.pt belongs to a different run plan; use a new --out directory")
-        model.load_state_dict(saved["model_state"])
+        lora.load_checkpoint_state(model, saved["model_state"])
         optimizer.load_state_dict(saved["optimizer_state"])
         state.update(saved["state"])
         print(f"resumed at step {state['step']}/{total_steps}")
@@ -227,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def save() -> None:
         tmp = checkpoint.with_suffix(".tmp")
-        torch.save({"total_steps": total_steps, "model_state": model.state_dict(),
+        torch.save({"total_steps": total_steps, "model_state": lora.checkpoint_state(model),
                     "optimizer_state": optimizer.state_dict(), "state": state}, tmp)
         os.replace(tmp, checkpoint)
 
@@ -276,6 +288,7 @@ def main(argv: list[str] | None = None) -> int:
              **abstention_probe(model, tokenizer, device, args.max_new_tokens)}
     decision = decide_sft(state["before"], after)
     final = args.out / "final"
+    model = lora.merged(model)
     model.config.use_cache = True
     model.save_pretrained(final, safe_serialization=True)
     tokenizer.save_pretrained(final)

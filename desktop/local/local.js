@@ -21,6 +21,22 @@ function bubble(role, text) {
   return el;
 }
 
+function showSources(sources) {
+  const list = document.createElement('div');
+  list.className = 'sources';
+  list.append('Looked up: ');
+  sources.forEach((source, i) => {
+    const link = document.createElement('a');
+    link.href = source.url; // opens in the browser; the page itself never navigates
+    link.textContent = `[${source.n}] ${source.source}: ${source.title}`;
+    link.title = `${source.licence}`;
+    if (i) list.append(' · ');
+    list.append(link);
+  });
+  log.appendChild(list);
+  log.scrollTop = log.scrollHeight;
+}
+
 function setStatus(text, kind) {
   statusEl.textContent = text;
   statusEl.className = `status ${kind || ''}`;
@@ -29,7 +45,8 @@ function setStatus(text, kind) {
 async function refresh() {
   const status = await window.kilnLocal.status();
   if (status.ready) {
-    setStatus(`Running on this computer: ${status.modelName}`, 'ready');
+    const docs = status.docs ? ` · ${status.docs.toLocaleString()} docs passages` : '';
+    setStatus(`Running on this computer: ${status.modelName}${docs}`, 'ready');
     input.disabled = false;
     send.disabled = false;
     input.focus();
@@ -51,11 +68,15 @@ form.addEventListener('submit', async (event) => {
   bubble('user', text);
   const reply = bubble('assistant', '');
   try {
-    const full = await window.kilnLocal.chat([{ role: 'system', content: SYSTEM }, ...history.slice(-12)], (piece) => {
-      reply.textContent += piece;
-      log.scrollTop = log.scrollHeight;
-    });
+    const { text: full, sources } = await window.kilnLocal.chat(
+      [{ role: 'system', content: SYSTEM }, ...history.slice(-12)],
+      (piece) => {
+        reply.textContent += piece;
+        log.scrollTop = log.scrollHeight;
+      },
+    );
     history.push({ role: 'assistant', content: full });
+    if (sources?.length) showSources(sources);
   } catch (error) {
     reply.textContent = `Error: ${error.message || error}`;
   } finally {

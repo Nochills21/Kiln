@@ -137,3 +137,37 @@ def test_sft_smoke_trains_resumes_and_reports_abstention(tmp_path: Path) -> None
     for key in ("eval_loss", "fake_refused", "real_answered"):
         assert key in report["before"] and key in report["after"]
     assert "accept" in report["decision"] and (out / "final").exists()
+
+
+@pytest.mark.skipif(not HAVE_TORCH, reason="PyTorch is not installed")
+def test_sft_with_lora_resumes_and_saves_a_merged_model(tmp_path: Path) -> None:
+    data = tmp_path / "sft"
+    data.mkdir()
+    rows = list(bsd.doc_qa(fixture_docs())) + list(bsd.abstention(fixture_docs()))
+    (data / "sft_train.jsonl").write_text("\n".join(json.dumps(r) for r in rows * 3) + "\n", encoding="utf-8")
+    (data / "sft_eval.jsonl").write_text("\n".join(json.dumps(r) for r in rows[:4]) + "\n", encoding="utf-8")
+    out = tmp_path / "run"
+    base = [sys.executable, str(SFT / "train_sft.py"), "--smoke", "--device", "cpu", "--data-dir", str(data), "--lora-rank", "4",
+            "--micro-batch", "2", "--grad-accum", "2", "--epochs", "1", "--save-every", "1", "--max-new-tokens", "4", "--out", str(out)]
+    first = subprocess.run([*base, "--max-steps", "1"], capture_output=True, text=True)
+    assert first.returncode == 0, first.stderr[-2000:]
+    second = subprocess.run(base, capture_output=True, text=True)
+    assert second.returncode == 0, second.stderr[-2000:]
+    assert "resumed at step 1" in second.stdout
+    assert (out / "final" / "config.json").exists() and not (out / "final" / "adapter_config.json").exists()
+
+
+def test_grounded_examples_cite_the_right_passage_among_distractors() -> None:
+    docs = fixture_docs() + [doc(f"src/content/learn/page{i}.md", f"# Page {i}\n\n## Topic number {i} explained\n\n{BODY}") for i in range(6)]
+    qa = list(bsd.doc_qa(docs))
+    rows = list(bsd.grounded(qa, share=100))
+    assert len(rows) == len(qa)
+    for row in rows:
+        system, user, answer = row["messages"]
+        assert system["role"] == "system" and system["content"].startswith(bsd.GROUNDING_HEADER)
+        cited = int(answer["content"].rsplit("[", 1)[1].rstrip("]"))
+        block = system["content"].split(f"[{cited}] ", 1)[1]
+        title = row["ref"].split("#", 1)[1]
+        assert block.split("\n", 1)[0].endswith(title)  # the cited passage is the one answering the question
+        assert system["content"].count("\n[") >= 2  # distractors are present
+        assert row["split_key"] == row["ref"].removeprefix("grounded:")
