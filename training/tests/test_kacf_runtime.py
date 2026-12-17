@@ -484,3 +484,27 @@ def test_runtime_rejects_int4_groupwise_quantization_on_cuda(tmp_path):
         load_runtime(
             checkpoint, device_name="cuda", threads=1, quantization="int4-groupwise"
         )
+
+
+def test_int4_forward_matches_reference_without_full_matrix_dequantization(monkeypatch):
+    torch.manual_seed(123)
+    source = torch.nn.Linear(70, 19, bias=True)
+    quantized = Int4Linear(source, group_size=16)
+    inputs = torch.randn(2, 3, 70)
+    reference_weight = quantized.dequantize_weight()
+    reference = torch.nn.functional.linear(inputs, reference_weight, quantized.bias)
+    actual = quantized(inputs)
+    torch.testing.assert_close(actual, reference, rtol=1e-5, atol=1e-5)
+
+    def forbidden_full_dequantization(*args, **kwargs):
+        raise AssertionError("forward must not reconstruct the full FP32 matrix")
+
+    monkeypatch.setattr(quantized, "dequantize_weight", forbidden_full_dequantization)
+    tiled = quantized(inputs)
+    torch.testing.assert_close(tiled, reference, rtol=1e-5, atol=1e-5)
+
+
+def test_int4_forward_validates_input_feature_width():
+    quantized = Int4Linear(torch.nn.Linear(16, 8), group_size=8)
+    with pytest.raises(ValueError, match="expected input feature width"):
+        quantized(torch.randn(2, 15))
