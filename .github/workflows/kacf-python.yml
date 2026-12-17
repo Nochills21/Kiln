@@ -42,4 +42,4 @@ jobs:
       - name: Run first-party model and tokenizer tests
         run: python -m pytest -q training/tests/test_kacf_model.py training/tests/test_kacf_tokenizer.py
       - name: Smoke-test CPU benchmark
-        run: python training/benchmarks/benchmark_kacf.py --device cpu --width 32 --heads 4 --layers 2 --experts 2 --top-k 1 --sequence-length 8 --warmup 0 --iterations 2
+        run: python -m training.benchmarks.benchmark_kacf --device cpu --width 32 --heads 4 --layers 2 --experts 2 --top-k 1 --sequence-length 8 --warmup 0 --iterations 2
