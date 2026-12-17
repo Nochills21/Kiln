@@ -43,38 +43,61 @@ def pair_hash(prompt: Any, answer: Any) -> str:
     return _digest(f"{prompt if prompt is not None else ''}\u0000{answer if answer is not None else ''}")
 
 
+# Short answers ("Yes.", "Use flexbox.") are too generic to match on alone.
+MIN_ANSWER_CHARS = 40
+
+
+def answer_hash(answer: Any) -> str:
+    return _digest(normalize_text(answer))
+
+
 def norm_pair_hash(prompt: Any, answer: Any) -> str:
     return _digest(f"{normalize_text(prompt)}\u0000{normalize_text(answer)}")
 
 
 @dataclass
 class CorpusGate:
-    """Exact and normalised hashes of every corpus pair that may not train."""
+    """Hashes of every corpus pair, and every answer, that may not train."""
 
     blocked_exact: set[str] = field(default_factory=set)
     blocked_norm: set[str] = field(default_factory=set)
+    blocked_answers: set[str] = field(default_factory=set)
     verified_exact: set[str] = field(default_factory=set)
 
     @classmethod
-    def load(cls, manifest_path: Path = DEFAULT_MANIFEST) -> "CorpusGate":
+    def load(cls, manifest_path: Path = DEFAULT_MANIFEST, corpus_path: Path | None = DEFAULT_CORPUS) -> "CorpusGate":
         manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
         reviews = manifest.get("reviews") or {}
         gate = cls()
+        blocked_rows = set()
         for row in manifest.get("pairs") or []:
             if row[STATUS] == "verified" and row[HASH] in reviews:
                 gate.verified_exact.add(row[HASH])
             else:
                 gate.blocked_exact.add(row[HASH])
                 gate.blocked_norm.add(row[NORM_HASH])
+                blocked_rows.add(row[INDEX])
+        # An unreviewed answer stays out even under a different question.
+        if corpus_path is not None and Path(corpus_path).is_file():
+            corpus = json.loads(Path(corpus_path).read_text(encoding="utf-8"))
+            for index, pair in enumerate(corpus):
+                answer = pair.get("answer")
+                if index in blocked_rows and len(normalize_text(answer)) >= MIN_ANSWER_CHARS:
+                    gate.blocked_answers.add(answer_hash(answer))
         return gate
 
     def blocks(self, prompt: Any, answer: Any) -> bool:
         # A reviewed pair passes even when an unreviewed duplicate shares its
-        # normalised text; anything else that matches a blocked pair is held.
+        # normalised text; anything else that matches a blocked pair or a
+        # blocked answer is held.
         exact = pair_hash(prompt, answer)
         if exact in self.verified_exact:
             return False
-        return exact in self.blocked_exact or norm_pair_hash(prompt, answer) in self.blocked_norm
+        return (
+            exact in self.blocked_exact
+            or norm_pair_hash(prompt, answer) in self.blocked_norm
+            or answer_hash(answer) in self.blocked_answers
+        )
 
 
 def _last(messages: list[Any], role: str) -> str | None:

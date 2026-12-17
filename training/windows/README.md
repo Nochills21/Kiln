@@ -24,6 +24,8 @@ training\windows\kiln.ps1 benchmark        # ~10 min: measures real speed, estim
 training\windows\kiln.ps1 report benchmark # pushes the numbers so Claude can plan the run
 training\windows\kiln.ps1 train            # builds the corpus if needed, then trains
 training\windows\kiln.ps1 report           # pushes report.json when training is done
+training\windows\kiln.ps1 sft              # stage 2, after stage 1 is accepted
+training\windows\kiln.ps1 report sft-360m-001
 ```
 
 - **Stop any time** with Ctrl+C. Run `kiln.ps1 train` again to resume from the last checkpoint (saved every 50 steps).
@@ -35,6 +37,16 @@ training\windows\kiln.ps1 report           # pushes report.json when training is
 `train` continues pretraining **SmolLM2-360M** (Apache-2.0) on React, TypeScript, Vue and Svelte docs and source, plus the HTML Living Standard. All of it is permissively licensed, pinned to exact commits in `training/kiln_cpt/sources.yaml`, and recorded in `ATTRIBUTION.md`. 40% of each batch is general text from FineWeb-Edu, part of SmolLM2's own training data, so the model keeps what it already knows.
 
 The run measures web-dev perplexity and general perplexity before and after. `report.json` says **accept** only if web-dev perplexity improved by at least 2% and general perplexity rose by no more than 5%.
+
+## What stage 2 does
+
+`sft` fine-tunes the stage 1 model to chat and answer building questions, in ChatML. The data is built by `training/kiln_sft/build_sft_data.py`, and none of it was written by another model:
+
+- **Doc Q&A (~1,100 examples).** A question formed from each section heading of the React, TypeScript, Vue and Svelte docs, answered with that human-written section.
+- **Abstention (~140 examples).** Real React APIs answered from their reference pages; made-up names that look real answered with "I don't know of a React API called…".
+- **OpenAssistant.** Human-written conversations (Apache-2.0), English and Arabic, following the best-ranked reply at each turn.
+
+`report.json` accepts the run if held-out loss falls, made-up APIs (never seen in training) are refused at least as often as before, and real APIs are still answered.
 
 ## If something fails
 
