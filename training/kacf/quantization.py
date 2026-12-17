@@ -7,15 +7,18 @@ from torch.nn import functional as F
 
 class Int4Linear(nn.Module):
     """Linear layer with packed signed INT4 weights and bounded multi-group tiles."""
-    def __init__(self, source: nn.Linear, group_size: int = 64, tile_groups: int = 4):
+    def __init__(self, source: nn.Linear, group_size: int = 64, tile_groups: int = 4, backend: str = "pytorch"):
         super().__init__()
         if group_size < 2 or group_size % 2:
             raise ValueError("INT4 group_size must be an even integer >= 2")
         if type(tile_groups) is not int or tile_groups < 1 or tile_groups > 256:
             raise ValueError("tile_groups must be an integer from 1 to 256")
+        if backend not in {"pytorch", "native"}:
+            raise ValueError("INT4 backend must be pytorch or native")
         if source.weight.device.type != "cpu":
             raise ValueError("reference INT4 storage currently supports CPU weights only")
         self.tile_groups = tile_groups
+        self.backend = backend
         self.in_features = source.in_features
         self.out_features = source.out_features
         self.group_size = min(group_size, max(2, self.in_features))
@@ -54,6 +57,14 @@ class Int4Linear(nn.Module):
             raise ValueError(
                 f"expected input feature width {self.in_features}, got {inputs.shape[-1]}"
             )
+        if self.backend == "native":
+            from training.kacf.native_int4 import load_native_int4
+
+            extension = load_native_int4()
+            return extension.int4_linear_forward(
+                inputs, self.packed_weight, self.scales, self.bias,
+                self.in_features, self.group_size,
+            )
         output = None
         group_count = self.padded_in_features // self.group_size
         for first_group in range(0, group_count, self.tile_groups):
@@ -90,7 +101,8 @@ class Int4Linear(nn.Module):
         return output
 
 def quantize_model_int4(
-    model: nn.Module, *, group_size: int = 64, tile_groups: int = 4
+    model: nn.Module, *, group_size: int = 64, tile_groups: int = 4,
+    backend: str = "pytorch",
 ) -> int:
     """Replace eligible Linear children in-place, excluding tied LM output head."""
     replaced = 0
@@ -101,7 +113,9 @@ def quantize_model_int4(
             if full_name == "lm_head":
                 continue
             if isinstance(child, nn.Linear):
-                setattr(parent, name, Int4Linear(child, group_size=group_size, tile_groups=tile_groups))
+                setattr(parent, name, Int4Linear(
+                    child, group_size=group_size, tile_groups=tile_groups, backend=backend
+                ))
                 replaced += 1
             else:
                 visit(child, full_name)
