@@ -624,3 +624,21 @@ attributes; ARM builds do not include x86 intrinsics or require
 unsupported architectures retain scalar execution. Cross-architecture
 correctness must be verified on actual ARM hardware or an ARM CI runner before
 claiming ARM support as validated until the dedicated AArch64 CI job passes.
+
+
+### Reduced-precision KV cache storage
+
+The native KACF runtime can store its preallocated per-layer key/value cache
+in FP32 (default), FP16 or BF16 while keeping model weights and compute in
+the checkpoint's normal dtype. Set `KILN_KACF_KV_CACHE_PRECISION=fp16` or
+`KILN_KACF_KV_CACHE_PRECISION=bf16` for the Node adapter, or pass
+`--kv-cache-precision fp16` / `--kv-cache-precision bf16` to the Python
+runtime. This reduces cache tensor storage from four bytes to two bytes per
+value (50% for the cache tensors themselves). During attention, cached K/V are
+converted back to the query dtype for the current PyTorch attention operation;
+this is a storage optimization, not a low-precision attention kernel. FP16/BF16
+rounding can change logits slightly, so validate quality on representative
+held-out prompts before enabling it by default. The default remains FP32.
+Usage reports include `kv_cache_precision` and actual allocated
+`kv_cache_bytes`. These bytes cover only the K/V tensor buffers, not total
+process RSS, temporary cast buffers, activations, weights or allocator overhead.
