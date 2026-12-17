@@ -7,7 +7,7 @@ from .controller import (
     fit_controller_calibration,
     load_controller_records,
 )
-from .model import KACFConfig, KACFModel, RMSNorm, SparseSpecialists
+from .model import KACFCache, KACFConfig, KACFModel, RMSNorm, SparseSpecialists
 from .sweep import select_depth_targets, sweep_quality_metrics
 
 __all__ = [
@@ -20,6 +20,7 @@ __all__ = [
     "load_controller_records",
     "select_depth_targets",
     "sweep_quality_metrics",
+    "KACFCache",
     "KACFConfig",
     "KACFModel",
     "RMSNorm",
