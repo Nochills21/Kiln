@@ -1,6 +1,6 @@
 # Kiln Adaptive Compute Fabric (KACF)
 
-**Status: experimental first-party architecture prototype, KACF milestone 0.5.0.**
+**Status: experimental first-party architecture prototype, KACF milestone 0.7.0.**
 
 KACF is Kiln's proposed joint model/runtime architecture for delivering high
 task quality under strict local CPU and memory budgets. Its defining idea is
