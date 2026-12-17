@@ -4,11 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { buildRepoMap, classify, relevantFiles } from '../agent/repo-map.mjs';
-import { orderSteps, parseBlueprint, validateBlueprint } from '../agent/blueprint.mjs';
+import { createBlueprintBuildDAG, orderSteps, parseBlueprint, validateBlueprint } from '../agent/blueprint.mjs';
 import { applyActions, applyHunks, parseActions, parseHunks } from '../agent/patch.mjs';
 import { parseDiagnostics, runVerification } from '../agent/verify.mjs';
 import { createOrchestrator } from '../agent/orchestrator.mjs';
 import { createEscalationCircuitBreaker } from '../src/core/orchestration/circuit-breaker.mjs';
+import { validateBuildDAG } from '../src/core/orchestration/dag-executor.mjs';
 import { buildRecord, readFailures, recordFailure, summarize, toFewShot } from '../agent/failures.mjs';
 
 const TMP = fs.mkdtempSync(path.join(import.meta.dirname, '.tmp-'));
@@ -677,4 +678,137 @@ test('failure log round-trips and exports few-shot pairs', () => {
   assert.equal(records[0].id.length, 16);
   assert.equal(summarize(records).healed, 1);
   assert.equal(toFewShot(records).length, 1);
+});
+
+
+
+test('large multi-layer blueprints become bounded, ordered BuildDAG stages', () => {
+  const checked = validateBlueprint({
+    goal: 'Build a user directory feature',
+    acceptance: ['The user directory renders'],
+    files: [
+      { path: 'src/pages/Users.tsx', action: 'create', why: 'render the route' },
+      { path: 'src/components/UserCard.tsx', action: 'create', why: 'render a user' },
+      { path: 'src/services/users.ts', action: 'create', why: 'load users' },
+      { path: 'src/types/User.ts', action: 'create', why: 'share the User contract' },
+    ],
+    contracts: [{
+      file: 'src/types/User.ts',
+      code: 'export interface User { id: string; name: string }',
+    }],
+  });
+  assert.equal(checked.ok, true, checked.errors.join('; '));
+
+  const dag = createBlueprintBuildDAG(checked.blueprint);
+  assert.ok(dag);
+  assert.equal(dag.goal, checked.blueprint.goal);
+  assert.deepEqual(dag.nodes.map((node) => node.id), [
+    'phase-types-1',
+    'phase-logic-1',
+    'phase-ui-1',
+    'phase-page-1',
+  ]);
+  assert.deepEqual(dag.nodes.map((node) => node.dependsOn), [
+    [],
+    ['phase-types-1'],
+    ['phase-logic-1'],
+    ['phase-ui-1'],
+  ]);
+  assert.deepEqual(dag.nodes.map((node) => node.targetFiles), [
+    ['src/types/User.ts'],
+    ['src/services/users.ts'],
+    ['src/components/UserCard.tsx'],
+    ['src/pages/Users.tsx'],
+  ]);
+  assert.match(dag.nodes[0].contractSummary, /export interface User/);
+  assert.match(dag.nodes[3].instructions, /Do not write to.*outside targetFiles/);
+  assert.equal(validateBuildDAG(dag).ok, true);
+});
+
+
+test('small or single-layer blueprints keep the legacy single builder path', () => {
+  const threeFiles = {
+    goal: 'Small change',
+    files: [
+      { path: 'src/types/User.ts', action: 'create' },
+      { path: 'src/services/users.ts', action: 'create' },
+      { path: 'src/pages/Users.tsx', action: 'create' },
+    ],
+  };
+  assert.equal(createBlueprintBuildDAG(threeFiles), null);
+  const sameLayer = {
+    goal: 'Add helper modules',
+    files: Array.from({ length: 4 }, (_, index) => ({
+      path: `src/lib/helper-${index}.ts`,
+      action: 'create',
+    })),
+  };
+  assert.equal(createBlueprintBuildDAG(sameLayer), null);
+});
+
+
+test('the orchestrator uses generated stages and verifies their combined workspace', async () => {
+  const dir = project({});
+  const blueprint = {
+    goal: 'Build a user directory feature',
+    acceptance: ['Types, data, component and page files exist'],
+    files: [
+      { path: 'src/types/User.ts', action: 'create', why: 'shared contract' },
+      { path: 'src/services/users.ts', action: 'create', why: 'data access' },
+      { path: 'src/components/UserCard.tsx', action: 'create', why: 'user presentation' },
+      { path: 'src/pages/Users.tsx', action: 'create', why: 'route page' },
+    ],
+    contracts: [{
+      file: 'src/types/User.ts',
+      code: 'export interface User { id: string; name: string }',
+    }],
+    dependencies: { add: [], remove: [] },
+  };
+  const contents = {
+    'src/types/User.ts': 'export interface User { id: string; name: string }\n',
+    'src/services/users.ts': "import type { User } from '../types/User';\nexport const users: User[] = [];\n",
+    'src/components/UserCard.tsx': "import type { User } from '../types/User';\nexport function UserCard(user: User) { return user.name; }\n",
+    'src/pages/Users.tsx': "import { users } from '../services/users';\nexport const pageUsers = users;\n",
+  };
+  const builderStages = [];
+  const run = await createOrchestrator({
+    root: dir,
+    buildDag: ({ blueprint: planned }) => createBlueprintBuildDAG(planned),
+    planner: () => `<kiln_blueprint>${JSON.stringify(blueprint)}</kiln_blueprint>`,
+    builder: ({ node }) => {
+      builderStages.push(node.id);
+      return node.targetFiles.map((file) =>
+        `<file_write path="${file}">${contents[file]}</file_write>`
+      ).join('\n');
+    },
+    verify: () => {
+      const complete = Object.keys(contents).every((file) =>
+        fs.existsSync(path.join(dir, file))
+      );
+      return {
+        ok: complete,
+        configured: true,
+        stages: [{
+          name: 'build',
+          ok: complete,
+          skipped: false,
+          diagnostics: complete ? [] : [{ stage: 'build', code: 'MISSING_STAGE_FILE', message: 'a planned file is missing' }],
+        }],
+      };
+    },
+  }).run('Build a user directory feature');
+
+  assert.equal(run.ok, true, JSON.stringify(run.diagnostics));
+  assert.deepEqual(builderStages, [
+    'phase-types-1',
+    'phase-logic-1',
+    'phase-ui-1',
+    'phase-page-1',
+  ]);
+  assert.deepEqual(run.dag.completed, builderStages);
+  assert.equal(run.dag.failed.length, 0);
+  assert.equal(run.verifications.at(-1).ok, true);
+  for (const [file, expected] of Object.entries(contents)) {
+    assert.equal(fs.readFileSync(path.join(dir, file), 'utf8'), expected);
+  }
 });
