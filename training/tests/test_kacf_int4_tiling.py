@@ -119,3 +119,47 @@ def test_runtime_reports_bounded_fp32_weight_tile_memory(tmp_path):
     )
     assert identity["int4_max_temp_tile_weight_bytes"] == expected
     assert expected > 0
+
+
+def test_native_int4_cpu_kernel_matches_pytorch_reference_and_preserves_shape():
+    import shutil
+    from torch.utils.cpp_extension import is_ninja_available
+    from training.kacf.quantization import Int4Linear
+
+    if not is_ninja_available() or not (
+        shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
+    ):
+        pytest.skip("native INT4 test requires Ninja and a C++ compiler")
+
+    torch.manual_seed(2026)
+    source = torch.nn.Linear(70, 19, bias=True)
+    layer = Int4Linear(source, group_size=16, backend="native")
+    inputs = torch.randn(2, 3, 70)
+    reference = F.linear(inputs, layer.dequantize_weight(), layer.bias)
+    actual = layer(inputs)
+    assert actual.shape == (2, 3, 19)
+    torch.testing.assert_close(actual, reference, rtol=1e-4, atol=1e-5)
+
+
+def test_native_int4_model_conversion_marks_each_layer():
+    model = torch.nn.Sequential(torch.nn.Linear(32, 16), torch.nn.ReLU(), torch.nn.Linear(16, 8))
+    from training.kacf.quantization import quantize_model_int4
+
+    count = quantize_model_int4(model, backend="native")
+    assert count == 2
+    layers = [module for module in model.modules() if isinstance(module, Int4Linear)]
+    assert len(layers) == 2
+    assert all(layer.backend == "native" for layer in layers)
+
+
+def test_native_int4_backend_is_rejected_for_non_int4_quantization(tmp_path):
+    from training.tests.test_kacf_runtime import write_checkpoint
+    from training.kacf.runtime import load_runtime
+
+    checkpoint = tmp_path / "native-backend-invalid.pt"
+    write_checkpoint(checkpoint)
+    with pytest.raises(ValueError, match="requires int4-groupwise"):
+        load_runtime(
+            checkpoint, device_name="cpu", threads=1,
+            quantization="none", int4_backend="native",
+        )
