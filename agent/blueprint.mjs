@@ -1,3 +1,5 @@
+import { findFileConflicts, validateTaskGraph } from '../src/core/orchestration/dag-executor.mjs';
+
 /**
  * The planner contract. Nemotron Ultra emits one `<kiln_blueprint>` block of
  * strict JSON; nothing downstream ever parses prose.
@@ -7,6 +9,7 @@
  *     "goal": "...",
  *     "acceptance": ["..."],
  *     "files": [{ "path": "src/types.ts", "action": "create", "why": "..." }],
+ *     "tasks": [{ "id": "types", "title": "Define shared types", "targetFiles": ["src/types.ts"], "dependsOn": [], "contractSummary": "...", "instructions": "...", "acceptance": ["..."] }],
  *     "contracts": [{ "file": "src/types.ts", "code": "export interface ..." }],
  *     "dependencies": { "add": ["zod"], "remove": [] }
  *   }
@@ -18,6 +21,9 @@ export const BLUEPRINT_CLOSE = '</kiln_blueprint>';
 
 const ACTIONS = new Set(['create', 'modify', 'delete']);
 const PLACEHOLDER = /(\/\/\s*TODO|\.\.\.\s*(?:rest|remaining)|implement\s+later|your code here)/i;
+
+const MAX_TASKS = 24;
+const MAX_TASK_TEXT = 2_000;
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -73,6 +79,86 @@ export function validateBlueprint(value) {
     }
   }
 
+  const tasks = [];
+  if (value.tasks !== undefined) {
+    if (!Array.isArray(value.tasks) || !value.tasks.length) {
+      errors.push('tasks must be a non-empty array when present');
+    } else if (value.tasks.length > MAX_TASKS) {
+      errors.push('tasks cannot contain more than ' + MAX_TASKS + ' entries');
+    } else {
+      const plannedPaths = new Set(files.map((file) => file.path));
+      for (const [index, task] of value.tasks.entries()) {
+        if (!isPlainObject(task)) {
+          errors.push('tasks[' + index + '] must be an object');
+          continue;
+        }
+        const id = typeof task.id === 'string' ? task.id.trim() : '';
+        if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(id)) {
+          errors.push('tasks[' + index + '].id must be a stable 1-64 character identifier');
+          continue;
+        }
+        const title = typeof task.title === 'string' ? task.title.trim() : '';
+        const contractSummary = typeof task.contractSummary === 'string' ? task.contractSummary.trim() : '';
+        const instructions = typeof task.instructions === 'string' ? task.instructions.trim() : '';
+        const targetFiles = Array.isArray(task.targetFiles)
+          ? task.targetFiles.map((file) => typeof file === 'string' ? file.replace(/\\/g, '/') : '')
+          : [];
+        const dependsOn = Array.isArray(task.dependsOn)
+          ? task.dependsOn.map((dependency) => typeof dependency === 'string' ? dependency.trim() : '')
+          : null;
+        const taskAcceptance = Array.isArray(task.acceptance)
+          ? task.acceptance.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim())
+          : [];
+        if (!title || !contractSummary || !instructions) {
+          errors.push('tasks[' + index + '] needs title, contractSummary and instructions');
+          continue;
+        }
+        if (title.length > MAX_TASK_TEXT || contractSummary.length > MAX_TASK_TEXT || instructions.length > MAX_TASK_TEXT) {
+          errors.push('tasks[' + index + '] text fields cannot exceed ' + MAX_TASK_TEXT + ' characters');
+          continue;
+        }
+        if (!targetFiles.length || targetFiles.some((file) => !isSafePath(file))) {
+          errors.push('tasks[' + index + '].targetFiles must contain safe relative file paths');
+          continue;
+        }
+        if (dependsOn === null || dependsOn.some((dependency) => !dependency)) {
+          errors.push('tasks[' + index + '].dependsOn must be an array of task ids');
+          continue;
+        }
+        if (!taskAcceptance.length || taskAcceptance.length > 12) {
+          errors.push('tasks[' + index + '].acceptance must contain 1-12 observable criteria');
+          continue;
+        }
+        const unknown = targetFiles.filter((file) => !plannedPaths.has(file));
+        if (unknown.length) {
+          errors.push('tasks[' + index + '] targets files not declared in files: ' + unknown.join(', '));
+          continue;
+        }
+        tasks.push({
+          id,
+          title: title.slice(0, MAX_TASK_TEXT),
+          targetFiles: [...new Set(targetFiles)],
+          dependsOn: [...new Set(dependsOn)],
+          contractSummary: contractSummary.slice(0, MAX_TASK_TEXT),
+          instructions: instructions.slice(0, MAX_TASK_TEXT),
+          acceptance: taskAcceptance.slice(0, 12),
+        });
+      }
+
+      if (tasks.length === value.tasks.length) {
+        const duplicateOwners = findFileConflicts(tasks);
+        for (const conflict of duplicateOwners) {
+          errors.push('task file ownership overlaps for ' + conflict.file + ': ' + conflict.ids.join(', '));
+        }
+        const covered = new Set(tasks.flatMap((task) => task.targetFiles));
+        const uncovered = files.filter((file) => !covered.has(file.path)).map((file) => file.path);
+        if (uncovered.length) errors.push('tasks do not cover planned files: ' + uncovered.join(', '));
+        const graph = validateTaskGraph(tasks, { serializeFileConflicts: false });
+        for (const issue of graph.errors) errors.push(issue.code + ': ' + issue.message);
+      }
+    }
+  }
+
   const contracts = [];
   if (value.contracts !== undefined && !Array.isArray(value.contracts)) {
     errors.push('contracts must be an array when present');
@@ -112,7 +198,7 @@ export function validateBlueprint(value) {
     errors,
     blueprint: errors.length
       ? null
-      : { goal: value.goal.trim(), acceptance, files, contracts, dependencies },
+      : { goal: value.goal.trim(), acceptance, files, tasks, contracts, dependencies },
   };
 }
 
@@ -161,5 +247,27 @@ export const BLUEPRINT_SCHEMA = {
   acceptance: 'string[] — at least one observable check',
   'files[]': '{ path: string (relative), action: "create" | "modify" | "delete", why: string }',
   'contracts[]': '{ file: string, code: string } — complete shared types/API shapes, no placeholders',
+  tasks: '{ id, title, targetFiles, dependsOn, contractSummary, instructions, acceptance }[] — optional dependency-aware execution plan; if supplied, every planned file must belong to exactly one task',
   dependencies: '{ add: string[], remove: string[] }',
 };
+
+/** Convert validated planner tasks to the executor's BuildDAG contract. */
+export function blueprintBuildDAG(blueprint) {
+  if (!blueprint || !Array.isArray(blueprint.tasks) || !blueprint.tasks.length) return null;
+  return {
+    goal: blueprint.goal,
+    nodes: blueprint.tasks.map((task) => ({
+      id: task.id,
+      title: task.title,
+      targetFiles: [...task.targetFiles],
+      dependsOn: [...task.dependsOn],
+      contractSummary: task.contractSummary,
+      instructions: [
+        task.instructions,
+        'Task acceptance criteria:',
+        ...task.acceptance.map((criterion) => '- ' + criterion),
+      ].join('\n'),
+    })),
+  };
+}
+
