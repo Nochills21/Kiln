@@ -69,6 +69,26 @@ def test_runtime_loads_local_byte_checkpoint_and_generates_with_bounded_context(
     assert result["usage"]["completion_tokens"] <= 12
 
 
+def test_runtime_keeps_system_and_user_roles_within_a_short_context(tmp_path):
+    checkpoint = tmp_path / "kacf-split.pt"
+    write_checkpoint(checkpoint)
+    model, tokenizer, device, _ = load_runtime(
+        checkpoint, device_name="cpu", threads=1
+    )
+    result = generate(
+        model,
+        tokenizer,
+        device,
+        system="You are Kiln. Follow the output contract. " * 20,
+        user="The user asks for a concise local coding task. " * 30,
+        max_new_tokens=12,
+        temperature=0,
+    )
+    assert result["usage"]["context_truncated"] is True
+    assert result["usage"]["prompt_tokens"] == 20
+    assert result["usage"]["generation_limit"] == 12
+
+
 def test_runtime_loads_embedded_first_party_bpe_tokenizer(tmp_path):
     checkpoint = tmp_path / "kacf-bpe.pt"
     write_checkpoint(checkpoint, use_bpe=True)
