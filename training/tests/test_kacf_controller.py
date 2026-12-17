@@ -168,3 +168,20 @@ def test_controller_training_calibration_and_adaptive_inference_round_trip(tmp_p
     assert result["calibration_used"] is True
     assert result["adaptive_fallback"] is False
     assert result["token_depths"].shape == (1, 4)
+
+    # Different bytes but the same sample IDs must still be rejected.
+    overlapping = tmp_path / "overlapping-calibration.jsonl"
+    overlapping.write_text(
+        train_data.read_text(encoding="utf-8") + "\n",
+        encoding="utf-8",
+    )
+    rejected = subprocess.run([
+        sys.executable, "-m", "training.train.calibrate_kacf_controller",
+        "--checkpoint", str(trained_checkpoint),
+        "--calibration-data", str(overlapping),
+        "--output", str(tmp_path / "should-not-exist.json"),
+        "--min-samples", "1",
+        "--device", "cpu",
+    ], cwd=repo_root, check=False, capture_output=True, text=True)
+    assert rejected.returncode != 0
+    assert "overlaps controller training IDs" in rejected.stderr
