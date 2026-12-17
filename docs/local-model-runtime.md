@@ -88,7 +88,7 @@ Train a local experimental checkpoint from a JSONL file containing one
 python -m training.train.train_kacf \
   --data training/data/kiln-training.jsonl \
   --output training/outputs/kacf-local.pt \
-  --steps 1000 --sequence-length 128 --device cpu
+  --steps 1000 --sequence-length 512 --device cpu
 ```
 
 You can first train a Kiln byte-pair tokenizer from the same local corpus and
@@ -129,7 +129,7 @@ vocabulary compatibility, bounds prompt/output tokens to the checkpoint's
 context window, and reports startup/generation failures instead of switching
 providers.
 
-**Important prototype limits:** the existing KACF trainer initializes weights
+**Important prototype limits:** use longer sequence lengths and a locally trained BPE tokenizer for serious experiments; the 128-token default trainer setting is only a smoke-test scale. The existing KACF trainer initializes weights
 from scratch and is a smoke/research trainer, not a recipe that produces a
 capable assistant after a small number of steps. This runtime currently uses
 full-depth PyTorch inference and recomputes the causal context for each token;
