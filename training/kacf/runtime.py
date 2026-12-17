@@ -20,7 +20,8 @@ from pathlib import Path
 from typing import Any
 
 import torch
-from torch import Tensor
+from torch import Tensor, nn
+from torch.ao.quantization import default_dynamic_qconfig, quantize_dynamic
 
 from training.kacf import KACFConfig, KACFModel
 from training.kacf.bpe_tokenizer import BytePairTokenizer
@@ -40,7 +41,12 @@ def load_runtime(
     *,
     device_name: str = "auto",
     threads: int | None = None,
+    quantization: str = "none",
 ) -> tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]]:
+    if quantization not in {"none", "int8-dynamic"}:
+        raise ValueError("quantization must be none or int8-dynamic")
+    if quantization == "int8-dynamic" and device_name not in {"auto", "cpu"}:
+        raise ValueError("int8-dynamic quantization is supported on CPU only")
     if not checkpoint_path.is_file():
         raise FileNotFoundError(f"KACF checkpoint does not exist: {checkpoint_path}")
     if device_name == "cuda" and not torch.cuda.is_available():
@@ -89,12 +95,24 @@ def load_runtime(
     model.load_state_dict(state_dict, strict=True)
     model.to(device)
     model.eval()
+    parameter_count = model.parameter_count
+    if quantization == "int8-dynamic":
+        quantized_names = {
+            name: default_dynamic_qconfig
+            for name, module in model.named_modules()
+            if name != "lm_head" and isinstance(module, nn.Linear)
+        }
+        if not quantized_names:
+            raise ValueError("model has no eligible Linear layers to quantize")
+        model = quantize_dynamic(model, qconfig_spec=quantized_names, dtype=torch.qint8, inplace=True)
     identity = {
         "id": f"kacf:{checkpoint_path.stem}",
         "checkpoint": str(checkpoint_path.resolve()),
         "checkpoint_sha256": sha256_file(checkpoint_path),
         "architecture": manifest.get("architecture", "KACF-Decoder-Prototype"),
-        "parameter_count": model.parameter_count,
+        "parameter_count": parameter_count,
+        "quantization": quantization,
+        "quantized_linear_count": sum(1 for module in model.modules() if isinstance(module, torch.ao.nn.quantized.dynamic.Linear)),
         "vocab_size": config.vocab_size,
         "max_seq_len": config.max_seq_len,
         "layers": config.layers,
@@ -312,9 +330,10 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--threads", type=int, default=None)
+    parser.add_argument("--quantization", choices=("none", "int8-dynamic"), default="none")
     args = parser.parse_args()
     try:
-        runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads)
+        runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads, quantization=args.quantization)
     except Exception as error:
         _write({"type": "startup_error", "error": f"{type(error).__name__}: {error}"})
         raise SystemExit(2) from error
