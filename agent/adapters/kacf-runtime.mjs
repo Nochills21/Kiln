@@ -65,8 +65,8 @@ export function createKacfRuntimeClient({
     throw new Error('KILN_KACF_INT4_BACKEND=native requires KILN_KACF_QUANTIZATION=int4-groupwise');
   }
   const cachePrecision = String(env.KILN_KACF_KV_CACHE_PRECISION || 'fp32').trim();
-  if (!['fp32', 'fp16', 'bf16'].includes(cachePrecision)) {
-    throw new Error('KILN_KACF_KV_CACHE_PRECISION must be fp32, fp16 or bf16');
+  if (!['fp32', 'fp16', 'bf16', 'int8'].includes(cachePrecision)) {
+    throw new Error('KILN_KACF_KV_CACHE_PRECISION must be fp32, fp16, bf16 or int8');
   }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
