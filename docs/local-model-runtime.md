@@ -546,7 +546,7 @@ vector tails. CPUs without these features use scalar execution. The translation
 unit is compiled for the baseline target; AVX-512F and AVX2 functions are
 isolated behind compiler target attributes, so loading the extension does not
 require either instruction set. Runtime identity and benchmark reports expose
-the CPU's highest available kernel (`avx512f`, `avx2` or `scalar`). The AArch64 build also includes a NEON vector path; this is not yet an
+the CPU's highest available kernel (`avx512f`, `avx2`, `neon` or `scalar`). The AArch64 build also includes a NEON vector path; this is not yet an
 architecture-specific packed integer dot-product kernel,
 and no latency advantage is claimed until measured on representative hardware.
 Compilation failures are surfaced; Kiln does not silently fall back when
@@ -623,4 +623,4 @@ attributes; ARM builds do not include x86 intrinsics or require
 `-march=native`. Runtime identity reports `neon` on AArch64, while other
 unsupported architectures retain scalar execution. Cross-architecture
 correctness must be verified on actual ARM hardware or an ARM CI runner before
-claiming ARM support as validated; x86 CI cannot execute the NEON branch.
+claiming ARM support as validated until the dedicated AArch64 CI job passes.
