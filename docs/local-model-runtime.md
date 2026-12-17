@@ -546,8 +546,8 @@ vector tails. CPUs without these features use scalar execution. The translation
 unit is compiled for the baseline target; AVX-512F and AVX2 functions are
 isolated behind compiler target attributes, so loading the extension does not
 require either instruction set. Runtime identity and benchmark reports expose
-the CPU's highest available kernel (`avx512f`, `avx2` or `scalar`). This is
-not yet NEON or an architecture-specific packed integer dot-product kernel,
+the CPU's highest available kernel (`avx512f`, `avx2` or `scalar`). The AArch64 build also includes a NEON vector path; this is not yet an
+architecture-specific packed integer dot-product kernel,
 and no latency advantage is claimed until measured on representative hardware.
 Compilation failures are surfaced; Kiln does not silently fall back when
 native mode was explicitly requested. The default PyTorch backend remains
@@ -609,3 +609,18 @@ packed-weight tensor byte count. Windows may report RSS as unavailable because
 the standard-library resource API is not present. CPU affinity is reported
 separately from machine logical CPU count so container or scheduler limits are
 visible in benchmark reports.
+
+
+### AArch64 NEON native INT4 dispatch
+
+On AArch64, where Advanced SIMD (NEON) is part of the baseline architecture,
+the native extension uses an eight-feature NEON path for each eligible INT4
+group. It unpacks low/high nibbles, interleaves them into feature order,
+sign-extends signed INT4 values, converts to FP32 and accumulates vector
+products. Groups shorter than eight features and tails use the scalar path.
+The x86 AVX-512F/AVX2 paths remain isolated behind x86 compiler target
+attributes; ARM builds do not include x86 intrinsics or require
+`-march=native`. Runtime identity reports `neon` on AArch64, while other
+unsupported architectures retain scalar execution. Cross-architecture
+correctness must be verified on actual ARM hardware or an ARM CI runner before
+claiming ARM support as validated; x86 CI cannot execute the NEON branch.
