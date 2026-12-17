@@ -36,6 +36,14 @@ Then run:
 npm run agent -- run . --adapter managed --brief "Fix the failing tests and explain the changes"
 ~~~
 
+Before starting inference, run the local preflight:
+
+~~~bash
+npm run agent -- runtime doctor
+~~~
+
+The doctor checks the GGUF path, probes the configured executable's help output for the required llama-server options, and checks whether the loopback port is available. It reports the model file size and current free RAM for context, but does not claim that the model will fit. It does not start the server, load model weights or make network requests.
+
 Kiln starts the executable without a shell, forces the bind address to `127.0.0.1`, creates a per-run API key, disables the server Web UI, waits for both `/health` and the configured model alias at `/v1/models`, and only then creates the existing local model adapters. The model server is stopped after the agent run, including when orchestration fails. If the server exits or never becomes ready, the run fails with its bounded startup diagnostics; there is no hosted fallback.
 
 Supported managed settings:
