@@ -51,6 +51,7 @@ class KACFCache:
     dtype: torch.dtype
     model_identity: object
     cache_dtype: torch.dtype | None = None
+    key_value_scales: tuple[tuple[Tensor, Tensor], ...] | None = None
 
 
 class RMSNorm(nn.Module):
@@ -131,23 +132,40 @@ class CausalSelfAttention(nn.Module):
         storage_dtype = cache_dtype or x.dtype
         key_buffer = torch.empty((batch, self.heads, cache_capacity, self.head_dim), device=x.device, dtype=storage_dtype)
         value_buffer = torch.empty((batch, self.heads, cache_capacity, self.head_dim), device=x.device, dtype=storage_dtype)
-        key_buffer[:, :, :length, :].copy_(k.to(storage_dtype))
-        value_buffer[:, :, :length, :].copy_(v.to(storage_dtype))
+        scales = None
+        if storage_dtype == torch.int8:
+            key_scales = torch.empty((batch, self.heads, cache_capacity, 1), device=x.device, dtype=torch.float32)
+            value_scales = torch.empty_like(key_scales)
+            key_scale = k.float().abs().amax(dim=-1, keepdim=True).clamp_min(1e-8) / 127.0
+            value_scale = v.float().abs().amax(dim=-1, keepdim=True).clamp_min(1e-8) / 127.0
+            key_buffer[:, :, :length, :].copy_(torch.round(k.float() / key_scale).clamp(-127, 127).to(torch.int8))
+            value_buffer[:, :, :length, :].copy_(torch.round(v.float() / value_scale).clamp(-127, 127).to(torch.int8))
+            key_scales[:, :, :length, :].copy_(key_scale)
+            value_scales[:, :, :length, :].copy_(value_scale)
+            scales = (key_scales, value_scales)
+            active_keys = key_buffer[:, :, :length, :].float() * key_scales[:, :, :length, :]
+            active_values = value_buffer[:, :, :length, :].float() * value_scales[:, :, :length, :]
+        else:
+            key_buffer[:, :, :length, :].copy_(k.to(storage_dtype))
+            value_buffer[:, :, :length, :].copy_(v.to(storage_dtype))
+            active_keys = key_buffer[:, :, :length, :].to(dtype=q.dtype)
+            active_values = value_buffer[:, :, :length, :].to(dtype=q.dtype)
         attended = F.scaled_dot_product_attention(
             q,
-            key_buffer[:, :, :length, :].to(dtype=q.dtype),
-            value_buffer[:, :, :length, :].to(dtype=q.dtype),
+            active_keys.to(dtype=q.dtype),
+            active_values.to(dtype=q.dtype),
             is_causal=True,
             dropout_p=0.0,
         )
         attended = attended.transpose(1, 2).contiguous().view(batch, length, width)
-        return self.proj(attended), (key_buffer, value_buffer)
+        return self.proj(attended), (key_buffer, value_buffer), scales
 
     def forward_step(
         self,
         x: Tensor,
         cache: tuple[Tensor, Tensor],
         cache_length: int,
+        scales: tuple[Tensor, Tensor] | None = None,
     ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
         """Write one token into the next cache slot without reallocating."""
         batch, length, width = x.shape
@@ -159,12 +177,26 @@ class CausalSelfAttention(nn.Module):
         q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
 
         # In-place writes preserve the original fixed-capacity storage.
-        key_buffer[:, :, cache_length:cache_length + 1, :].copy_(k.to(key_buffer.dtype))
-        value_buffer[:, :, cache_length:cache_length + 1, :].copy_(v.to(value_buffer.dtype))
+        if key_buffer.dtype == torch.int8:
+            if scales is None:
+                raise ValueError("INT8 KV cache is missing per-token scales")
+            key_scale = k.float().abs().amax(dim=-1, keepdim=True).clamp_min(1e-8) / 127.0
+            value_scale = v.float().abs().amax(dim=-1, keepdim=True).clamp_min(1e-8) / 127.0
+            key_buffer[:, :, cache_length:cache_length + 1, :].copy_(torch.round(k.float() / key_scale).clamp(-127, 127).to(torch.int8))
+            value_buffer[:, :, cache_length:cache_length + 1, :].copy_(torch.round(v.float() / value_scale).clamp(-127, 127).to(torch.int8))
+            scales[0][:, :, cache_length:cache_length + 1, :].copy_(key_scale)
+            scales[1][:, :, cache_length:cache_length + 1, :].copy_(value_scale)
+            active_keys = key_buffer[:, :, :cache_length + 1, :].float() * scales[0][:, :, :cache_length + 1, :]
+            active_values = value_buffer[:, :, :cache_length + 1, :].float() * scales[1][:, :, :cache_length + 1, :]
+        else:
+            key_buffer[:, :, cache_length:cache_length + 1, :].copy_(k.to(key_buffer.dtype))
+            value_buffer[:, :, cache_length:cache_length + 1, :].copy_(v.to(value_buffer.dtype))
+            active_keys = key_buffer[:, :, :cache_length + 1, :].to(dtype=q.dtype)
+            active_values = value_buffer[:, :, :cache_length + 1, :].to(dtype=q.dtype)
         attended = F.scaled_dot_product_attention(
             q,
-            key_buffer[:, :, :cache_length + 1, :].to(dtype=q.dtype),
-            value_buffer[:, :, :cache_length + 1, :].to(dtype=q.dtype),
+            active_keys.to(dtype=q.dtype),
+            active_values.to(dtype=q.dtype),
             is_causal=False,
             dropout_p=0.0,
         )
@@ -289,20 +321,21 @@ class KACFBlock(nn.Module):
     def forward_with_cache(
         self, x: Tensor, cache_capacity: int, cache_dtype: torch.dtype | None = None
     ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
-        attended, cache = self.attention.forward_with_cache(
+        attended, cache, scales = self.attention.forward_with_cache(
             self.attn_norm(x), cache_capacity, cache_dtype
         )
         x = x + self.dropout(attended)
         normalized = self.ffn_norm(x)
         shared = self.shared_ffn(normalized)
         specialist, _, _, _ = self.experts(normalized)
-        return x + self.dropout(shared + specialist), cache
+        return x + self.dropout(shared + specialist), cache, scales
 
     def forward_step(
-        self, x: Tensor, cache: tuple[Tensor, Tensor], cache_length: int
+        self, x: Tensor, cache: tuple[Tensor, Tensor], cache_length: int,
+        scales: tuple[Tensor, Tensor] | None = None,
     ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
         attended, updated_cache = self.attention.forward_step(
-            self.attn_norm(x), cache, cache_length
+            self.attn_norm(x), cache, cache_length, scales
         )
         x = x + self.dropout(attended)
         normalized = self.ffn_norm(x)
@@ -385,12 +418,15 @@ class KACFModel(nn.Module):
         x = self.token_embedding(input_ids) + self.position_embedding(positions)[None, :, :]
         if cache_dtype is None:
             cache_dtype = x.dtype
-        if cache_dtype not in (torch.float32, torch.float16, torch.bfloat16):
-            raise ValueError("cache_dtype must be float32, float16 or bfloat16")
+        if cache_dtype not in (torch.float32, torch.float16, torch.bfloat16, torch.int8):
+            raise ValueError("cache_dtype must be float32, float16, bfloat16 or int8")
         caches: list[tuple[Tensor, Tensor]] = []
+        cache_scales: list[tuple[Tensor, Tensor]] = []
         for block in self.blocks:
-            x, layer_cache = block.forward_with_cache(x, cache_capacity, cache_dtype)
+            x, layer_cache, layer_scales = block.forward_with_cache(x, cache_capacity, cache_dtype)
             caches.append(layer_cache)
+            if layer_scales is not None:
+                cache_scales.append(layer_scales)
         cache = KACFCache(
             key_values=tuple(caches),
             length=length,
@@ -400,6 +436,7 @@ class KACFModel(nn.Module):
             dtype=x.dtype,
             cache_dtype=cache_dtype,
             model_identity=self._cache_identity,
+            key_value_scales=tuple(cache_scales) if cache_scales else None,
         )
         return {
             "logits": self.lm_head(self.final_norm(x)),
@@ -456,11 +493,21 @@ class KACFModel(nn.Module):
             expected_cache_dtype = cache.cache_dtype or cache.dtype
             if keys.dtype != expected_cache_dtype or values.dtype != expected_cache_dtype:
                 raise ValueError("preallocated cache tensor dtype does not match the cache format")
+        if cache.cache_dtype == torch.int8:
+            if cache.key_value_scales is None or len(cache.key_value_scales) != self.config.layers:
+                raise ValueError("INT8 KV cache is missing per-layer scales")
+            for (key_scale, value_scale), (keys, values) in zip(cache.key_value_scales, cache.key_values):
+                expected_scale_shape = (cache.batch_size, self.config.heads, cache.capacity, 1)
+                if tuple(key_scale.shape) != expected_scale_shape or tuple(value_scale.shape) != expected_scale_shape:
+                    raise ValueError("INT8 KV cache scale shape does not match the model")
+                if key_scale.dtype != torch.float32 or value_scale.dtype != torch.float32 or key_scale.device != cache.device or value_scale.device != cache.device:
+                    raise ValueError("INT8 KV cache scales have invalid dtype or device")
 
         position = torch.tensor([cache.length], device=input_ids.device)
         x = self.token_embedding(input_ids) + self.position_embedding(position)[None, :, :]
-        for block, layer_cache in zip(self.blocks, cache.key_values):
-            x, _ = block.forward_step(x, layer_cache, cache.length)
+        scales_by_layer = cache.key_value_scales or (None,) * len(cache.key_values)
+        for block, layer_cache, layer_scales in zip(self.blocks, cache.key_values, scales_by_layer):
+            x, _ = block.forward_step(x, layer_cache, cache.length, layer_scales)
 
         cache.length += 1
         return {
