@@ -287,10 +287,10 @@ class KACFBlock(nn.Module):
 
 
     def forward_with_cache(
-        self, x: Tensor, cache_capacity: int
+        self, x: Tensor, cache_capacity: int, cache_dtype: torch.dtype | None = None
     ) -> tuple[Tensor, tuple[Tensor, Tensor]]:
         attended, cache = self.attention.forward_with_cache(
-            self.attn_norm(x), cache_capacity
+            self.attn_norm(x), cache_capacity, cache_dtype
         )
         x = x + self.dropout(attended)
         normalized = self.ffn_norm(x)
