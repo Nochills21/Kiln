@@ -2,6 +2,7 @@
 #include <ATen/Parallel.h>
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -39,15 +40,25 @@ static float dot_avx2(
     __m256 sum = _mm256_setzero_ps();
     int64_t feature = begin;
     for (; feature + 8 <= end; feature += 8) {
-        // Nibble extraction is deliberately byte-safe and independent of
-        // alignment. AVX2 performs the conversion, scaling and dot product.
-        alignas(32) int32_t q[8];
-        for (int lane = 0; lane < 8; ++lane) {
-            q[lane] = unpack_signed_int4(packed, feature + lane);
-        }
-        const __m256 qf = _mm256_cvtepi32_ps(
-            _mm256_load_si256(reinterpret_cast<const __m256i*>(q))
+        // Load four packed bytes without alignment assumptions, split their
+        // low/high nibbles, interleave them into feature order, and sign-extend
+        // all eight INT4 values entirely in SIMD registers.
+        uint32_t packed_word = 0;
+        std::memcpy(&packed_word, packed + (feature >> 1), sizeof(packed_word));
+        const __m128i bytes = _mm_cvtsi32_si128(static_cast<int>(packed_word));
+        const __m128i nibble_mask = _mm_set1_epi8(0x0F);
+        const __m128i low_bytes = _mm_and_si128(bytes, nibble_mask);
+        const __m128i high_bytes = _mm_and_si128(_mm_srli_epi16(bytes, 4), nibble_mask);
+        const __m128i low_values = _mm_cvtepu8_epi32(low_bytes);
+        const __m128i high_values = _mm_cvtepu8_epi32(high_bytes);
+        const __m128i even_features = _mm_unpacklo_epi32(low_values, high_values);
+        const __m128i odd_features = _mm_unpackhi_epi32(low_values, high_values);
+        __m256i qints = _mm256_set_m128i(odd_features, even_features);
+        const __m256i negative = _mm256_cmpgt_epi32(qints, _mm256_set1_epi32(7));
+        qints = _mm256_sub_epi32(
+            qints, _mm256_and_si256(negative, _mm256_set1_epi32(16))
         );
+        const __m256 qf = _mm256_cvtepi32_ps(qints);
         const __m256 xv = _mm256_loadu_ps(input + feature);
         const __m256 sv = _mm256_set1_ps(*scale);
         sum = _mm256_add_ps(sum, _mm256_mul_ps(_mm256_mul_ps(qf, sv), xv));
