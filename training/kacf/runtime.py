@@ -221,6 +221,7 @@ def generate(
     top_p: float = 0.95,
     stop: list[str] | None = None,
     seed: int | None = None,
+    cache_precision: str = "fp32",
 ) -> dict[str, Any]:
     split_prompt = system is not None or user is not None
     if split_prompt:
@@ -252,6 +253,9 @@ def generate(
     ):
         raise ValueError("stop must be an array of at most 16 non-empty strings")
 
+    if cache_precision not in {"fp32", "fp16", "bf16"}:
+        raise ValueError("cache_precision must be fp32, fp16 or bf16")
+    cache_dtype = {"fp32": torch.float32, "fp16": torch.float16, "bf16": torch.bfloat16}[cache_precision]
     config = model.config
     # Reserve room for generation instead of silently overflowing the learned
     # positional embedding table. Small prototypes cap generation to half the
@@ -295,7 +299,7 @@ def generate(
         len(encoded) + max(output_limit - 1, 0),
     )
     output = model.forward_with_cache(
-        input_ids, cache_capacity=cache_capacity
+        input_ids, cache_capacity=cache_capacity, cache_dtype=cache_dtype
     )
     cache = output["cache"]
     next_logits = output["logits"][0, -1].float()
@@ -338,6 +342,7 @@ def generate(
             "kv_cache_tokens": cache.length,
             "kv_cache_capacity": cache.capacity,
             "kv_cache_bytes": kv_cache_bytes,
+            "kv_cache_precision": cache_precision,
         },
     }
 
@@ -347,7 +352,7 @@ def _write(payload: dict[str, Any]) -> None:
     sys.stdout.flush()
 
 
-def run_stdio(runtime: tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]]) -> None:
+def run_stdio(runtime: tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]], *, cache_precision: str = "fp32") -> None:
     model, tokenizer, device, identity = runtime
     _write({"type": "ready", "model": identity})
     for line_number, line in enumerate(sys.stdin, start=1):
@@ -378,6 +383,7 @@ def run_stdio(runtime: tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch
                 top_p=request.get("top_p", 0.95),
                 stop=request.get("stop"),
                 seed=request.get("seed"),
+                cache_precision=request.get("cache_precision", cache_precision),
             )
             _write({"type": "result", "id": request_id, **result})
         except Exception as error:  # one bad request must not kill the resident model
@@ -397,13 +403,14 @@ def main() -> None:
     parser.add_argument("--quantization", choices=("none", "int8-dynamic", "int4-groupwise"), default="none")
     parser.add_argument("--int4-tile-groups", type=int, default=4)
     parser.add_argument("--int4-backend", choices=("pytorch", "native"), default="pytorch")
+    parser.add_argument("--kv-cache-precision", choices=("fp32", "fp16", "bf16"), default="fp32")
     args = parser.parse_args()
     try:
         runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads, quantization=args.quantization, int4_tile_groups=args.int4_tile_groups, int4_backend=args.int4_backend)
     except Exception as error:
         _write({"type": "startup_error", "error": f"{type(error).__name__}: {error}"})
         raise SystemExit(2) from error
-    run_stdio(runtime)
+    run_stdio(runtime, cache_precision=args.kv_cache_precision)
 
 
 if __name__ == "__main__":
