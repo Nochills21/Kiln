@@ -166,6 +166,7 @@ def compare_modes(
             "quantized_linear_count": identity["quantized_linear_count"],
             "int4_max_temp_tile_weight_bytes": identity["int4_max_temp_tile_weight_bytes"],
             "int4_backend": identity["int4_backend"],
+            "int4_kernel": identity["int4_kernel"],
             "quality": quality,
             "generation": generation,
         })
