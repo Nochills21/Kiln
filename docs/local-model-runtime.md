@@ -562,3 +562,19 @@ to a target-attributed function. This avoids requiring AVX2 on the machine
 that imports the extension. The selected path is exposed as `int4_kernel` in
 the runtime identity and benchmark output. Numerical tests cover group sizes
 from 2 through 64, including vector tails.
+### Native INT4 kernel microbenchmark
+
+To isolate one quantized Linear layer and compare the native kernel against
+the portable PyTorch tiled reference using the exact same packed weights, run:
+
+```bash
+python -m training.benchmarks.benchmark_kacf_native_int4 \
+  --checkpoint training/outputs/kacf-local.pt \
+  --threads 1 --warmup 5 --iterations 30 --batch-sizes 1 8 32
+```
+
+The report includes the selected AVX2/scalar kernel, hardware and PyTorch
+metadata, per-batch median/p90 latency, vectors per second, native/reference
+latency ratio, and output numerical error. This is a kernel microbenchmark;
+it must be paired with the full-model quantization benchmark and real agent
+tasks before making end-to-end performance claims.
