@@ -265,3 +265,41 @@ test('the KACF adapter rejects invalid memory budgets', () => {
     /KILN_KACF_MEMORY_BUDGET_MB/,
   );
 });
+
+
+test('the KACF adapter passes an explicit CUDA expert-residency budget to the local runtime', async () => {
+  const fake = fakeRuntimeSpawn();
+  const adapters = createModelAdapters({
+    root: import.meta.dirname,
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'artifacts/kacf-fixture.pt',
+      KILN_KACF_DEVICE: 'cuda',
+      KILN_KACF_EXPERT_RESIDENCY_MB: '512',
+    },
+    fetchImpl: () => {
+      assert.fail('KACF must not perform HTTP inference');
+    },
+    spawnImpl: fake.spawnImpl,
+  });
+
+  await adapters.planner({ brief: 'Inspect expert placement', repoMap: 'training/kacf/model.py' });
+  assert.ok(fake.children[0].args.includes('--expert-residency-mb'));
+  assert.ok(fake.children[0].args.includes('512'));
+  adapters.close();
+});
+
+test('the KACF adapter rejects expert residency with CPU-only quantization', () => {
+  const fake = fakeRuntimeSpawn();
+  assert.throws(() => createModelAdapters({
+    root: import.meta.dirname,
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'artifacts/kacf-fixture.pt',
+      KILN_KACF_DEVICE: 'cpu',
+      KILN_KACF_QUANTIZATION: 'int8-dynamic',
+      KILN_KACF_EXPERT_RESIDENCY_MB: '512',
+    },
+    spawnImpl: fake.spawnImpl,
+  }), /requires KILN_KACF_DEVICE=cuda or auto|cannot be combined with CPU weight quantization/);
+});

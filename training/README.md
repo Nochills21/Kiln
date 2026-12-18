@@ -594,3 +594,57 @@ The cache reports include both INT8 payload and scale-buffer bytes. Attention
 currently dequantizes cached values to model precision before the standard
 PyTorch attention operation; this is not a quantized attention kernel. Treat
 INT8 as an opt-in memory experiment and validate held-out output quality.
+
+
+### Bounded CUDA specialist residency (experimental)
+
+Sparse routing skips computation for unselected experts, but eager loading still
+keeps every specialist's weights on the CUDA device. The opt-in residency mode
+moves all specialist weights to host memory after checkpoint loading, then stages
+only routed experts onto the GPU through one model-wide least-recently-used
+working set. The byte ceiling covers **specialist parameter and buffer storage
+only**; shared transformer weights, KV cache, activations, CUDA context and
+allocator overhead are outside this ceiling.
+
+Enable it for the resident Node adapter:
+
+```bash
+KILN_KACF_DEVICE=cuda
+KILN_KACF_EXPERT_RESIDENCY_MB=512
+```
+
+Or use the Python runtime directly:
+
+```bash
+python -m training.kacf.runtime \
+  --checkpoint training/outputs/kacf-local.pt \
+  --device cuda --expert-residency-mb 512
+```
+
+The option is disabled by default and cannot be combined with the CPU INT8/INT4
+weight-quantization modes. It requires a CUDA device, a model already loaded on
+one CUDA device, and enough budget for at least one expert. The runtime's model
+identity and per-request usage report the total expert bytes, current GPU-
+resident expert bytes, host-resident expert bytes, budget and resident expert
+IDs.
+
+A small budget can reduce specialist VRAM residency, but may repeatedly transfer
+weights between host and GPU as layers and tokens route to different experts.
+It can therefore increase latency and PCIe traffic. Host RAM still holds the
+offloaded weights; this is a GPU-memory tradeoff, **not** a total-system-RAM
+reduction. Use the fresh-process benchmark below to compare eager and offloaded
+runs on the same GPU and checkpoint:
+
+```bash
+python -m training.benchmarks.benchmark_kacf_expert_residency \
+  --checkpoint training/outputs/kacf-local.pt --mode eager
+python -m training.benchmarks.benchmark_kacf_expert_residency \
+  --checkpoint training/outputs/kacf-local.pt --mode offload \
+  --expert-residency-mb 512
+```
+
+Each invocation measures its own CUDA allocated/reserved peaks and generation
+latency. Run each mode in a fresh process with the same checkpoint, prompt,
+thread count and generation settings. This is an experimental reference
+implementation using module transfers, not asynchronous prefetch, a unified
+memory allocator, physical paging, or a claim of faster inference.

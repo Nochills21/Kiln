@@ -78,6 +78,7 @@ def load_runtime(
     quantization: str = "none",
     int4_tile_groups: int = 4,
     int4_backend: str = "pytorch",
+    expert_residency_mb: int | None = None,
 ) -> tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]]:
     if type(int4_tile_groups) is not int or not 1 <= int4_tile_groups <= 256:
         raise ValueError("int4_tile_groups must be an integer from 1 to 256")
@@ -87,6 +88,13 @@ def load_runtime(
         raise ValueError("native INT4 backend requires int4-groupwise quantization")
     if quantization not in {"none", "int8-dynamic", "int4-groupwise"}:
         raise ValueError("quantization must be none, int8-dynamic or int4-groupwise")
+    if expert_residency_mb is not None and (
+        type(expert_residency_mb) is not int
+        or not 1 <= expert_residency_mb <= 1_048_576
+    ):
+        raise ValueError("expert_residency_mb must be an integer from 1 to 1048576")
+    if expert_residency_mb is not None and quantization != "none":
+        raise ValueError("CUDA expert residency cannot be combined with CPU weight quantization")
     if quantization in {"int8-dynamic", "int4-groupwise"} and device_name not in {"auto", "cpu"}:
         raise ValueError(f"{quantization} quantization is supported on CPU only")
     if not checkpoint_path.is_file():
@@ -141,6 +149,8 @@ def load_runtime(
     model.load_state_dict(state_dict, strict=True)
     model.to(device)
     model.eval()
+    if expert_residency_mb is not None and device.type != "cuda":
+        raise ValueError("expert_residency_mb requires device_name='cuda' or CUDA-capable 'auto'")
     parameter_count = model.parameter_count
     native_kernel = None
     if quantization == "int4-groupwise":
@@ -157,6 +167,13 @@ def load_runtime(
         if not quantized_names:
             raise ValueError("model has no eligible Linear layers to quantize")
         model = quantize_dynamic(model, qconfig_spec=quantized_names, dtype=torch.qint8, inplace=True)
+    expert_residency = (
+        model.enable_cuda_expert_offload(
+            max_resident_bytes=expert_residency_mb * 1024 * 1024,
+        )
+        if expert_residency_mb is not None
+        else model.expert_residency_manifest()
+    )
     int4_tile_weight_bytes = 0 if int4_backend == "native" else max((
         module.out_features
         * min(module.tile_groups * module.group_size, module.in_features)
@@ -178,6 +195,7 @@ def load_runtime(
         "int4_backend": int4_backend if quantization == "int4-groupwise" else None,
         "int4_kernel": native_kernel,
         "int4_max_temp_tile_weight_bytes": int4_tile_weight_bytes,
+        "expert_residency": expert_residency,
         "vocab_size": config.vocab_size,
         "max_seq_len": config.max_seq_len,
         "layers": config.layers,
@@ -387,6 +405,10 @@ def generate(
                 }
                 if memory_plan is not None else None
             ),
+            "expert_residency": (
+                model.expert_residency_manifest()
+                if hasattr(model, "expert_residency_manifest") else None
+            ),
         },
     }
 
@@ -448,11 +470,16 @@ def main() -> None:
     parser.add_argument("--quantization", choices=("none", "int8-dynamic", "int4-groupwise"), default="none")
     parser.add_argument("--int4-tile-groups", type=int, default=4)
     parser.add_argument("--int4-backend", choices=("pytorch", "native"), default="pytorch")
+    parser.add_argument("--expert-residency-mb", type=int, default=None, help="Optional model-wide CUDA expert-weight LRU budget in MiB")
     parser.add_argument("--kv-cache-precision", choices=("fp32", "fp16", "bf16", "int8"), default="fp32")
     parser.add_argument("--memory-budget-mb", type=int, default=None, help="Optional model-plus-KV accounting budget per request")
     args = parser.parse_args()
     try:
-        runtime = load_runtime(args.checkpoint, device_name=args.device, threads=args.threads, quantization=args.quantization, int4_tile_groups=args.int4_tile_groups, int4_backend=args.int4_backend)
+        runtime = load_runtime(
+            args.checkpoint, device_name=args.device, threads=args.threads,
+            quantization=args.quantization, int4_tile_groups=args.int4_tile_groups,
+            int4_backend=args.int4_backend, expert_residency_mb=args.expert_residency_mb,
+        )
     except Exception as error:
         _write({"type": "startup_error", "error": f"{type(error).__name__}: {error}"})
         raise SystemExit(2) from error

@@ -76,6 +76,20 @@ export function createKacfRuntimeClient({
     && (!Number.isInteger(memoryBudgetMb) || memoryBudgetMb < 1 || memoryBudgetMb > 1_048_576)) {
     throw new Error('KILN_KACF_MEMORY_BUDGET_MB must be an integer from 1 to 1048576');
   }
+  const rawExpertResidency = env.KILN_KACF_EXPERT_RESIDENCY_MB;
+  const expertResidencyMb = rawExpertResidency === undefined || rawExpertResidency === ''
+    ? null
+    : Number(rawExpertResidency);
+  if (expertResidencyMb !== null
+    && (!Number.isInteger(expertResidencyMb) || expertResidencyMb < 1 || expertResidencyMb > 1_048_576)) {
+    throw new Error('KILN_KACF_EXPERT_RESIDENCY_MB must be an integer from 1 to 1048576');
+  }
+  if (expertResidencyMb !== null && device === 'cpu') {
+    throw new Error('KILN_KACF_EXPERT_RESIDENCY_MB requires KILN_KACF_DEVICE=cuda or auto');
+  }
+  if (expertResidencyMb !== null && quantization !== 'none') {
+    throw new Error('KILN_KACF_EXPERT_RESIDENCY_MB cannot be combined with CPU weight quantization');
+  }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
     ? null
@@ -136,6 +150,7 @@ export function createKacfRuntimeClient({
       if (threads !== null) args.push('--threads', String(threads));
       args.push('--kv-cache-precision', cachePrecision);
       if (memoryBudgetMb !== null) args.push('--memory-budget-mb', String(memoryBudgetMb));
+      if (expertResidencyMb !== null) args.push('--expert-residency-mb', String(expertResidencyMb));
       if (quantization !== 'none') args.push('--quantization', quantization);
       if (quantization === 'int4-groupwise') {
         args.push('--int4-tile-groups', String(int4TileGroups));

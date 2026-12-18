@@ -13,6 +13,8 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from .residency import ExpertResidencyManager
+
 
 @dataclass(frozen=True)
 class KACFConfig:
@@ -228,6 +230,16 @@ class SparseSpecialists(nn.Module):
         )
         self.top_k = config.expert_top_k
         self.expert_count = config.experts
+        self._residency_manager: ExpertResidencyManager | None = None
+        self._residency_prefix = ""
+
+    def bind_residency_manager(
+        self, manager: ExpertResidencyManager, *, prefix: str
+    ) -> None:
+        if self._residency_manager is not None:
+            raise RuntimeError("expert residency manager is already configured")
+        self._residency_manager = manager
+        self._residency_prefix = prefix
 
     def forward(
         self, x: Tensor, active_mask: Tensor | None = None
@@ -255,6 +267,10 @@ class SparseSpecialists(nn.Module):
             token_rows, route_slots = torch.where(top_indices == expert_id)
             if token_rows.numel() == 0:
                 continue
+            if self._residency_manager is not None:
+                expert = self._residency_manager.stage(
+                    f"{self._residency_prefix}/expert-{expert_id}"
+                )
             expert_output = expert(flat.index_select(0, token_rows))
             weights = top_weights[token_rows, route_slots].unsqueeze(-1)
             routed = routed.index_add(0, token_rows, expert_output * weights)
@@ -355,6 +371,7 @@ class KACFModel(nn.Module):
         super().__init__()
         self.config = config or KACFConfig()
         self._cache_identity = object()
+        self._expert_residency_manager: ExpertResidencyManager | None = None
         self.token_embedding = nn.Embedding(self.config.vocab_size, self.config.width)
         self.position_embedding = nn.Embedding(self.config.max_seq_len, self.config.width)
         self.blocks = nn.ModuleList(KACFBlock(self.config) for _ in range(self.config.layers))
@@ -390,6 +407,50 @@ class KACFModel(nn.Module):
             "tied_embeddings": self.lm_head.weight.data_ptr() == self.token_embedding.weight.data_ptr(),
             "external_checkpoint_required": False,
         }
+
+
+    def enable_cuda_expert_offload(self, *, max_resident_bytes: int) -> dict[str, Any]:
+        """Keep expert weights on host memory and stage a bounded CUDA LRU working set."""
+        if self.training:
+            raise RuntimeError("call model.eval() before enabling expert offload")
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA expert offload requires an available CUDA device")
+        if type(max_resident_bytes) is not int or max_resident_bytes < 1:
+            raise ValueError("max_resident_bytes must be a positive integer")
+        if self._expert_residency_manager is not None:
+            raise RuntimeError("CUDA expert offload is already enabled")
+
+        devices = {parameter.device for parameter in self.parameters()}
+        if len(devices) != 1 or next(iter(devices)).type != "cuda":
+            raise ValueError("move the complete model to one CUDA device before enabling expert offload")
+        target_device = next(iter(devices))
+        entries = [
+            (f"layer-{layer_index}/expert-{expert_id}", expert)
+            for layer_index, block in enumerate(self.blocks)
+            for expert_id, expert in enumerate(block.experts.experts)
+        ]
+        manager = ExpertResidencyManager(
+            entries, device=target_device, budget_bytes=max_resident_bytes,
+        )
+        for layer_index, block in enumerate(self.blocks):
+            block.experts.bind_residency_manager(
+                manager, prefix=f"layer-{layer_index}",
+            )
+        self._expert_residency_manager = manager
+        return manager.manifest()
+
+    def expert_residency_manifest(self) -> dict[str, Any]:
+        if self._expert_residency_manager is None:
+            return {
+                "enabled": False,
+                "device": None,
+                "budget_bytes": 0,
+                "total_expert_weight_bytes": 0,
+                "resident_weight_bytes": 0,
+                "host_weight_bytes": 0,
+                "resident_experts": [],
+            }
+        return self._expert_residency_manager.manifest()
 
 
     @torch.inference_mode()
