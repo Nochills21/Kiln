@@ -416,6 +416,17 @@ class KACFModel(nn.Module):
         elif isinstance(module, nn.Embedding):
             nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
+    @staticmethod
+    def _router_z_loss(routing_logits: list[Tensor], reference: Tensor) -> Tensor:
+        """Penalize extreme router log-partition values without detaching gradients."""
+        active_logits = [logits for logits in routing_logits if logits.numel() > 0]
+        if not active_logits:
+            return reference.sum() * 0.0
+        return torch.stack([
+            torch.logsumexp(logits.float(), dim=-1).square().mean()
+            for logits in active_logits
+        ]).mean()
+
     @property
     def parameter_count(self) -> int:
         return sum(parameter.numel() for parameter in self.parameters())
@@ -683,6 +694,7 @@ class KACFModel(nn.Module):
             expert_counts.append(counts)
             balance_losses.append(balance_loss)
         router_aux_loss = torch.stack(balance_losses).mean()
+        router_z_loss = self._router_z_loss(routing_logits, x)
         halting_logits_tensor = (
             torch.stack(halting_logits, dim=-1)
             if halting_logits else x.new_empty((*input_ids.shape, 0))
@@ -700,6 +712,7 @@ class KACFModel(nn.Module):
                 if halting_logits_tensor.shape[-1] > 0 else halting_logits_tensor.sum()
             )
 
+        router_z_loss = self._router_z_loss(routing_logits, x)
         logits = self.lm_head(self.final_norm(x))
         loss = None
         if labels is not None:
@@ -716,6 +729,7 @@ class KACFModel(nn.Module):
             "token_depths": token_depths,
             "routing_logits": routing_logits, "expert_counts": expert_counts,
             "router_aux_loss": router_aux_loss,
+            "router_z_loss": router_z_loss,
             "halting_logits": halting_logits_tensor,
             "halting_loss": halting_loss,
         }
@@ -884,6 +898,7 @@ class KACFModel(nn.Module):
             "routing_logits": routing_logits,
             "expert_counts": expert_counts,
             "router_aux_loss": torch.stack(balance_losses).mean(),
+            "router_z_loss": router_z_loss,
             "halting_logits": torch.stack(controller_scores, dim=-1),
             "halting_evaluated_mask": torch.stack(controller_masks, dim=-1),
             "calibration_used": True,

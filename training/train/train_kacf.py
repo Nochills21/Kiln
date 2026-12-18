@@ -69,6 +69,8 @@ def main() -> None:
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--router-aux-coefficient", type=float, default=0.01,
                         help="weight for the expert load-balancing auxiliary loss")
+    parser.add_argument("--router-z-loss-coefficient", type=float, default=0.001,
+                        help="weight for the router log-partition stabilization loss")
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     args = parser.parse_args()
@@ -81,6 +83,8 @@ def main() -> None:
         parser.error("--learning-rate must be positive")
     if args.router_aux_coefficient < 0:
         parser.error("--router-aux-coefficient must be non-negative")
+    if args.router_z_loss_coefficient < 0:
+        parser.error("--router-z-loss-coefficient must be non-negative")
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -116,7 +120,11 @@ def main() -> None:
         result = model(batch, labels=batch)
         if result["loss"] is None or not torch.isfinite(result["loss"]):
             raise RuntimeError(f"non-finite training loss at step {step + 1}")
-        total_loss = result["loss"] + args.router_aux_coefficient * result["router_aux_loss"]
+        total_loss = (
+            result["loss"]
+            + args.router_aux_coefficient * result["router_aux_loss"]
+            + args.router_z_loss_coefficient * result["router_z_loss"]
+        )
         if not torch.isfinite(total_loss):
             raise RuntimeError(f"non-finite combined loss at step {step + 1}")
         optimizer.zero_grad(set_to_none=True)
@@ -126,9 +134,10 @@ def main() -> None:
         losses.append(float(result["loss"].detach().cpu()))
         if (step + 1) % 10 == 0 or step == 0:
             balance = float(result["router_aux_loss"].detach().cpu())
+            z_loss = float(result["router_z_loss"].detach().cpu())
             print(
                 f"step={step + 1} lm_loss={losses[-1]:.4f} "
-                f"router_balance={balance:.4f} device={device}"
+                f"router_balance={balance:.4f} router_z={z_loss:.4f} device={device}"
             )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -146,6 +155,7 @@ def main() -> None:
             "device": str(device),
             "final_loss": losses[-1],
             "router_aux_coefficient": args.router_aux_coefficient,
+            "router_z_loss_coefficient": args.router_z_loss_coefficient,
             "data_records": len(texts),
             "training_windows": len(windows),
         },

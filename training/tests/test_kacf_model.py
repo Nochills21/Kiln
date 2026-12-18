@@ -61,6 +61,28 @@ def test_invalid_depth_and_token_inputs_fail_closed(tiny_model):
 
 
 
+def test_router_z_loss_is_finite_and_backpropagates_to_every_router(tiny_model):
+    tokens = torch.randint(0, 97, (2, 12))
+    result = tiny_model(tokens)
+    assert result["router_z_loss"].ndim == 0
+    assert torch.isfinite(result["router_z_loss"])
+    assert result["router_z_loss"].item() >= 0
+    result["router_z_loss"].backward()
+    for block in tiny_model.blocks:
+        grad = block.experts.router.weight.grad
+        assert grad is not None
+        assert torch.isfinite(grad).all()
+        assert grad.abs().sum().item() > 0
+
+
+def test_router_z_loss_ignores_layers_with_no_active_tokens(tiny_model):
+    tokens = torch.randint(0, 97, (1, 5))
+    result = tiny_model(tokens, token_depths=torch.ones_like(tokens))
+    assert torch.isfinite(result["router_z_loss"])
+    assert result["routing_logits"][1].shape[0] == 0
+    assert result["routing_logits"][2].shape[0] == 0
+
+
 def test_router_balance_loss_backpropagates_to_every_router(tiny_model):
     tokens = torch.randint(0, 97, (2, 12))
     result = tiny_model(tokens)
@@ -176,6 +198,7 @@ def test_adaptive_forward_uses_checkpoint_bound_calibration_and_risk_override(ti
     assert result["token_depths"].tolist() == [[1, tiny_model.config.layers]]
     assert result["adaptive_fallback"] is False
     assert result["calibration_used"] is True
+    assert torch.isfinite(result["router_z_loss"])
     assert result["logits"].requires_grad is False
 
 

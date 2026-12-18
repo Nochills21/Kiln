@@ -542,6 +542,31 @@ The sweep measures gold-token mean NLL, token accuracy, median latency and p90 l
 This is deliberately conservative language-model supervision. It does not prove that code edits, tool calls, safety decisions or multi-step tasks remain equivalent at shallow depth. Use separate end-task evaluators and human-reviewed labels for those tasks. Keep controller-training and calibration sample IDs disjoint; the calibration command rejects overlapping IDs even when the files have different hashes.
 
 
+### Router stabilization during first-party training
+
+The sparse specialist router uses two separate auxiliary objectives. The
+existing load-balancing loss encourages probability mass to track observed
+expert assignments. The additional router z-loss penalizes the squared
+log-partition value of router logits, helping discourage extreme router
+logit magnitudes during training. It is computed only for layers with active
+tokens, so fully halted layers do not introduce empty-tensor NaNs.
+
+The from-scratch trainer enables this term with a conservative default
+coefficient of 0.001; adjust or disable it with
+`--router-z-loss-coefficient 0` when running controlled experiments:
+
+```bash
+python -m training.train.train_kacf \
+  --data training/data/kacf_text.jsonl \
+  --router-aux-coefficient 0.01 \
+  --router-z-loss-coefficient 0.001
+```
+
+The checkpoint records both coefficients. These are optimization aids, not
+evidence of expert specialization or improved language-model quality; compare
+held-out loss, routing utilization and downstream task evaluations.
+
+
 ### First-party BPE tokenizer (experimental)
 
 The byte tokenizer remains the no-training fallback. To learn a compact,
