@@ -22,3 +22,5 @@ studio/dist/
 public/vendor/transformers.min.js
 # Local Cloudflare deploy token (never commit)
 .cf-token
+# Generated residency scratch store
+kiln_model/artifacts/residency_store/
