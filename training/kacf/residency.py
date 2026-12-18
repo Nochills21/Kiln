@@ -98,6 +98,7 @@ class ExpertResidencyManager:
         self._resident: OrderedDict[str, None] = OrderedDict()
         self._resident_weight_bytes = 0
         self._leased: set[str] = set()
+        self._prefetched_keys: set[str] = set()
         self._pending_transfers: dict[str, torch.cuda.Event] = {}
         self._pinned_sources: dict[str, list[torch.Tensor]] = {}
         self._last_use_events: dict[str, torch.cuda.Event] = {}
@@ -114,6 +115,7 @@ class ExpertResidencyManager:
             "prefetch_skipped_capacity": 0,
             "prefetch_skipped_unavailable": 0,
             "prefetch_waits": 0,
+            "prefetch_evicted_unused": 0,
             "evictions": 0,
         }
         for module in self._modules.values():
@@ -135,6 +137,9 @@ class ExpertResidencyManager:
         last_use = self._last_use_events.pop(key, None)
         if last_use is not None:
             last_use.synchronize()
+        if key in self._prefetched_keys:
+            self._prefetched_keys.remove(key)
+            self._stats["prefetch_evicted_unused"] += 1
         self._modules[key].to(torch.device("cpu"))
         self._resident.pop(key, None)
         self._resident_weight_bytes -= self._sizes[key]
@@ -157,11 +162,13 @@ class ExpertResidencyManager:
         self._cleanup_completed_transfers()
         if key in self._resident:
             self._resident.move_to_end(key)
+            if key in self._prefetched_keys:
+                self._prefetched_keys.remove(key)
+                self._stats["prefetch_hits"] += 1
             pending = self._pending_transfers.get(key)
             if pending is not None:
                 torch.cuda.current_stream(self.device).wait_event(pending)
                 self._stats["prefetch_waits"] += 1
-                self._stats["prefetch_hits"] += 1
         else:
             if not self._make_room(self._sizes[key]):
                 raise RuntimeError("no unleased expert can be evicted within the configured residency budget")
@@ -195,11 +202,6 @@ class ExpertResidencyManager:
         if key in self._resident:
             self._resident.move_to_end(key)
             return True
-        projected = self._resident_weight_bytes + self._sizes[key]
-        overflow = max(0, projected - self.working_set_budget_bytes)
-        if overflow > self.prefetch_budget_bytes:
-            self._stats["prefetch_skipped_capacity"] += 1
-            return False
         if not self._make_room(self._sizes[key]):
             self._stats["prefetch_skipped_capacity"] += 1
             return False
@@ -217,6 +219,7 @@ class ExpertResidencyManager:
             raise
         self._pinned_sources[key] = pinned_sources
         self._pending_transfers[key] = event
+        self._prefetched_keys.add(key)
         self._resident[key] = None
         self._resident_weight_bytes += self._sizes[key]
         self._stats["prefetch_started"] += 1
