@@ -8,6 +8,7 @@ from torch import nn
 
 from training.kacf import KACFConfig, KACFModel
 from training.kacf.residency import ExpertResidencyManager, module_storage_bytes
+from training.benchmarks.benchmark_kacf_expert_residency import percentile
 
 
 def test_expert_residency_manager_enforces_byte_budget_with_lru_eviction():
@@ -202,7 +203,7 @@ def test_cuda_expert_prefetch_overlaps_a_leased_expert_and_records_a_hit():
     expert_bytes = module_storage_bytes(first)
     manager = ExpertResidencyManager(
         [("first", first), ("second", second)],
-        device="cuda",
+        device=first.weight.device,
         budget_bytes=expert_bytes,
         prefetch_budget_bytes=expert_bytes,
     )
@@ -222,3 +223,7 @@ def test_cuda_expert_prefetch_overlaps_a_leased_expert_and_records_a_hit():
     assert manifest["prefetch_hits"] == 1
     assert manifest["prefetch_waits"] == 1
     assert manifest["resident_weight_bytes"] <= manifest["budget_bytes"]
+
+
+def test_expert_residency_benchmark_percentile_handles_ordered_measurements():
+    assert percentile([5.0, 1.0, 4.0, 2.0, 3.0], 0.90) == 5.0
