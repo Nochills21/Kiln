@@ -8,8 +8,10 @@ smoke trainer; serious runs need curated data, validation splits and profiling.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import os
 import random
 from pathlib import Path
 
@@ -86,12 +88,108 @@ def make_windows(texts: list[str], tokenizer: ByteTokenizer | BytePairTokenizer,
     return torch.tensor(windows, dtype=torch.long)
 
 
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def save_training_checkpoint(
+    output: Path,
+    model: KACFModel,
+    optimizer: torch.optim.Optimizer,
+    tokenizer: ByteTokenizer | BytePairTokenizer,
+    *,
+    step: int,
+    losses: list[float],
+    run_config: dict[str, object],
+    last_batch_router_load: list[dict[str, float | int]],
+) -> None:
+    """Atomically persist model, optimizer and RNG state for exact continuation."""
+    output.parent.mkdir(parents=True, exist_ok=True)
+    checkpoint = {
+        "format": "kiln-kacf-state-dict-v1",
+        "model": model.state_dict(),
+        "optimizer": optimizer.state_dict(),
+        "config": model.architecture_manifest(),
+        "tokenizer": tokenizer.manifest(),
+        "tokenizer_artifact": (
+            tokenizer.to_dict() if isinstance(tokenizer, BytePairTokenizer) else None
+        ),
+        "training": {
+            "step": step,
+            "steps": step,
+            "losses": losses,
+            "run_config": run_config,
+            "last_batch_router_load": last_batch_router_load,
+        },
+        "rng_state": {
+            "python": random.getstate(),
+            "torch": torch.get_rng_state(),
+            "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+        },
+    }
+    temporary = output.with_name(output.name + ".tmp")
+    try:
+        torch.save(checkpoint, temporary)
+        os.replace(temporary, output)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def load_training_checkpoint(
+    path: Path,
+    model: KACFModel,
+    optimizer: torch.optim.Optimizer,
+    tokenizer: ByteTokenizer | BytePairTokenizer,
+    *,
+    expected_run_config: dict[str, object],
+    device: torch.device,
+) -> tuple[int, list[float], list[dict[str, float | int]]]:
+    """Restore a compatible training run and its random-number streams."""
+    checkpoint = torch.load(path, map_location=device, weights_only=False)
+    if checkpoint.get("format") != "kiln-kacf-state-dict-v1":
+        raise ValueError("resume checkpoint has an unsupported format")
+    training = checkpoint.get("training")
+    if not isinstance(training, dict) or "optimizer" not in checkpoint:
+        raise ValueError("checkpoint has no optimizer state; it cannot resume training")
+    if checkpoint.get("config") != model.architecture_manifest():
+        raise ValueError("resume checkpoint architecture does not match this run")
+    if checkpoint.get("tokenizer") != tokenizer.manifest():
+        raise ValueError("resume checkpoint tokenizer does not match this run")
+    if training.get("run_config") != expected_run_config:
+        raise ValueError("resume settings or training data differ from the saved run")
+    step = training.get("step")
+    losses = training.get("losses")
+    if not isinstance(step, int) or step < 0 or not isinstance(losses, list):
+        raise ValueError("resume checkpoint has invalid step/loss history")
+    model.load_state_dict(checkpoint["model"], strict=True)
+    optimizer.load_state_dict(checkpoint["optimizer"])
+    rng_state = checkpoint.get("rng_state")
+    if not isinstance(rng_state, dict) or "torch" not in rng_state or "python" not in rng_state:
+        raise ValueError("resume checkpoint is missing random-number-generator state")
+    random.setstate(rng_state["python"])
+    torch.set_rng_state(rng_state["torch"].cpu())
+    cuda_state = rng_state.get("cuda")
+    if cuda_state is not None and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all(cuda_state)
+    router_load = training.get("last_batch_router_load", [])
+    if not isinstance(router_load, list):
+        raise ValueError("resume checkpoint has invalid router telemetry")
+    return step, [float(value) for value in losses], router_load
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True, help="JSONL file with text fields")
     parser.add_argument("--output", type=Path, default=Path("artifacts/kacf-small.pt"))
     parser.add_argument("--tokenizer", type=Path, help="optional locally trained Kiln BPE tokenizer JSON")
-    parser.add_argument("--steps", type=int, default=100)
+    parser.add_argument("--steps", type=int, default=100, help="total target steps, including steps already completed")
+    parser.add_argument("--resume-from", type=Path, help="resume from a compatible training checkpoint")
+    parser.add_argument("--save-every", type=int, default=0, help="atomically checkpoint every N steps; 0 saves only at completion")
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--sequence-length", type=int, default=128)
     parser.add_argument("--width", type=int, default=128)
@@ -109,6 +207,8 @@ def main() -> None:
 
     if args.steps < 1 or args.batch_size < 1:
         parser.error("--steps and --batch-size must be positive")
+    if args.save_every < 0:
+        parser.error("--save-every must be non-negative")
     if args.sequence_length < 2:
         parser.error("--sequence-length must be at least 2")
     if args.learning_rate <= 0:
@@ -143,10 +243,34 @@ def main() -> None:
     )
     model = KACFModel(config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+    run_config: dict[str, object] = {
+        "data_sha256": file_sha256(args.data),
+        "tokenizer": tokenizer.manifest(),
+        "architecture": model.architecture_manifest(),
+        "batch_size": args.batch_size,
+        "sequence_length": args.sequence_length,
+        "learning_rate": args.learning_rate,
+        "router_aux_coefficient": args.router_aux_coefficient,
+        "router_z_loss_coefficient": args.router_z_loss_coefficient,
+        "seed": args.seed,
+        "device": str(device),
+    }
+    start_step = 0
+    losses: list[float] = []
+    last_router_load: list[dict[str, float | int]] = []
+    if args.resume_from:
+        start_step, losses, last_router_load = load_training_checkpoint(
+            args.resume_from, model, optimizer, tokenizer,
+            expected_run_config=run_config, device=device,
+        )
+        if start_step >= args.steps:
+            parser.error(f"checkpoint already reached step {start_step}; --steps must be greater")
+        if len(losses) != start_step:
+            parser.error("checkpoint loss history does not match its completed step count")
+        print(f"resumed={args.resume_from} completed_steps={start_step}")
 
     model.train()
-    losses: list[float] = []
-    for step in range(args.steps):
+    for step in range(start_step, args.steps):
         indices = torch.randint(0, len(windows), (args.batch_size,))
         batch = windows.index_select(0, indices).to(device)
         result = model(batch, labels=batch)
@@ -168,6 +292,7 @@ def main() -> None:
             balance = float(result["router_aux_loss"].detach().cpu())
             z_loss = float(result["router_z_loss"].detach().cpu())
             routing = summarize_router_load(result["expert_counts"])
+            last_router_load = routing
             dead = sum(int(layer["dead_experts"]) for layer in routing)
             mean_entropy = sum(float(layer["normalized_entropy"]) for layer in routing) / len(routing)
             worst_imbalance = max(float(layer["max_to_mean_load"]) for layer in routing)
@@ -177,9 +302,24 @@ def main() -> None:
                 f"dead_experts={dead} router_entropy={mean_entropy:.3f} "
                 f"worst_load_ratio={worst_imbalance:.2f} device={device}"
             )
+        if args.save_every and (step + 1) % args.save_every == 0:
+            save_training_checkpoint(
+                args.output, model, optimizer, tokenizer, step=step + 1,
+                losses=losses, run_config=run_config,
+                last_batch_router_load=last_router_load,
+            )
+            print(f"checkpoint_saved={args.output} step={step + 1}")
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    checkpoint = {
+    save_training_checkpoint(
+        args.output, model, optimizer, tokenizer, step=args.steps,
+        losses=losses, run_config=run_config,
+        last_batch_router_load=last_router_load,
+    )
+    print(f"saved={args.output} parameters={model.parameter_count} final_loss={losses[-1]:.4f}")
+
+
+if __name__ == "__main__":
+    main()
         "format": "kiln-kacf-state-dict-v1",
         "model": model.state_dict(),
         "config": model.architecture_manifest(),
