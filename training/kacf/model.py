@@ -880,6 +880,7 @@ class KACFModel(nn.Module):
             controller_scores.append(x.new_zeros((batch, length)))
             controller_masks.append(torch.zeros_like(active))
 
+        router_z_loss = self._router_z_loss(routing_logits, x)
         logits = self.lm_head(self.final_norm(x))
         loss = None
         if labels is not None:
