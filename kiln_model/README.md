@@ -170,3 +170,34 @@ next checkpoint on a single GPU.
   other formats.
 - Generated artifacts contain no credentials; `artifacts/residency_store/` is
   scratch and gitignored.
+
+## Ship, rollback and ownership
+
+- **Run locally:** see "Quick start" above. Python 3.12 + `torch` (CPU) only;
+  `pip install -r kiln_model/requirements-model.txt` if torch is missing.
+- **Deploy:** not applicable to this package. It is a local Python model stack
+  with no web server, no routes and no hosted dependency; it is not deployed to
+  any host. The existing Kiln Worker site is unchanged and is deployed by its
+  own workflow.
+- **Secrets / accounts:** none. No environment variables are read, no keys are
+  stored, no accounts or paid services are used. Nothing leaves the machine.
+- **Usage limits:** prompts and generation are bounded by `max_seq_len`
+  (128 for the tiny checkpoint); invalid or oversized inputs fail with a clear
+  error. There is no cost to alert on (local CPU only).
+- **Logging:** `artifacts/training_log.jsonl` stores loss/lr/depth/timing only.
+  The package does not log prompts or outputs.
+- **Rollback:** revert the model commit(s) with `git revert <sha>` (or restore
+  `kiln_model/artifacts/checkpoint.pt` / `tokenizer.json` from git) and re-run
+  `npm run model:eval` and `npm run model:selftest`. Checkpoints are versioned
+  by `format: kiln-checkpoint-v1` and step number.
+- **Reports:** `TEST-REPORT.md`, `TEST-PLAN.md`, `SECURITY-REVIEW.md`,
+  `LAUNCH-CHECKLIST.md`, `docs/kiln-model-implementation-log.md`, `PLAN.md`.
+
+### Next steps
+
+1. Train the `small` preset on a single GPU, then `kiln-6b` on a GPU cluster
+   with a 32k-token Kiln tokenizer and a larger corpus; re-run `bench.py`.
+2. Wire `kiln_model` into the Kiln agent/Worker runtime behind explicit limits
+   and output handling, keeping the existing Kiln-1 retrieval path as default
+   until the new model beats it on blind evaluation.
+3. Run `pip-audit` / `osv-scanner` / `semgrep` where installed.

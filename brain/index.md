@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-12-07T17:26:26.947Z._
+_Auto-generated. Last updated 2026-12-18T14:49:16.212Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [advanced-reasoning-patch-004](pages/advanced-reasoning-patch-004.md) — category: decision | tags: [reasoning, engine, evaluation, logic] | ---
@@ -33,6 +33,7 @@ _Auto-generated. Last updated 2026-12-07T17:26:26.947Z._
 - [headless-runtime-verification](pages/headless-runtime-verification.md) — category: decision | tags: [verification, runtime, browser] | ## What was decided
 - [health-and-error-alerts](pages/health-and-error-alerts.md) — category: decision | ## `/health`
 - [inner-loop-verification](pages/inner-loop-verification.md) — category: decision | tags: [verification, checkpoints, git, static-analysis, agent] | <!-- compiled_truth -->
+- [kiln-model-stack](pages/kiln-model-stack.md) — category: decision | tags: [model, architecture, local-first] | # Kiln model stack
 - [kiln-personality-app-builder](pages/kiln-personality-app-builder.md) — category: decision | tags: [personality, app-builder, worker] | ## What was decided
 - [knowledge-agent-skill](pages/knowledge-agent-skill.md) — category: reference | tags: [knowledge-agent, claude-mem, skills, tooling] | ## What it is
 - [landing-visual-direction](pages/landing-visual-direction.md) — category: decision | tags: [design, landing, ui] | # Landing visual direction
