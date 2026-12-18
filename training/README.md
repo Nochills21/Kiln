@@ -566,6 +566,15 @@ The checkpoint records both coefficients. These are optimization aids, not
 evidence of expert specialization or improved language-model quality; compare
 held-out loss, routing utilization and downstream task evaluations.
 
+The trainer also reports per-layer utilization snapshots at its normal logging
+interval: dead-expert count, normalized assignment entropy, maximum-to-mean
+load ratio and load coefficient of variation. The final checkpoint stores the
+last training batch's measurements under `training.last_batch_router_load`.
+These are diagnostic snapshots, not dataset-wide utilization estimates; run
+evaluation over a representative held-out corpus before concluding that
+specialists are healthy or useful. Telemetry is detached and collected only
+when logging, avoiding per-step host synchronization.
+
 
 ### First-party BPE tokenizer (experimental)
 
