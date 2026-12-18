@@ -107,7 +107,7 @@ def save_training_checkpoint(
     run_config: dict[str, object],
     last_batch_router_load: list[dict[str, float | int]],
 ) -> None:
-    """Atomically persist model, optimizer and RNG state for exact continuation."""
+    """Atomically persist model, optimizer and RNG state for a compatible resume."""
     output.parent.mkdir(parents=True, exist_ok=True)
     checkpoint = {
         "format": "kiln-kacf-state-dict-v1",
@@ -303,6 +303,7 @@ def main() -> None:
                 f"worst_load_ratio={worst_imbalance:.2f} device={device}"
             )
         if args.save_every and (step + 1) % args.save_every == 0:
+            last_router_load = summarize_router_load(result["expert_counts"])
             save_training_checkpoint(
                 args.output, model, optimizer, tokenizer, step=step + 1,
                 losses=losses, run_config=run_config,
@@ -310,6 +311,7 @@ def main() -> None:
             )
             print(f"checkpoint_saved={args.output} step={step + 1}")
 
+    last_router_load = summarize_router_load(result["expert_counts"])
     save_training_checkpoint(
         args.output, model, optimizer, tokenizer, step=args.steps,
         losses=losses, run_config=run_config,
