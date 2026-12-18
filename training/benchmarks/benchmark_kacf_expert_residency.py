@@ -25,14 +25,19 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         raise RuntimeError("the expert-residency benchmark requires CUDA")
     if args.mode == "offload" and args.expert_residency_mb is None:
         raise ValueError("--expert-residency-mb is required in offload mode")
-    if args.mode == "eager" and args.expert_residency_mb is not None:
-        raise ValueError("--expert-residency-mb is only valid in offload mode")
+    if args.mode == "eager" and (
+        args.expert_residency_mb is not None or args.expert_prefetch_mb is not None
+    ):
+        raise ValueError("--expert-residency-mb/--expert-prefetch-mb are only valid in offload mode")
+    if args.mode == "offload" and args.expert_prefetch_mb is not None and args.expert_residency_mb is None:
+        raise ValueError("--expert-prefetch-mb requires --expert-residency-mb")
 
     model, tokenizer, device, identity = load_runtime(
         args.checkpoint,
         device_name="cuda",
         threads=args.threads,
         expert_residency_mb=args.expert_residency_mb,
+        expert_prefetch_mb=args.expert_prefetch_mb,
     )
     for _ in range(args.warmup):
         generate(model, tokenizer, device, prompt=args.prompt, max_new_tokens=args.new_tokens, temperature=0)
@@ -86,6 +91,7 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--mode", choices=("eager", "offload"), required=True)
     parser.add_argument("--expert-residency-mb", type=int, default=None)
+    parser.add_argument("--expert-prefetch-mb", type=int, default=None)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--iterations", type=int, default=5)
@@ -94,8 +100,12 @@ def main() -> None:
     args = parser.parse_args()
     if args.threads < 1 or args.warmup < 0 or args.iterations < 1 or args.new_tokens < 1:
         parser.error("threads/iterations/new-tokens must be positive and warmup must be non-negative")
-    if args.expert_residency_mb is not None and not 1 <= args.expert_residency_mb <= 1_048_576:
+    if args.expert-residency-mb is not None and not 1 <= args.expert-residency-mb <= 1_048_576:
         parser.error("--expert-residency-mb must be between 1 and 1048576")
+    if args.expert_prefetch_mb is not None and not 1 <= args.expert_prefetch_mb <= 1_048_576:
+        parser.error("--expert-prefetch-mb must be between 1 and 1048576")
+    if args.expert_prefetch_mb is not None and args.expert_residency_mb is None:
+        parser.error("--expert-prefetch-mb requires --expert-residency-mb")
     print(json.dumps(run(args), indent=2))
 
 

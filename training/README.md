@@ -652,3 +652,36 @@ latency. Run each mode in a fresh process with the same checkpoint, prompt,
 thread count and generation settings. This is an experimental reference
 implementation using module transfers, not asynchronous prefetch, a unified
 memory allocator, physical paging, or a claim of faster inference.
+
+
+### Asynchronous one-expert-ahead CUDA prefetch
+
+The optional LRU mode can reserve a separate, explicit GPU-memory slot for
+asynchronous expert staging. Configure both budgets in the resident adapter:
+
+```bash
+KILN_KACF_DEVICE=cuda
+KILN_KACF_EXPERT_RESIDENCY_MB=512
+KILN_KACF_EXPERT_PREFETCH_MB=128
+```
+
+The manager pins only the next expert's CPU tensors immediately before the
+copy, starts its host-to-device transfer on a dedicated CUDA stream, and records
+an event. The compute stream waits on that event only when the routed expert is
+actually needed. The active expert is leased while it computes; release records
+a use event so eviction cannot move weights while queued kernels still read
+them. Only the next selected expert is prefetched, never the entire routed set.
+
+`KILN_KACF_EXPERT_PREFETCH_MB` is an **additional** reservation beyond
+`KILN_KACF_EXPERT_RESIDENCY_MB`. Total live expert tensor storage is bounded
+by their sum. If the next expert does not fit the additional capacity,
+prefetch is skipped and synchronous staging remains correct. The runtime
+reports transfer starts, hits, waits, capacity skips and evictions. Pinned host
+allocations are transient and are released after the CUDA copy completes.
+
+Compare eager, offloaded and offloaded-plus-prefetch modes in separate fresh
+processes using `benchmark_kacf_expert_residency`. The prefetch slot may reduce
+visible transfer stalls when the copy overlaps useful expert compute, but it
+also consumes extra VRAM and pinning/copy overhead. It is not guaranteed to
+improve end-to-end latency; inspect measured median/p90, allocated/reserved
+peaks and prefetch counters before choosing budgets.

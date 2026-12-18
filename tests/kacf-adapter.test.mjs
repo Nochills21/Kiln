@@ -303,3 +303,46 @@ test('the KACF adapter rejects expert residency with CPU-only quantization', () 
     spawnImpl: fake.spawnImpl,
   }), /requires KILN_KACF_DEVICE=cuda or auto|cannot be combined with CPU weight quantization/);
 });
+
+
+test('the KACF adapter passes a bounded async expert-prefetch reservation', async () => {
+  const fake = fakeRuntimeSpawn();
+  const adapters = createModelAdapters({
+    root: import.meta.dirname,
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'artifacts/kacf-fixture.pt',
+      KILN_KACF_DEVICE: 'cuda',
+      KILN_KACF_EXPERT_RESIDENCY_MB: '512',
+      KILN_KACF_EXPERT_PREFETCH_MB: '128',
+    },
+    spawnImpl: fake.spawnImpl,
+  });
+  await adapters.planner({ brief: 'Prefetch specialists', repoMap: 'training/kacf/model.py' });
+  assert.ok(fake.children[0].args.includes('--expert-residency-mb'));
+  assert.ok(fake.children[0].args.includes('512'));
+  assert.ok(fake.children[0].args.includes('--expert-prefetch-mb'));
+  assert.ok(fake.children[0].args.includes('128'));
+  adapters.close();
+});
+
+test('expert-prefetch reservation requires expert residency to be enabled', () => {
+  assert.throws(() => createModelAdapters({
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'model.pt',
+      KILN_KACF_EXPERT_PREFETCH_MB: '128',
+    },
+  }), /requires KILN_KACF_EXPERT_RESIDENCY_MB/);
+});
+
+test('the KACF adapter rejects invalid expert-prefetch reservations', () => {
+  assert.throws(() => createModelAdapters({
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'model.pt',
+      KILN_KACF_EXPERT_RESIDENCY_MB: '512',
+      KILN_KACF_EXPERT_PREFETCH_MB: '0',
+    },
+  }), /KILN_KACF_EXPERT_PREFETCH_MB/);
+});

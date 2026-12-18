@@ -90,6 +90,17 @@ export function createKacfRuntimeClient({
   if (expertResidencyMb !== null && quantization !== 'none') {
     throw new Error('KILN_KACF_EXPERT_RESIDENCY_MB cannot be combined with CPU weight quantization');
   }
+  const rawExpertPrefetch = env.KILN_KACF_EXPERT_PREFETCH_MB;
+  const expertPrefetchMb = rawExpertPrefetch === undefined || rawExpertPrefetch === ''
+    ? null
+    : Number(rawExpertPrefetch);
+  if (expertPrefetchMb !== null
+    && (!Number.isInteger(expertPrefetchMb) || expertPrefetchMb < 1 || expertPrefetchMb > 1_048_576)) {
+    throw new Error('KILN_KACF_EXPERT_PREFETCH_MB must be an integer from 1 to 1048576');
+  }
+  if (expertPrefetchMb !== null && expertResidencyMb === null) {
+    throw new Error('KILN_KACF_EXPERT_PREFETCH_MB requires KILN_KACF_EXPERT_RESIDENCY_MB');
+  }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
     ? null
@@ -151,6 +162,7 @@ export function createKacfRuntimeClient({
       args.push('--kv-cache-precision', cachePrecision);
       if (memoryBudgetMb !== null) args.push('--memory-budget-mb', String(memoryBudgetMb));
       if (expertResidencyMb !== null) args.push('--expert-residency-mb', String(expertResidencyMb));
+      if (expertPrefetchMb !== null) args.push('--expert-prefetch-mb', String(expertPrefetchMb));
       if (quantization !== 'none') args.push('--quantization', quantization);
       if (quantization === 'int4-groupwise') {
         args.push('--int4-tile-groups', String(int4TileGroups));

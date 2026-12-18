@@ -83,6 +83,7 @@ def load_runtime(
     int4_tile_groups: int = 4,
     int4_backend: str = "pytorch",
     expert_residency_mb: int | None = None,
+    expert_prefetch_mb: int | None = None,
 ) -> tuple[KACFModel, ByteTokenizer | BytePairTokenizer, torch.device, dict[str, Any]]:
     if type(int4_tile_groups) is not int or not 1 <= int4_tile_groups <= 256:
         raise ValueError("int4_tile_groups must be an integer from 1 to 256")
@@ -97,6 +98,13 @@ def load_runtime(
         or not 1 <= expert_residency_mb <= 1_048_576
     ):
         raise ValueError("expert_residency_mb must be an integer from 1 to 1048576")
+    if expert_prefetch_mb is not None and (
+        type(expert_prefetch_mb) is not int
+        or not 1 <= expert_prefetch_mb <= 1_048_576
+    ):
+        raise ValueError("expert_prefetch_mb must be an integer from 1 to 1048576")
+    if expert_prefetch_mb is not None and expert_residency_mb is None:
+        raise ValueError("expert_prefetch_mb requires expert_residency_mb")
     if expert_residency_mb is not None and quantization != "none":
         raise ValueError("CUDA expert residency cannot be combined with CPU weight quantization")
     if quantization in {"int8-dynamic", "int4-groupwise"} and device_name not in {"auto", "cpu"}:
@@ -174,6 +182,7 @@ def load_runtime(
     expert_residency = (
         model.enable_cuda_expert_offload(
             max_resident_bytes=expert_residency_mb * 1024 * 1024,
+            prefetch_bytes=(expert_prefetch_mb or 0) * 1024 * 1024,
         )
         if expert_residency_mb is not None
         else model.expert_residency_manifest()
@@ -475,6 +484,7 @@ def main() -> None:
     parser.add_argument("--int4-tile-groups", type=int, default=4)
     parser.add_argument("--int4-backend", choices=("pytorch", "native"), default="pytorch")
     parser.add_argument("--expert-residency-mb", type=int, default=None, help="Optional model-wide CUDA expert-weight LRU budget in MiB")
+    parser.add_argument("--expert-prefetch-mb", type=int, default=None, help="Additional bounded CUDA memory for one asynchronous expert prefetch")
     parser.add_argument("--kv-cache-precision", choices=("fp32", "fp16", "bf16", "int8"), default="fp32")
     parser.add_argument("--memory-budget-mb", type=int, default=None, help="Optional model-plus-KV accounting budget per request")
     args = parser.parse_args()
@@ -483,6 +493,7 @@ def main() -> None:
             args.checkpoint, device_name=args.device, threads=args.threads,
             quantization=args.quantization, int4_tile_groups=args.int4_tile_groups,
             int4_backend=args.int4_backend, expert_residency_mb=args.expert_residency_mb,
+            expert_prefetch_mb=args.expert_prefetch_mb,
         )
     except Exception as error:
         _write({"type": "startup_error", "error": f"{type(error).__name__}: {error}"})

@@ -263,15 +263,24 @@ class SparseSpecialists(nn.Module):
         routed = torch.zeros_like(flat)
         counts = torch.zeros(self.expert_count, device=x.device, dtype=torch.long)
 
-        for expert_id, expert in enumerate(self.experts):
+        active_expert_ids = torch.unique(top_indices).detach().cpu().tolist()
+        for active_index, expert_id in enumerate(active_expert_ids):
             token_rows, route_slots = torch.where(top_indices == expert_id)
             if token_rows.numel() == 0:
                 continue
+            expert = self.experts[expert_id]
             if self._residency_manager is not None:
-                expert = self._residency_manager.stage(
-                    f"{self._residency_prefix}/expert-{expert_id}"
-                )
-            expert_output = expert(flat.index_select(0, token_rows))
+                expert_key = f"{self._residency_prefix}/expert-{expert_id}"
+                expert = self._residency_manager.stage(expert_key)
+                try:
+                    if active_index + 1 < len(active_expert_ids):
+                        next_key = f"{self._residency_prefix}/expert-{active_expert_ids[active_index + 1]}"
+                        self._residency_manager.prefetch(next_key)
+                    expert_output = expert(flat.index_select(0, token_rows))
+                finally:
+                    self._residency_manager.release(expert_key)
+            else:
+                expert_output = expert(flat.index_select(0, token_rows))
             weights = top_weights[token_rows, route_slots].unsqueeze(-1)
             routed = routed.index_add(0, token_rows, expert_output * weights)
             counts[expert_id] = token_rows.numel()
@@ -414,7 +423,9 @@ class KACFModel(nn.Module):
             raise RuntimeError("a model with CUDA expert offload cannot be returned to training mode")
         return super().train(mode)
 
-    def enable_cuda_expert_offload(self, *, max_resident_bytes: int) -> dict[str, Any]:
+    def enable_cuda_expert_offload(
+        self, *, max_resident_bytes: int, prefetch_bytes: int = 0
+    ) -> dict[str, Any]:
         """Keep expert weights on host memory and stage a bounded CUDA LRU working set."""
         if self.training:
             raise RuntimeError("call model.eval() before enabling expert offload")
@@ -436,6 +447,7 @@ class KACFModel(nn.Module):
         ]
         manager = ExpertResidencyManager(
             entries, device=target_device, budget_bytes=max_resident_bytes,
+            prefetch_budget_bytes=prefetch_bytes,
         )
         for layer_index, block in enumerate(self.blocks):
             block.experts.bind_residency_manager(
@@ -449,6 +461,8 @@ class KACFModel(nn.Module):
             return {
                 "enabled": False,
                 "device": None,
+                "working_set_budget_bytes": 0,
+                "prefetch_budget_bytes": 0,
                 "budget_bytes": 0,
                 "total_expert_weight_bytes": 0,
                 "resident_weight_bytes": 0,

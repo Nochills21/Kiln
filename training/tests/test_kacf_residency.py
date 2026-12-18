@@ -26,9 +26,13 @@ def test_expert_residency_manager_enforces_byte_budget_with_lru_eviction():
     assert manager.manifest()["host_weight_bytes"] == expert_bytes * 3
 
     manager.stage("layer-0/expert-0")
+    manager.release("layer-0/expert-0")
     manager.stage("layer-0/expert-1")
+    manager.release("layer-0/expert-1")
     manager.stage("layer-0/expert-0")  # Refresh the first expert in the LRU order.
+    manager.release("layer-0/expert-0")
     manager.stage("layer-1/expert-0")
+    manager.release("layer-1/expert-0")
 
     manifest = manager.manifest()
     assert manifest["resident_experts"] == ["layer-0/expert-0", "layer-1/expert-0"]
@@ -61,6 +65,8 @@ def test_expert_residency_rejects_invalid_inputs_and_duplicate_keys():
     manager = ExpertResidencyManager([("known", expert)], device="cpu", budget_bytes=1024)
     with pytest.raises(KeyError, match="unknown"):
         manager.stage("missing")
+    assert manager.prefetch("known") is False
+    assert manager.manifest()["prefetch_skipped_unavailable"] == 1
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required for physical expert offload")
@@ -92,3 +98,98 @@ def test_cuda_expert_offload_preserves_cached_logits_under_a_global_lru_budget()
     assert offloaded.expert_residency_manifest()["resident_weight_bytes"] <= per_expert_bytes
     with pytest.raises(RuntimeError, match="cannot be returned to training"):
         offloaded.train()
+
+
+def test_prefetch_reservation_is_separate_from_the_working_set_budget():
+    first = nn.Linear(8, 8, bias=False)
+    second = nn.Linear(8, 8, bias=False)
+    expert_bytes = module_storage_bytes(first)
+    manager = ExpertResidencyManager(
+        [("first", first), ("second", second)],
+        device="cpu",
+        budget_bytes=expert_bytes,
+        prefetch_budget_bytes=expert_bytes,
+    )
+    manifest = manager.manifest()
+    assert manifest["working_set_budget_bytes"] == expert_bytes
+    assert manifest["prefetch_budget_bytes"] == expert_bytes
+    assert manifest["budget_bytes"] == expert_bytes * 2
+    assert manager.stage("first") is first
+    with pytest.raises(RuntimeError, match="already leased"):
+        manager.stage("first")
+    manager.release("first")
+    assert manager.stage("second") is second
+    manager.release("second")
+
+
+def test_sparse_specialists_prefetches_the_next_selected_expert_before_compute():
+    from training.kacf.model import SparseSpecialists
+
+    config = KACFConfig(
+        vocab_size=97, max_seq_len=8, width=8, layers=1,
+        heads=1, experts=2, expert_top_k=1,
+    )
+    specialists = SparseSpecialists(config).eval()
+    with torch.no_grad():
+        specialists.router.weight.zero_()
+        specialists.router.weight[0, 0] = 1.0
+        specialists.router.weight[1, 0] = -1.0
+
+    class RecordingManager:
+        def __init__(self):
+            self.events = []
+
+        def stage(self, key):
+            self.events.append(("stage", key))
+            return specialists.experts[int(key.rsplit("-", 1)[1])]
+
+        def prefetch(self, key):
+            self.events.append(("prefetch", key))
+            return True
+
+        def release(self, key):
+            self.events.append(("release", key))
+
+    manager = RecordingManager()
+    specialists.bind_residency_manager(manager, prefix="layer-0")
+    values = torch.zeros((1, 3, 8))
+    values[0, :, 0] = torch.tensor([1.0, -1.0, 1.5])
+    output, _, counts, _ = specialists(values)
+    assert output.shape == values.shape
+    assert counts.tolist() == [2, 1]
+    assert manager.events == [
+        ("stage", "layer-0/expert-0"),
+        ("prefetch", "layer-0/expert-1"),
+        ("release", "layer-0/expert-0"),
+        ("stage", "layer-0/expert-1"),
+        ("release", "layer-0/expert-1"),
+    ]
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required for physical expert prefetch")
+def test_cuda_prefetch_uses_an_extra_slot_and_matches_eager_logits():
+    torch.manual_seed(29)
+    config = KACFConfig(
+        vocab_size=97, max_seq_len=24, width=16, layers=2,
+        heads=2, experts=2, expert_top_k=1,
+    )
+    source = KACFModel(config).eval()
+    eager = copy.deepcopy(source).to("cuda").eval()
+    prefetched = copy.deepcopy(source).to("cuda").eval()
+    per_expert_bytes = module_storage_bytes(prefetched.blocks[0].experts.experts[0])
+    prefetched.enable_cuda_expert_offload(
+        max_resident_bytes=per_expert_bytes,
+        prefetch_bytes=per_expert_bytes,
+    )
+    tokens = torch.randint(0, config.vocab_size, (1, 12), device="cuda")
+    eager_output = eager.forward_with_cache(tokens, cache_capacity=16, last_logits_only=True)
+    prefetch_output = prefetched.forward_with_cache(tokens, cache_capacity=16, last_logits_only=True)
+    torch.cuda.synchronize()
+    torch.testing.assert_close(prefetch_output["logits"], eager_output["logits"])
+    stats = prefetched.expert_residency_manifest()
+    assert stats["resident_weight_bytes"] <= stats["budget_bytes"]
+    next_token = torch.randint(0, config.vocab_size, (1, 1), device="cuda")
+    eager_next = eager.forward_step(next_token, eager_output["cache"])
+    prefetch_next = prefetched.forward_step(next_token, prefetch_output["cache"])
+    torch.cuda.synchronize()
+    torch.testing.assert_close(prefetch_next["logits"], eager_next["logits"])
