@@ -231,7 +231,7 @@ class ExpertResidencyManager:
 
         self._stats["pinned_host_cache_misses"] += 1
         module = self._modules[key]
-        if any(tensor.device.type != "cpu" for tensor in (*module.parameters(), *module.buffers())):
+        if any(tensor.device.type != "cpu" for _, _, _, tensor in self._module_slots(module)):
             return False
         required = sum(t.numel() * t.element_size() for _, _, _, t in self._module_slots(module))
         if not self._make_pinned_host_room(required):
@@ -386,6 +386,7 @@ class ExpertResidencyManager:
             "working_set_budget_bytes": self.working_set_budget_bytes,
             "prefetch_budget_bytes": self.prefetch_budget_bytes,
             "gpu_expert_budget_bytes": self.budget_bytes,
+            "budget_bytes": self.budget_bytes,
             "total_expert_weight_bytes": self.total_expert_weight_bytes,
             "resident_weight_bytes": self._resident_weight_bytes,
             "host_weight_bytes": self.total_expert_weight_bytes - self._resident_weight_bytes + pinned_resident_bytes,
