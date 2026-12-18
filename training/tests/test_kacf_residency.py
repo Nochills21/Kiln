@@ -287,3 +287,55 @@ def test_pinned_host_budget_defaults_to_prefetch_budget():
         budget_bytes=size, prefetch_budget_bytes=256,
     )
     assert manager.manifest()["pinned_host_budget_bytes"] == 256
+
+
+def test_pinned_host_lru_eviction_detaches_cpu_parameters_from_cached_storage():
+    first = nn.Linear(8, 8, bias=False)
+    second = nn.Linear(8, 8, bias=False)
+    size = module_storage_bytes(first)
+    manager = ExpertResidencyManager(
+        [("first", first), ("second", second)],
+        device="cpu",
+        budget_bytes=size,
+        pinned_host_budget_bytes=size * 2,
+    )
+    first_snapshot = first.weight.detach().clone()
+    second_snapshot = second.weight.detach().clone()
+    pinned_first = first_snapshot.clone()
+    pinned_second = second_snapshot.clone()
+    first.weight.data = pinned_first
+    second.weight.data = pinned_second
+    manager._pinned_host_cache["first"] = [("parameter", first.weight, None, pinned_first)]
+    manager._pinned_host_cache["second"] = [("parameter", second.weight, None, pinned_second)]
+    manager._pinned_host_sizes["first"] = size
+    manager._pinned_host_sizes["second"] = size
+    manager._pinned_host_bytes = size * 2
+
+    assert manager._make_pinned_host_room(size) is True
+    assert list(manager._pinned_host_cache) == ["second"]
+    assert manager._pinned_host_bytes == size
+    assert first.weight.data_ptr() != pinned_first.data_ptr()
+    torch.testing.assert_close(first.weight, first_snapshot)
+    assert second.weight.data_ptr() == pinned_second.data_ptr()
+
+
+def test_pinned_host_lru_will_not_evict_an_inflight_transfer_source():
+    first = nn.Linear(8, 8, bias=False)
+    second = nn.Linear(8, 8, bias=False)
+    size = module_storage_bytes(first)
+    manager = ExpertResidencyManager(
+        [("first", first), ("second", second)],
+        device="cpu",
+        budget_bytes=size,
+        pinned_host_budget_bytes=size,
+    )
+    pinned = first.weight.detach().clone()
+    first.weight.data = pinned
+    manager._pinned_host_cache["first"] = [("parameter", first.weight, None, pinned)]
+    manager._pinned_host_sizes["first"] = size
+    manager._pinned_host_bytes = size
+    manager._pending_transfers["first"] = object()
+
+    assert manager._make_pinned_host_room(size) is False
+    assert list(manager._pinned_host_cache) == ["first"]
+    assert manager._pinned_host_bytes == size

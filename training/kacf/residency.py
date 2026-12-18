@@ -299,13 +299,14 @@ class ExpertResidencyManager:
         self._cleanup_completed_transfers()
         if key in self._resident:
             self._resident.move_to_end(key)
-            if key in self._prefetched_keys:
+            was_prefetched = key in self._prefetched_keys
+            if was_prefetched:
                 self._prefetched_keys.remove(key)
                 self._stats["prefetch_hits"] += 1
             pending = self._pending_transfers.get(key)
             if pending is not None:
                 torch.cuda.current_stream(self.device).wait_event(pending)
-                if key in self._prefetched_keys:
+                if was_prefetched:
                     self._stats["prefetch_waits"] += 1
         else:
             if not self._make_room(self._sizes[key]):
@@ -318,6 +319,8 @@ class ExpertResidencyManager:
                 self._stats["stage_pinned_loads"] += 1
             else:
                 self._stats["stage_sync_loads"] += 1
+                if self.pinned_host_budget_bytes > 0:
+                    self._stats["pinned_host_unpinned_fallbacks"] += 1
         self._leased.add(key)
         if self._resident_weight_bytes > self.budget_bytes:
             raise RuntimeError("expert residency accounting exceeded its configured budget")
