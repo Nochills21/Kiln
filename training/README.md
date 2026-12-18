@@ -551,6 +551,33 @@ log-partition value of router logits, helping discourage extreme router
 logit magnitudes during training. It is computed only for layers with active
 tokens, so fully halted layers do not introduce empty-tensor NaNs.
 
+### Resumable first-party training
+
+The experimental KACF trainer can atomically save model weights, AdamW state,
+completed-step count, loss history, data/configuration fingerprint and Python
+and PyTorch RNG states. Continue a compatible run with:
+
+```bash
+python -m training.train.train_kacf \
+  --data training/data/kacf_text.jsonl \
+  --output artifacts/kacf-small.pt --steps 1000 --save-every 100
+
+# Continue toward 2,000 total steps:
+python -m training.train.train_kacf \
+  --data training/data/kacf_text.jsonl \
+  --output artifacts/kacf-small.pt \
+  --resume-from artifacts/kacf-small.pt --steps 2000 --save-every 100
+```
+
+Resume validates architecture, tokenizer, data SHA-256 and key training
+settings before restoring state. Keep the same corpus and settings;
+`--steps` is the total target, not additional steps. Checkpoints are written
+to a temporary sibling and atomically replaced. This supports interruption
+recovery in a compatible environment, not bitwise reproducibility across
+different hardware, PyTorch builds or nondeterministic accelerator kernels.
+The dedicated `test_kacf_training.py` suite checks optimizer/RNG restoration
+and uninterrupted-versus-resumed CPU step equivalence.
+
 The from-scratch trainer enables this term with a conservative default
 coefficient of 0.001; adjust or disable it with
 `--router-z-loss-coefficient 0` when running controlled experiments:
