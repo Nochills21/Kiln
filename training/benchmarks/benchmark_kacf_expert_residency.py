@@ -100,7 +100,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.threads < 1 or args.warmup < 0 or args.iterations < 1 or args.new_tokens < 1:
         parser.error("threads/iterations/new-tokens must be positive and warmup must be non-negative")
-    if args.expert-residency-mb is not None and not 1 <= args.expert-residency-mb <= 1_048_576:
+    if args.expert_residency_mb is not None and not 1 <= args.expert_residency_mb <= 1_048_576:
         parser.error("--expert-residency-mb must be between 1 and 1048576")
     if args.expert_prefetch_mb is not None and not 1 <= args.expert_prefetch_mb <= 1_048_576:
         parser.error("--expert-prefetch-mb must be between 1 and 1048576")

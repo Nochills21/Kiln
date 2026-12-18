@@ -557,3 +557,12 @@ def test_runtime_rejects_expert_residency_on_cpu(tmp_path):
         load_runtime(
             checkpoint, device_name="cpu", threads=1, expert_residency_mb=1,
         )
+
+
+def test_runtime_requires_expert_residency_when_prefetch_is_requested(tmp_path):
+    checkpoint = tmp_path / "kacf-prefetch-without-residency.pt"
+    write_checkpoint(checkpoint)
+    with pytest.raises(ValueError, match="requires expert_residency_mb"):
+        load_runtime(
+            checkpoint, device_name="cpu", threads=1, expert_prefetch_mb=1,
+        )

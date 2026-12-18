@@ -193,3 +193,32 @@ def test_cuda_prefetch_uses_an_extra_slot_and_matches_eager_logits():
     prefetch_next = prefetched.forward_step(next_token, prefetch_output["cache"])
     torch.cuda.synchronize()
     torch.testing.assert_close(prefetch_next["logits"], eager_next["logits"])
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required for asynchronous tensor copies")
+def test_cuda_expert_prefetch_overlaps_a_leased_expert_and_records_a_hit():
+    first = nn.Linear(8, 8, bias=False).to("cuda")
+    second = nn.Linear(8, 8, bias=False).to("cuda")
+    expert_bytes = module_storage_bytes(first)
+    manager = ExpertResidencyManager(
+        [("first", first), ("second", second)],
+        device="cuda",
+        budget_bytes=expert_bytes,
+        prefetch_budget_bytes=expert_bytes,
+    )
+
+    active = manager.stage("first")
+    assert manager.prefetch("second") is True
+    output = active(torch.ones((2, 8), device="cuda"))
+    manager.release("first")
+    staged = manager.stage("second")
+    next_output = staged(output)
+    manager.release("second")
+    torch.cuda.synchronize()
+
+    assert next_output.shape == (2, 8)
+    manifest = manager.manifest()
+    assert manifest["prefetch_started"] == 1
+    assert manifest["prefetch_hits"] == 1
+    assert manifest["prefetch_waits"] == 1
+    assert manifest["resident_weight_bytes"] <= manifest["budget_bytes"]

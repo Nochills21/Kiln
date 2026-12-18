@@ -227,6 +227,11 @@ class ExpertResidencyManager:
     def manifest(self) -> dict[str, object]:
         self._cleanup_completed_transfers()
         resident = list(self._resident.keys())
+        pinned_source_bytes = sum(
+            tensor.numel() * tensor.element_size()
+            for sources in self._pinned_sources.values()
+            for tensor in sources
+        )
         return {
             "enabled": True,
             "device": str(self.device),
@@ -235,7 +240,8 @@ class ExpertResidencyManager:
             "budget_bytes": self.budget_bytes,
             "total_expert_weight_bytes": self.total_expert_weight_bytes,
             "resident_weight_bytes": self._resident_weight_bytes,
-            "host_weight_bytes": self.total_expert_weight_bytes - self._resident_weight_bytes,
+            "host_weight_bytes": self.total_expert_weight_bytes - self._resident_weight_bytes + pinned_source_bytes,
+            "pinned_source_bytes": pinned_source_bytes,
             "resident_expert_count": len(resident),
             "resident_experts": resident,
             "prefetch_in_flight": list(self._pending_transfers),
