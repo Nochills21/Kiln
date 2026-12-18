@@ -812,3 +812,39 @@ settings, batch/sequence dimensions, seed or device differ. Older inference
 checkpoints without optimizer and RNG state remain loadable for inference but
 cannot be resumed as training runs. Keep checkpoints private: they contain
 learned weights and optimizer state derived from the training corpus.
+
+
+### Held-out checkpoint evaluation
+
+Evaluate a frozen checkpoint on a separately curated token-level JSONL corpus.
+Each record has a unique sample ID, input IDs and target IDs aligned to model
+output positions; use `-100` for positions that should not be scored:
+
+```json
+{"sample_id":"heldout-0001","input_ids":[12,44,81,9],"target_ids":[44,81,9,-100]}
+```
+
+Run the evaluator:
+
+```bash
+python -m training.benchmarks.evaluate_kacf \
+  --checkpoint artifacts/kiln-kacf.pt \
+  --dataset training/data/kacf_heldout.jsonl \
+  --report artifacts/kacf-evaluation.json \
+  --device cpu
+```
+
+The report records exact checkpoint and dataset SHA-256 fingerprints, sample
+and scored-token counts, token-weighted mean NLL, perplexity, token accuracy,
+per-sample NLL, and expert assignment totals/entropy/dead-expert counts
+aggregated across the entire evaluation corpus. It rejects duplicate sample
+IDs, invalid token IDs, unscored rows and malformed records. The evaluator
+does not modify weights or create a split: keep this file independent from
+training, controller training and calibration data, and preserve its hash with
+the experiment results.
+
+These are intrinsic next-token language-model metrics and router diagnostics.
+They do **not** establish coding-agent performance, complex reasoning,
+instruction following, safety, or user-facing quality. Those require separate
+task suites with frozen prompts, explicit success criteria and human-reviewed
+results. Compare checkpoints only on the same held-out dataset and protocol.
