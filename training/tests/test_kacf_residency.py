@@ -171,6 +171,53 @@ def test_sparse_specialists_prefetches_the_next_selected_expert_before_compute()
     ]
 
 
+def test_offloaded_expert_schedule_runs_largest_routed_workload_first():
+    from training.kacf.model import SparseSpecialists
+
+    config = KACFConfig(
+        vocab_size=97, max_seq_len=8, width=8, layers=1,
+        heads=1, experts=2, expert_top_k=1,
+    )
+    specialists = SparseSpecialists(config).eval()
+    with torch.no_grad():
+        specialists.router.weight.zero_()
+        specialists.router.weight[0, 0] = 1.0
+        specialists.router.weight[1, 0] = -1.0
+
+    class RecordingManager:
+        def __init__(self):
+            self.events = []
+
+        def stage(self, key):
+            self.events.append(("stage", key))
+            return specialists.experts[int(key.rsplit("-", 1)[1])]
+
+        def prefetch(self, key):
+            self.events.append(("prefetch", key))
+            return True
+
+        def release(self, key):
+            self.events.append(("release", key))
+
+    manager = RecordingManager()
+    specialists.bind_residency_manager(manager, prefix="layer-0")
+    values = torch.zeros((1, 4, 8))
+    values[0, :, 0] = torch.tensor([1.0, -1.0, -2.0, -3.0])
+    output, _, counts, _ = specialists(values)
+
+    assert output.shape == values.shape
+    assert counts.tolist() == [1, 3]
+    # Expert 1 owns three rows, so its compute starts first while expert 0
+    # is prefetched. Ties remain deterministic by expert ID.
+    assert manager.events == [
+        ("stage", "layer-0/expert-1"),
+        ("prefetch", "layer-0/expert-0"),
+        ("release", "layer-0/expert-1"),
+        ("stage", "layer-0/expert-0"),
+        ("release", "layer-0/expert-0"),
+    ]
+
+
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required for physical expert prefetch")
 def test_cuda_prefetch_uses_an_extra_slot_and_matches_eager_logits():
     torch.manual_seed(29)

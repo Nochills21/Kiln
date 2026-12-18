@@ -670,7 +670,7 @@ copy, starts its host-to-device transfer on a dedicated CUDA stream, and records
 an event. The compute stream waits on that event only when the routed expert is
 actually needed. The active expert is leased while it computes; release records
 a use event so eviction cannot move weights while queued kernels still read
-them. Only the next selected expert is prefetched, never the entire routed set.
+them. Only one next expert is prefetched at a time. When offloading, active experts are ordered by descending routed-token count (with expert ID as a deterministic tie-breaker), so the largest compute slice starts first and gives the next transfer the longest opportunity to overlap. The schedule does not change routing assignments or drop tokens.
 
 `KILN_KACF_EXPERT_PREFETCH_MB` is an **additional** reservation beyond
 `KILN_KACF_EXPERT_RESIDENCY_MB`. Total live expert tensor storage is bounded

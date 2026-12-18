@@ -263,23 +263,30 @@ class SparseSpecialists(nn.Module):
         routed = torch.zeros_like(flat)
         counts = torch.zeros(self.expert_count, device=x.device, dtype=torch.long)
 
-        # Preserve the no-offload path without a GPU-to-host route-ID sync.
-        active_expert_ids = (
-            torch.unique(top_indices).detach().cpu().tolist()
-            if self._residency_manager is not None
-            else range(self.expert_count)
-        )
-        for active_index, expert_id in enumerate(active_expert_ids):
+        # Keep the no-offload path free of a GPU-to-host route-ID sync. When
+        # offloading, rank active experts by routed work so the largest
+        # compute slice runs first and can hide the next expert's H2D transfer.
+        if self._residency_manager is not None:
+            active_expert_ids = torch.unique(top_indices).detach().cpu().tolist()
+        else:
+            active_expert_ids = range(self.expert_count)
+        expert_routes = []
+        for expert_id in active_expert_ids:
             token_rows, route_slots = torch.where(top_indices == expert_id)
-            if token_rows.numel() == 0:
-                continue
+            if token_rows.numel():
+                expert_routes.append((expert_id, token_rows, route_slots))
+        if self._residency_manager is not None:
+            expert_routes.sort(key=lambda route: (-route[1].numel(), route[0]))
+
+        for active_index, (expert_id, token_rows, route_slots) in enumerate(expert_routes):
             expert = self.experts[expert_id]
             if self._residency_manager is not None:
                 expert_key = f"{self._residency_prefix}/expert-{expert_id}"
                 expert = self._residency_manager.stage(expert_key)
                 try:
-                    if active_index + 1 < len(active_expert_ids):
-                        next_key = f"{self._residency_prefix}/expert-{active_expert_ids[active_index + 1]}"
+                    if active_index + 1 < len(expert_routes):
+                        next_expert_id = expert_routes[active_index + 1][0]
+                        next_key = f"{self._residency_prefix}/expert-{next_expert_id}"
                         self._residency_manager.prefetch(next_key)
                     expert_output = expert(flat.index_select(0, token_rows))
                 finally:
