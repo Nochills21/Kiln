@@ -685,3 +685,37 @@ visible transfer stalls when the copy overlaps useful expert compute, but it
 also consumes extra VRAM and pinning/copy overhead. It is not guaranteed to
 improve end-to-end latency; inspect measured median/p90, allocated/reserved
 peaks and prefetch counters before choosing budgets.
+
+
+### Bounded pinned-host expert staging cache
+
+Expert residency now has a third independent resource limit: page-locked host
+RAM. The manager keeps an LRU cache of pinned CPU snapshots for specialists.
+When a specialist is evicted from GPU, its cached host snapshot is reattached
+directly instead of copying the weights back from GPU. A later stage can issue a
+non-blocking host-to-device copy from that pinned snapshot. A cache admission
+planner evicts the oldest unprotected host snapshots before allocating more
+locked memory; in-flight H2D sources cannot be evicted.
+
+Configure the budget through the resident adapter:
+
+```bash
+KILN_KACF_DEVICE=cuda
+KILN_KACF_EXPERT_RESIDENCY_MB=512
+KILN_KACF_EXPERT_PREFETCH_MB=128
+KILN_KACF_EXPERT_PINNED_HOST_MB=256
+```
+
+The pinned-host budget is separate from both GPU budgets. If it is omitted,
+it defaults to the prefetch budget, so enabling a 128 MiB prefetch slot also
+caps the default pinned-host cache at 128 MiB. Set it explicitly to control
+the locked-memory ceiling independently. Setting a positive pinned-host budget
+without prefetch also enables non-blocking copies for ordinary expert staging.
+Experts larger than the configured host cache, pinning failures, and cache
+admission failures safely use synchronous pageable staging or skip prefetch.
+
+The runtime reports pinned bytes, cache membership, hits, misses, pin failures,
+evictions and fallback counts. Pinned memory is a scarce OS resource and should
+not be sized to all model weights by default. The configured value is a hard
+cache ceiling; it is not a cap on ordinary pageable host RAM. Compare this
+counter with OS-level locked-memory limits when deploying.

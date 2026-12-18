@@ -101,6 +101,17 @@ export function createKacfRuntimeClient({
   if (expertPrefetchMb !== null && expertResidencyMb === null) {
     throw new Error('KILN_KACF_EXPERT_PREFETCH_MB requires KILN_KACF_EXPERT_RESIDENCY_MB');
   }
+  const rawExpertPinnedHost = env.KILN_KACF_EXPERT_PINNED_HOST_MB;
+  const expertPinnedHostMb = rawExpertPinnedHost === undefined || rawExpertPinnedHost === ''
+    ? null
+    : Number(rawExpertPinnedHost);
+  if (expertPinnedHostMb !== null
+    && (!Number.isInteger(expertPinnedHostMb) || expertPinnedHostMb < 1 || expertPinnedHostMb > 1_048_576)) {
+    throw new Error('KILN_KACF_EXPERT_PINNED_HOST_MB must be an integer from 1 to 1048576');
+  }
+  if (expertPinnedHostMb !== null && expertResidencyMb === null) {
+    throw new Error('KILN_KACF_EXPERT_PINNED_HOST_MB requires KILN_KACF_EXPERT_RESIDENCY_MB');
+  }
   const rawThreads = env.KILN_KACF_THREADS;
   const threads = rawThreads === undefined || rawThreads === ''
     ? null
@@ -163,6 +174,7 @@ export function createKacfRuntimeClient({
       if (memoryBudgetMb !== null) args.push('--memory-budget-mb', String(memoryBudgetMb));
       if (expertResidencyMb !== null) args.push('--expert-residency-mb', String(expertResidencyMb));
       if (expertPrefetchMb !== null) args.push('--expert-prefetch-mb', String(expertPrefetchMb));
+      if (expertPinnedHostMb !== null) args.push('--expert-pinned-host-mb', String(expertPinnedHostMb));
       if (quantization !== 'none') args.push('--quantization', quantization);
       if (quantization === 'int4-groupwise') {
         args.push('--int4-tile-groups', String(int4TileGroups));

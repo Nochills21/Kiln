@@ -346,3 +346,45 @@ test('the KACF adapter rejects invalid expert-prefetch reservations', () => {
     },
   }), /KILN_KACF_EXPERT_PREFETCH_MB/);
 });
+
+
+test('the KACF adapter forwards a separate pinned-host cache budget', async () => {
+  const fake = fakeRuntimeSpawn();
+  const adapters = createModelAdapters({
+    root: import.meta.dirname,
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'artifacts/kacf-fixture.pt',
+      KILN_KACF_DEVICE: 'cuda',
+      KILN_KACF_EXPERT_RESIDENCY_MB: '512',
+      KILN_KACF_EXPERT_PREFETCH_MB: '128',
+      KILN_KACF_EXPERT_PINNED_HOST_MB: '256',
+    },
+    spawnImpl: fake.spawnImpl,
+  });
+  await adapters.planner({ brief: 'Pinned specialist cache', repoMap: 'training/kacf/residency.py' });
+  assert.ok(fake.children[0].args.includes('--expert-pinned-host-mb'));
+  assert.ok(fake.children[0].args.includes('256'));
+  adapters.close();
+});
+
+test('pinned-host cache budget requires expert residency', () => {
+  assert.throws(() => createModelAdapters({
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'model.pt',
+      KILN_KACF_EXPERT_PINNED_HOST_MB: '256',
+    },
+  }), /requires KILN_KACF_EXPERT_RESIDENCY_MB/);
+});
+
+test('the KACF adapter rejects invalid pinned-host cache budgets', () => {
+  assert.throws(() => createModelAdapters({
+    mode: 'kacf',
+    env: {
+      KILN_KACF_CHECKPOINT: 'model.pt',
+      KILN_KACF_EXPERT_RESIDENCY_MB: '512',
+      KILN_KACF_EXPERT_PINNED_HOST_MB: '0',
+    },
+  }), /KILN_KACF_EXPERT_PINNED_HOST_MB/);
+});

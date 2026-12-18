@@ -429,7 +429,8 @@ class KACFModel(nn.Module):
         return super().train(mode)
 
     def enable_cuda_expert_offload(
-        self, *, max_resident_bytes: int, prefetch_bytes: int = 0
+        self, *, max_resident_bytes: int, prefetch_bytes: int = 0,
+        pinned_host_bytes: int | None = None,
     ) -> dict[str, Any]:
         """Keep expert weights on host memory and stage a bounded CUDA LRU working set."""
         if self.training:
@@ -453,6 +454,7 @@ class KACFModel(nn.Module):
         manager = ExpertResidencyManager(
             entries, device=target_device, budget_bytes=max_resident_bytes,
             prefetch_budget_bytes=prefetch_bytes,
+            pinned_host_budget_bytes=pinned_host_bytes,
         )
         for layer_index, block in enumerate(self.blocks):
             block.experts.bind_residency_manager(
@@ -468,6 +470,10 @@ class KACFModel(nn.Module):
                 "device": None,
                 "working_set_budget_bytes": 0,
                 "prefetch_budget_bytes": 0,
+                "gpu_expert_budget_bytes": 0,
+                "pinned_host_budget_bytes": 0,
+                "pinned_host_bytes": 0,
+                "pinned_host_cached_experts": [],
                 "budget_bytes": 0,
                 "total_expert_weight_bytes": 0,
                 "resident_weight_bytes": 0,

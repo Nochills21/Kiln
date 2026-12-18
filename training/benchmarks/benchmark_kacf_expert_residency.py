@@ -26,11 +26,15 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     if args.mode == "offload" and args.expert_residency_mb is None:
         raise ValueError("--expert-residency-mb is required in offload mode")
     if args.mode == "eager" and (
-        args.expert_residency_mb is not None or args.expert_prefetch_mb is not None
+        args.expert_residency_mb is not None
+        or args.expert_prefetch_mb is not None
+        or args.expert_pinned_host_mb is not None
     ):
         raise ValueError("--expert-residency-mb/--expert-prefetch-mb are only valid in offload mode")
     if args.mode == "offload" and args.expert_prefetch_mb is not None and args.expert_residency_mb is None:
         raise ValueError("--expert-prefetch-mb requires --expert-residency-mb")
+    if args.mode == "offload" and args.expert_pinned_host_mb is not None and args.expert_residency_mb is None:
+        raise ValueError("--expert-pinned-host-mb requires --expert-residency-mb")
 
     model, tokenizer, device, identity = load_runtime(
         args.checkpoint,
@@ -38,6 +42,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         threads=args.threads,
         expert_residency_mb=args.expert_residency_mb,
         expert_prefetch_mb=args.expert_prefetch_mb,
+        expert_pinned_host_mb=args.expert_pinned_host_mb,
     )
     for _ in range(args.warmup):
         generate(model, tokenizer, device, prompt=args.prompt, max_new_tokens=args.new_tokens, temperature=0)
@@ -71,6 +76,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "generation_limit": args.new_tokens,
         "expert_residency_config": identity["expert_residency"],
         "expert_residency_after_last_request": last_usage.get("expert_residency"),
+        "pinned_host_cache_bytes": last_usage.get("expert_residency", {}).get("pinned_host_bytes"),
+        "pinned_host_cache_budget_bytes": last_usage.get("expert_residency", {}).get("pinned_host_budget_bytes"),
         "median_latency_ms": statistics.median(durations),
         "p90_latency_ms": percentile(durations, 0.90),
         "completion_tokens": completion_tokens,
@@ -92,6 +99,7 @@ def main() -> None:
     parser.add_argument("--mode", choices=("eager", "offload"), required=True)
     parser.add_argument("--expert-residency-mb", type=int, default=None)
     parser.add_argument("--expert-prefetch-mb", type=int, default=None)
+    parser.add_argument("--expert-pinned-host-mb", type=int, default=None)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--iterations", type=int, default=5)
@@ -106,6 +114,10 @@ def main() -> None:
         parser.error("--expert-prefetch-mb must be between 1 and 1048576")
     if args.expert_prefetch_mb is not None and args.expert_residency_mb is None:
         parser.error("--expert-prefetch-mb requires --expert-residency-mb")
+    if args.expert_pinned_host_mb is not None and not 1 <= args.expert_pinned_host_mb <= 1_048_576:
+        parser.error("--expert-pinned-host-mb must be between 1 and 1048576")
+    if args.expert_pinned_host_mb is not None and args.expert_residency_mb is None:
+        parser.error("--expert-pinned-host-mb requires --expert-residency-mb")
     print(json.dumps(run(args), indent=2))
 
 

@@ -7,7 +7,11 @@ import torch
 from torch import nn
 
 from training.kacf import KACFConfig, KACFModel
-from training.kacf.residency import ExpertResidencyManager, module_storage_bytes
+from training.kacf.residency import (
+    ExpertResidencyManager,
+    module_storage_bytes,
+    plan_pinned_cache_evictions,
+)
 from training.benchmarks.benchmark_kacf_expert_residency import percentile
 
 
@@ -226,3 +230,60 @@ def test_cuda_expert_prefetch_loads_next_expert_and_records_a_hit():
 
 def test_expert_residency_benchmark_percentile_handles_ordered_measurements():
     assert percentile([5.0, 1.0, 4.0, 2.0, 3.0], 0.90) == 5.0
+
+
+def test_pinned_cache_admission_evicts_oldest_entries_to_stay_within_budget():
+    entries = [("expert-a", 80), ("expert-b", 100)]
+    assert plan_pinned_cache_evictions(
+        entries, budget_bytes=200, required_bytes=60,
+    ) == ["expert-a"]
+    assert plan_pinned_cache_evictions(
+        entries, budget_bytes=200, required_bytes=90,
+        protected_keys=("expert-a",),
+    ) == ["expert-b"]
+    assert plan_pinned_cache_evictions(
+        entries, budget_bytes=200, required_bytes=90,
+        protected_keys=("expert-a", "expert-b"),
+    ) is None
+
+
+def test_pinned_cache_admission_rejects_invalid_budgets_and_duplicate_keys():
+    with pytest.raises(ValueError, match="budget_bytes"):
+        plan_pinned_cache_evictions([], budget_bytes=-1, required_bytes=1)
+    with pytest.raises(ValueError, match="required_bytes"):
+        plan_pinned_cache_evictions([], budget_bytes=10, required_bytes=-1)
+    with pytest.raises(ValueError, match="duplicate"):
+        plan_pinned_cache_evictions(
+            [("same", 10), ("same", 10)], budget_bytes=20, required_bytes=1,
+        )
+    assert plan_pinned_cache_evictions(
+        [], budget_bytes=8, required_bytes=9,
+    ) is None
+
+
+def test_expert_residency_exposes_separate_gpu_and_pinned_host_budgets():
+    expert = nn.Linear(8, 8, bias=False)
+    size = module_storage_bytes(expert)
+    manager = ExpertResidencyManager(
+        [("one", expert)],
+        device="cpu",
+        budget_bytes=size,
+        prefetch_budget_bytes=size // 2,
+        pinned_host_budget_bytes=size * 2,
+    )
+    manifest = manager.manifest()
+    assert manifest["working_set_budget_bytes"] == size
+    assert manifest["prefetch_budget_bytes"] == size // 2
+    assert manifest["gpu_expert_budget_bytes"] == size + size // 2
+    assert manifest["pinned_host_budget_bytes"] == size * 2
+    assert manifest["pinned_host_bytes"] == 0
+
+
+def test_pinned_host_budget_defaults_to_prefetch_budget():
+    expert = nn.Linear(8, 8, bias=False)
+    size = module_storage_bytes(expert)
+    manager = ExpertResidencyManager(
+        [("one", expert)], device="cpu",
+        budget_bytes=size, prefetch_budget_bytes=256,
+    )
+    assert manager.manifest()["pinned_host_budget_bytes"] == 256

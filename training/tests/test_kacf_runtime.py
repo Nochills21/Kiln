@@ -566,3 +566,22 @@ def test_runtime_requires_expert_residency_when_prefetch_is_requested(tmp_path):
         load_runtime(
             checkpoint, device_name="cpu", threads=1, expert_prefetch_mb=1,
         )
+
+
+def test_runtime_requires_expert_residency_when_pinned_host_cache_is_requested(tmp_path):
+    checkpoint = tmp_path / "kacf-pinned-host-without-residency.pt"
+    write_checkpoint(checkpoint)
+    with pytest.raises(ValueError, match="requires expert_residency_mb"):
+        load_runtime(
+            checkpoint, device_name="cpu", threads=1, expert_pinned_host_mb=1,
+        )
+
+
+def test_runtime_rejects_invalid_pinned_host_cache_budget(tmp_path):
+    checkpoint = tmp_path / "kacf-invalid-pinned-host.pt"
+    write_checkpoint(checkpoint)
+    with pytest.raises(ValueError, match="expert_pinned_host_mb"):
+        load_runtime(
+            checkpoint, device_name="cpu", threads=1,
+            expert_residency_mb=1, expert_pinned_host_mb=0,
+        )
