@@ -29,7 +29,8 @@ modified except two `package.json` scripts and one `.gitignore` entry.
 | `kiln_model/train.py` | corpus formatting (`<|user|>…<|assistant|>…<|endoftext|>`), deterministic shuffled split, windowing, AdamW + cosine LR + grad clipping, gate BCE + MoE aux losses, `evaluate`, checkpoint save/load (`kiln-checkpoint-v1`, `weights_only=True`), JSONL log, CLI |
 | `kiln_model/infer.py` | `generate_text` + CLI |
 | `kiln_model/bench.py` | RMS via Win32 `GetProcessMemoryInfo` (psutil fallback), timed generation, adaptive threshold sweep, quantisation parity / quality / memory / speed, residency run, JSON report |
-| `kiln_model/tests/` | 30 stdlib unittest tests |
+| `kiln_model/tests/` | 51 stdlib unittest tests |
+| `kiln_model/eval.py` | evaluation-set runner against an explicit quality bar (`eval_report.json`) |
 | `kiln_model/eval_set.json` | 60 held-out corpus items (seed 7) |
 
 ## Trained checkpoints
@@ -46,12 +47,22 @@ test (6,054,365,978 total / 3,930,999,578 active).
 
 ## Test results
 
-`PYTHONUTF8=1 python -X utf8 -m unittest discover -s kiln_model/tests -t .`
-→ **30 tests, OK** (tokenizer, model shape/causality/adaptive/MoE/generate,
-quantisation, residency, training/checkpoint/inference end to end).
+`python -X utf8 -m unittest discover -s kiln_model/tests -t .`
+→ **51 tests, OK** (tokenizer, model shape/causality/adaptive/MoE/generate,
+quantisation, residency, training/checkpoint/inference end to end, evaluation
+bar, cli errors, adversarial inputs, determinism).
 
-Existing repo check: `node --test tests/skills.test.mjs` passed (`fail 0`)
-before changes; the new code does not touch Node runtime modules.
+Existing repo check: `npm test` → **603 tests, 603 pass, 0 fail** after all
+changes; the new code does not touch Node runtime modules (`package.json`
+scripts and `.gitignore` only).
+
+Evaluation set: `npm run model:eval` → passed true (loss 2.6055 ≤ 3.0, token
+accuracy 0.3965 ≥ 0.30, adaptive not worse, 6,848 tokens) written to
+`kiln_model/artifacts/eval_report.json`.
+
+Security review: `SECURITY-REVIEW.md`; gitleaks clean, npm audit 0,
+`weights_only=True` everywhere, config bounds validation, private temp dir for
+residency scratch, traversal test added.
 
 ## Benchmarks (1500-step tiny checkpoint, `kiln_model/artifacts/bench.json`)
 

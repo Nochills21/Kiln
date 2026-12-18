@@ -24,7 +24,7 @@ inference runtime, weight quantisation and memory-aware weight residency.
 | `bench.py` | Benchmarks: RAM, latency, throughput, quality, adaptive-depth sweep, quantisation, residency |
 | `eval_set.json` | 60 held-out corpus items for the deterministic validation split (seed 7, max_items 1200) |
 | `artifacts/` | Trained tokenizer, checkpoint, training log, summary, benchmark report |
-| `tests/` | 30 stdlib `unittest` tests |
+| `tests/` | 51 stdlib `unittest` tests |
 
 ## Quick start
 
