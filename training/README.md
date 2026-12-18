@@ -753,3 +753,35 @@ evictions and fallback counts. Pinned memory is a scarce OS resource and should
 not be sized to all model weights by default. The configured value is a hard
 cache ceiling; it is not a cap on ordinary pageable host RAM. Compare this
 counter with OS-level locked-memory limits when deploying.
+
+
+### Resumable first-party training
+
+KACF training checkpoints now include the optimizer state, completed step,
+loss history, CPU/Python/CUDA random-number-generator states, architecture and
+tokenizer manifests, and a SHA-256 fingerprint of the exact JSONL training
+file. Checkpoints are written atomically so an interrupted write does not
+replace the previous valid checkpoint.
+
+Use `--save-every` to persist periodic recovery points. `--steps` is the
+**total target step count**, not the number of additional steps after resume:
+
+```bash
+python -m training.train.train_kacf \
+  --data training/data/kacf_text.jsonl \
+  --steps 10000 --save-every 250 \
+  --output artifacts/kiln-kacf.pt
+
+# Continue the same run to a total of 20000 steps:
+python -m training.train.train_kacf \
+  --data training/data/kacf_text.jsonl \
+  --steps 20000 --save-every 250 \
+  --resume-from artifacts/kiln-kacf.pt \
+  --output artifacts/kiln-kacf.pt
+```
+
+Resume fails closed if the corpus bytes, tokenizer, architecture, optimizer
+settings, batch/sequence dimensions, seed or device differ. Older inference
+checkpoints without optimizer and RNG state remain loadable for inference but
+cannot be resumed as training runs. Keep checkpoints private: they contain
+learned weights and optimizer state derived from the training corpus.
