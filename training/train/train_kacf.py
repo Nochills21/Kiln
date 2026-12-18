@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 from pathlib import Path
 
@@ -36,6 +37,37 @@ def load_text(path: Path) -> list[str]:
     if not rows:
         raise ValueError("training file contains no text records")
     return rows
+
+
+def summarize_router_load(expert_counts: list[torch.Tensor]) -> list[dict[str, float | int]]:
+    """Summarize expert utilization without retaining autograd graphs."""
+    summaries: list[dict[str, float | int]] = []
+    for layer_index, counts in enumerate(expert_counts, start=1):
+        if counts.ndim != 1 or counts.numel() < 1:
+            raise ValueError("each expert-count tensor must be a non-empty vector")
+        if torch.any(counts < 0):
+            raise ValueError("expert counts cannot be negative")
+        values = counts.detach().to(device="cpu", dtype=torch.float64)
+        total = float(values.sum().item())
+        experts = int(values.numel())
+        if total == 0:
+            entropy, max_to_mean, coefficient_of_variation = 0.0, 0.0, 0.0
+        else:
+            probabilities = values / total
+            nonzero = probabilities[probabilities > 0]
+            entropy = float((-(nonzero * nonzero.log()).sum() / math.log(experts)).item()) if experts > 1 else 1.0
+            mean = float(values.mean().item())
+            max_to_mean = float(values.max().item() / mean) if mean > 0 else 0.0
+            coefficient_of_variation = float((values.std(unbiased=False) / mean).item()) if mean > 0 else 0.0
+        summaries.append({
+            "layer": layer_index,
+            "assignments": int(total),
+            "dead_experts": int((values == 0).sum().item()),
+            "normalized_entropy": entropy,
+            "max_to_mean_load": max_to_mean,
+            "load_coefficient_of_variation": coefficient_of_variation,
+        })
+    return summaries
 
 
 def make_windows(texts: list[str], tokenizer: ByteTokenizer | BytePairTokenizer, sequence_length: int) -> torch.Tensor:
@@ -135,9 +167,15 @@ def main() -> None:
         if (step + 1) % 10 == 0 or step == 0:
             balance = float(result["router_aux_loss"].detach().cpu())
             z_loss = float(result["router_z_loss"].detach().cpu())
+            routing = summarize_router_load(result["expert_counts"])
+            dead = sum(int(layer["dead_experts"]) for layer in routing)
+            mean_entropy = sum(float(layer["normalized_entropy"]) for layer in routing) / len(routing)
+            worst_imbalance = max(float(layer["max_to_mean_load"]) for layer in routing)
             print(
                 f"step={step + 1} lm_loss={losses[-1]:.4f} "
-                f"router_balance={balance:.4f} router_z={z_loss:.4f} device={device}"
+                f"router_balance={balance:.4f} router_z={z_loss:.4f} "
+                f"dead_experts={dead} router_entropy={mean_entropy:.3f} "
+                f"worst_load_ratio={worst_imbalance:.2f} device={device}"
             )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -151,6 +189,7 @@ def main() -> None:
         ),
         "training": {
             "steps": args.steps,
+            "last_batch_router_load": summarize_router_load(result["expert_counts"]),
             "seed": args.seed,
             "device": str(device),
             "final_loss": losses[-1],
