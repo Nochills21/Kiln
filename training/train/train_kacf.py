@@ -320,28 +320,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-        "format": "kiln-kacf-state-dict-v1",
-        "model": model.state_dict(),
-        "config": model.architecture_manifest(),
-        "tokenizer": tokenizer.manifest(),
-        "tokenizer_artifact": (
-            tokenizer.to_dict() if isinstance(tokenizer, BytePairTokenizer) else None
-        ),
-        "training": {
-            "steps": args.steps,
-            "last_batch_router_load": summarize_router_load(result["expert_counts"]),
-            "seed": args.seed,
-            "device": str(device),
-            "final_loss": losses[-1],
-            "router_aux_coefficient": args.router_aux_coefficient,
-            "router_z_loss_coefficient": args.router_z_loss_coefficient,
-            "data_records": len(texts),
-            "training_windows": len(windows),
-        },
-    }
-    torch.save(checkpoint, args.output)
-    print(f"saved={args.output} parameters={model.parameter_count} final_loss={losses[-1]:.4f}")
-
-
-if __name__ == "__main__":
-    main()
