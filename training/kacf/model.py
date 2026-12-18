@@ -712,9 +712,7 @@ class KACFModel(nn.Module):
                 if halting_logits_tensor.shape[-1] > 0 else halting_logits_tensor.sum()
             )
 
-        router_z_loss = self._router_z_loss(routing_logits, x)
         logits = self.lm_head(self.final_norm(x))
-        router_z_loss = self._router_z_loss(routing_logits, x)
         loss = None
         if labels is not None:
             if labels.shape != input_ids.shape:
