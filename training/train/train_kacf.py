@@ -175,7 +175,7 @@ def load_training_checkpoint(
     torch.set_rng_state(rng_state["torch"].cpu())
     cuda_state = rng_state.get("cuda")
     if cuda_state is not None and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(cuda_state)
+        torch.cuda.set_rng_state_all([state.cpu() for state in cuda_state])
     router_load = training.get("last_batch_router_load", [])
     if not isinstance(router_load, list):
         raise ValueError("resume checkpoint has invalid router telemetry")
