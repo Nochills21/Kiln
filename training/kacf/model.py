@@ -396,10 +396,13 @@ class KACFModel(nn.Module):
     def forward_with_cache(
         self, input_ids: Tensor, *, cache_capacity: int | None = None,
         cache_dtype: torch.dtype | None = None,
+        last_logits_only: bool = False,
     ) -> dict[str, Any]:
         """Prefill a prompt into fixed-capacity per-layer KV buffers."""
         if self.training:
             raise RuntimeError("call model.eval() before cached inference")
+        if type(last_logits_only) is not bool:
+            raise TypeError("last_logits_only must be a boolean")
         if input_ids.ndim != 2:
             raise ValueError("input_ids must have shape [batch, sequence]")
         batch, length = input_ids.shape
@@ -438,8 +441,9 @@ class KACFModel(nn.Module):
             model_identity=self._cache_identity,
             key_value_scales=tuple(cache_scales) if cache_scales else None,
         )
+        logits_input = x[:, -1:, :] if last_logits_only else x
         return {
-            "logits": self.lm_head(self.final_norm(x)),
+            "logits": self.lm_head(self.final_norm(logits_input)),
             "cache": cache,
             # Compatibility alias retained for callers using the old field name.
             "past_key_values": cache,
