@@ -140,6 +140,16 @@ class ResidencyTests(unittest.TestCase):
             with self.assertRaises(KeyError):
                 store.get("missing")
 
+    def test_path_traversal_names_stay_inside_store(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "store"
+            store = ResidentWeightStore(root, budget_bytes=10_000)
+            store.put("../../evil", torch.ones(4))
+            files = list(root.rglob("*"))
+            self.assertEqual(len([f for f in files if f.is_file()]), 1)
+            self.assertEqual(len(list(Path(tmp).glob("evil*"))), 0)
+            self.assertEqual(store.get("../../evil").numel(), 4)
+
     def test_save_state_dict_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = ResidentWeightStore(Path(tmp) / "store", budget_bytes=1_000_000)

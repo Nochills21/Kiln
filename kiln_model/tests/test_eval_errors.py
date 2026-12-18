@@ -93,6 +93,17 @@ class InputErrorTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             load_checkpoint("kiln_model/artifacts/missing.pt")
 
+    def test_oversized_checkpoint_config_rejected(self):
+        from kiln_model.model import KilnConfig
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "huge.pt"
+            cfg = KilnConfig(vocab_size=64, dim=10**9, n_layers=2, n_heads=4,
+                             ffn_dim=64, max_seq_len=8)
+            torch.save({"format": "kiln-checkpoint-v1", "config": cfg.to_dict(),
+                        "model": {}, "step": 0}, p)
+            with self.assertRaises(ValueError):
+                load_checkpoint(p)
+
 
 if __name__ == "__main__":
     unittest.main()

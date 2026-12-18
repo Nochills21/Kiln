@@ -50,6 +50,34 @@ class KilnConfig:
         return cls(**{k: v for k, v in data.items() if k in known})
 
 
+MAX_CONFIG = {
+    "vocab_size": 1_000_000,
+    "dim": 65_536,
+    "n_layers": 512,
+    "n_heads": 1024,
+    "ffn_dim": 1_000_000,
+    "max_seq_len": 1_000_000,
+    "n_experts": 1024,
+    "n_experts_active": 1024,
+}
+
+
+def validate_config(cfg: KilnConfig) -> None:
+    """Reject configs that would allocate unreasonable memory."""
+    for name, limit in MAX_CONFIG.items():
+        value = getattr(cfg, name)
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise ValueError(f"invalid config {name}={value!r}")
+        if value < 1 or value > limit:
+            raise ValueError(f"invalid config {name}={value!r}")
+    if cfg.dim % cfg.n_heads != 0:
+        raise ValueError("dim must be divisible by n_heads")
+    if not (1 <= cfg.min_layers <= cfg.n_layers):
+        raise ValueError("min_layers must be between 1 and n_layers")
+    if cfg.exit_threshold < 0:
+        raise ValueError("exit_threshold must be >= 0")
+
+
 def preset(name: str) -> KilnConfig:
     """Named configurations. `tiny` runs on CPU; `kiln-6b` is the production target."""
     if name == "tiny":
@@ -299,6 +327,7 @@ class KilnBlock(nn.Module):
 class KilnModel(nn.Module):
     def __init__(self, cfg: KilnConfig):
         super().__init__()
+        validate_config(cfg)
         self.cfg = cfg
         self.tok_emb = nn.Embedding(cfg.vocab_size, cfg.dim)
         self.blocks = nn.ModuleList(

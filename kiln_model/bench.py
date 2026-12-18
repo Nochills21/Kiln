@@ -19,6 +19,7 @@ import math
 import os
 import shutil
 import statistics
+import tempfile
 import time
 from pathlib import Path
 
@@ -217,10 +218,10 @@ def run_benchmarks(checkpoint, tokenizer_path, out_path, repeats=3,
         }
 
     # ---- memory-aware residency -------------------------------------------
-    out_dir = Path(out_path).parent
-    res_dir = out_dir / "residency_store"
-    if res_dir.exists():
-        shutil.rmtree(res_dir)
+    # Use a private temporary directory: never delete anything next to a
+    # caller-supplied --out path.
+    res_root = tempfile.mkdtemp(prefix="kiln_residency_")
+    res_dir = Path(res_root) / "store"
     state = model.state_dict()
     names = list(state.keys())
     total_bytes = model_weight_bytes(model)
@@ -234,6 +235,7 @@ def run_benchmarks(checkpoint, tokenizer_path, out_path, repeats=3,
             _ = store.get(name)
             peak = max(peak, store.resident_bytes)
     snap = store.stats_snapshot()
+    shutil.rmtree(res_root, ignore_errors=True)
     snap["budget_mb"] = round(store.budget / 1e6, 3)
     snap["peak_resident_mb"] = round(snap["peak_resident_bytes"] / 1e6, 3)
     snap["resident_mb_end"] = round(snap["resident_bytes"] / 1e6, 3)
