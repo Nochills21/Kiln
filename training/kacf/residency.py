@@ -201,22 +201,27 @@ class ExpertResidencyManager:
             return False
         if key in self._resident:
             self._resident.move_to_end(key)
+            if key not in self._prefetched_keys:
+                self._stats["prefetch_hits"] += 1
             return True
         if not self._make_room(self._sizes[key]):
             self._stats["prefetch_skipped_capacity"] += 1
             return False
 
         module = self._modules[key]
-        pinned_sources = _pin_cpu_tensors(module)
         try:
+            pinned_sources = _pin_cpu_tensors(module)
             with torch.cuda.stream(self._transfer_stream):
                 module.to(self.device, non_blocking=True)
                 event = torch.cuda.Event()
                 event.record(self._transfer_stream)
         except Exception:
+            # Prefetch is an optimization only. Restore the module to host
+            # memory and let the next stage() use the synchronous safe path.
             self._transfer_stream.synchronize()
             module.to(torch.device("cpu"))
-            raise
+            self._stats["prefetch_skipped_unavailable"] += 1
+            return False
         self._pinned_sources[key] = pinned_sources
         self._pending_transfers[key] = event
         self._prefetched_keys.add(key)
