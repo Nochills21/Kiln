@@ -251,6 +251,12 @@ export function createPlan({
     steps.push('Searched the web through the research provider configured here.');
     steps.push('Fetched and sanitized the most relevant pages.');
     steps.push('Composed a cited answer from the server-selected evidence.');
+  } else if (reply?.mode === 'local-model') {
+    intent = 'local-model';
+    route = 'local-model';
+    steps.push('Routed the turn to Kiln’s own local model (kiln_model) because the local model path is enabled.');
+    steps.push('Generated text locally from the trained checkpoint with bounded tokens and a timeout.');
+    steps.push('No hosted or external model was called.');
   } else if (reply?.mode === 'recalled') {
     if (synthesis?.sourceCount > 1) {
       steps.push(`Matched ${synthesis.sourceCount} relevant memories in Kiln’s local weights.`);

@@ -57,6 +57,7 @@ const MODE_LABELS = {
   clarify: 'needs detail',
   researched: 'web research',
   fallback: 'local CPU fallback',
+  'local-model': 'local model',
   memory: 'remembered',
 };
 
@@ -1479,7 +1480,7 @@ async function send(text) {
 /** A completed exchange becomes training data for the model that answered it. */
 function learnFromReply(prompt, reply) {
   const model = active();
-  if (!model || reply.via === 'fallback') return;
+  if (!model || reply.via === 'fallback' || reply.via === 'local-model') return;
   // Research is learned separately through recordResearch, where it is
   // quality-gated and adapted before becoming an example. This path must not
   // re-learn the raw researched answer. Strip citation markers anyway for
@@ -1500,6 +1501,7 @@ function learnFromReply(prompt, reply) {
     state.sharedLearning.optedIn &&
     reply.via !== 'research' &&
     reply.via !== 'fallback' &&
+    reply.via !== 'local-model' &&
     reply.via !== 'device-memory' &&
     !reply.deviceMemory
   ) {

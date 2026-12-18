@@ -66,6 +66,12 @@ import {
 } from './sites.js';
 
 import { assetLinks } from './applinks.js';
+import {
+  generateWithLocalModel,
+  localModelEnabled,
+  localModelSettings,
+  platformCanSpawn,
+} from './local-model.js';
 
 const pages = createTemplates(templatesPayload);
 const apps = createApps();
@@ -949,6 +955,26 @@ function validDeviceMemory(value) {
   });
 }
 
+/**
+ * Turn a local kiln_model result into the same reply shape the SSE stream and
+ * the client already understand. The generated text is the whole answer: no
+ * retrieval prose is mixed in, and no teacher/offline credit is claimed.
+ */
+function localModelReply(result) {
+  const text = String(result?.text || '').trim();
+  if (!text) return null;
+  return {
+    mode: 'local-model',
+    score: 1,
+    teacher: null,
+    model: result.model || 'kiln-local',
+    source: null,
+    via: 'local-model',
+    tokens: text.split(/\s+/).filter(Boolean),
+    chunks: [text],
+  };
+}
+
 async function chat(request, env, ctx) {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
@@ -1050,6 +1076,7 @@ async function chat(request, env, ctx) {
     return next;
   };
   let reply;
+  let localModel = null;
   let researchAttempted = false;
   let fallbackAttempted = false;
   if (built) {
@@ -1083,6 +1110,37 @@ async function chat(request, env, ctx) {
         if (loaded.model.decodedMemory) {
           embedding = normalizeQuery(body.embedding, loaded.model.decodedMemory.dim);
           reply = localAnswer();
+        }
+      }
+      // Opt-in local generation: when KILN_LOCAL_MODEL is on, answer normal
+      // question turns with Kiln's own kiln_model checkpoint. The retrieval
+      // reply above is kept as the fallback; a structured status explains
+      // either path in the streamed metadata.
+      if (localModelEnabled(env)) {
+        const local = await generateWithLocalModel({ prompt: query }, env);
+        const generated = local.ok ? localModelReply(local) : null;
+        if (generated) {
+          localModel = {
+            enabled: true,
+            used: true,
+            model: generated.model,
+            parameters: Number(local.parameters) || 0,
+            step: Number(local.step) || 0,
+            tokens: Number(local.stats?.tokens) || 0,
+            meanLayersUsed: Number(local.stats?.mean_layers_used) || 0,
+            depthFraction: Number(local.stats?.depth_fraction) || 0,
+            latencyMs: Number(local.latencyMs) || 0,
+          };
+          reply = generated;
+        } else {
+          localModel = {
+            enabled: true,
+            used: false,
+            reason: local.reason || 'generation_error',
+            fallback: 'kiln-1-retrieval',
+            message: String(local.message || 'The local model was unavailable.').slice(0, 300),
+            latencyMs: Number(local.latencyMs) || 0,
+          };
         }
       }
       // Only a genuine local miss escalates. Known questions never leave the
@@ -1160,13 +1218,19 @@ async function chat(request, env, ctx) {
             score: reply.score,
             via: reply.via,
             teacher:
-              reply.via === 'research' || reply.via === 'fallback' ? null : OFFLINE_TEACHERS,
+              reply.via === 'research' ||
+              reply.via === 'fallback' ||
+              reply.via === 'local-model'
+                ? null
+                : OFFLINE_TEACHERS,
             teacherModel:
               reply.via === 'research'
                 ? 'web research'
                 : reply.via === 'fallback'
                   ? 'local CPU fallback'
-                  : 'offline tutors',
+                  : reply.via === 'local-model'
+                    ? 'Kiln local model'
+                    : 'offline tutors',
             fallback:
               reply.via === 'fallback'
                 ? {
@@ -1193,6 +1257,7 @@ async function chat(request, env, ctx) {
             context: followUp
               ? { previous: followUp.previous, anchor: followUp.anchor, query: followUp.query }
               : null,
+            ...(localModel ? { localModel } : {}),
             ...publicModelInfo(engine.modelInfo()),
           },
         });
@@ -1525,6 +1590,14 @@ async function handleRequest(request, env, ctx) {
         templates: pages?.size || 0,
         apps: apps?.size || 0,
         model: owner ? engine.modelInfo() : publicModelInfo(engine.modelInfo()),
+        localModel: localModelEnabled(env)
+          ? {
+              enabled: true,
+              platform: platformCanSpawn() ? 'node' : 'unsupported',
+              maxTokens: localModelSettings(env).maxTokens,
+              timeoutMs: localModelSettings(env).timeoutMs,
+            }
+          : { enabled: false },
       };
       // The personality and the corpus provenance are the trained voice, not
       // public metadata: no client reads either, and both are owner-only.
