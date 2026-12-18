@@ -263,7 +263,12 @@ class SparseSpecialists(nn.Module):
         routed = torch.zeros_like(flat)
         counts = torch.zeros(self.expert_count, device=x.device, dtype=torch.long)
 
-        active_expert_ids = torch.unique(top_indices).detach().cpu().tolist()
+        # Preserve the no-offload path without a GPU-to-host route-ID sync.
+        active_expert_ids = (
+            torch.unique(top_indices).detach().cpu().tolist()
+            if self._residency_manager is not None
+            else range(self.expert_count)
+        )
         for active_index, expert_id in enumerate(active_expert_ids):
             token_rows, route_slots = torch.where(top_indices == expert_id)
             if token_rows.numel() == 0:
