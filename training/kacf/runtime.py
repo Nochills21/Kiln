@@ -325,7 +325,8 @@ def generate(
         else min(config.max_seq_len, len(encoded) + max(output_limit - 1, 0))
     )
     output = model.forward_with_cache(
-        input_ids, cache_capacity=cache_capacity, cache_dtype=cache_dtype
+        input_ids, cache_capacity=cache_capacity, cache_dtype=cache_dtype,
+        last_logits_only=True,
     )
     cache = output["cache"]
     next_logits = output["logits"][0, -1].float()
