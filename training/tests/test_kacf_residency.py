@@ -90,3 +90,5 @@ def test_cuda_expert_offload_preserves_cached_logits_under_a_global_lru_budget()
     offloaded_next = offloaded.forward_step(next_token, offloaded_output["cache"])
     torch.testing.assert_close(offloaded_next["logits"], eager_next["logits"])
     assert offloaded.expert_residency_manifest()["resident_weight_bytes"] <= per_expert_bytes
+    with pytest.raises(RuntimeError, match="cannot be returned to training"):
+        offloaded.train()

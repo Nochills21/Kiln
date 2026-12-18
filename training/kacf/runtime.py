@@ -33,32 +33,36 @@ from training.kacf.memory import plan_inference_memory
 def model_storage_bytes(model: nn.Module) -> int:
     """Count resident parameter and dynamic-INT8 weight/bias tensor bytes."""
     total = 0
-    seen: set[int] = set()
+    seen: set[tuple[str, int]] = set()
     for parameter in model.parameters():
-        pointer = parameter.untyped_storage().data_ptr()
-        if pointer not in seen:
-            seen.add(pointer)
-            total += parameter.untyped_storage().nbytes()
+        storage = parameter.untyped_storage()
+        key = (str(parameter.device), storage.data_ptr())
+        if key not in seen:
+            seen.add(key)
+            total += storage.nbytes()
     for module in model.modules():
         if isinstance(module, Int4Linear):
             for tensor in (module.packed_weight, module.scales, module.bias):
                 if tensor is not None:
-                    pointer = tensor.untyped_storage().data_ptr()
-                    if pointer not in seen:
-                        seen.add(pointer)
-                        total += tensor.untyped_storage().nbytes()
+                    storage = tensor.untyped_storage()
+                    key = (str(tensor.device), storage.data_ptr())
+                    if key not in seen:
+                        seen.add(key)
+                        total += storage.nbytes()
         if isinstance(module, torch.ao.nn.quantized.dynamic.Linear):
             weight = module.weight()
-            pointer = weight.untyped_storage().data_ptr()
-            if pointer not in seen:
-                seen.add(pointer)
-                total += weight.untyped_storage().nbytes()
+            storage = weight.untyped_storage()
+            key = (str(weight.device), storage.data_ptr())
+            if key not in seen:
+                seen.add(key)
+                total += storage.nbytes()
             bias = module.bias()
             if bias is not None:
-                pointer = bias.untyped_storage().data_ptr()
-                if pointer not in seen:
-                    seen.add(pointer)
-                    total += bias.untyped_storage().nbytes()
+                storage = bias.untyped_storage()
+                key = (str(bias.device), storage.data_ptr())
+                if key not in seen:
+                    seen.add(key)
+                    total += storage.nbytes()
     return total
 
 

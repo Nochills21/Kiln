@@ -548,3 +548,12 @@ def test_int4_forward_validates_input_feature_width():
     quantized = Int4Linear(torch.nn.Linear(16, 8), group_size=8)
     with pytest.raises(ValueError, match="expected input feature width"):
         quantized(torch.randn(2, 15))
+
+
+def test_runtime_rejects_expert_residency_on_cpu(tmp_path):
+    checkpoint = tmp_path / "kacf-cpu-expert-residency.pt"
+    write_checkpoint(checkpoint)
+    with pytest.raises(ValueError, match="requires device_name"):
+        load_runtime(
+            checkpoint, device_name="cpu", threads=1, expert_residency_mb=1,
+        )

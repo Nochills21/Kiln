@@ -409,6 +409,11 @@ class KACFModel(nn.Module):
         }
 
 
+    def train(self, mode: bool = True) -> "KACFModel":
+        if mode and self._expert_residency_manager is not None:
+            raise RuntimeError("a model with CUDA expert offload cannot be returned to training mode")
+        return super().train(mode)
+
     def enable_cuda_expert_offload(self, *, max_resident_bytes: int) -> dict[str, Any]:
         """Keep expert weights on host memory and stage a bounded CUDA LRU working set."""
         if self.training:

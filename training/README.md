@@ -630,6 +630,10 @@ IDs.
 
 A small budget can reduce specialist VRAM residency, but may repeatedly transfer
 weights between host and GPU as layers and tokens route to different experts.
+The model-wide ceiling accounts live expert tensor storage; PyTorch's caching
+allocator may retain freed blocks in its reserved pool. Compare both allocated
+and reserved peaks in the benchmark rather than treating the configured byte
+budget as a cap on total process VRAM.
 It can therefore increase latency and PCIe traffic. Host RAM still holds the
 offloaded weights; this is a GPU-memory tradeoff, **not** a total-system-RAM
 reduction. Use the fresh-process benchmark below to compare eager and offloaded
