@@ -425,6 +425,10 @@ class KilnModel(nn.Module):
                  return_stats=False):
         """KV-cached autoregressive generation with adaptive depth."""
         cfg = self.cfg
+        if max_new_tokens < 0:
+            raise ValueError("max_new_tokens must be >= 0")
+        if temperature <= 0:
+            raise ValueError("temperature must be > 0")
         adaptive = cfg.adaptive if use_adaptive is None else use_adaptive
         device = input_ids.device
         was_training = self.training

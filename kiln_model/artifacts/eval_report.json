@@ -1,0 +1,36 @@
+{
+  "format": "kiln-eval-report-v1",
+  "checkpoint": "kiln_model/artifacts/checkpoint.pt",
+  "step": 1500,
+  "eval_set": "kiln_model/eval_set.json",
+  "items": 60,
+  "windows": 107,
+  "seq_len": 64,
+  "bar": {
+    "max_loss": 3.0,
+    "min_token_accuracy": 0.3,
+    "max_adaptive_loss_delta": 0.1,
+    "min_tokens": 1000
+  },
+  "adaptive_off": {
+    "loss": 2.6222,
+    "perplexity": 13.77,
+    "token_accuracy": 0.3916,
+    "tokens": 6848,
+    "mean_layers_used": 4.0
+  },
+  "adaptive_on": {
+    "loss": 2.6055,
+    "perplexity": 13.54,
+    "token_accuracy": 0.3965,
+    "tokens": 6848,
+    "mean_layers_used": 3.619
+  },
+  "checks": {
+    "loss_under_bar": true,
+    "accuracy_above_bar": true,
+    "adaptive_not_worse": true,
+    "enough_tokens": true
+  },
+  "passed": true
+}
