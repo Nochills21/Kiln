@@ -88,8 +88,8 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def domain_texts(docs: list[str], seed: int, start: int, counter: dict[str, int]) -> Iterator[str]:
-    """Endless, reshuffled-per-epoch domain documents, resumable by doc count."""
+def domain_texts(docs: list[Any], seed: int, start: int, counter: dict[str, int]) -> Iterator[Any]:
+    """Endless, reshuffled-per-epoch domain documents (text or token ids), resumable by doc count."""
     index = 0
     epoch = 0
     while True:
@@ -143,6 +143,77 @@ def sequences(texts: Iterator[str], tokenizer, seq_len: int) -> Iterator[list[in
         while len(buffer) >= seq_len:
             yield buffer[:seq_len]
             buffer = buffer[seq_len:]
+
+
+def id_sequences(docs: Iterator[list[int]], seq_len: int) -> Iterator[list[int]]:
+    """Pack already-tokenized documents (each ending in EOS) into fixed-length rows."""
+    buffer: list[int] = []
+    for ids in docs:
+        buffer.extend(ids)
+        while len(buffer) >= seq_len:
+            yield buffer[:seq_len]
+            buffer = buffer[seq_len:]
+
+
+def tokenize_all(texts: list[str], tokenizer, batch: int = 256) -> list[list[int]]:
+    """Batched tokenization (fast tokenizers use every CPU core); EOS appended."""
+    eos = tokenizer.eos_token_id
+    out: list[list[int]] = []
+    for i in range(0, len(texts), batch):
+        for ids in tokenizer(texts[i : i + batch], add_special_tokens=False)["input_ids"]:
+            out.append(ids + [eos])
+    return out
+
+
+def prefetch_replay(args: argparse.Namespace, tokenizer, needed: int, cache: Path) -> "array":
+    """Download and tokenize all the replay text the run needs, before training.
+
+    Streaming and tokenizing inside the training loop left the GPU waiting on
+    the network and one CPU core (stage 1 on a T4 ran at ~1,000 tokens/s).
+    The tokens are cached next to the run, so a resumed run starts at once.
+    """
+    from array import array
+
+    if cache.exists():
+        tokens = array("i")
+        with cache.open("rb") as handle:
+            tokens.frombytes(handle.read())
+        if len(tokens) >= needed:
+            print(f"replay: {len(tokens):,} cached tokens")
+            return tokens
+    started = time.time()
+    tokens = array("i")
+    batch: list[str] = []
+    counter: dict[str, int] = {}
+    for text in replay_texts(args, 0, counter, heldout=False):
+        batch.append(text)
+        if len(batch) == 512:
+            for ids in tokenize_all(batch, tokenizer):
+                tokens.extend(ids)
+            batch = []
+            if len(tokens) >= needed:
+                break
+            print(f"replay: {len(tokens):,}/{needed:,} tokens ({time.time() - started:.0f}s)", flush=True)
+    if batch and len(tokens) < needed:
+        for ids in tokenize_all(batch, tokenizer):
+            tokens.extend(ids)
+    tmp = cache.with_suffix(".tmp")
+    with tmp.open("wb") as handle:
+        tokens.tofile(handle)
+    os.replace(tmp, cache)
+    print(f"replay: {len(tokens):,} tokens ready in {time.time() - started:.0f}s")
+    return tokens
+
+
+def replay_rows(tokens, seq_len: int, start: int, counter: dict[str, int]) -> Iterator[list[int]]:
+    """Fixed-length rows from the prefetched replay tokens, resumable by row."""
+    rows = max(1, len(tokens) // seq_len)
+    index = start
+    while True:
+        offset = (index % rows) * seq_len  # wraps only if the plan outgrew the prefetch
+        index += 1
+        counter["replay_rows"] = index
+        yield tokens[offset : offset + seq_len].tolist()
 
 
 def take_tokens(seqs: Iterator[list[int]], tokens: int) -> list[list[int]]:
@@ -269,7 +340,8 @@ def main(argv: list[str] | None = None) -> int:
         model = lora.apply(model, args.lora_rank)
     model.to(device)
 
-    domain_tokens = sum(len(tokenizer(t, add_special_tokens=False)["input_ids"]) + 1 for t in domain_train)
+    domain_ids = tokenize_all(domain_train, tokenizer)
+    domain_tokens = sum(len(ids) for ids in domain_ids)
     total_tokens = args.tokens or plan_tokens(domain_tokens, args.domain_epochs, args.replay_ratio)
     total_steps = steps_for(total_tokens, args.seq_len, args.micro_batch, args.grad_accum)
     run_steps = min(total_steps, args.max_steps) if args.max_steps else total_steps
@@ -289,7 +361,7 @@ def main(argv: list[str] | None = None) -> int:
     general_eval_seqs = take_tokens(sequences(replay_texts(args, 0, eval_counter, heldout=True), tokenizer, args.seq_len), args.eval_tokens)
 
     checkpoint_path = args.out / "checkpoint.pt"
-    state = {"step": 0, "domain_docs": 0, "replay_docs": 0, "tokens_seen": 0, "seconds": 0.0, "before": None}
+    state = {"step": 0, "domain_docs": 0, "replay_rows": 0, "tokens_seen": 0, "seconds": 0.0, "before": None}
     if checkpoint_path.exists():
         saved = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
         if saved.get("total_steps") != total_steps or saved.get("model") != args.model:
@@ -307,15 +379,18 @@ def main(argv: list[str] | None = None) -> int:
     print(f"plan: {total_tokens:,} tokens = {total_steps} steps; domain corpus {domain_tokens:,} tokens; "
           f"before ppl domain {state['before']['domain']:.2f} general {state['before']['general']:.2f}")
 
-    counter = {"domain_docs": state["domain_docs"], "replay_docs": state["replay_docs"]}
-    domain_seqs = sequences(domain_texts(domain_train, args.seed, state["domain_docs"], counter), tokenizer, args.seq_len)
-    replay_seqs = sequences(replay_texts(args, state["replay_docs"], counter, heldout=False), tokenizer, args.seq_len)
+    # All data is tokenized before the first step, so the GPU never waits.
+    replay_needed = int(total_tokens * args.replay_ratio * 1.1) + args.seq_len * args.micro_batch * args.grad_accum
+    replay_tokens = prefetch_replay(args, tokenizer, replay_needed, args.out / "replay_tokens.bin")
+    counter = {"domain_docs": state["domain_docs"], "replay_rows": state.get("replay_rows", 0)}
+    domain_seqs = id_sequences(domain_texts(domain_ids, args.seed, state["domain_docs"], counter), args.seq_len)
+    replay_seqs = replay_rows(replay_tokens, args.seq_len, counter["replay_rows"], counter)
 
     def save_checkpoint() -> None:
         payload = {
             "model": args.model, "total_steps": total_steps,
             "model_state": lora.checkpoint_state(model), "optimizer_state": optimizer.state_dict(),
-            "state": {**state, "domain_docs": counter["domain_docs"], "replay_docs": counter["replay_docs"]},
+            "state": {**state, "domain_docs": counter["domain_docs"], "replay_rows": counter["replay_rows"]},
         }
         tmp = checkpoint_path.with_suffix(".tmp")
         torch.save(payload, tmp)
@@ -334,7 +409,7 @@ def main(argv: list[str] | None = None) -> int:
         for group in optimizer.param_groups:
             group["lr"] = args.lr * factor
         optimizer.zero_grad(set_to_none=True)
-        step_loss = 0.0
+        step_loss = torch.zeros((), device=device)
         for micro in range(args.grad_accum):
             pick = random.Random(f"{args.seed}:{step}:{micro}")
             rows = [next(replay_seqs) if pick.random() < args.replay_ratio else next(domain_seqs) for _ in range(args.micro_batch)]
@@ -342,8 +417,9 @@ def main(argv: list[str] | None = None) -> int:
             with autocast():
                 loss = model(input_ids=batch, labels=batch).loss / args.grad_accum
             scaler.scale(loss).backward()
-            step_loss += float(loss)
+            step_loss += loss.detach()  # no GPU sync per micro-batch
             state["tokens_seen"] += batch.numel()
+        step_loss = float(step_loss)  # one sync per optimizer step
         scaler.unscale_(optimizer)
         grad_norm = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0))
         scaler.step(optimizer)
