@@ -221,3 +221,17 @@ def test_adaptive_forward_respects_minimum_depth(tiny_model):
         model_fingerprint="d" * 64, min_depth=2,
     )
     assert result["token_depths"].tolist() == [[2, 2]]
+
+def test_cached_prefill_can_project_only_last_token_logits(tiny_model):
+    tiny_model.eval()
+    tokens = torch.randint(0, 97, (2, 11))
+    full = tiny_model.forward_with_cache(tokens, cache_capacity=16)
+    compact = tiny_model.forward_with_cache(
+        tokens, cache_capacity=16, last_logits_only=True,
+    )
+    assert full["logits"].shape == (2, 11, 97)
+    assert compact["logits"].shape == (2, 1, 97)
+    torch.testing.assert_close(compact["logits"], full["logits"][:, -1:, :])
+    assert compact["cache"].length == full["cache"].length == tokens.shape[1]
+    assert compact["cache"].capacity == full["cache"].capacity == 16
+
