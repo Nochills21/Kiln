@@ -21,10 +21,11 @@ inference runtime, weight quantisation and memory-aware weight residency.
 | `residency.py` | `ResidentWeightStore`: on-disk tensors with a fixed RAM budget and LRU eviction |
 | `train.py` | CPU training loop: AdamW, cosine LR, gradient clipping, validation, checkpoint + JSONL log |
 | `infer.py` | Generate text from a checkpoint |
+| `bridge.py` | JSON stdin/stdout bridge the Node runtime spawns (`python -X utf8 -m kiln_model.bridge`) |
 | `bench.py` | Benchmarks: RAM, latency, throughput, quality, adaptive-depth sweep, quantisation, residency |
 | `eval_set.json` | 60 held-out corpus items for the deterministic validation split (seed 7, max_items 1200) |
 | `artifacts/` | Trained tokenizer, checkpoint, training log, summary, benchmark report |
-| `tests/` | 51 stdlib `unittest` tests |
+| `tests/` | 56 stdlib `unittest` tests |
 
 ## Quick start
 
@@ -52,6 +53,29 @@ python -m unittest discover -s kiln_model/tests -t .
 
 `npm run model:selftest`, `npm run model:train`, `npm run model:bench` wrap the
 same commands.
+
+## Runtime bridge (Node → kiln_model)
+
+The Kiln Node runtime can answer chat turns with this stack when explicitly
+enabled:
+
+```bash
+KILN_LOCAL_MODEL=1 npm run dev    # or KILN_LOCAL_MODEL=1 in .dev.vars
+```
+
+`KILN_LOCAL_MODEL` is off by default (`0`/unset keeps Kiln-1 retrieval).
+`worker/local-model.js` spawns `python -X utf8 -m kiln_model.bridge` (argument
+array, `shell: false`), writes one JSON request on stdin
+(`{prompt, max_new_tokens, temperature, top_k, seed}`) and reads one JSON
+reply on stdout. The bridge loads the checkpoint with `weights_only=True`,
+generates with adaptive depth on, and returns the continuation without
+special tokens plus `{parameters, step, stats}`. Failures are structured
+(`{ok: false, reason, message}`) with reasons `empty_prompt`, `bad_request`,
+`prompt_too_long`, `checkpoint_missing`, `tokenizer_missing`, `torch_missing`,
+`empty_output`, `generation_error`; the Node side adds `python_missing`,
+`platform_unsupported`, `timeout`, `bridge_error`, `spawn_failed` and keeps
+the Kiln-1 retrieval reply. The bridge reads only `KILN_MODEL_CHECKPOINT` and
+`KILN_MODEL_TOKENIZER` (optional path overrides) and never uses the network.
 
 ## Architecture
 
@@ -160,7 +184,8 @@ next checkpoint on a single GPU.
 - `bench.py` timings are single-process CPU measurements on a shared desktop;
   expect run-to-run variance (p50 is reported over 5 repeats).
 - Existing Kiln-1 retrieval (`model/`, Worker, agent) is untouched; wiring the
-  new model into the Worker/agent runtime is the next integration step.
+  new model is opt-in through the Node runtime (`KILN_LOCAL_MODEL=1`); it is
+  still not the default answer path and cannot run inside a hosted Worker.
 
 ## Data and safety
 
@@ -179,7 +204,8 @@ next checkpoint on a single GPU.
   with no web server, no routes and no hosted dependency; it is not deployed to
   any host. The existing Kiln Worker site is unchanged and is deployed by its
   own workflow.
-- **Secrets / accounts:** none. No environment variables are read, no keys are
+- **Secrets / accounts:** none. The bridge reads only optional
+  `KILN_MODEL_CHECKPOINT` / `KILN_MODEL_TOKENIZER` path overrides; no keys are
   stored, no accounts or paid services are used. Nothing leaves the machine.
 - **Usage limits:** prompts and generation are bounded by `max_seq_len`
   (128 for the tiny checkpoint); invalid or oversized inputs fail with a clear
@@ -197,7 +223,7 @@ next checkpoint on a single GPU.
 
 1. Train the `small` preset on a single GPU, then `kiln-6b` on a GPU cluster
    with a 32k-token Kiln tokenizer and a larger corpus; re-run `bench.py`.
-2. Wire `kiln_model` into the Kiln agent/Worker runtime behind explicit limits
-   and output handling, keeping the existing Kiln-1 retrieval path as default
-   until the new model beats it on blind evaluation.
+2. The opt-in runtime path (`KILN_LOCAL_MODEL=1`) is wired. Next: train a larger
+   checkpoint and compare it with Kiln-1 retrieval on blind evaluation before
+   making it the default; keep in mind a hosted Worker cannot spawn Python.
 3. Run `pip-audit` / `osv-scanner` / `semgrep` where installed.

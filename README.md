@@ -154,6 +154,11 @@ never be put in the Worker.
 | `BROWSER_SERVICE_URL` | optional | Sidecar URL for research/fix forwarding; loopback in `.dev.vars` (a deployed Worker ignores a loopback value) |
 | `BROWSER_SERVICE_TOKEN` | optional | Bearer token the Worker sends to the sidecar; must equal the sidecar’s `KILN_SERVICE_TOKEN` |
 | `FALLBACK_ENABLED` | optional | Off by default; enables the local fallback model path |
+| `KILN_LOCAL_MODEL` | optional | Off by default; `1`/`true`/`yes`/`on` answers normal chat turns with Kiln's own `kiln_model` checkpoint through a local Python subprocess (Node/`wrangler dev` only; a hosted Worker falls back) |
+| `KILN_LOCAL_MODEL_TIMEOUT_MS` | optional | Timeout for one local-model generation, default `45000` ms |
+| `KILN_LOCAL_MODEL_MAX_TOKENS` | optional | Max generated tokens per local-model reply, default `48` (cap 128) |
+| `KILN_MODEL_PYTHON` | optional | Python executable for the local-model bridge, default `python` |
+| `KILN_MODEL_CHECKPOINT`, `KILN_MODEL_TOKENIZER` | optional | Override the default `kiln_model/artifacts/` files |
 
 The `DB` binding is declared in `wrangler.jsonc`. Local loopback works without
 any auth variables; deployed hosts require a real session.
@@ -265,6 +270,50 @@ npm run studio:build     # rebuild public/preview only
 The OAuth example in `docs/auth.md` uses port 8788; register whatever origin and
 port your dev server actually reports, exactly, in the Google client.
 
+### Local model through the runtime (opt-in)
+
+By default `/api/chat` answers with Kiln-1 retrieval. One switch makes the
+Node/Wrangler runtime answer normal question turns with Kiln's own
+`kiln_model` checkpoint:
+
+```bash
+KILN_LOCAL_MODEL=1 npm run dev
+# or put KILN_LOCAL_MODEL=1 in .dev.vars, then: npm run dev
+```
+
+`KILN_LOCAL_MODEL=1` (also `true`, `yes`, `on`) enables the path; unset or `0`
+disables it. It needs Python 3 with PyTorch and the trained checkpoint at
+`kiln_model/artifacts/checkpoint.pt` — currently the **862K-parameter `tiny`**
+checkpoint, not a 6B model. The Worker spawns
+`python -X utf8 -m kiln_model.bridge` with an argument array (no shell), sends
+the prompt as JSON on stdin and reads one JSON reply on stdout. It is 100%
+local: no hosted/external model API, no network call, no telemetry.
+
+Bounds: the prompt is trimmed to 2,000 characters, generation defaults to 48
+tokens (cap 128), and the subprocess is killed after
+`KILN_LOCAL_MODEL_TIMEOUT_MS` (default 45,000 ms; cold Python + PyTorch start
+is ~10–15 s on the dev machine). Overrides: `KILN_MODEL_PYTHON` (default
+`python`), `KILN_MODEL_CHECKPOINT`, `KILN_MODEL_TOKENIZER`, `KILN_MODEL_CWD`.
+
+When the switch is on, `meta.localModel` in the chat SSE stream reports:
+
+- success: `{ enabled: true, used: true, model: "kiln-local", parameters:
+  862180, step: 1500, tokens, meanLayersUsed, depthFraction, latencyMs }` with
+  `mode`/`via: "local-model"`;
+- fallback: `{ enabled: true, used: false, reason, fallback:
+  "kiln-1-retrieval", message, latencyMs }`, and the ordinary Kiln-1 retrieval
+  reply is returned.
+
+Reasons: `python_missing`, `torch_missing`, `checkpoint_missing`,
+`tokenizer_missing`, `platform_unsupported` (a hosted Worker cannot spawn
+processes), `timeout`, `empty_prompt`, `prompt_too_long`, `empty_output`,
+`bridge_error`, `generation_error`, `spawn_failed`. When the flag is off the
+`localModel` field is absent and behaviour is unchanged. Page/app builds,
+exact local tools and greeting/behaviour replies keep their existing paths;
+the local model replaces the retrieval answer for normal question turns.
+`/api/status` reports `localModel: { enabled: false }` or
+`{ enabled: true, platform, maxTokens, timeoutMs }`.
+
 ### Performance budgets
 
 `npm run perf` measures Worker module evaluation, cold start to the first
@@ -338,6 +387,8 @@ npm run browser:start    # serve loopback QA/research/memory service
 ### Model, corpus and eval
 
 ```bash
+npm run model:selftest                 # kiln_model Python tests (56)
+npm run model:eval                     # held-out evaluation bar (passed: true)
 npm run train                          # retrain model/weights.js from model/corpus.json
 node scripts/embed-memory.mjs          # rebuild model/memory-vectors.js
 npm run eval                           # ✓ main set: 29/30 at 20,120 pairs

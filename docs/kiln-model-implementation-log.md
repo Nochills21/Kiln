@@ -29,7 +29,7 @@ modified except two `package.json` scripts and one `.gitignore` entry.
 | `kiln_model/train.py` | corpus formatting (`<|user|>…<|assistant|>…<|endoftext|>`), deterministic shuffled split, windowing, AdamW + cosine LR + grad clipping, gate BCE + MoE aux losses, `evaluate`, checkpoint save/load (`kiln-checkpoint-v1`, `weights_only=True`), JSONL log, CLI |
 | `kiln_model/infer.py` | `generate_text` + CLI |
 | `kiln_model/bench.py` | RMS via Win32 `GetProcessMemoryInfo` (psutil fallback), timed generation, adaptive threshold sweep, quantisation parity / quality / memory / speed, residency run, JSON report |
-| `kiln_model/tests/` | 51 stdlib unittest tests |
+| `kiln_model/tests/` | 51 stdlib unittest tests (56 after the runtime bridge tests) |
 | `kiln_model/eval.py` | evaluation-set runner against an explicit quality bar (`eval_report.json`) |
 | `kiln_model/eval_set.json` | 60 held-out corpus items (seed 7) |
 
@@ -95,3 +95,89 @@ residency scratch, traversal test added.
   then rerun with 5 repeats for the stable numbers above.
 - Early generated samples are short fragments, not fluent answers; the model
   is a scale validation, not a usable assistant.
+
+## Follow-up: runtime integration (same day)
+
+The gap noted above (model stack not reachable from the product) is closed
+for the local Node/Wrangler runtime behind an explicit opt-in flag. The
+trained checkpoint is still the 862K `tiny` model; nothing here trains a 6B
+model.
+
+### What was added
+
+| File | Change |
+|---|---|
+| `kiln_model/bridge.py` | JSON stdin/stdout bridge: validates the request, checks checkpoint/tokenizer before importing torch, maps missing torch/checkpoint/tokenizer/oversized prompt to structured reasons, loads with `weights_only=True`, runs `generate_text` (adaptive depth on), strips special tokens, returns continuation + `{model, parameters, step, stats}` |
+| `worker/local-model.js` | First-party Node bridge: `KILN_LOCAL_MODEL` parsing, bounded settings, platform check, computed dynamic import of `node:child_process` (keeps the hosted Worker bundle free of it), `spawn` with argument array and `shell: false`, prompt via stdin JSON, timeout kill, stdout/stderr caps, structured failure reasons |
+| `worker/index.js` | `localModelReply`, chat path opt-in branch before escalation, `meta.localModel` status, teacher fields for `via: local-model`, `/api/status` localModel block |
+| `worker/thinking.js` | Plan steps for `mode: local-model` |
+| `public/app.js` | `local-model` mode label; generated text is not re-learned into local/shared training pairs |
+| `tests/local-model.test.mjs` | 9 Node tests: truthy parsing, off-by-default, real generation through `worker.fetch` with network stubbed (0 calls), `python_missing`, `torch_missing`, `checkpoint_missing`, `timeout`, `platform_unsupported`, `/api/status` |
+| `tests/fixtures/bridge-torch-missing.py` | Fixture bridge that reports `torch_missing` |
+| `kiln_model/tests/test_bridge.py` | 5 Python tests: cleaning, validation, missing files, real generation, CLI JSON protocol |
+| `package.json` | `typecheck` now also checks `worker/local-model.js` |
+
+### Enable / disable
+
+- Enable: `KILN_LOCAL_MODEL=1` (also `true`, `yes`, `on`) in `.dev.vars` or the
+  environment, then `npm run dev`.
+- Disable: unset or `0` (default). Behaviour and metadata shape are then
+  unchanged; no subprocess is spawned.
+- Tuning (optional): `KILN_LOCAL_MODEL_TIMEOUT_MS` (default 45000),
+  `KILN_LOCAL_MODEL_MAX_TOKENS` (default 48, cap 128), `KILN_MODEL_PYTHON`
+  (default `python`), `KILN_MODEL_CHECKPOINT`, `KILN_MODEL_TOKENIZER`,
+  `KILN_MODEL_CWD`.
+
+### Behaviour
+
+- Normal question turns with the flag on attempt local generation. On
+  success the reply is `mode`/`via: local-model`, `teacher: null`, and
+  `meta.localModel` carries model, parameters, step, tokens, layers, latency.
+- On any failure the existing Kiln-1 retrieval reply is returned unchanged
+  and `meta.localModel` is `{ enabled: true, used: false, reason, fallback:
+  kiln-1-retrieval, message, latencyMs }`. Reasons: `python_missing`,
+  `torch_missing`, `checkpoint_missing`, `tokenizer_missing`,
+  `platform_unsupported`, `timeout`, `empty_prompt`, `prompt_too_long`,
+  `empty_output`, `bridge_error`, `generation_error`, `spawn_failed`.
+- Page/app builds, exact tools and behaviour replies keep their existing
+  paths. No hosted or external model is called anywhere; the real-generation
+  test stubs `globalThis.fetch` and asserts zero calls.
+
+### Real end-to-end generation through `worker.fetch`
+
+Request: loopback `POST /api/chat`, env `{ KILN_LOCAL_MODEL: '1' }`, prompt
+`Explain how a heat pump heats a house, in plain English.`
+
+- status 200; `mode`/`via: local-model`; `teacherModel: Kiln local model`
+- `localModel`: `{ enabled: true, used: true, model: kiln-local, parameters:
+  862180, step: 1500, tokens: 48, meanLayersUsed: 3.542, depthFraction:
+  0.885, latencyMs: 14561 }`
+- generated text returned by the runtime:
+  `How do I ask for a meeting to a service jobs?\n\nUse a client-side, a serpology`
+- usage: prompt 11, completion 16, total 27
+
+The text is a short fragment because the checkpoint is the 862K `tiny` model
+(val loss 2.6055). Latency is dominated by the ~14 s cold Python + PyTorch
+start on this machine; 48-token CPU generation itself is sub-second.
+
+### Checks after integration
+
+- `npm run typecheck` → exit 0 (includes `worker/local-model.js`)
+- `npm test` → **612 tests, 612 pass, 0 fail** (58.5 s; prior 603 + 9 new)
+- `npm run model:selftest` → **56 tests, OK** (prior 51 + 5 new bridge tests)
+- `npm run model:eval` → **passed: true** (loss 2.6055, ppl 13.54, acc 0.3965)
+- `npm run build` → dry-run bundle still builds; `node:child_process` is not
+  statically bundled (computed dynamic import)
+
+### Still not integrated / blocked
+
+- The local model is not the default; it is opt-in and only on Node-like
+  runtimes. A deployed Cloudflare Worker cannot spawn processes and returns
+  `platform_unsupported` with the retrieval fallback.
+- No trained 6B model exists (no GPU); only the 862K `tiny` checkpoint.
+- Per-request cold start (~14 s) means with the flag on, local answers are slow
+  compared with Kiln-1 retrieval (~0.7 s); a persistent model daemon would be
+  the next optimisation if this path becomes default.
+- The bridge uses the existing `tiny` preset's 128-token context, so long
+  prompts fail over with `prompt_too_long`.
+
