@@ -314,6 +314,7 @@ test('verified lessons are recalled by signature and a newer fix supersedes the 
     fixPattern: 'change a to 2',
     files: ['src/a.ts'],
     patch: 'export const a = 2;',
+    verification: { source: 'kiln-orchestrator', ok: true, acceptancePassed: true, uiPassed: true },
   });
   assert.equal(first.supersedes, null);
   assert.equal(store.recall({ diagnostics: [DIAGNOSTIC] }).length, 1);
@@ -324,6 +325,7 @@ test('verified lessons are recalled by signature and a newer fix supersedes the 
     fixPattern: 'type the literal as 2',
     files: ['src/a.ts'],
     patch: 'export const a = 2 as const;',
+    verification: { source: 'kiln-orchestrator', ok: true, acceptancePassed: true, uiPassed: true },
   });
   assert.equal(second.supersedes, first.id);
   assert.equal(store.isSuperseded(first.id), true);
@@ -332,6 +334,13 @@ test('verified lessons are recalled by signature and a newer fix supersedes the 
   assert.equal(recalled.length, 1, 'superseded belief is not served');
   assert.equal(recalled[0].id, second.id);
   assert.equal(store.stats().superseded, 1);
+  assert.throws(() => store.record({ diagnostics: [DIAGNOSTIC] }), /verification attestation/);
+  assert.throws(() => lessonFromRun({ diagnostics: [DIAGNOSTIC] }), /successful verification/);
+  assert.throws(() => store.feedback(first.id, { outcome: 'helpful' }), /unknown or superseded/);
+  store.feedback(second.id, { outcome: 'helpful', reason: 'repair succeeded when independently reapplied' });
+  assert.equal(store.recall({ diagnostics: [DIAGNOSTIC] })[0].feedback.helpful, 1);
+  store.feedback(second.id, { outcome: 'harmful', reason: 'later environment invalidated this fix' });
+  assert.equal(store.recall({ diagnostics: [DIAGNOSTIC] })[0].feedback.harmful, 1);
 
   const unrelated = store.recall({ diagnostics: [{ ...DIAGNOSTIC, code: 'ESLINT_NOUNUSED', file: 'src/z.ts', message: 'unused' }] });
   assert.equal(unrelated.length, 0, 'a different failure does not recall this fix');
@@ -339,7 +348,19 @@ test('verified lessons are recalled by signature and a newer fix supersedes the 
   fs.appendFileSync(store.file, 'not json\n');
   assert.equal(store.stats().corrupt, 1, 'a corrupt line is counted, not thrown');
 
-  const derived = lessonFromRun({ diagnostics: [DIAGNOSTIC], files: ['src/a.ts'], patch: 'fixed' });
+  const linkedRoot = project({});
+  const linkedDirectory = path.join(linkedRoot, '.kiln', 'brain');
+  fs.mkdirSync(linkedDirectory, { recursive: true });
+  const externalLedger = path.join(TMP, 'external-lessons.jsonl');
+  fs.writeFileSync(externalLedger, '');
+  fs.symlinkSync(externalLedger, path.join(linkedDirectory, 'lessons.jsonl'));
+  const linkedStore = createLessonStore({ root: linkedRoot });
+  assert.throws(() => linkedStore.record({
+    diagnostics: [DIAGNOSTIC],
+    verification: { source: 'kiln-orchestrator', ok: true, acceptancePassed: true, uiPassed: true },
+  }), /symlink/);
+
+  const derived = lessonFromRun({ diagnostics: [DIAGNOSTIC], files: ['src/a.ts'], patch: 'fixed', verification: { source: 'kiln-orchestrator', ok: true, acceptancePassed: true, uiPassed: true } });
   assert.match(derived.rootCause, /TS2322/);
   assert.match(derived.fixPattern, /src\/a\.ts/);
 });

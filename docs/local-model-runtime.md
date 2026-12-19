@@ -153,7 +153,41 @@ The first implementation improves consistency and grounding, but it is not
 proof of better model quality. Its impact must be measured on held-out tasks
 and compared against the same model without the frame.
 
-## 6. Privacy and network boundary
+## 6. Verified persistent learning
+
+The Node coding agent maintains a local lesson ledger at
+`.kiln/brain/lessons.jsonl`. Lessons are admitted only after the orchestrator
+observes a successful verification result, zero acceptance diagnostics and a
+passing UI gate (or a UI-QA unavailable result accepted by the existing policy).
+A model response cannot self-attest as verified.
+
+Each lesson stores its diagnostic signature, bounded root-cause/fix summary,
+affected files, run identifier and verification provenance. A later verified
+lesson for the same signature supersedes the older lesson without deleting its
+history. Retrieval uses diagnostic-token overlap, conservative age decay and
+observed reuse feedback; weak matches are not offered to the model.
+
+Reuse feedback is stored separately in
+`.kiln/brain/lesson-feedback.jsonl`. When a matching lesson was offered and the
+run subsequently passes all gates, Kiln records a positive reuse signal.
+Hosts can also call the store's `feedback(id, { outcome, reason })` method with
+`helpful`, `harmful` or `neutral` after observing a later outcome. Helpful
+signals modestly improve ranking; harmful signals reduce it. Feedback never
+changes verification provenance or turns an unverified lesson into a trusted
+one.
+
+The ledger is local workspace state, not model training data. It is bounded by
+file-size and retention limits. Recalled lessons are reference material only:
+the current workspace must be inspected and every new change independently
+verified. Kiln does not automatically modify model weights from one successful
+run.
+
+This is incremental, evidence-based adaptation—not autonomous self-training.
+The next evaluation should compare repeated held-out tasks with learning enabled
+and disabled, tracking success rate, regressions, false lesson matches and
+latency.
+
+## 7. Privacy and network boundary
 
 - The base URL must use HTTP(S) with `127.0.0.1`, `::1` or `localhost`.
 - URL credentials, query strings and fragments are rejected.
@@ -163,7 +197,7 @@ and compared against the same model without the frame.
 - Keep the model server bound to loopback. Other services on the same machine
   may still be able to contact it; Kiln's loopback check is not an OS firewall.
 
-## 7. What this does—and does not—mean
+## 8. What this does—and does not—mean
 
 A small local model will not have the raw breadth, pretraining scale or
 multimodal ability of a frontier hosted model simply because Kiln adds an agent
@@ -178,7 +212,8 @@ The next intelligence milestones should be measured, not guessed:
 2. Add structured tool selection and bounded multi-step reasoning while
    preserving the capability broker's default-deny security model.
 3. Improve local memory from successful runs and user corrections, with
-   provenance and regression checks before lessons are reused.
+   provenance and regression checks before lessons are reused. (The first
+   verified lesson and reuse-feedback loop is now implemented.)
 4. Distill recurring Kiln workflows into smaller specialist models or
    lightweight adapters only when evaluation shows a gain.
 5. Keep a stable quality gate: task success, regression rate, latency, peak RAM

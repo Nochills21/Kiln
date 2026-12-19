@@ -606,6 +606,10 @@ export function createOrchestrator(options) {
     }
 
     // ---- planning --------------------------------------------------------
+    // planOnce is called before the execute loop is initialized; keep the
+    // re-plan counter in this outer scope so the first reasoning frame never
+    // reads a later temporal-dead-zone binding.
+    let replans = 0;
     let preflight = { ok: true, errors: [], warnings: [] };
 
     async function planOnce({ failureDiagnostics = [], directives = '', current = null, isReplan = false } = {}) {
@@ -719,7 +723,6 @@ export function createOrchestrator(options) {
 
     // ---- execute / verify / heal ----------------------------------------
     let attempt = 0;
-    let replans = 0;
     let dagBuilt = false;
     let lastSignature = '';
     let repeats = 0;
@@ -1232,6 +1235,12 @@ export function createOrchestrator(options) {
                     files: [...new Set(applied.filter((entry) => entry.ok && entry.path).map((entry) => entry.path))],
                     patch: lastAppliedActions,
                     runId: trace.id,
+                    verification: {
+                      source: 'kiln-orchestrator',
+                      ok: verification?.ok === true,
+                      acceptancePassed: acceptance.ran === true && acceptance.diagnostics.length === 0,
+                      uiPassed: passed === true,
+                    },
                   }),
                 );
               } catch (error) {
