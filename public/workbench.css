@@ -1,0 +1,263 @@
+/*
+ * Kiln Workbench — visual bridge between the public specimen page and the
+ * signed-in studio. Keep the palette material, quiet and functional.
+ * No gradient panels, glass effects or decorative AI chrome.
+ */
+
+:root {
+  --paper: #e7e7e1;
+  --surface: #f0f0ec;
+  --wash: #dcddd6;
+  --ink: #16181b;
+  --ink-2: #4f5359;
+  --ink-3: #696e74;
+  --rule: #cbcdc6;
+  --rule-strong: #aeb1a9;
+  --signal: #1f3a8a;
+  --signal-wash: #e5e9f1;
+}
+
+:root[data-theme="ink"] {
+  --paper: #17191b;
+  --surface: #202326;
+  --wash: #292d31;
+  --ink: #f0f1ed;
+  --ink-2: #c1c6c9;
+  --ink-3: #969da3;
+  --rule: #3a4045;
+  --rule-strong: #586168;
+  --signal: #9eb4f2;
+  --signal-wash: #29344d;
+  --danger: #ff8b78;
+  --danger-wash: #3a1d18;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--paper);
+}
+
+.empty-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  align-items: center;
+  gap: clamp(18px, 3vw, 42px);
+  margin-bottom: 20px;
+}
+
+.empty-copy {
+  min-width: 0;
+}
+
+.empty-kiln {
+  display: block;
+  width: 100%;
+  max-width: 170px;
+  height: auto;
+  justify-self: end;
+}
+
+.kiln-line {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 2.2;
+  stroke-linecap: square;
+  stroke-linejoin: round;
+}
+
+.kiln-fire {
+  fill: var(--signal);
+  stroke: none;
+}
+
+.empty .suggest-label {
+  margin-top: 18px;
+}
+
+.topbar,
+.rail,
+.stage,
+.composer-wrap {
+  background: var(--paper);
+}
+
+.topbar,
+.rail {
+  border-color: var(--rule);
+}
+
+.new-chat {
+  border-radius: 3px;
+  background: var(--signal);
+  color: #fff;
+}
+
+.new-chat:hover,
+.send:hover {
+  background: color-mix(in srgb, var(--signal) 88%, #000);
+  color: #fff;
+}
+
+.msg-assistant .msg-head .dot {
+  background: var(--signal);
+}
+
+.bubble {
+  border-left-color: var(--signal);
+}
+
+.composer {
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.composer:focus-within {
+  border-color: var(--signal);
+  box-shadow: inset 0 0 0 1px var(--signal);
+}
+
+.send {
+  border-radius: 3px;
+  background: var(--signal);
+  color: #fff;
+}
+
+.send:hover {
+  color: #fff;
+}
+
+.chip {
+  border-radius: 3px;
+}
+
+.answer-details {
+  margin-top: 15px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+
+.answer-details summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.answer-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.answer-details summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+.answer-details[open] summary::after {
+  content: "−";
+}
+
+.answer-details summary:hover,
+.answer-details[open] summary {
+  color: var(--ink);
+}
+
+.answer-details-method {
+  color: var(--signal);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.answer-details-body {
+  display: grid;
+  gap: 12px;
+  max-width: 680px;
+  padding: 0 0 14px;
+}
+
+.answer-details-explanation,
+.answer-details-evidence p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.answer-details-evidence {
+  border-left: 2px solid var(--signal);
+  padding: 8px 12px;
+  background: var(--wash);
+}
+
+.answer-details-evidence .micro,
+.answer-details-sources .micro {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ink-3);
+}
+
+.answer-details-sources ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer-details-sources li {
+  padding-left: 11px;
+  border-left: 1px solid var(--rule-strong);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .empty-hero {
+    grid-template-columns: minmax(0, 1fr) 116px;
+    gap: 14px;
+  }
+
+  .empty-kiln {
+    max-width: 116px;
+  }
+}
+
+@media (max-width: 560px) {
+  .empty-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .empty-kiln {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .answer-details-method {
+    max-width: 48%;
+    text-align: right;
+  }
+
+  .answer-details-body {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer,
+  .composer:focus-within,
+  .send,
+  .new-chat {
+    transition: none;
+  }
+}

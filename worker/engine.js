@@ -6,6 +6,8 @@
  * Scripts and tests keep the convenient default below.
  */
 import defaultWeights from '../model/weights.js';
+import memoryCardManifest from '../model/memory-cards.js';
+import { applyMemoryCardManifest } from './memory-cards.js';
 import {
   createEngine as createEngineWithWeights,
   hasExactPersonaExample,
@@ -15,7 +17,7 @@ import {
 export { hasExactPersonaExample, tokenize };
 
 export function createEngine(weightSet = defaultWeights, options) {
-  return createEngineWithWeights(weightSet, options);
+  return createEngineWithWeights(applyMemoryCardManifest(weightSet, memoryCardManifest), options);
 }
 
 const engine = createEngine();

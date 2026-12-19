@@ -6,10 +6,10 @@
     <title>Kiln — chat, websites and small apps</title>
     <meta
       name="description"
-      content="Kiln is a small local model with a maker's temperament. Chat with it, or hand it a brief for a complete website or a small working app. DeepSeek and Nemotron teach it offline; no teacher is called at request time."
+      content="A language model that lives in your repository. Ask from its memory, teach a correction, and build complete pages or small working apps."
     />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#f8f8f4" />
+    <meta name="theme-color" content="#e7e7e1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
@@ -32,7 +32,7 @@
           if (dark) document.documentElement.dataset.theme = "ink";
           else delete document.documentElement.dataset.theme;
           const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.content = dark ? "#141210" : "#f8f8f4";
+          if (meta) meta.content = dark ? "#17191b" : "#e7e7e1";
         };
         apply();
         media.addEventListener?.("change", apply);
@@ -42,6 +42,7 @@
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/inspector.css" />
     <link rel="stylesheet" href="/preview/kiln-preview.css" />
+    <link rel="stylesheet" href="/workbench.css" />
   </head>
   <body class="locked">
     <a class="skip" href="#main">Skip to content</a>
@@ -138,13 +139,28 @@
       <section class="stage" id="main" aria-label="Chat">
         <div class="scroll" id="scroll">
           <div class="empty" id="empty">
-            <p class="empty-model">Working in <span id="emptyModelName">My Model</span></p>
-            <h1>Talk it through.<br /><span class="accent">Build</span> the thing.</h1>
-            <p class="lede">
-              Kiln is a small local model with a maker's temperament: direct, warm, and honest about what it
-              knows. Ask something it was trained on, or hand it a brief for a website or a small working app.
-            </p>
-            <p class="suggest-label">Start with a brief</p>
+            <div class="empty-hero">
+              <div class="empty-copy">
+                <p class="empty-model">Working in <span id="emptyModelName">My Model</span></p>
+                <h1>A model that<br /><span class="accent">lives here.</span></h1>
+                <p class="lede">
+                  Ask what Kiln has learned, teach it a correction, or hand it a brief for a complete website
+                  or a small working app. Local replies come from trained memory; open Answer details to see
+                  what supported a reply.
+                </p>
+              </div>
+              <svg class="empty-kiln" viewBox="0 0 280 300" aria-hidden="true" focusable="false">
+                <path class="kiln-line" d="M40 268V150a100 100 0 0 1 200 0v118" />
+                <path class="kiln-line" d="M28 268h224" />
+                <path class="kiln-line" d="M66 268V154a74 74 0 0 1 148 0v114" />
+                <path class="kiln-line" d="M66 196h148M66 232h148" />
+                <path class="kiln-line" d="M96 170h44M150 170h44M96 214h44M150 214h44" />
+                <path class="kiln-line" d="M126 54V22h34v32" />
+                <path class="kiln-fire" d="M140 262c-14-10-18-24-10-34 4 8 8 10 10 6 2 10 12 12 12 20 0 4-4 8-12 8Z" />
+                <path class="kiln-line" d="M40 268h-12M240 268h12" />
+              </svg>
+            </div>
+            <p class="suggest-label">Try a starting prompt</p>
             <div class="chips" id="chips"></div>
           </div>
           <!-- Not a live region: a streamed reply would be read token by token.
@@ -163,7 +179,7 @@
             <textarea
               id="input"
               rows="1"
-              placeholder="Ask Kiln anything, or describe what to build…"
+              placeholder="Ask what Kiln knows, or describe what to build…"
               aria-label="Your prompt"
             ></textarea>
             <div class="composer-bar">
