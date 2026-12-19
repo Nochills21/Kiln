@@ -37,7 +37,7 @@ export function summarizeRunOutcomes(traces = []) {
     });
   }
   const total = runs.length;
-  const successful = runs.reduce((count, run) => count + (run.ok === true ? 1 : 0), 0);
+  const successful = runs.filter((run) => run.ok === true).length;
   const verified = runs.filter((run) => run.finalVerificationPassed === true).length;
   const repaired = runs.filter((run) => run.repairedAfterFailure).length;
   const regressed = runs.filter((run) => run.regressedAfterPass).length;

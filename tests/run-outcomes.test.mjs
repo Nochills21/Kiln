@@ -15,8 +15,8 @@ test('counts successful runs and repairs only from verifier evidence', () => {
     ] },
   ]);
   assert.equal(report.runs, 2);
-  assert.deepEqual(report.results.map((run) => run.ok), [true, false]);
   assert.equal(report.successRate, 0.5);
+  assert.deepEqual(report.results.map((run) => run.ok), [true, false]);
   assert.equal(report.finalVerificationRate, 1);
   assert.equal(report.repairedRuns, 1);
   assert.equal(report.regressionRuns, 0);
