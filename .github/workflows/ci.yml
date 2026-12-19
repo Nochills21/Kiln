@@ -91,5 +91,7 @@ jobs:
       # Includes the corpus gate: no unreviewed corpus pair may reach training.
       - name: Run training tests
         working-directory: training
+        env:
+          PYTHONPATH: ..
         run: python -m pytest -q tests
 

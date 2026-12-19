@@ -41,7 +41,7 @@ test('local mode needs no API keys and runs every role on Kiln\'s own model', as
   const adapters = createModelAdapters({ root: app, fetchImpl, mode: 'local', env: { KILN_LOCAL_MODEL: 'kiln-360m' } });
   assert.equal(adapters.kind, 'local');
   assert.deepEqual(adapters.capabilities, { fast: true, strong: false });
-  assert.equal(adapters.models.planner, 'kiln-local:kiln-360m');
+  assert.equal(adapters.models.planner, 'kiln-360m');
 
   const run = await createOrchestrator({
     root: app,
@@ -74,17 +74,17 @@ test('the local model is told it is Kiln, with the role contract unchanged', () 
 test('local mode refuses a server that is not on this computer', () => {
   const fetchImpl = async () => reply('');
   assert.throws(
-    () => createModelAdapters({ mode: 'local', fetchImpl, env: { KILN_LOCAL_MODEL_BASE_URL: 'https://api.example.com/v1' } }),
-    /must point at this computer/,
+    () => createModelAdapters({ mode: 'local', fetchImpl, env: { KILN_LOCAL_MODEL: 'test-model', KILN_LOCAL_MODEL_BASE_URL: 'https://api.example.com/v1' } }),
+    /local model endpoint must use HTTP/,
   );
   assert.doesNotThrow(() =>
-    createModelAdapters({ mode: 'local', fetchImpl, env: { KILN_LOCAL_MODEL_BASE_URL: 'http://localhost:9000/v1' } }),
+    createModelAdapters({ mode: 'local', fetchImpl, env: { KILN_LOCAL_MODEL: 'test-model', KILN_LOCAL_MODEL_BASE_URL: 'http://localhost:9000/v1' } }),
   );
   assert.throws(
     () => createModelAdapters({
       mode: 'local',
       fetchImpl,
-      env: { KILN_LOCAL_MODEL_BASE_URL: 'https://gpu.example.com/v1', KILN_LOCAL_ALLOW_REMOTE: '1' },
+      env: { KILN_LOCAL_MODEL: 'test-model', KILN_LOCAL_MODEL_BASE_URL: 'https://gpu.example.com/v1', KILN_LOCAL_ALLOW_REMOTE: '1' },
     }),
     /must use HTTP(S) on 127\.0\.0\.1/,
   );
