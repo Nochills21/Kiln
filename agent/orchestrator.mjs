@@ -491,6 +491,8 @@ export function createOrchestrator(options) {
     emit('recall', { patterns: recalled.matches.length, lessons: recalled.lessons.length });
     trace.record('recall', { patterns: recalled.matches.length, lessons: recalled.lessons.length });
 
+    let replans = 0;
+
     /**
      * Finish the run: synthesize from evidence, then enter done or failed.
      * Safe to call from any active phase.
@@ -521,6 +523,19 @@ export function createOrchestrator(options) {
         trace,
       });
       trace.record('synthesis', { status: synthesis.status, headline: synthesis.headline });
+      const verificationEvents = trace.events.filter((event) => event.type === 'verify');
+      const finalVerification = verificationEvents.at(-1)?.data || null;
+      trace.record('run-outcome', {
+        runId: trace.id,
+        ok: outcome.ok === true,
+        reason: outcome.reason || '',
+        attempts: outcome.attempts ?? 0,
+        replans,
+        verificationCount: verificationEvents.length,
+        finalVerificationPassed: finalVerification?.passed === true,
+        acceptancePassed: acceptance.diagnostics.length === 0,
+        uiPassed: !uiQaEnabled || (uiReport?.ok === true || Boolean(uiReport && isUIUnavailable(uiReport))),
+      });
       emit('synthesis', { status: synthesis.status, headline: synthesis.headline, text: synthesis.text });
       enterPhase(outcome.ok ? 'done' : 'failed');
       return {
@@ -611,7 +626,6 @@ export function createOrchestrator(options) {
     // planOnce is called before the execute loop is initialized; keep the
     // re-plan counter in this outer scope so the first reasoning frame never
     // reads a later temporal-dead-zone binding.
-    let replans = 0;
     let preflight = { ok: true, errors: [], warnings: [] };
 
     async function planOnce({ failureDiagnostics = [], directives = '', current = null, isReplan = false } = {}) {
