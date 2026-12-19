@@ -4,9 +4,13 @@ Kiln Foundry is the independent, from-scratch language-model track. It is kept
 separate from the legacy coding-agent QLoRA/DPO experiments in
 `training/train/`.
 
-**Foundry starts with random weights.** It does not load a base checkpoint,
-adapter, pretrained tokenizer, teacher completion, or hosted inference API.
-The tokenizer is also trained from the curated corpus. PyTorch, the Rust
+**Foundry starts with random weights.** It never loads a pretrained base
+checkpoint, adapter, Qwen weights, or a third-party tokenizer. Kiln trains its
+own tokenizer from the curated training split. A separate offline process may
+use Qwen to author candidate examples; that teacher relationship is data
+provenance only, not a model-weight, tokenizer, or inference dependency. Qwen
+candidates are rejected by default and are only admitted by an explicit flag
+after the human-review and rights gates documented below. PyTorch, the Rust
 Tokenizers library, and optimized attention kernels are implementation
 infrastructure, not model dependencies.
 
@@ -17,7 +21,8 @@ infrastructure, not model dependencies.
   grouped-query causal attention, SwiGLU, tied embeddings, and optional
   gradient checkpointing.
 - `prepare_corpus.py`: local-only corpus curation; requires reviewed licenses
-  and traceable source/provenance; rejects teacher/model-generated samples.
+  and traceable source/provenance. Qwen-generated candidates require the
+  explicit `--allow-reviewed-qwen-data` flag and a complete human approval record.
 - `train_tokenizer.py`: trains a new byte-level BPE tokenizer from the
   training split only.
 - `encode_corpus.py`: writes local `uint32` training/validation token streams.
@@ -111,40 +116,116 @@ For NVIDIA GPUs, install the appropriate PyTorch CUDA wheel using the official
 PyTorch selector before or instead of the generic PyPI PyTorch package. Do not
 install a wheel for a CUDA version that does not match the host.
 
-## Data contract — no teachers
+## Qwen teacher data — opt-in, traceable, and human-reviewed
 
-Create a local JSONL file. Every record is one document:
+The generator and the trainer are separate processes. Qwen may create **candidate
+documents or candidate conversations** offline. The Foundry trainer never
+calls Qwen, imports Qwen weights, or uses Qwen's tokenizer. The data-preparation
+scripts do not make network requests; they only validate JSONL that has already
+been generated.
+
+Human-authored, first-party, public-domain, and appropriately open-licensed
+records continue to use their existing provenance values. Qwen-generated rows
+must use the exact provenance value `qwen_teacher_generated_reviewed` and
+include all of the metadata below. They are rejected unless the operator
+explicitly passes `--allow-reviewed-qwen-data`.
+
+Example document record:
 
 ```json
 {
-  "id": "doc-0001",
-  "text": "The full text of a source document...",
-  "source": "Kiln first-party documentation",
-  "source_ref": "project://docs/architecture",
-  "license": "first-party",
+  "id": "qwen-doc-0001",
+  "text": "A reviewed candidate document written by the Qwen teacher...",
+  "source": "Qwen-generated candidate",
+  "source_ref": "qwen-generation://run-2026-001/item-0001",
+  "license": "owner-reviewed-output-use-basis",
   "license_reviewed": true,
-  "provenance": "first_party_authored",
-  "language": "en"
+  "license_review_reference": "review://qwen-output-terms/version-and-review-record",
+  "provenance": "qwen_teacher_generated_reviewed",
+  "language": "en",
+  "teacher": {
+    "provider": "local-or-provider-name",
+    "model": "Qwen model identifier",
+    "model_revision": "immutable revision or exact local build",
+    "generation_run_id": "run-2026-001",
+    "generated_at": "2026-12-19T12:00:00Z",
+    "prompt_template_sha256": "64-character SHA-256 of the exact generation template"
+  },
+  "evidence_refs": [
+    "https://primary-source.example/reference"
+  ],
+  "human_review": {
+    "decision": "approved",
+    "reviewer": "reviewer-id-or-role",
+    "reviewed_at": "2026-12-19T14:00:00Z",
+    "checks": {
+      "factuality": true,
+      "source_support": true,
+      "quality": true,
+      "privacy": true,
+      "rights": true,
+      "deduplication": true,
+      "eval_contamination": true
+    }
+  }
 }
 ```
 
-Required provenance values:
+For SFT, use the same teacher, rights, evidence, and human-review metadata,
+but put the conversation in the normal `messages` field instead of `text`.
+Every assistant response must be reviewed as part of the whole conversation.
 
-- `first_party_authored`
-- `human_authored`
-- `public_domain`
-- `open_licensed`
+**Do not infer output rights from the Qwen model-weight license.** The
+`license` and `license_review_reference` fields must identify the actual
+human-reviewed basis for using the generated output in this dataset. An
+unknown, missing, or unreviewed basis must be rejected. Never label teacher
+output as human-authored or first-party-authored.
 
-Each source must be reviewed for its actual license and redistribution/usage
-rights. The pipeline rejects missing/unknown licenses, unreviewed licenses,
-untraceable sources, and any provenance outside the accepted list. It never
-downloads source data. It also rejects teacher/model-generated provenance;
-there is no teacher distillation stage in Foundry.
+The review checklist is intentionally strict. A Qwen candidate is not accepted
+until a human reviewer has checked factuality against the cited evidence,
+source support, answer quality, privacy/secrets, output-use rights, duplicate
+content, and contamination against validation/test/blind evaluation sets.
+For code or builder examples, add task-specific tests and retain the test
+results as evidence. Keep raw candidates separate from reviewed/approved
+records; never overwrite the original generation output.
 
-The initial 20,120-pair Kiln retrieval corpus is not automatically treated as
-pretraining data. It has a different schema and mixed provenance. A future
-import must explicitly audit each source/license and convert it into this
-document contract; do not bypass the gate or infer rights from availability.
+Opt in explicitly when preparing pretraining documents:
+
+```bash
+python -m training.scratch.prepare_corpus \
+  --input training/data/foundry/qwen-reviewed-candidates.jsonl \
+  --output-dir training/data/foundry/curated-qwen \
+  --validation-fraction 0.02 --seed 1337 \
+  --allow-reviewed-qwen-data
+```
+
+Opt in separately for supervised chat examples:
+
+```bash
+python -m training.scratch.prepare_sft \
+  --input training/data/foundry/sft/qwen-reviewed-conversations.jsonl \
+  --tokenizer training/outputs/foundry/tokenizer/tokenizer.json \
+  --config training/outputs/foundry/tokenizer/model_config.json \
+  --output-dir training/data/foundry/sft/qwen-reviewed \
+  --allow-reviewed-qwen-data
+```
+
+The flag does not generate, verify, or approve any sample. It only allows rows
+that already meet the complete Qwen metadata and review contract to pass the
+curation gate. The default remains deny. Both manifests record whether the
+Qwen opt-in was enabled and report provenance/rights distributions.
+
+The Qwen generation service, credentials, raw candidates, and generated files
+must stay outside the Cloudflare Worker and runtime inference path. Use
+environment variables or a local provider configuration for generation
+credentials; never commit keys. Freeze validation and blind evaluation data
+before generation, and do not expose their prompts or answers to Qwen or the
+reviewer who is preparing training rows.
+
+The initial 20,120-pair Kiln-1 retrieval corpus is not automatically treated as
+pretraining data. It has a different schema and mixed provenance. Any import
+must explicitly audit each source/license and convert it into this document
+contract; do not bypass the gate or infer rights from availability.
 
 ## Reproducible workflow
 
@@ -262,8 +343,11 @@ Create one JSONL record per complete conversation:
 Every conversation needs traceable source metadata, an explicitly reviewed
 license, at least one user message and one assistant message. The accepted
 provenance values are the same human/first-party/public-domain/open-license
-classes used by pretraining. Model-generated and teacher-generated examples
-are not accepted. Review actual rights before marking a license as reviewed.
+classes used by pretraining. Qwen-generated conversations are rejected by default. To accept only fully
+reviewed Qwen candidates, pass `--allow-reviewed-qwen-data`; the same teacher
+lineage, human-review checklist, evidence references, and output-rights review
+required for pretraining documents also apply. Review actual rights before
+marking a license as reviewed.
 
 Run from the repository root, using the same tokenizer and model config used
 for pretraining:
@@ -274,7 +358,8 @@ python -m training.scratch.prepare_sft \
   --input training/data/foundry/sft/conversations.jsonl \
   --tokenizer training/outputs/foundry/tokenizer/tokenizer.json \
   --config training/outputs/foundry/tokenizer/model_config.json \
-  --output-dir training/data/foundry/sft/packed
+  --output-dir training/data/foundry/sft/packed \\
+  --allow-reviewed-qwen-data  # only for fully reviewed Qwen candidate conversations
 
 # 2. Fine-tune the best checkpoint from Kiln's own scratch pretraining run.
 python -m training.scratch.train_sft \

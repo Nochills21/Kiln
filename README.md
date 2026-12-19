@@ -1,7 +1,25 @@
 # Kiln
 
-Kiln is a local-first AI workspace built around a small retrieval model it trains
-itself. It ships three runtimes:
+Kiln is a local-first AI workspace and first-party model research project.
+The repository now contains two distinct model tracks; do not confuse them:
+
+- **Kiln-1 (legacy runtime):** the lexical/vector retrieval system built around
+  `model/corpus.json`, its trained retrieval snapshot, and the existing Worker
+  chat path. It remains in the application while Foundry develops.
+- **Kiln Foundry (first-party model):** the independent language-model path in
+  `training/scratch/`. Its target architecture is approximately 6.09B
+  parameters, initialized from random weights with a tokenizer trained from
+  curated data. It has not yet produced a validated 6B release checkpoint.
+
+Qwen is a **data-generation teacher only**. It may produce candidate training
+examples through a separate offline data-preparation process. Kiln must never
+load Qwen's weights or tokenizer as its own model, or rely on Qwen for inference.
+Qwen output is not training-ready until its origin, model revision, prompt
+template, usage-rights review, evidence, human quality review, deduplication,
+privacy review, and held-out contamination checks are recorded and approved.
+See `training/scratch/README.md` and `CLAUDE.md`.
+
+The existing application stack includes three runtimes:
 
 1. a **Cloudflare Worker** that serves the public site, the chat assistant, the
    deterministic page/app builder, Google sign-in and shared learning in D1;
@@ -10,15 +28,15 @@ itself. It ships three runtimes:
 3. a **private browser/QA service** on loopback that owns Playwright, UI QA,
    research, memory inspection and the preview surface.
 
-The model itself (Kiln-1) is a lexical + vector retrieval engine trained from
-`model/corpus.json`, not a transformer chat model. It answers from grounded
+The existing Kiln-1 chat path is a lexical + vector retrieval engine trained from
+`model/corpus.json`, not the Foundry language model. It answers from grounded
 memories, composes several memories when useful, and abstains when it has not
-been trained. Its evaluation is retrieval accuracy plus honest abstention, not
-free-form generation quality.
+been trained. Its retrieval evaluation is separate from Foundry's language-model,
+reasoning, coding, and builder evaluation.
 
 ---
 
-## Current state (2026-12-17)
+## Historical Kiln-1 runtime snapshot (2026-12-17; not Foundry model evidence)
 
 | Signal | Value |
 |---|---|
@@ -483,7 +501,7 @@ How to read this:
   writes a research answer through the Worker, and the deep interactive research
   browser is not exposed. Answers are plainer as a result.
 
-- **The 20,120-pair retrain changed retrieval behavior.** Main is 29/30 and
+- **The 20,120-pair Kiln-1 retrain changed retrieval behavior.** Main is 29/30 and
   fresh is 25/30. The six false-recall regressions it introduced (one curated
   fact, one unknown-answer explanation, four out-of-domain/card-veto cases)
   are fixed in `worker/engine-core.js`: a marginal two-word overlap no longer

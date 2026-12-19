@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Curate a fully traceable text corpus for from-scratch Kiln pretraining.
+"""Curate traceable source documents and opt-in, human-reviewed Qwen candidates.
 
-This script never downloads data and never calls a teacher model. Every input
-record must carry an explicitly reviewed license and one of the accepted
-human/first-party provenance classes. Rejected records are logged by reason,
-not copied into the rejects file.
+This script does not call a teacher or access the network. Qwen-generated
+candidates are rejected by default; an explicit flag only admits records with
+complete teacher provenance, rights review, evidence references, and a human
+approval checklist. Rejected records are logged by reason, not copied.
 """
 
 from __future__ import annotations
@@ -25,14 +25,7 @@ if str(TRAINING_ROOT) not in sys.path:
     sys.path.insert(0, str(TRAINING_ROOT))
 
 from schemas.trajectory import scrub_text  # noqa: E402
-
-
-ACCEPTED_PROVENANCE = {
-    "first_party_authored",
-    "human_authored",
-    "public_domain",
-    "open_licensed",
-}
+from schemas.teacher_data import ACCEPTED_PROVENANCE, CORE_PROVENANCE, QWEN_PROVENANCE, reviewed_qwen_metadata  # noqa: E402
 SECRET_MARKERS = (
     "teacher",
     "distill",
@@ -79,6 +72,7 @@ def curate_record(
     *,
     min_chars: int = 64,
     max_chars: int = 2_000_000,
+    allow_reviewed_qwen: bool = False,
 ) -> tuple[dict[str, Any] | None, list[str]]:
     """Validate provenance/license, scrub secrets, and normalize one document."""
     reasons: list[str] = []
@@ -100,9 +94,11 @@ def curate_record(
         reasons.append("missing_or_unknown_license")
     if payload.get("license_reviewed") is not True:
         reasons.append("license_not_reviewed")
-    if provenance not in ACCEPTED_PROVENANCE:
-        reasons.append("provenance_not_allowed")
-    if any(marker in provenance for marker in SECRET_MARKERS):
+    teacher_metadata, teacher_reasons = reviewed_qwen_metadata(
+        payload, allow_reviewed_qwen=allow_reviewed_qwen
+    )
+    reasons.extend(teacher_reasons)
+    if provenance in CORE_PROVENANCE and any(marker in provenance for marker in SECRET_MARKERS):
         reasons.append("model_generated_data_not_allowed")
 
     cleaned = scrub_text(text).strip() if text else ""
@@ -116,7 +112,7 @@ def curate_record(
 
     digest = sha256_bytes(cleaned.encode("utf-8"))
     identifier = str(payload.get("id") or digest[:24])
-    return {
+    record = {
         "id": identifier,
         "text": cleaned,
         "source": source,
@@ -126,7 +122,10 @@ def curate_record(
         "provenance": provenance,
         "language": str(payload.get("language") or "und"),
         "text_sha256": digest,
-    }, []
+    }
+    if teacher_metadata:
+        record.update(teacher_metadata)
+    return record, []
 
 
 def prepare_corpus(
@@ -138,6 +137,7 @@ def prepare_corpus(
     min_chars: int = 64,
     max_chars: int = 2_000_000,
     max_records: int | None = None,
+    allow_reviewed_qwen: bool = False,
 ) -> dict[str, Any]:
     if not 0.0 <= validation_fraction < 0.5:
         raise ValueError("validation_fraction must be in [0, 0.5)")
@@ -162,6 +162,7 @@ def prepare_corpus(
             payload,
             min_chars=min_chars,
             max_chars=max_chars,
+            allow_reviewed_qwen=allow_reviewed_qwen,
         )
         if reasons:
             rejects.append({"line": line_number, "id": str(payload.get("id") or ""), "reasons": reasons})
@@ -229,7 +230,10 @@ def prepare_corpus(
         "policy": {
             "requires_license_review": True,
             "accepted_provenance": sorted(ACCEPTED_PROVENANCE),
-            "teacher_or_model_generated_data_allowed": False,
+            "teacher_or_model_generated_data_allowed": bool(allow_reviewed_qwen),
+            "qwen_teacher_data_requires_explicit_opt_in": True,
+            "teacher_output_must_be_human_reviewed": True,
+            "accepted_provenance": sorted(ACCEPTED_PROVENANCE if allow_reviewed_qwen else CORE_PROVENANCE),
             "network_access": False,
         },
     }
@@ -249,6 +253,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-chars", type=int, default=64)
     parser.add_argument("--max-chars", type=int, default=2_000_000)
     parser.add_argument("--max-records", type=int, default=None)
+    parser.add_argument(
+        "--allow-reviewed-qwen-data",
+        action="store_true",
+        help="admit only Qwen candidate records with complete human approval and rights metadata",
+    )
     return parser.parse_args()
 
 
@@ -262,6 +271,7 @@ def main() -> int:
         min_chars=args.min_chars,
         max_chars=args.max_chars,
         max_records=args.max_records,
+        allow_reviewed_qwen=args.allow_reviewed_qwen_data,
     )
     print(
         "Kiln Foundry corpus ready: "

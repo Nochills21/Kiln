@@ -195,3 +195,63 @@ def test_sft_loader_rejects_rows_without_assistant_targets(tmp_path) -> None:
     np.full((1, 4), IGNORE_INDEX, dtype=np.int32).tofile(labels_path)
     with pytest.raises(ValueError, match="no supervised assistant targets"):
         load_sft_split(ids_path, labels_path, block_size=4)
+
+
+
+def reviewed_qwen_conversation() -> dict:
+    payload = valid_record()
+    payload.update({
+        "source": "Qwen generated candidate conversation",
+        "source_ref": "qwen-generation://run-sft-001",
+        "license": "output-rights-reviewed",
+        "license_review_reference": "review://qwen-output-terms/2026-12",
+        "provenance": "qwen_teacher_generated_reviewed",
+        "teacher": {
+            "provider": "local",
+            "model": "Qwen3-8B",
+            "model_revision": "Qwen3-8B-Q4_K_M",
+            "generation_run_id": "run-sft-001",
+            "generated_at": "2026-12-19T12:00:00Z",
+            "prompt_template_sha256": "b" * 64,
+        },
+        "evidence_refs": ["dataset://verified-source-002"],
+        "human_review": {
+            "decision": "approved",
+            "reviewer": "test-reviewer",
+            "reviewed_at": "2026-12-19T13:00:00Z",
+            "checks": {
+                "factuality": True,
+                "source_support": True,
+                "quality": True,
+                "privacy": True,
+                "rights": True,
+                "deduplication": True,
+                "eval_contamination": True,
+            },
+        },
+    })
+    return payload
+
+
+def test_sft_rejects_qwen_data_without_explicit_opt_in() -> None:
+    record, reasons = validate_conversation(reviewed_qwen_conversation())
+    assert record is None
+    assert "qwen_teacher_data_requires_explicit_opt_in" in reasons
+
+
+def test_sft_accepts_only_human_approved_qwen_conversations_with_opt_in() -> None:
+    payload = reviewed_qwen_conversation()
+    record, reasons = validate_conversation(payload, allow_reviewed_qwen=True)
+    assert reasons == []
+    assert record is not None
+    assert record["provenance"] == "qwen_teacher_generated_reviewed"
+    assert record["teacher"]["model"] == "Qwen3-8B"
+    assert record["human_review"]["decision"] == "approved"
+
+
+def test_sft_rejects_qwen_conversations_with_failed_rights_review() -> None:
+    payload = reviewed_qwen_conversation()
+    payload["human_review"]["checks"]["rights"] = False
+    record, reasons = validate_conversation(payload, allow_reviewed_qwen=True)
+    assert record is None
+    assert "human_review_check_failed_rights" in reasons

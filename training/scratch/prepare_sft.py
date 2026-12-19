@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Prepare legally reviewed, human-authored chat data for Kiln SFT.
+"""Prepare reviewed human or explicitly approved Qwen chat candidates for Kiln SFT.
 
-Input is one conversation per JSONL record. Only assistant-message tokens are
-supervised; system, user, tool, and structural context remain visible to the
-model but are excluded from the loss. Data is split by whole conversation.
+Qwen-generated conversations are rejected by default. The opt-in requires
+teacher lineage, an output-rights review, evidence references, and a human
+approval checklist. Only assistant-message tokens are supervised.
 """
 
 from __future__ import annotations
@@ -26,16 +26,11 @@ if str(TRAINING_ROOT) not in sys.path:
     sys.path.insert(0, str(TRAINING_ROOT))
 
 from schemas.trajectory import scrub_text  # noqa: E402
+from schemas.teacher_data import ACCEPTED_PROVENANCE, CORE_PROVENANCE, reviewed_qwen_metadata  # noqa: E402
 
 from .config import load_config
 
 IGNORE_INDEX = -100
-ACCEPTED_PROVENANCE = {
-    "first_party_authored",
-    "human_authored",
-    "public_domain",
-    "open_licensed",
-}
 ROLE_TOKENS = {
     "system": "<|system|>",
     "user": "<|user|>",
@@ -80,6 +75,8 @@ def read_jsonl(path: Path) -> Iterable[tuple[int, dict[str, Any] | None]]:
 
 def validate_conversation(
     payload: dict[str, Any],
+    *,
+    allow_reviewed_qwen: bool = False,
 ) -> tuple[dict[str, Any] | None, list[str]]:
     """Validate provenance, license, role structure, and plain-text content."""
     reasons: list[str] = []
@@ -96,8 +93,10 @@ def validate_conversation(
         reasons.append("missing_or_unknown_license")
     if payload.get("license_reviewed") is not True:
         reasons.append("license_not_reviewed")
-    if provenance not in ACCEPTED_PROVENANCE:
-        reasons.append("provenance_not_allowed")
+    teacher_metadata, teacher_reasons = reviewed_qwen_metadata(
+        payload, allow_reviewed_qwen=allow_reviewed_qwen
+    )
+    reasons.extend(teacher_reasons)
 
     raw_messages = payload.get("messages")
     if not isinstance(raw_messages, list) or len(raw_messages) < 2:
@@ -142,7 +141,7 @@ def validate_conversation(
         messages, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     )
     digest = hashlib.sha256(digest_source.encode("utf-8")).hexdigest()
-    return {
+    record = {
         "id": str(payload.get("id") or digest[:24]),
         "messages": messages,
         "source": source,
@@ -152,7 +151,10 @@ def validate_conversation(
         "provenance": provenance,
         "language": str(payload.get("language") or "und"),
         "conversation_sha256": digest,
-    }, []
+    }
+    if teacher_metadata:
+        record.update(teacher_metadata)
+    return record, []
 
 
 def required_token_ids(tokenizer: Tokenizer) -> dict[str, int]:
@@ -300,6 +302,7 @@ def prepare_sft_dataset(
     *,
     validation_fraction: float = 0.05,
     seed: int = 1337,
+    allow_reviewed_qwen: bool = False,
 ) -> dict[str, Any]:
     if not input_path.is_file():
         raise FileNotFoundError(input_path)
@@ -328,7 +331,7 @@ def prepare_sft_dataset(
             rejected["invalid_json_or_record"] += 1
             rejected_records += 1
             continue
-        record, reasons = validate_conversation(payload)
+        record, reasons = validate_conversation(payload, allow_reviewed_qwen=allow_reviewed_qwen)
         if reasons:
             rejected.update(reasons)
             rejected_records += 1
@@ -371,7 +374,10 @@ def prepare_sft_dataset(
         "schema": "kiln.foundry.sft-data.v1",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "trained_from_scratch_base_required": True,
-        "teacher_or_model_generated_data_allowed": False,
+        "teacher_or_model_generated_data_allowed": bool(allow_reviewed_qwen),
+        "qwen_teacher_data_requires_explicit_opt_in": True,
+        "teacher_output_must_be_human_reviewed": True,
+        "accepted_provenance": sorted(ACCEPTED_PROVENANCE if allow_reviewed_qwen else CORE_PROVENANCE),
         "loss_policy": "assistant_tokens_only_ignore_index_minus_100",
         "split_policy": "whole_conversation_before_tokenization",
         "input_jsonl": str(input_path),
@@ -408,6 +414,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, default=Path("data/foundry/sft"))
     parser.add_argument("--validation-fraction", type=float, default=0.05)
     parser.add_argument("--seed", type=int, default=1337)
+    parser.add_argument(
+        "--allow-reviewed-qwen-data",
+        action="store_true",
+        help="admit only Qwen conversations with complete human approval and rights metadata",
+    )
     return parser.parse_args()
 
 
@@ -420,6 +431,7 @@ def main() -> int:
         args.output_dir,
         validation_fraction=args.validation_fraction,
         seed=args.seed,
+        allow_reviewed_qwen=args.allow_reviewed_qwen_data,
     )
     print(
         f"Kiln SFT data ready: {manifest['train']['conversations']} train and "

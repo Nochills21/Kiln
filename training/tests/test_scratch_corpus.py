@@ -78,3 +78,63 @@ def test_prepare_splits_by_document_and_deduplicates(tmp_path) -> None:
     assert not (set(train.splitlines()) & set(validation.splitlines()))
     rejects = (tmp_path / "out/rejects.jsonl").read_text(encoding="utf-8")
     assert "teacher_generated" not in rejects
+
+
+
+def reviewed_qwen_record(identifier: str, text: str) -> dict:
+    return {
+        **approved_record(identifier, text),
+        "source": "Qwen generated candidate",
+        "source_ref": "qwen-generation://run-001",
+        "license": "output-rights-reviewed",
+        "license_review_reference": "review://qwen-output-terms/2026-12",
+        "provenance": "qwen_teacher_generated_reviewed",
+        "teacher": {
+            "provider": "local",
+            "model": "Qwen3-8B",
+            "model_revision": "Qwen3-8B-Q4_K_M",
+            "generation_run_id": "run-001",
+            "generated_at": "2026-12-19T12:00:00Z",
+            "prompt_template_sha256": "a" * 64,
+        },
+        "evidence_refs": ["dataset://verified-source-001"],
+        "human_review": {
+            "decision": "approved",
+            "reviewer": "test-reviewer",
+            "reviewed_at": "2026-12-19T13:00:00Z",
+            "checks": {
+                "factuality": True,
+                "source_support": True,
+                "quality": True,
+                "privacy": True,
+                "rights": True,
+                "deduplication": True,
+                "eval_contamination": True,
+            },
+        },
+    }
+
+
+def test_curator_rejects_qwen_data_without_explicit_opt_in() -> None:
+    record, reasons = curate_record(reviewed_qwen_record("qwen-a", "Q" * 100))
+    assert record is None
+    assert "qwen_teacher_data_requires_explicit_opt_in" in reasons
+
+
+def test_curator_accepts_only_fully_reviewed_qwen_data_with_opt_in() -> None:
+    payload = reviewed_qwen_record("qwen-a", "Q" * 100)
+    record, reasons = curate_record(payload, allow_reviewed_qwen=True)
+    assert reasons == []
+    assert record is not None
+    assert record["provenance"] == "qwen_teacher_generated_reviewed"
+    assert record["teacher"]["model"] == "Qwen3-8B"
+    assert record["human_review"]["decision"] == "approved"
+    assert record["evidence_refs"] == ["dataset://verified-source-001"]
+
+
+def test_curator_rejects_unreviewed_qwen_candidate_even_with_opt_in() -> None:
+    payload = reviewed_qwen_record("qwen-a", "Q" * 100)
+    payload["human_review"]["checks"]["rights"] = False
+    record, reasons = curate_record(payload, allow_reviewed_qwen=True)
+    assert record is None
+    assert "human_review_check_failed_rights" in reasons
