@@ -22,6 +22,7 @@ import { createPreviewTelemetry, readPreviewTelemetryFile } from './brain/previe
 import { createLessonStore } from './brain/memory.mjs';
 import { createTrace } from './brain/trace.mjs';
 import { createResourceProfile, planInferenceBudget, validateModelCatalog } from './brain/resources.mjs';
+import { selectModelsFromBenchmark } from './brain/model-selection.mjs';
 
 /**
  * node agent/cli.mjs map <root> [--chars N]
@@ -70,13 +71,29 @@ function usage() {
                              --headed          run the QA browser visibly for debugging
                              --trace <file>    persist the run trace as JSONL
                              --no-checkpoints  skip workspace snapshots
-  failures <file>            summarize a failures.jsonl
+  resources <root> [--effort fast|standard|deep] [--complexity easy|standard|hard]\n  select-models <benchmark-report.json> [--resources <report.json>] [--min-tasks N]\n                             rank measured local models; abstains without evidence\n  failures <file>            summarize a failures.jsonl
   lessons <root> list        list active verified lessons
   lessons <root> rate <id> helpful|harmful|neutral [reason]
                              rate a lesson after observing its reuse outcome`);
 }
 
 switch (command) {
+  case 'select-models': {
+    try {
+      const benchmark = JSON.parse(fs.readFileSync(target, 'utf8'));
+      const resourcesPath = flag('--resources', null);
+      const resourceReport = resourcesPath ? JSON.parse(fs.readFileSync(resourcesPath, 'utf8')) : null;
+      const minTasks = Number(flag('--min-tasks', '3'));
+      if (!Number.isInteger(minTasks) || minTasks < 1 || minTasks > 100) throw new RangeError('--min-tasks must be an integer from 1 to 100');
+      const selection = selectModelsFromBenchmark(benchmark, { minTasks, resourcePlan: resourceReport?.plan || resourceReport || null });
+      console.log(JSON.stringify(selection, null, 2));
+      if (!selection.recommendedModel) process.exitCode = 1;
+    } catch (error) {
+      console.error('Model selection failed: ' + error.message);
+      process.exitCode = 2;
+    }
+    break;
+  }
   case 'resources': {
     const profile = createResourceProfile();
     let models = [];
