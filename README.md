@@ -521,3 +521,15 @@ components, such as the vendored skills and fonts, keep their own licences.
   `docs/three-layer-*.md` — repair lessons, retrieval scale, browser layers.
 - `GATES.md`, `GATES.ui-qa.md` — corpus and UI missions with dated evidence.
 - `BRAIN.md` — the project-brain read/write contract.
+
+
+## Local agent benchmark
+
+Kiln includes a reproducible end-to-end benchmark for comparing installed local models through its real perceive, route, plan, build, verify and repair loop.
+
+```bash
+KILN_LOCAL_MODEL=qwen2.5-coder:7b npm run benchmark:local-agent
+npm run benchmark:local-agent -- --models qwen2.5-coder:7b,qwen2.5-coder:14b --repeat 3
+```
+
+Each model/task/repeat runs in a fresh disposable workspace. A task passes only when Kiln's run succeeds and its Node regression tests pass. Reports include success, attempts, changed files, model calls by role, latency and verification status. The small committed suite is a smoke benchmark, not a statistically strong model ranking. Results are local artifacts under `.kiln/benchmarks/`, not training data. Non-loopback inference endpoints and hosted fallbacks are refused.
