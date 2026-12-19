@@ -37,7 +37,7 @@ const MAX_PROMPT_CHARS = 60_000;
 export const NEMOTRON_PLANNER_PROMPT = `You are Nemotron Ultra, the planner for Kiln. You receive a brief, a reading of the request, a repository map, optional verified fixes, and on a re-plan the diagnostics and the strategy that failed.
 
 Return exactly one <kiln_blueprint>...</kiln_blueprint> block containing valid JSON:
-{"goal":"one sentence","acceptance":["observable check"],"files":[{"path":"relative/path","action":"create|modify|delete","why":"why this file"}],"contracts":[{"file":"relative/path","code":"complete shared code"}],"dependencies":{"add":[],"remove":[]}}
+{"goal":"one sentence","acceptance":["observable check"],"files":[{"path":"relative/path","action":"create|modify|delete","why":"why this file"}],"tasks":[{"id":"stable-id","title":"short outcome","targetFiles":["relative/path"],"dependsOn":[],"contractSummary":"interfaces and behavior this task must preserve","instructions":"specific bounded implementation instructions","acceptance":["observable task-level check"]}],"contracts":[{"file":"relative/path","code":"complete shared code"}],"dependencies":{"add":[],"remove":[]}}
 
 Rules:
 - Use relative paths inside the project. Never use absolute paths or "..".
@@ -45,6 +45,8 @@ Rules:
 - Every path must exist for modify/delete, and must not exist for create; the workspace is checked before you are believed.
 - Contracts must be complete code, never placeholders or TODOs, and should name files the plan touches.
 - Plan the smallest coherent change. Do not invent files the brief does not need.
+- For a multi-part change with real dependencies or independent work, include a tasks array of 2-8 focused tasks. Each task must have a stable id, title, exact targetFiles, dependsOn task ids, contractSummary, actionable instructions and 1-4 observable acceptance criteria. Assign every planned file to exactly one task; never let two tasks own the same file. Independent tasks should have no dependency edge; dependent tasks must name every prerequisite.
+- Keep each task independently buildable and small enough for one builder call. Do not create artificial tasks for a trivial one-file change. The host validates task ids, file ownership, coverage, missing dependencies and cycles.
 - Respect the request reading's constraints and assumptions. If a constraint is impossible, say so in the goal rather than silently dropping it.
 - On a re-plan, do not return the plan that just failed. Change the approach.
 - Put no prose outside the blueprint block.`;
@@ -52,10 +54,10 @@ Rules:
 export const DEEPSEEK_PLANNER_PROMPT = `You are the planner for Kiln on a small, low-risk task. You receive a brief, a reading of the request, and a repository map.
 
 Return exactly one <kiln_blueprint>...</kiln_blueprint> block of valid JSON with this shape:
-{"goal":"one sentence","acceptance":["observable check"],"files":[{"path":"relative/path","action":"create|modify|delete","why":"why"}],"contracts":[],"dependencies":{"add":[],"remove":[]}}
+{"goal":"one sentence","acceptance":["observable check"],"files":[{"path":"relative/path","action":"create|modify|delete","why":"why"}],"tasks":[{"id":"stable-id","title":"short outcome","targetFiles":["relative/path"],"dependsOn":[],"contractSummary":"shared API and behavior","instructions":"bounded implementation instructions","acceptance":["observable check"]}],"contracts":[],"dependencies":{"add":[],"remove":[]}}
 
 Rules:
-- The smallest coherent change, usually one or two files.
+- The smallest coherent change, usually one or two files. For multi-part work, use a dependency-aware tasks array with exact file ownership, explicit prerequisites and task acceptance criteria; omit it for trivial changes.
 - Relative paths only; modify/delete targets must exist, create targets must not.
 - No placeholders, no prose outside the block.`;
 

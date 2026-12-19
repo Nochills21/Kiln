@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseBlueprint, orderSteps } from './blueprint.mjs';
-import { applyActions } from './patch.mjs';
+import { blueprintBuildDAG, parseBlueprint, orderSteps } from './blueprint.mjs';
+import { applyActions, parseActions } from './patch.mjs';
 import { signatureOf } from './verify.mjs';
 import { createMachine, TransitionError } from './brain/machine.mjs';
 import { perceive } from './brain/perception.mjs';
@@ -59,6 +59,42 @@ class BudgetError extends Error {
     super(message);
     this.name = 'BudgetError';
   }
+}
+
+export function validateNodeActionScope(actions, node) {
+  const normalize = (value) => String(value || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  const targets = new Set((Array.isArray(node?.targetFiles) ? node.targetFiles : []).map(normalize));
+  const fileActions = (Array.isArray(actions) ? actions : []).filter(
+    (action) => action?.type === 'file_write' || action?.type === 'file_patch',
+  );
+  const errors = [];
+  if (!targets.size) errors.push({ code: 'BUILD_NODE_NO_TARGETS', message: 'build node has no target files' });
+  if (!fileActions.length) {
+    errors.push({ code: 'BUILD_NODE_NO_FILE_ACTION', message: 'builder returned no file_write or file_patch action for this task' });
+  }
+  const touched = new Set();
+  for (const action of fileActions) {
+    const file = normalize(action.path);
+    if (!file || !targets.has(file)) {
+      errors.push({
+        code: 'BUILD_NODE_OUT_OF_SCOPE',
+        path: action.path || '',
+        message: 'builder action targets a file outside this node: ' + (action.path || '(missing path)'),
+      });
+      continue;
+    }
+    touched.add(file);
+  }
+  for (const file of targets) {
+    if (!touched.has(file)) {
+      errors.push({
+        code: 'BUILD_NODE_TARGET_NOT_TOUCHED',
+        path: file,
+        message: 'builder did not emit a file action for its assigned target: ' + file,
+      });
+    }
+  }
+  return { ok: errors.length === 0, errors };
 }
 
 function collectDiagnostics(verification) {
@@ -732,6 +768,7 @@ export function createOrchestrator(options) {
     trace.record('plan', {
       goal: blueprint.goal.slice(0, 200),
       files: blueprint.files.length,
+      tasks: blueprint.tasks?.length || 0,
       acceptance: blueprint.acceptance.length,
       replan: false,
     });
@@ -810,7 +847,7 @@ export function createOrchestrator(options) {
           const dagSpec =
             typeof buildDag === 'function'
               ? buildDag({ blueprint, brief, attempt, policy })
-              : buildDag;
+              : buildDag || blueprintBuildDAG(blueprint);
           if (dagSpec && Array.isArray(dagSpec.nodes) && !dagBuilt) {
             dagBuilt = true;
             const buildCheck = validateBuildDAG(dagSpec);
@@ -856,12 +893,27 @@ export function createOrchestrator(options) {
                     }),
                   );
                   const text = String(turn?.text ?? turn ?? '');
-                  const result = await apply(text, { root });
+                  const scope = validateNodeActionScope(parseActions(text), node);
+                  const result = scope.ok
+                    ? await apply(text, { root })
+                    : {
+                        ok: false,
+                        results: scope.errors.map((entry) => ({
+                          type: 'scope',
+                          path: entry.path || '',
+                          ok: false,
+                          code: entry.code,
+                          error: entry.message,
+                        })),
+                        packages: [],
+                        touched: [],
+                      };
                   trace.record('apply', {
                     source: `builder:${node.id}`,
                     ok: result.ok,
                     touched: successfulPaths(result.results),
                     failed: result.results.filter((entry) => !entry.ok).length,
+                    scopeRejected: !scope.ok,
                   });
                   return { text, applied: result };
                 },
