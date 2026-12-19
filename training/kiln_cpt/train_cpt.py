@@ -38,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import lora  # noqa: E402
 from cpt_core import choose_precision, decide, is_heldout, plan_tokens, steps_for, wsd_lr_factor  # noqa: E402
 
 TRAINING = HERE.parent
@@ -75,6 +76,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--no-grad-checkpointing", action="store_true")
     p.add_argument("--seed", type=int, default=1234)
     p.add_argument("--precision", choices=["auto", "bf16", "fp16", "fp32"], default="auto")
+    p.add_argument("--lora-rank", type=int, default=0, help="0 = full training; e.g. 64 to fit 1.7B on a 16 GB GPU")
     p.add_argument("--smoke", action="store_true", help="tiny random model and local tokenizer (offline test)")
     return p.parse_args(argv)
 
@@ -171,15 +173,16 @@ def smoke_model_and_tokenizer(texts: list[str]):
     return LlamaForCausalLM(config), tokenizer
 
 
-def load_model_and_tokenizer(args: argparse.Namespace, domain_docs: list[str]):
+def load_model_and_tokenizer(args: argparse.Namespace, domain_docs: list[str], dtype=None):
     if args.smoke:
         return smoke_model_and_tokenizer(domain_docs[:200])
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)
-    # fp32 master weights; compute runs in bf16 under autocast.
-    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.float32, attn_implementation="sdpa")
+    # fp32 master weights for full training (compute in bf16/fp16 under
+    # autocast); a frozen 16-bit base for LoRA.
+    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=dtype or torch.float32, attn_implementation="sdpa")
     return model, tokenizer
 
 
@@ -256,12 +259,14 @@ def main(argv: list[str] | None = None) -> int:
     if not domain_train:
         raise SystemExit(f"no domain documents in {args.domain_dir}; run build_domain_corpus.py first")
 
-    model, tokenizer = load_model_and_tokenizer(args, domain_train)
+    model, tokenizer = load_model_and_tokenizer(args, domain_train, lora.base_dtype(precision, args.lora_rank > 0))
     if args.smoke:
         args.seq_len = min(args.seq_len, 128)
     if not args.no_grad_checkpointing and not args.smoke:
         model.gradient_checkpointing_enable()
         model.config.use_cache = False
+    if args.lora_rank > 0:
+        model = lora.apply(model, args.lora_rank)
     model.to(device)
 
     domain_tokens = sum(len(tokenizer(t, add_special_tokens=False)["input_ids"]) + 1 for t in domain_train)
@@ -271,6 +276,8 @@ def main(argv: list[str] | None = None) -> int:
 
     decay, no_decay = [], []
     for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
         (no_decay if param.ndim < 2 or "norm" in name.lower() else decay).append(param)
     optimizer = torch.optim.AdamW(
         [{"params": decay, "weight_decay": args.weight_decay}, {"params": no_decay, "weight_decay": 0.0}],
@@ -287,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
         saved = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
         if saved.get("total_steps") != total_steps or saved.get("model") != args.model:
             raise SystemExit("checkpoint.pt belongs to a different run plan; use a new --out directory")
-        model.load_state_dict(saved["model_state"])
+        lora.load_checkpoint_state(model, saved["model_state"])
         optimizer.load_state_dict(saved["optimizer_state"])
         state.update(saved["state"])
         print(f"resumed at step {state['step']}/{total_steps}")
@@ -307,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     def save_checkpoint() -> None:
         payload = {
             "model": args.model, "total_steps": total_steps,
-            "model_state": model.state_dict(), "optimizer_state": optimizer.state_dict(),
+            "model_state": lora.checkpoint_state(model), "optimizer_state": optimizer.state_dict(),
             "state": {**state, "domain_docs": counter["domain_docs"], "replay_docs": counter["replay_docs"]},
         }
         tmp = checkpoint_path.with_suffix(".tmp")
@@ -370,6 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     verdict = decide(state["before"], after, args.max_general_increase)
     final = args.out / "final"
+    model = lora.merged(model)
     model.save_pretrained(final, safe_serialization=True)
     tokenizer.save_pretrained(final)
     attribution = args.domain_dir / "ATTRIBUTION.md"

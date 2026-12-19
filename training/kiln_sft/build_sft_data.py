@@ -27,6 +27,7 @@ import argparse
 import difflib
 import hashlib
 import json
+import random
 import re
 import sys
 from collections import defaultdict
@@ -136,6 +137,48 @@ def doc_qa(domain_docs: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
             )
 
 
+# --- grounded answers (retrieval) ------------------------------------------------------
+
+# Must match desktop/retrieval.js groundingFor() (a test checks this).
+GROUNDING_HEADER = (
+    "Reference passages from the official docs (licensed for this use). Use them when they answer the "
+    "question and cite them as [1], [2]. If they do not cover the question, answer from what you know or "
+    "say you are not sure."
+)
+LABEL = {"react-docs": "React", "typescript-docs": "TypeScript", "vue-docs": "Vue", "svelte-docs": "Svelte"}
+
+
+def grounded(rows: list[dict[str, Any]], passages_per: int = 3, share: int = 40) -> Iterator[dict[str, Any]]:
+    """Doc Q&A again, but with looked-up passages in the system turn, as the
+    desktop app supplies them: the right section plus distractors, in random
+    order, and an answer that cites the right one. About `share`% of rows are
+    used; the rest of the time Kiln still answers without lookup."""
+    pool = [r for r in rows if r["source"].startswith("doc-qa:")]
+    for row in pool:
+        seed = int(sha(row["ref"])[:8], 16)
+        if seed % 100 >= share:
+            continue
+        rng = random.Random(seed)
+        distractors = rng.sample([r for r in pool if r["ref"].split("#")[0] != row["ref"].split("#")[0]], k=min(passages_per - 1, len(pool) - 1))
+        chosen = [row, *distractors]
+        rng.shuffle(chosen)
+        right = chosen.index(row) + 1
+        per = 3600 // len(chosen)
+        blocks = []
+        for i, r in enumerate(chosen, 1):
+            framework = LABEL.get(r["source"].split(":", 1)[1], r["source"])
+            title = r["ref"].split("#", 1)[1]
+            blocks.append(f"[{i}] {framework}: {title}\n{r['messages'][1]['content'][:per]}")
+        context = GROUNDING_HEADER + "\n\n" + "\n\n".join(blocks)
+        yield example(
+            [{"role": "system", "content": context},
+             {"role": "user", "content": row["messages"][0]["content"]},
+             {"role": "assistant", "content": f"{row['messages'][1]['content']}\n\nSource: [{right}]"}],
+            source=row["source"].replace("doc-qa:", "grounded:"), licence=row["licence"], origin="human+template",
+            ref=f"grounded:{row['ref']}", split_key=row["ref"],  # same split as its plain twin
+        )
+
+
 # --- abstention --------------------------------------------------------------------
 
 def react_apis(domain_docs: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -241,7 +284,9 @@ def load_oasst(name: str, langs: set[str]) -> Iterator[dict[str, Any]]:
 def build(domain_dir: Path, out: Path, oasst: str | None, langs: set[str], gate: CorpusGate | None = None, log=print) -> dict[str, Any]:
     domain_docs = read_jsonl(domain_dir / "domain_train.jsonl")  # never the held-out domain docs
     gate = gate or CorpusGate.load()
-    generators: list[tuple[str, Iterable[dict[str, Any]]]] = [("doc-qa", doc_qa(domain_docs)), ("abstention", abstention(domain_docs))]
+    qa = list(doc_qa(domain_docs))
+    generators: list[tuple[str, Iterable[dict[str, Any]]]] = [
+        ("doc-qa", qa), ("grounded", grounded(qa)), ("abstention", abstention(domain_docs))]
     if oasst:
         generators.append(("oasst", load_oasst(oasst, langs)))
 
@@ -262,7 +307,7 @@ def build(domain_dir: Path, out: Path, oasst: str | None, langs: set[str], gate:
                     stats["duplicates"] += 1
                     continue
                 seen.add(key)
-                split = "eval" if is_eval(row["ref"]) else "train"
+                split = "eval" if is_eval(row.get("split_key", row["ref"])) else "train"
                 (held if split == "eval" else train).write(json.dumps(row, ensure_ascii=False) + "\n")
                 stats[split] += 1
             counts[name] = stats
