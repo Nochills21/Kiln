@@ -50,6 +50,14 @@ def test_gate_blocks_corpus_pairs_and_their_case_or_spacing_variants() -> None:
     assert not gate.blocks(NOVEL_PROMPT, NOVEL_ANSWER)
 
 
+def test_gate_blocks_an_unreviewed_answer_under_a_new_question() -> None:
+    gate = CorpusGate.load()
+    pair = next(p for p in corpus() if len(p["answer"]) > 80)
+    assert gate.blocks("A completely different question?", pair["answer"])
+    assert gate.blocks("Another one", "  " + pair["answer"].upper())
+    assert not gate.blocks("Short?", "Yes.")
+
+
 def test_payload_pair_reads_sft_and_dpo_shapes() -> None:
     sft = {"messages": [{"role": "system", "content": "s"}, {"role": "user", "content": "q"}, {"role": "assistant", "content": "a"}]}
     assert payload_pair(sft) == ("q", "a")
