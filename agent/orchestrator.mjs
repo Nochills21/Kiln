@@ -32,6 +32,7 @@ import {
   uiDefectsToDiagnostics,
 } from './brain/ui-defects.mjs';
 import { selectionFromTelemetry } from './brain/preview-telemetry.mjs';
+import { decideAdaptiveEscalation } from './brain/adaptive-escalation.mjs';
 
 /**
  * The cognitive runtime: perceive -> route -> recall -> plan -> execute ->
@@ -200,6 +201,7 @@ export function createOrchestrator(options) {
     maxAttempts,
     maxReplans,
     maxModelCalls,
+    maxAdaptiveEscalations = 1,
     onEvent = () => {},
     onPhase = () => {},
     onVerification = () => {},
@@ -723,6 +725,7 @@ export function createOrchestrator(options) {
 
     // ---- execute / verify / heal ----------------------------------------
     let attempt = 0;
+    let escalationCount = 0;
     let dagBuilt = false;
     let lastSignature = '';
     let repeats = 0;
@@ -1440,8 +1443,20 @@ export function createOrchestrator(options) {
             });
           }
 
+          const adaptiveDecision = decideAdaptiveEscalation({
+            tier: policy.tier,
+            source: failureSourceFor(failureDiagnostics),
+            diagnostics: failureDiagnostics,
+            repeats,
+            guardStuck: guardResult.stuck,
+            attemptsRemaining: Math.max(0, policy.maxAttempts - attempt),
+            replansRemaining: Math.max(0, policy.maxReplans - replans),
+            modelCallsRemaining: Math.max(0, budget.limit - budget.calls),
+            escalationsUsed: escalationCount,
+            maxEscalations: maxAdaptiveEscalations,
+          });
           const wantsStrategyChange =
-            guardResult.stuck || repeats >= 2 || breakerDecision.shouldEscalate;
+            adaptiveDecision.strategyChange || breakerDecision.shouldEscalate;
           if (
             wantsStrategyChange &&
             !breakerDecision.shouldEscalate &&
@@ -1449,10 +1464,30 @@ export function createOrchestrator(options) {
           ) {
             replans += 1;
             guard.resetStrategy();
-            policy = escalate(
-              policy,
-              guardResult.directive ? guardResult.reasons.join(', ') : 'repeated failure',
-            );
+            const previousTier = policy.tier;
+            if (adaptiveDecision.escalate) {
+              policy = escalate(
+                policy,
+                guardResult.directive ? guardResult.reasons.join(', ') : 'verification evidence justified escalation',
+              );
+              escalationCount += 1;
+              // Escalation may unlock the bounded higher-tier call allowance.
+              // The original tier cap is never exceeded.
+              budget.limit = Math.max(budget.limit, policy.maxModelCalls);
+            }
+            const escalationEvent = {
+              replans,
+              escalationCount,
+              escalated: adaptiveDecision.escalate,
+              classification: adaptiveDecision.classification,
+              reason: adaptiveDecision.reason,
+              previousTier,
+              tier: policy.tier,
+              modelCallsRemaining: Math.max(0, budget.limit - budget.calls),
+              reasons: guardResult.reasons,
+            };
+            trace.record('adaptive-escalation', escalationEvent);
+            emit('adaptive-escalation', escalationEvent);
             trace.record('replan', { replans, tier: policy.tier, reasons: guardResult.reasons });
             const directives = [
               guardResult.directive,

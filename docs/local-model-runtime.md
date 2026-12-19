@@ -304,3 +304,16 @@ The next intelligence milestones should be measured, not guessed:
 
 The goal is not to pretend a small model is a data-center model. It is to make
 Kiln's complete local system unusually capable per byte, watt and second.
+
+## 12. Evidence-gated adaptive escalation
+
+During a run, Kiln classifies observed verification failures before spending a stronger reasoning tier. Repeated or stuck failures can justify a strategy change, but a tier escalation is allowed only when:
+
+- The failure has actionable compiler, runtime, test, acceptance, or UI evidence (or an unknown failure repeats).
+- A stronger tier exists and the per-run escalation cap has not been reached (one by default).
+- At least one attempt, one re-plan and two model calls remain.
+- The failure is not a provider/network/authentication outage.
+
+If escalation is not justified, Kiln may still re-plan within the existing tier and retry bounds. The existing circuit breaker remains authoritative. A justified tier increase unlocks only that tier's pre-defined model-call ceiling; it does not add attempts or re-plans. Every decision is recorded as an `adaptive-escalation` trace event.
+
+The policy is intentionally conservative. It does not claim that a higher tier is always better, and it does not automatically change the configured model ID. Use benchmark evidence from the model-selection report to decide which local models should occupy the fast and strong adapter slots.
