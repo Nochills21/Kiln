@@ -16,3 +16,6 @@ button:disabled { opacity: .5; cursor: default; }
 button.link { background: none; color: var(--muted); padding: 0; font-weight: 400; text-decoration: underline; }
 .sources { align-self: flex-start; max-width: 760px; font-size: 12px; color: var(--muted); margin-top: -8px; }
 .sources a { color: var(--muted); }
+.build { align-self: flex-start; max-width: 760px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 10px; background: #221a15; }
+.build span { color: var(--muted); font-size: 13px; }
+.build button { margin-top: 10px; padding: 6px 14px; }

@@ -21,6 +21,29 @@ function bubble(role, text) {
   return el;
 }
 
+function showBuild(build) {
+  const card = document.createElement('div');
+  card.className = 'build';
+  const head = document.createElement('strong');
+  head.textContent = `${build.edited ? 'Updated' : 'Built'}: ${build.title}`;
+  const meta = document.createElement('span');
+  meta.textContent = build.issues.length
+    ? ` · ${build.issues.length} problem(s) left after ${build.attempts} tries: ${build.issues.join(' ')}`
+    : ` · passed all checks${build.attempts > 1 ? ` after ${build.attempts - 1} fix(es)` : ''}`;
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.textContent = 'Preview';
+  open.onclick = () => window.kilnLocal.preview(build.id);
+  const folder = document.createElement('button');
+  folder.type = 'button';
+  folder.className = 'link';
+  folder.textContent = 'Show file';
+  folder.onclick = () => window.kilnLocal.reveal(build.id);
+  card.append(head, meta, document.createElement('br'), open, ' ', folder);
+  log.appendChild(card);
+  log.scrollTop = log.scrollHeight;
+}
+
 function showSources(sources) {
   const list = document.createElement('div');
   list.className = 'sources';
@@ -68,14 +91,20 @@ form.addEventListener('submit', async (event) => {
   bubble('user', text);
   const reply = bubble('assistant', '');
   try {
-    const { text: full, sources } = await window.kilnLocal.chat(
+    const { text: full, sources, build } = await window.kilnLocal.chat(
       [{ role: 'system', content: SYSTEM }, ...history.slice(-12)],
       (piece) => {
         reply.textContent += piece;
         log.scrollTop = log.scrollHeight;
       },
     );
-    history.push({ role: 'assistant', content: full });
+    if (build) {
+      reply.textContent = full;
+      showBuild(build);
+      history.push({ role: 'assistant', content: `I ${build.edited ? 'updated' : 'built'} "${build.title}". ${full}` });
+    } else {
+      history.push({ role: 'assistant', content: full });
+    }
     if (sources?.length) showSources(sources);
   } catch (error) {
     reply.textContent = `Error: ${error.message || error}`;

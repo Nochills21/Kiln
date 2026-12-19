@@ -33,7 +33,8 @@ for extra in (HERE, TRAINING / "kiln_cpt", TRAINING / "kiln_sft"):
 from grade import extract_code, grade  # noqa: E402
 
 DEFAULT_TASKS = TRAINING / "data" / "code"
-Generate = Callable[[list[str], int, float], list[list[str]]]  # prompts, k, temperature -> k answers each
+# prompts, k, temperature[, system, max_new_tokens] -> k answers per prompt
+Generate = Callable[..., list[list[str]]]
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -54,16 +55,17 @@ def model_generator(model_path: str, batch_size: int, max_new_tokens: int, devic
     tokenizer.padding_side = "left"
     end = tokenizer.convert_tokens_to_ids("<|im_end|>")
 
-    def generate(prompts: list[str], k: int, temperature: float) -> list[list[str]]:
+    def generate(prompts: list[str], k: int, temperature: float, system: str | None = None, max_tokens: int | None = None) -> list[list[str]]:
+        sys_text = f"{SYSTEM}\n\n{system}" if system else SYSTEM
         outputs: list[list[str]] = []
         for start in range(0, len(prompts), batch_size):
             chunk = prompts[start : start + batch_size]
-            texts = [tokenizer.apply_chat_template([{"role": "system", "content": SYSTEM}, {"role": "user", "content": p}],
+            texts = [tokenizer.apply_chat_template([{"role": "system", "content": sys_text}, {"role": "user", "content": p}],
                                                    tokenize=False, add_generation_prompt=True) for p in chunk]
             enc = tokenizer(texts, return_tensors="pt", padding=True, add_special_tokens=False)
             enc = {key: enc[key].to(device) for key in ("input_ids", "attention_mask")}
             with torch.no_grad():
-                out = model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=temperature > 0,
+                out = model.generate(**enc, max_new_tokens=max_tokens or max_new_tokens, do_sample=temperature > 0,
                                      temperature=temperature if temperature > 0 else None, top_p=0.95 if temperature > 0 else None,
                                      num_return_sequences=k, pad_token_id=tokenizer.pad_token_id, eos_token_id=end)
             decoded = tokenizer.batch_decode(out[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
@@ -119,6 +121,36 @@ def collect(tasks: list[dict[str, Any]], generate: Generate, k: int, temperature
     return rows, {"tasks": len(tasks), "solved": solved, "kept": len(rows), "k": k, "temperature": temperature}
 
 
+def collect_pages(requests: list[dict[str, str]], generate: Generate, k: int, temperature: float,
+                  build_system: str, check: Callable[[list[str]], list[list[str]]], max_tokens: int = 2200) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Kiln writes k pages per request; keep the best one that passes every check."""
+    import re
+
+    asks = [f"Build this: {r['request']}" for r in requests]
+    samples = generate(asks, k, temperature, system=build_system, max_tokens=max_tokens)
+    rows, solved = [], 0
+    for request, ask, answers in zip(requests, asks, samples):
+        pages = []
+        for answer in answers:
+            match = re.search(r"```(?:html)?[ \t]*\n([\s\S]*?)```", answer, re.I)
+            html = (match.group(1) if match else "").strip()
+            if html:
+                pages.append(html)
+        issues = check(pages)
+        passing = [p for p, problems in zip(pages, issues) if not problems]
+        if not passing:
+            continue
+        solved += 1
+        html = max(passing, key=len)  # the most complete passing page
+        rows.append({
+            "messages": [{"role": "system", "content": build_system}, {"role": "user", "content": ask},
+                         {"role": "assistant", "content": f"```html\n{html}\n```\nHere is {request['request']}."}],
+            "source": "self-verified:pages", "licence": "own-work", "origin": "kiln-self-verified",
+            "ref": request["id"], "task_id": request["id"],
+        })
+    return rows, {"page_requests": len(requests), "pages_kept": solved}
+
+
 def write_sft(rows: list[dict[str, Any]], replay: list[dict[str, Any]], out: Path, stats: dict[str, Any], seed: int = 0) -> None:
     """Write train_sft.py input: verified answers plus stage 2 replay to keep chat ability."""
     out.mkdir(parents=True, exist_ok=True)
@@ -141,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tasks-dir", type=Path, default=DEFAULT_TASKS)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--k", type=int, default=8)
+    p.add_argument("--pages", type=int, default=0, help="also learn page building from N generated requests")
+    p.add_argument("--page-k", type=int, default=4)
     p.add_argument("--temperature", type=float, default=0.8)
     p.add_argument("--batch-size", type=int, default=16)
     p.add_argument("--max-new-tokens", type=int, default=320)
@@ -159,6 +193,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"pass@1 {report['pass_at_1']:.1%} ({report['passed']}/{report['total']})")
     else:
         rows, stats = collect(tasks, generate, args.k, args.temperature)
+        if args.pages:
+            import pages
+
+            system = pages.prompts()["build"]
+            page_rows, page_stats = collect_pages(pages.briefs(args.pages), generate, args.page_k, args.temperature, system, pages.check)
+            rows += page_rows
+            stats.update(page_stats)
+            stats["kept"] = len(rows)
+            print(f"pages: {page_stats['pages_kept']}/{page_stats['page_requests']} requests produced a page that passed every check")
         replay = read_jsonl(args.replay_sft) if args.replay_sft.exists() else []
         write_sft(rows, replay, args.out, {"model": args.model, **stats})
         print(f"solved {stats['solved']}/{stats['tasks']} learning tasks; kept {stats['kept']} verified answers")

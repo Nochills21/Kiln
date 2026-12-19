@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('kilnLocal', {
       ipcRenderer.removeListener('kiln-local:token', listener);
     });
   },
-  stop: () => ipcRenderer.invoke('kiln-local:stop'),
+  preview: (buildId) => ipcRenderer.invoke('kiln-local:preview', buildId),
+  reveal: (buildId) => ipcRenderer.invoke('kiln-local:reveal', buildId),
   openOnline: () => ipcRenderer.invoke('kiln-local:open-online'),
 });
