@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Kiln — a small model we own, trained here.",
+  "license": "UNLICENSED",
   "scripts": {
     "predev": "npm run model:assets && npm run db:local",
     "dev": "wrangler dev",
@@ -14,6 +15,8 @@
     "size:check": "npm run build && node scripts/check-bundle-size.mjs",
     "deploy:check": "node scripts/check-production.mjs",
     "stamp:provenance": "node scripts/stamp-provenance.mjs",
+    "corpus:tag": "node scripts/tag-corpus.mjs",
+    "corpus:check": "node scripts/tag-corpus.mjs --check",
     "og:image": "node scripts/make-og-image.mjs",
     "aliases:build": "node scripts/build-aliases.mjs",
     "aliases:check": "node scripts/validate-aliases.mjs",
