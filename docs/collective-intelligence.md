@@ -79,7 +79,6 @@ automatic model training, background telemetry or automatic update installer.
 Those pieces remain blocked until the protocol, threat model, key management,
 privacy accounting and release verification are independently reviewed.
 
-
 ## Signed intelligence release verification
 
 The release-verification module validates an immutable manifest against an
@@ -101,7 +100,6 @@ aggregation protocol. Key rotation, release hosting, rollback UX, reproducible
 build attestations and independent cryptographic review remain required before
 production distribution.
 
-
 ## Persistent release state and replay protection
 
 The offline release-state store persists the highest accepted release sequence,
@@ -111,78 +109,55 @@ rejects malformed, oversized, symlinked or inconsistent state files. Once a
 release is accepted, older or same-sequence manifests are rejected even after
 Kiln restarts. The store is intentionally single-writer per installation; it
 is not a distributed lock or tamper-proof hardware counter. A local attacker
-with write access to the Kiln profile can still replace local state, so the
-store must not be described as protection against a fully compromised host.
+with write access to the Kiln profile can still replace local state.
 
-A rollback is represented by a *new, higher-sequence signed release* whose
-`rollbackOf` field names the exact currently accepted release ID. This keeps
-sequence numbers monotonic while allowing maintainers to publish previously
-known-good artifact contents as a new release. The store records acceptance
-only; it does not install, activate or delete artifacts. Recovery from a
-corrupted local state requires an explicit operator recovery procedure rather
-than silently resetting the sequence.
-
+A rollback is represented by a new, higher-sequence signed release whose
+`rollbackOf` field names the exact currently accepted release ID. The store
+records acceptance only; it does not install, activate or delete artifacts.
+Recovery from corrupted state requires explicit operator recovery.
 
 ## Local privacy budget and aggregate intake gate
 
-Contribution drafts now reserve a local privacy-budget entry before they are
-returned to a caller. The ledger is stored at
-`.kiln/collective-privacy-ledger.json`, allows one contribution per release
-per installation, and uses conservative sequential composition with a default
-cumulative epsilon ceiling of 3. A malformed or unsafe ledger blocks further
-contribution generation. This is a local guardrail, not a global privacy
-accountant: reinstalling, deleting local state, or using multiple installations
-can reset or multiply the budget. A future coordinator must enforce identity
-and composition limits across the actual protocol without collecting stable
-personal identifiers.
+Contribution drafts reserve a local privacy-budget entry before they are
+returned. The ledger allows one contribution per release per installation and
+uses sequential composition with a default cumulative epsilon ceiling of 3.
+This is a local guardrail, not a global privacy accountant: deleting local state
+or using multiple installations can reset or multiply the budget.
 
 The aggregate intake gate accepts only a coordinator-signed, fixed-schema
-aggregate report with an allowlisted outcome vector, a cohort size at or above
-the configured minimum (50 by default), declared DP parameters within policy,
-a transcript digest, and an audit-report reference. Unknown fields (including
-raw packet fields) are rejected. Its signature authenticates the coordinator's
-statement; it does **not** prove that secure aggregation actually ran or that
-the transcript is valid. The `secagg-plus-v1` protocol identifier is a policy
-label, not a cryptographic attestation.
+aggregate report. Its signature authenticates the coordinator's statement; it
+does not prove that secure aggregation actually ran or that the transcript is
+valid. The `secagg-plus-v1` identifier is a policy label, not an attestation.
 
-No secure aggregation client, server, network uploader, coordinator, or
-participant identity system is implemented in this phase. Do not send
-individual contribution drafts to a service. Before production, select and
-independently review a maintained SecAgg/SecAgg+ implementation, define the
-threat model and dropout handling, bind signed reports to verifiable protocol
-transcripts, and audit the end-to-end privacy accounting.
+## SecAgg+ proof-of-concept
 
+The optional synthetic Flower 1.46.0 experiment is under
+`experiments/collective-secagg`. It exercises the actual Flower SecAgg+
+workflow with synthetic clients and controlled dropout cases. It is not
+connected to the contribution builder and does not enable uploads or real-user
+participation. See [the protocol assessment](./collective-secagg-integration.md).
 
-Privacy-ledger reservations use an exclusive lock file to serialize the local
-read-modify-write operation across concurrent Kiln processes. If a process
-crashes while holding the lock, later reservations fail closed; an operator
-must inspect and remove a confirmed stale lock before retrying. This avoids
-silently racing the per-installation budget, but it is not a distributed or
-global privacy accountant.
+## Phase 19: aggregate poisoning and anomaly review
 
+`agent/brain/collective-review.mjs` adds a deliberately conservative screen
+for already verified, coordinator-signed aggregate reports. It checks the
+fixed four-outcome schema, finite non-negative counts, a minimum cohort,
+a configurable aggregate-total noise envelope, and extreme outcome
+concentration. Suspicious aggregates are held for manual review.
 
-## SecAgg+ candidate assessment
+A clean screen returns `manual-review-eligible`, **never release approval**.
+The screen cannot identify which client caused an anomaly, prove client
+honesty, detect well-shaped poisoning, prevent Sybil identities, or establish
+collusion resistance. Because differential-privacy noise changes aggregate
+counts, thresholds are explicit review policy rather than exact count
+equalities. The review module is not wired to an uploader or automatic release
+pipeline; there is no uploader.
 
-See [collective-secagg-integration.md](./collective-secagg-integration.md) for the protocol mapping, threat-model gaps, and implementation gates. The document is design-only; it does not enable contribution transmission.
-
-
-## Synthetic collective-round lifecycle simulation
-
-The optional control-plane simulation in
-[`collective-round-simulation.md`](./collective-round-simulation.md) exercises
-synthetic setup, key-sharing, masked-vector and unmasking checkpoints. It tests
-dropouts, malformed message shapes, the cohort floor and replay rejection.
-It performs no cryptography, does not aggregate vector values, and is not a
-substitute for the multi-process Flower SecAgg+ simulation required before
-any contribution service can be enabled.
-
-
-## Flower SecAgg+ proof-of-concept
-
-The optional, synthetic-only Flower 1.46.0 experiment is documented in
-[`collective-secagg-integration.md`](./collective-secagg-integration.md)
-and implemented under `experiments/collective-secagg`. It exercises Flower's
-actual SecAgg+ workflow with 50 synthetic clients. It is not connected to the
-Kiln contribution builder and does not enable uploads or real-user
-participation. Production use remains blocked on independent security and
-privacy review.
+A stronger poisoning defense requires a protocol-level threat model and
+independent validation: authenticated but privacy-preserving eligibility,
+Sybil-resistant enrollment or rate limits, malicious-client bounds, transcript
+binding, coordinator transparency, global privacy accounting, and red-team
+simulation. Secure aggregation intentionally prevents the operator from
+inspecting individual vectors, so ordinary per-client outlier filtering cannot
+simply be applied after aggregation. Do not claim that a statistical screen
+solves this tension.
