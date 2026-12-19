@@ -30,6 +30,9 @@
     "files": [
       "main.js",
       "preload.js",
+      "preload-local.js",
+      "local-runtime.js",
+      "local/**",
       "build/icon.png"
     ],
     "win": {

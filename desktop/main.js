@@ -17,10 +17,17 @@
  *   2. Only links that leave Kiln's origin are handed to the system browser. The
  *      OAuth round trip is a top-level navigation through Google and back, so it
  *      has to stay in this window.
+ *
+ * Local mode: when Kiln's own model (a .gguf in %APPDATA%\Kiln\models) and
+ * llama.cpp's server (in %APPDATA%\Kiln\runtime) are installed, the app opens
+ * the offline chat in local/ instead, and runs the model on this computer's GPU.
+ * Install both with scripts/install-local.ps1. Set KILN_DESKTOP_ONLINE=1 to
+ * force the hosted app.
  */
 
-const { app, BrowserWindow, Menu, shell, session } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, shell, session } = require('electron');
 const path = require('node:path');
+const local = require('./local-runtime');
 
 const APP_URL = process.env.KILN_DESKTOP_URL || 'https://kiln.zaidthaersaadeh.workers.dev/app';
 const ORIGIN = new URL(APP_URL).origin;
@@ -114,6 +121,92 @@ function createWindow() {
   return window;
 }
 
+// --- local mode ---------------------------------------------------------------
+
+const localState = { runtime: null, error: null, modelName: null, window: null };
+
+function localInstall() {
+  const { runtimeDir, modelsDir } = local.paths(app.getPath('userData'));
+  return { server: local.findServer(runtimeDir), model: local.findModel(modelsDir), runtimeDir, modelsDir };
+}
+
+async function startLocalModel(server, model) {
+  localState.modelName = path.basename(model);
+  try {
+    localState.runtime = await local.start({ server, model });
+  } catch (error) {
+    localState.error = `The local model could not start: ${error.message}`;
+  }
+}
+
+function createLocalWindow() {
+  const window = new BrowserWindow({
+    width: 1100,
+    height: 820,
+    minWidth: 720,
+    minHeight: 520,
+    backgroundColor: '#141518',
+    title: 'Kiln',
+    autoHideMenuBar: process.platform !== 'darwin',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload-local.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  // The offline window never navigates anywhere; links go to the browser.
+  window.webContents.on('will-navigate', (event, url) => {
+    event.preventDefault();
+    if (/^https?:/.test(url)) shell.openExternal(url).catch(() => {});
+  });
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/.test(url)) shell.openExternal(url).catch(() => {});
+    return { action: 'deny' };
+  });
+  window.loadFile(path.join(__dirname, 'local', 'index.html'));
+  localState.window = window;
+  return window;
+}
+
+/** Only the offline page may use the local model. */
+function fromLocalPage(event) {
+  const url = event.senderFrame?.url || '';
+  return url.startsWith('file:') && url.replace(/\\/g, '/').endsWith('/local/index.html');
+}
+
+function validMessages(messages) {
+  return (
+    Array.isArray(messages) &&
+    messages.length > 0 &&
+    messages.length <= 40 &&
+    messages.every(
+      (m) => m && ['system', 'user', 'assistant'].includes(m.role) && typeof m.content === 'string' && m.content.length <= 20_000,
+    )
+  );
+}
+
+function registerLocalIpc() {
+  ipcMain.handle('kiln-local:status', (event) => {
+    if (!fromLocalPage(event)) throw new Error('not allowed');
+    return { ready: Boolean(localState.runtime), error: localState.error, modelName: localState.modelName };
+  });
+  ipcMain.handle('kiln-local:chat', async (event, id, messages) => {
+    if (!fromLocalPage(event)) throw new Error('not allowed');
+    if (!localState.runtime) throw new Error(localState.error || 'the model is still starting');
+    if (!Number.isInteger(id) || !validMessages(messages)) throw new Error('bad request');
+    return local.chat(localState.runtime, messages, {
+      onToken: (piece) => {
+        if (!event.sender.isDestroyed()) event.sender.send('kiln-local:token', id, piece);
+      },
+    });
+  });
+  ipcMain.handle('kiln-local:open-online', (event) => {
+    if (!fromLocalPage(event)) throw new Error('not allowed');
+    createWindow();
+  });
+}
+
 function menu() {
   const isMac = process.platform === 'darwin';
   const template = [
@@ -143,6 +236,18 @@ function menu() {
       label: 'Help',
       submenu: [
         {
+          label: 'Kiln on this computer (offline)',
+          click: () => {
+            const { server, model } = localInstall();
+            if (server && model) {
+              if (!localState.runtime && !localState.error) startLocalModel(server, model);
+              createLocalWindow();
+            } else {
+              shell.openExternal('https://github.com/Nochills21/Kiln/blob/main/desktop/README-local.md').catch(() => {});
+            }
+          },
+        },
+        {
           label: 'Open Kiln in the browser',
           click: () => shell.openExternal(ORIGIN).catch(() => {}),
         },
@@ -169,11 +274,22 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     session.defaultSession.setUserAgent(browserUserAgent());
     menu();
-    createWindow();
+    registerLocalIpc();
+    const { server, model } = localInstall();
+    if (!SMOKE && server && model && !process.env.KILN_DESKTOP_ONLINE) {
+      startLocalModel(server, model);
+      createLocalWindow();
+    } else {
+      createWindow();
+    }
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
+  });
+
+  app.on('before-quit', () => {
+    localState.runtime?.stop();
   });
 
   app.on('window-all-closed', () => {
