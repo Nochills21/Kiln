@@ -1,18 +1,18 @@
 # Kiln training pipeline
 
+> **Two separate training tracks:** the existing `train/` pipeline below is
+> retained for legacy QLoRA/DPO coding-agent experiments. It uses pretrained
+> base checkpoints and is **not** Kiln's independent language-model training
+> path. For the new randomly initialized model, use
+> [Kiln Foundry](scratch/README.md). Foundry does not load pretrained weights or
+> pretrained tokenizers. Qwen may be used only as an explicitly identified teacher
+> to generate candidate training examples; it never supplies Kiln's weights,
+> tokenizer or inference runtime. Teacher output must pass source/licence provenance,
+> quality review, deduplication, contamination and held-out evaluation gates before
+> it can train Kiln.
+
 Production-oriented data curation, synthetic distillation, QLoRA fine-tuning,
 DPO/ORPO alignment, and offline evaluation for the Kiln coding agent.
-
-> **Transition status:** this directory is the legacy adapter/teacher-assisted
-> experiment track. Its current example commands initialize third-party model
-> checkpoints and therefore do **not** satisfy Kiln's first-party model goal.
-> Do not package those checkpoints as Kiln weights or make them a release
-> dependency. The proposed first-party architecture and scaling gates live in
-> [KACF architecture](../docs/kacf-architecture.md). KACF's from-scratch
-> trainer and tokenizer are experimental prototypes, not production-ready. A
-> a correctness-first native PyTorch stdio runtime now loads experimental KACF checkpoints directly for local inference; it is not optimized; this README must not
-> be read as evidence that these prototypes are a capable assistant.
-
 
 The pipeline trains the **runtime Kiln protocol**, not a generic tool-calling
 format. Every planner sample contains a `<kiln_blueprint>` block; every builder
