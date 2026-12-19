@@ -35,6 +35,9 @@ jobs:
           set -o pipefail
           npm test 2>&1 | tee "$RUNNER_TEMP/unit-tests.log"
 
+      - name: Run answer-quality benchmark
+        run: npm run eval:answer-quality
+
       # A failure inside 468 tests is hard to find in a long TAP log; lift the
       # failing test names into annotations on the run.
       - name: Name the failing tests
