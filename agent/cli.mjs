@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildRepoMap } from './repo-map.mjs';
+import { createBlueprintBuildDAG } from './blueprint.mjs';
 import { applyActions, parseActions } from './patch.mjs';
 import { detectStages, runVerification } from './verify.mjs';
 import { buildRecord, readFailures, recordFailure, summarize } from './failures.mjs';
@@ -49,7 +50,6 @@ function flag(name, fallback) {
 
 function usage() {
   console.log(`kiln agent
-  runtime doctor             check managed local model prerequisites (no model load)
   map <root> [--chars N]     print the budgeted repo map
   actions <root> <file>      apply an action stream to <root>
   verify <root>              run the configured verification stages
@@ -58,13 +58,13 @@ function usage() {
   run <root> --adapter live --brief "…"
                              use hosted DeepSeek/Nemotron inference
   run <root> --adapter local --brief "…"
-                             use an already running local OpenAI-compatible server
+                             use a local OpenAI-compatible model server
                              (requires KILN_LOCAL_MODEL; default Ollama URL)
-  run <root> --adapter managed --brief "…"
-                             start and supervise a local llama-server for this run
-                             (requires KILN_LLAMA_SERVER_PATH and KILN_MANAGED_MODEL_PATH)
                              optional KILN_LOCAL_FAST_MODEL and
                              KILN_LOCAL_STRONG_MODEL select separate tiers
+  run <root> --adapter kacf --brief "…"
+                             run a native KACF checkpoint via PyTorch stdio
+                             (requires KILN_KACF_CHECKPOINT; no model server)
                              --effort fast|standard|deep  override model routing
                              --strong-builder  spend on the strong builder; the
                                                default deep run builds fast
@@ -86,6 +86,18 @@ function usage() {
 }
 
 switch (command) {
+  case 'runtime': {
+    const [action = 'doctor'] = rest;
+    if (action !== 'doctor') {
+      console.error('runtime accepts doctor');
+      process.exitCode = 2;
+      break;
+    }
+    const report = await inspectManagedRuntime();
+    console.log(JSON.stringify(report, null, 2));
+    process.exitCode = report.ok ? 0 : 1;
+    break;
+  }
   case 'select-models': {
     try {
       const benchmark = JSON.parse(fs.readFileSync(target, 'utf8'));
@@ -100,18 +112,6 @@ switch (command) {
       console.error('Model selection failed: ' + error.message);
       process.exitCode = 2;
     }
-    break;
-  }
-  case 'runtime': {
-    const [action = 'doctor'] = rest;
-    if (action !== 'doctor') {
-      console.error('runtime accepts doctor');
-      process.exitCode = 2;
-      break;
-    }
-    const report = await inspectManagedRuntime();
-    console.log(JSON.stringify(report, null, 2));
-    process.exitCode = report.ok ? 0 : 1;
     break;
   }
   case 'resources': {
@@ -172,8 +172,8 @@ switch (command) {
   }
   case 'run': {
     const adapterName = flag('--adapter', 'dry-run');
-    if (!['dry-run', 'live', 'local', 'managed'].includes(adapterName)) {
-      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local or managed)`);
+    if (!['dry-run', 'live', 'local', 'kacf', 'managed'].includes(adapterName)) {
+      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local, kacf or managed)`);
       process.exitCode = 2;
       break;
     }
@@ -393,6 +393,9 @@ switch (command) {
         planner: adapter.planner,
         builder: adapter.builder,
         debugger: adapter.debugger,
+        // Large, multi-layer blueprints are built in bounded dependency stages.
+        // Small edits retain the original single-builder-turn path.
+        buildDag: ({ blueprint }) => createBlueprintBuildDAG(blueprint),
         verify,
         qa,
         uiqa,
@@ -433,6 +436,7 @@ switch (command) {
       }).run(brief);
     } catch (error) {
       previewTelemetryFeed?.stop();
+      adapter?.close?.();
       console.error(`agent run failed: ${error.message}`);
       process.exitCode = 1;
       break;
@@ -440,6 +444,7 @@ switch (command) {
       if (managedRuntime) await managedRuntime.stop();
     }
     previewTelemetryFeed?.stop();
+    adapter?.close?.();
 
     for (const [index, verification] of verifications.entries()) {
       console.log(`verification ${index + 1} ${verification.ok ? '(pass)' : '(fail)'}`);
