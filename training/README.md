@@ -11,6 +11,12 @@
 > quality review, deduplication, contamination and held-out evaluation gates before
 > it can train Kiln.
 
+## Historical laptop CPT experiment (SmolLM2-360M; not Kiln Foundry)
+
+The `kiln_cpt/` and `windows/` directories preserve an earlier continued-pretraining experiment using a third-party SmolLM2-360M base checkpoint on the owner's Windows laptop. It is kept for reproducibility and future comparison only. It is **not** the randomly initialized 6B Foundry path, does not establish Kiln's first-party base-model release, and must not be presented as a trained Kiln 6B checkpoint.
+
+The source builder pins the React, TypeScript, Vue, Svelte and WHATWG HTML documentation revisions and records each source's licence and attribution. The trainer uses a held-out split, FineWeb-Edu replay, resumable checkpoints and a declared accept/reject evaluation gate. Start with [`windows/README.md`](windows/README.md). Later SFT and verified-code stages are tracked separately in the historical staged-training PR chain.
+
 Production-oriented data curation, synthetic distillation, QLoRA fine-tuning,
 DPO/ORPO alignment, and offline evaluation for the Kiln coding agent.
 

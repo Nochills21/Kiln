@@ -74,3 +74,22 @@ jobs:
         run: npm run test:browser
         env:
           KILN_BROWSER_CHANNEL: chromium
+  training:
+    name: Training pipeline tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: training/requirements.txt
+      - run: pip install -r training/requirements.txt
+      # CPU PyTorch runs the laptop training kit's smoke tests (tiny model).
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      # Includes the corpus gate: no unreviewed corpus pair may reach training.
+      - name: Run training tests
+        working-directory: training
+        run: python -m pytest -q tests
+

@@ -1,0 +1,9 @@
+# Laptop training on AMD Radeon (ROCm) under Windows. PyTorch itself is NOT
+# listed here: setup.ps1 installs AMD's gfx1152 build first and pins it, so
+# nothing below can swap it for a CUDA or CPU wheel.
+transformers>=4.56
+datasets>=3.6
+tokenizers>=0.21
+safetensors>=0.4
+huggingface-hub>=0.34
+PyYAML>=6.0
