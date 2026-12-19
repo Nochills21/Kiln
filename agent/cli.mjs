@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildRepoMap } from './repo-map.mjs';
+import { createBlueprintBuildDAG } from './blueprint.mjs';
 import { applyActions, parseActions } from './patch.mjs';
 import { detectStages, runVerification } from './verify.mjs';
 import { buildRecord, readFailures, recordFailure, summarize } from './failures.mjs';
@@ -58,6 +59,9 @@ function usage() {
                              (requires KILN_LOCAL_MODEL; default Ollama URL)
                              optional KILN_LOCAL_FAST_MODEL and
                              KILN_LOCAL_STRONG_MODEL select separate tiers
+  run <root> --adapter kacf --brief "…"
+                             run a native KACF checkpoint via PyTorch stdio
+                             (requires KILN_KACF_CHECKPOINT; no model server)
                              --effort fast|standard|deep  override model routing
                              --strong-builder  spend on the strong builder; the
                                                default deep run builds fast
@@ -153,8 +157,8 @@ switch (command) {
   }
   case 'run': {
     const adapterName = flag('--adapter', 'dry-run');
-    if (!['dry-run', 'live', 'local'].includes(adapterName)) {
-      console.error(`unknown adapter: ${adapterName} (use dry-run, live or local)`);
+    if (!['dry-run', 'live', 'local', 'kacf'].includes(adapterName)) {
+      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local or kacf)`);
       process.exitCode = 2;
       break;
     }
@@ -352,6 +356,9 @@ switch (command) {
         planner: adapter.planner,
         builder: adapter.builder,
         debugger: adapter.debugger,
+        // Large, multi-layer blueprints are built in bounded dependency stages.
+        // Small edits retain the original single-builder-turn path.
+        buildDag: ({ blueprint }) => createBlueprintBuildDAG(blueprint),
         verify,
         qa,
         uiqa,
@@ -392,11 +399,13 @@ switch (command) {
       }).run(brief);
     } catch (error) {
       previewTelemetryFeed?.stop();
+      adapter?.close?.();
       console.error(`agent run failed: ${error.message}`);
       process.exitCode = 1;
       break;
     }
     previewTelemetryFeed?.stop();
+    adapter?.close?.();
 
     for (const [index, verification] of verifications.entries()) {
       console.log(`verification ${index + 1} ${verification.ok ? '(pass)' : '(fail)'}`);

@@ -178,7 +178,15 @@ export function applyActions(text, { root = '.', writeFile = fs.writeFileSync, r
     if (action.type === 'file_write') {
       const exists = fs.existsSync(absolute);
       if (exists && !action.overwrite) {
-        fail(action, 'file exists; use <file_patch> or overwrite="true"');
+        // Model retries can replay an already-applied create after a later
+        // verification stage failed. Treat an exact replay as success without
+        // touching the file; never turn a create into an implicit overwrite.
+        const existing = readFile(absolute, 'utf8');
+        if (existing === action.body) {
+          results.push({ type: action.type, path: action.path, ok: true, unchanged: true });
+          continue;
+        }
+        fail(action, 'file exists with different content; use <file_patch> or overwrite="true"');
         continue;
       }
       fs.mkdirSync(path.dirname(absolute), { recursive: true });

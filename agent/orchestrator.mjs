@@ -1296,26 +1296,57 @@ export function createOrchestrator(options) {
           repeats = signature && signature === lastSignature ? repeats + 1 : 1;
           lastSignature = signature;
 
-          const builderUsage = modelUsage.get('builder') || {};
-          const breakerDecision = breaker.recordAttempt({
-            signature,
+          const guardResult = guard.observe({
+            actions: lastActions,
             diagnostics,
-            patch: lastAppliedActions,
-            attemptNumber: attempt + 1,
-            modelId: builderUsage.model || 'unknown',
-            modelTier: builderUsage.tier || policy.builder || 'unknown',
-            source: failureSourceFor(failureDiagnostics),
-            rawSummary: failureDiagnostics[0]?.message || signature,
-            timestamp: Date.now(),
-            fullDiagnostics: fullDiagnosticsFor(failureDiagnostics),
-            turnDiff: lastTurnDiff?.unifiedDiff || '',
-            affectedFiles: affectedFilesFor(root, [
-              ...lastTurnTouched,
-              ...(lastTurnDiff?.changedFiles || []).map((entry) => entry.path),
-            ]),
-            subtaskId: trace.id,
-            userObjective: brief,
+            applied: turnTouched.length,
+            surface: index ? index.exportSurface() : null,
+            visualDefects: uiDefects,
           });
+          if (guardResult.stuck) {
+            trace.record('loop', {
+              reasons: guardResult.reasons,
+              identical: guardResult.identical,
+              signatureRepeats: guardResult.signatureRepeats,
+              visualRepeats: guardResult.visualRepeats,
+            });
+            emit('loop', { reasons: guardResult.reasons, directive: guardResult.directive });
+          }
+
+          const builderUsage = modelUsage.get('builder') || {};
+          // An identical action stream should get one bounded strategy change
+          // before the breaker counts the same unchanged failure again. Other
+          // repeated failures, including same diagnostics without repeated
+          // actions, continue to trip the breaker at its normal threshold.
+          const deferBreakerForLoopShift =
+            guardResult.reasons.includes('identical-actions') && replans < policy.maxReplans;
+          const breakerDecision = deferBreakerForLoopShift
+            ? { counted: true, tripped: false, shouldEscalate: false, deferred: true }
+            : breaker.recordAttempt({
+                signature,
+                diagnostics,
+                patch: lastAppliedActions,
+                attemptNumber: attempt + 1,
+                modelId: builderUsage.model || 'unknown',
+                modelTier: builderUsage.tier || policy.builder || 'unknown',
+                source: failureSourceFor(failureDiagnostics),
+                rawSummary: failureDiagnostics[0]?.message || signature,
+                timestamp: Date.now(),
+                fullDiagnostics: fullDiagnosticsFor(failureDiagnostics),
+                turnDiff: lastTurnDiff?.unifiedDiff || '',
+                affectedFiles: affectedFilesFor(root, [
+                  ...lastTurnTouched,
+                  ...(lastTurnDiff?.changedFiles || []).map((entry) => entry.path),
+                ]),
+                subtaskId: trace.id,
+                userObjective: brief,
+              });
+          if (deferBreakerForLoopShift) {
+            trace.record('circuit-breaker-deferred', {
+              reason: 'identical-actions',
+              replansRemaining: policy.maxReplans - replans,
+            });
+          }
           if (breakerDecision.counted === false) {
             if (breakerDecision.packet) lastEscalation = breakerDecision.packet;
             return stopForOpenCircuit('verify');
@@ -1348,23 +1379,6 @@ export function createOrchestrator(options) {
               failures: breakerDecision.totalFailures,
               packet: breakerDecision.packet || null,
             });
-          }
-
-          const guardResult = guard.observe({
-            actions: lastActions,
-            diagnostics,
-            applied: turnTouched.length,
-            surface: index ? index.exportSurface() : null,
-            visualDefects: uiDefects,
-          });
-          if (guardResult.stuck) {
-            trace.record('loop', {
-              reasons: guardResult.reasons,
-              identical: guardResult.identical,
-              signatureRepeats: guardResult.signatureRepeats,
-              visualRepeats: guardResult.visualRepeats,
-            });
-            emit('loop', { reasons: guardResult.reasons, directive: guardResult.directive });
           }
 
           // The teacher queue is fed only after the second failure, never on the
@@ -1473,6 +1487,7 @@ export function createOrchestrator(options) {
           if (
             wantsStrategyChange &&
             !breakerDecision.shouldEscalate &&
+            !breakerDecision.tripped &&
             replans < policy.maxReplans
           ) {
             replans += 1;

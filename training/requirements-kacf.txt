@@ -1,0 +1,4 @@
+# Optional dependency for the first-party KACF neural prototype.
+# Install a CPU-only PyTorch build appropriate for your OS from pytorch.org.
+torch>=2.4,<3
+pytest>=8.0,<9
