@@ -3,6 +3,7 @@ from flwr.client import ClientApp, NumPyClient
 from flwr.client.mod import secaggplus_mod
 from flwr.common import Context
 
+from kiln_secagg.dropout import inject_synthetic_dropout
 from kiln_secagg.protocol import synthetic_outcome_vector
 
 
@@ -35,5 +36,5 @@ def client_fn(context: Context):
 
 app = ClientApp(
     client_fn=client_fn,
-    mods=[secaggplus_mod],
+    mods=[inject_synthetic_dropout, secaggplus_mod],
 )
