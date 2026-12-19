@@ -367,7 +367,13 @@ function parsePremise(raw) {
     const antecedent = atom(conditional[1]);
     const consequent = atom(conditional[2]);
     if (!antecedent.base || !consequent.base) return null;
-    return { type: 'implication', p: antecedent.base, q: consequent.base };
+    return {
+      type: 'implication',
+      p: antecedent.base,
+      pNeg: antecedent.neg,
+      q: consequent.base,
+      qNeg: consequent.neg,
+    };
   }
   const universal = text.match(/^(all|every|no)\s+(.+?)\s+(?:are|is)\s+(.+)$/i);
   if (universal) {
@@ -393,13 +399,13 @@ function parsePremise(raw) {
 }
 
 function addAtom(map, base, neg) {
-  if (!base) return false;
+  if (!base) return { changed: false, inconsistent: false };
   const entry = map.get(base) || { pos: false, neg: false };
-  const before = entry.pos && entry.neg;
+  const changed = neg ? !entry.neg : !entry.pos;
   if (neg) entry.neg = true;
   else entry.pos = true;
   map.set(base, entry);
-  return !before && entry.pos && entry.neg;
+  return { changed, inconsistent: entry.pos && entry.neg };
 }
 
 function parseQuestion(raw) {
@@ -460,20 +466,34 @@ export function logicAnswer(prompt) {
   let inconsistent = false;
   for (const entry of parsed) {
     if (entry.type !== 'fact') continue;
-    if (addAtom(atoms, entry.atom.base, entry.atom.neg)) inconsistent = true;
+    const added = addAtom(atoms, entry.atom.base, entry.atom.neg);
+    if (added.inconsistent) inconsistent = true;
     facts.push(entry);
   }
 
   for (let pass = 0; pass < 8 && !inconsistent; pass += 1) {
     let changed = false;
     for (const implication of implications) {
-      if (atoms.get(implication.p)?.pos) {
-        if (addAtom(atoms, implication.q, false)) inconsistent = true;
-        else if (!atoms.get(implication.q)?.pos) changed = true;
+      const antecedent = atoms.get(implication.p);
+      const consequent = atoms.get(implication.q);
+      const antecedentHolds = implication.pNeg
+        ? antecedent?.neg
+        : antecedent?.pos;
+      const consequentIsFalse = implication.qNeg
+        ? consequent?.pos
+        : consequent?.neg;
+
+      // Modus ponens over signed literals: P -> Q, including P -> not Q.
+      if (antecedentHolds) {
+        const added = addAtom(atoms, implication.q, implication.qNeg);
+        if (added.inconsistent) inconsistent = true;
+        if (added.changed) changed = true;
       }
-      if (atoms.get(implication.q)?.neg) {
-        if (addAtom(atoms, implication.p, true)) inconsistent = true;
-        else if (!atoms.get(implication.p)?.neg) changed = true;
+      // Contraposition: if Q is false, the antecedent literal must be false.
+      if (consequentIsFalse) {
+        const added = addAtom(atoms, implication.p, !implication.pNeg);
+        if (added.inconsistent) inconsistent = true;
+        if (added.changed) changed = true;
       }
     }
     const knownFacts = [...facts];
@@ -482,8 +502,9 @@ export function logicAnswer(prompt) {
         if (!fact.subject || !fact.predicate || fact.atom.neg) continue;
         if (fact.predicate !== universal.x) continue;
         const base = `${fact.subject} ${universal.y}`;
-        if (addAtom(atoms, base, universal.neg)) inconsistent = true;
-        else if (!atoms.get(base)?.[universal.neg ? 'neg' : 'pos']) changed = true;
+        const added = addAtom(atoms, base, universal.neg);
+        if (added.inconsistent) inconsistent = true;
+        if (added.changed) changed = true;
         if (!facts.some((entry) => entry.atom.base === base)) {
           facts.push({
             type: 'fact',

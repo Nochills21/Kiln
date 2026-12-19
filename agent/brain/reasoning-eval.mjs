@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 
 const MAX_CASES = 500;
-const ABSTENTION = /\b(?:cannot|can't|unable to|not enough|insufficient|does not|doesn't)\b.{0,48}\b(?:determine|know|tell|establish|conclude|infer|information|evidence|data|prove)\b|\b(?:undetermined|unknown|inconclusive)\b/i;
+const ABSTENTION = /\b(?:cannot|can't|unable to|not enough|insufficient|do not|does not|doesn't)\b.{0,48}\b(?:determine|know|tell|establish|conclude|infer|information|evidence|data|prove)\b|\b(?:undetermined|unknown|inconclusive)\b/i;
 const CONTRADICTION = /\b(?:contradict(?:ion|ory|s)?|inconsistent premises|mutually exclusive)\b/i;
 
 function normalized(value) {
