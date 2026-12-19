@@ -32,6 +32,8 @@ import {
   uiDefectsToDiagnostics,
 } from './brain/ui-defects.mjs';
 import { selectionFromTelemetry } from './brain/preview-telemetry.mjs';
+import { createSkillRegistry } from './skills/registry.mjs';
+import { createSkillExecutionContext } from './skills/execution-context.mjs';
 import { decideAdaptiveEscalation } from './brain/adaptive-escalation.mjs';
 
 /**
@@ -254,6 +256,10 @@ export function createOrchestrator(options) {
     checks,
     buildDag = null,
     buildConcurrency,
+    skillRegistry: skillRegistryOption = null,
+    skillPermissionGrants = [],
+    skillPermissionDenials = [],
+    skillCapabilityBroker: skillCapabilityBrokerOption = null,
   } = options;
 
   if (typeof planner !== 'function') throw new Error('planner is required');
@@ -351,6 +357,49 @@ export function createOrchestrator(options) {
       telemetry: basePerception.telemetry || previewTelemetry?.summary?.() || null,
       ui: basePerception.ui || { isUi: false, greenfield: false, polish: false, visualBug: false, target: null },
     };
+    // Skills are selected from local metadata first; only the small, relevant
+    // instruction set is loaded. Skill text is advisory and is never executed.
+    let skillSelection = { skills: [], chars: 0, candidates: 0 };
+    try {
+      const registry = skillRegistryOption || createSkillRegistry({ root });
+      skillSelection = registry.select(brief, { limit: 5, maxTotalChars: 12_000 });
+    } catch (error) {
+      trace.record('skills-unavailable', { message: error instanceof Error ? error.message : String(error) });
+    }
+    const skillContexts = Object.freeze(skillSelection.skills.map((skill) => {
+      const persistedGrants = skillCapabilityBrokerOption?.getGrantedCapabilities?.(skill.id);
+      const context = createSkillExecutionContext(skill, {
+        grants: Array.isArray(persistedGrants) ? persistedGrants : skillPermissionGrants,
+        denied: skillPermissionDenials,
+      });
+      return Object.freeze({
+        id: skill.id,
+        context,
+        broker: skillCapabilityBrokerOption?.forSkill?.({ skillId: skill.id, permissions: context }) || null,
+      });
+    }));
+    const skillContextById = new Map(skillContexts.map((entry) => [entry.id, entry.context]));
+    const skillGuidance = skillSelection.skills.map((skill) =>
+      [
+        `### ${skill.metadata.name} (${skill.id})`,
+        `Description: ${skill.metadata.description}`,
+        `Capability policy: ${JSON.stringify(skillContextById.get(skill.id))}`,
+        skill.instructions,
+      ].join('\n'),
+    ).join('\n\n');
+    emit('skills', {
+      selected: skillSelection.skills.map((skill) => ({ id: skill.id, score: skill.score })),
+      candidates: skillSelection.candidates,
+      chars: skillSelection.chars,
+      permissions: skillContexts.map(({ id, context }) => ({ id, allowed: context.allowedCapabilities, denied: context.deniedCapabilities })),
+    });
+    trace.record('skills', {
+      selected: skillSelection.skills.map((skill) => skill.id),
+      candidates: skillSelection.candidates,
+      chars: skillSelection.chars,
+      permissions: skillContexts.map(({ id, context }) => ({ id, allowed: context.allowedCapabilities, denied: context.deniedCapabilities })),
+    });
+
     const perceptionEvent = {
       intent: perception.intent,
       scope: perception.scope,
@@ -554,6 +603,9 @@ export function createOrchestrator(options) {
         builtBy: [...builtBy],
         design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
         uiDefects,
         checkpoints: checkpointState(),
         trace,
@@ -589,6 +641,9 @@ export function createOrchestrator(options) {
         policy,
         design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
         ui: { report: uiReport, defects: uiDefects, static: staticUi },
         synthesis,
         trace: { id: trace.id, file: trace.file, events: trace.events, summary: trace.summary() },
@@ -683,6 +738,9 @@ export function createOrchestrator(options) {
             directives,
             design: designBrief,
             projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
             reasoningFrame,
             telemetryDigest,
             uiDefects,
@@ -716,6 +774,9 @@ export function createOrchestrator(options) {
               diagnostics: checked.errors,
               design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
               reasoningFrame,
               telemetryDigest,
               uiDefects,
@@ -880,6 +941,9 @@ export function createOrchestrator(options) {
                       policy,
                       design: designBrief,
                       projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
                       reasoningFrame,
                       telemetryDigest,
                       uiDefects,
@@ -972,6 +1036,9 @@ export function createOrchestrator(options) {
                 policy,
                 design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
                 reasoningFrame,
                 telemetryDigest,
                 uiDefects,
@@ -1150,6 +1217,9 @@ export function createOrchestrator(options) {
                 perception,
                 design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
                 telemetry: previewTelemetry,
               });
             } catch (error) {
@@ -1635,6 +1705,9 @@ export function createOrchestrator(options) {
                 policy,
                 design: designBrief,
                 projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
                 escalation: lastEscalation,
                 escalationPacket: lastEscalation,
                 telemetryDigest,
