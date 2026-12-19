@@ -627,7 +627,9 @@ function handleSignal(): void {
 process.on('SIGINT', handleSignal);
 process.on('SIGTERM', handleSignal);
 
-const port = Number(process.env.KILN_BROWSER_PORT) || 8790;
+const configuredPort = process.env.KILN_BROWSER_PORT;
+// Port 0 asks the OS for an atomic ephemeral port; this is useful for isolated tests.
+const port = configuredPort === '0' ? 0 : Number(configuredPort) || 8790;
 const host = process.env.KILN_BROWSER_HOST || '127.0.0.1';
 server.listen(port, host, () => {
   console.log(`[kiln-browser] listening on http://${host}:${port}`);

@@ -1,5 +1,12 @@
 # Kiln training pipeline
 
+> **Two separate training tracks:** the existing `train/` pipeline below is
+> retained for legacy QLoRA/DPO coding-agent experiments. It uses pretrained
+> base checkpoints and is **not** Kiln's independent language-model training
+> path. For the new randomly initialized model, use
+> [Kiln Foundry](scratch/README.md). Foundry does not load pretrained weights,
+> pretrained tokenizers, or teacher-generated data.
+
 Production-oriented data curation, synthetic distillation, QLoRA fine-tuning,
 DPO/ORPO alignment, and offline evaluation for the Kiln coding agent.
 
