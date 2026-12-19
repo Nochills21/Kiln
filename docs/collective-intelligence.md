@@ -175,3 +175,14 @@ dropouts, malformed message shapes, the cohort floor and replay rejection.
 It performs no cryptography, does not aggregate vector values, and is not a
 substitute for the multi-process Flower SecAgg+ simulation required before
 any contribution service can be enabled.
+
+
+## Flower SecAgg+ proof-of-concept
+
+The optional, synthetic-only Flower 1.46.0 experiment is documented in
+[`collective-secagg-integration.md`](./collective-secagg-integration.md)
+and implemented under `experiments/collective-secagg`. It exercises Flower's
+actual SecAgg+ workflow with 50 synthetic clients. It is not connected to the
+Kiln contribution builder and does not enable uploads or real-user
+participation. Production use remains blocked on independent security and
+privacy review.
