@@ -119,22 +119,31 @@ Simulation Runtime round successfully (run 49862600308). This validates the
 baseline synthetic protocol round only; it is not a production deployment or
 privacy audit.
 
-Phase 17 adds a separate draft branch with controlled synthetic client
-failures at each of the four protocol stages. A client that disappears during setup or key-sharing may leave no recoverable
-secret shares; these cases must halt without publishing an aggregate. A client
-that disappears during masked-vector collection or unmask is expected to be
-recoverable in the tested one-client scenario, with a client lost during
-unmask still counted because its masked vector was already uploaded. An
-all-client setup outage must also halt and publish no aggregate. The dedicated
-matrix workflow must pass before these dropout behaviors are considered
-validated.
+## Phase 17: tested dropout behavior
 
-These tests do not establish behavior under real network partitions,
-malicious clients, collusion, DP composition, key rotation, authenticated
-deployment, or coordinator restart/replay across real protocol sessions.
+The five-scenario GitHub Actions matrix passed against Flower 1.46.0 on
+commit `1561ec3573124a444363f38f1d9f459d4e065d77` (run 49863930820). The
+scenarios verified that one setup dropout and one share-key dropout abort
+without publishing an aggregate; one masked-vector collection dropout and
+one unmask dropout complete with the expected cohort semantics; and an
+all-50-client setup outage aborts without publishing an aggregate. Main Kiln
+CI also passed on that commit (run 49863922610).
 
-Flower's 1.46.0 release notes document additional SecAgg+ checks against
-reconstruction thresholds below two and overlapping/duplicate unmask lists.
-The lab's reconstruction threshold is five. Share and threshold settings are
-experimental and must not be copied into production without an explicit
-collusion/dropout threat model.
+These are controlled synthetic ClientApp failures, not arbitrary real network
+partitions or malicious-client simulations. They do not establish collusion
+resistance, DP composition, key rotation, authenticated deployment, or
+coordinator restart/replay across real protocol sessions.
+
+## Phase 18: aggregate count integrity
+
+The aggregate decoder now checks that the integer counts reconstructed from
+Flower's mean sum to the exact completed cohort size. A vector can satisfy
+loose floating-point bounds and a near-one sum while rounding to too few or
+too many clients; such an aggregate is rejected rather than silently accepted.
+Malformed numeric values are normalized to a clear validation error. Tests
+cover under-counting, over-counting, malformed inputs, and exact round trips
+for cohort sizes 1 through 200.
+
+This is a consistency guard for the synthetic lab. It cannot establish that
+real participants reported truthful outcomes, prevent Sybil identities, or
+replace independent privacy/security review.
