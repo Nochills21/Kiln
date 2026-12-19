@@ -658,3 +658,33 @@ consume memory, total cache reduction is less than 4x. On a head dimension of
 before allocator overhead. Actual ratios depend on head dimension. Quantization
 is lossy: validate logits and held-out task quality before use. FP32 remains
 the default.
+
+
+## Managed local llama.cpp process
+
+The `managed` adapter starts and supervises a local llama.cpp server for one agent run. Install a compatible llama.cpp build that includes `llama-server`, and provide an existing local GGUF file. Put these settings in the repository `.env` file (do not commit model paths that reveal private locations):
+
+```dotenv
+KILN_LLAMA_SERVER_PATH=C:\\tools\\llama.cpp\\llama-server.exe
+KILN_MANAGED_MODEL_PATH=D:\\models\\your-model.gguf
+KILN_MANAGED_MODEL_ALIAS=kiln-local
+KILN_MANAGED_PORT=18080
+KILN_MANAGED_CONTEXT=4096
+KILN_MANAGED_THREADS=4
+KILN_MANAGED_GPU_LAYERS=0
+KILN_MANAGED_PARALLEL=1
+KILN_MANAGED_STARTUP_TIMEOUT_MS=120000
+```
+
+Run the preflight and then one managed agent run:
+
+```bash
+npm run agent -- runtime doctor
+npm run agent -- run . --adapter managed --brief "Fix the failing tests and explain the changes"
+```
+
+The doctor checks the GGUF path, probes the configured executable for required server options, and checks the loopback port. It does not start inference, load model weights, or make network requests.
+
+Kiln starts the executable without a shell, forces the bind address to `127.0.0.1`, creates a per-run API key, disables the server Web UI, waits for both `/health` and the configured model alias at `/v1/models`, and only then creates the existing local model adapters. The process is stopped after the agent run, including when orchestration fails. If the server exits or never becomes ready, the run fails with bounded startup diagnostics; there is no hosted fallback.
+
+This is process management, not model packaging: llama.cpp and the GGUF must already exist on the machine. It does not download, verify, or install model files, and it does not mean a trained Kiln first-party checkpoint is available. Use `--adapter local` for an already-running local server.

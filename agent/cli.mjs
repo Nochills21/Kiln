@@ -10,6 +10,7 @@ import { createSnapshots } from './snapshots.mjs';
 import { StaticVerificationGate } from '../src/core/verification/static-verification.mjs';
 import { createDryRunAdapter } from './adapters/dry-run.mjs';
 import { createModelAdapters } from './adapters/models.mjs';
+import { inspectManagedRuntime, startManagedLlamaServer } from './runtime/managed-llama-server.mjs';
 import { createOrchestrator } from './orchestrator.mjs';
 import { createMemoryRecall } from './planning-memory.mjs';
 import {
@@ -33,6 +34,8 @@ import { readCollectivePreference, setCollectivePreference } from './brain/colle
  * node agent/cli.mjs run <root> --adapter dry-run --turns <file> [--brief "…"]
  * node agent/cli.mjs run <root> --adapter live --brief "…" [--max-attempts N]
  * node agent/cli.mjs run <root> --adapter local --brief "…" [--max-attempts N]
+ * node agent/cli.mjs run <root> --adapter managed --brief "…" [--max-attempts N]
+ * node agent/cli.mjs runtime doctor
  * node agent/cli.mjs failures <failures.jsonl>
  * node agent/cli.mjs lessons <root> [list | rate <lesson-id> helpful|harmful|neutral [reason]]
  * node agent/cli.mjs snapshots <root> [commit <label> | list | diff <id> | restore <id>]
@@ -83,6 +86,18 @@ function usage() {
 }
 
 switch (command) {
+  case 'runtime': {
+    const [action = 'doctor'] = rest;
+    if (action !== 'doctor') {
+      console.error('runtime accepts doctor');
+      process.exitCode = 2;
+      break;
+    }
+    const report = await inspectManagedRuntime();
+    console.log(JSON.stringify(report, null, 2));
+    process.exitCode = report.ok ? 0 : 1;
+    break;
+  }
   case 'select-models': {
     try {
       const benchmark = JSON.parse(fs.readFileSync(target, 'utf8'));
@@ -157,8 +172,8 @@ switch (command) {
   }
   case 'run': {
     const adapterName = flag('--adapter', 'dry-run');
-    if (!['dry-run', 'live', 'local', 'kacf'].includes(adapterName)) {
-      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local or kacf)`);
+    if (!['dry-run', 'live', 'local', 'kacf', 'managed'].includes(adapterName)) {
+      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local, kacf or managed)`);
       process.exitCode = 2;
       break;
     }
@@ -202,6 +217,14 @@ switch (command) {
         process.exitCode = 2;
         break;
       }
+    } else if (adapterName === 'managed') {
+      brief = flag('--brief');
+      if (!brief) {
+        console.error('run needs --brief when using the managed adapter');
+        process.exitCode = 2;
+        break;
+      }
+      // Start the server only after CLI validation, immediately before orchestration.
     } else {
       brief = flag('--brief');
       if (!brief) {
@@ -350,7 +373,21 @@ switch (command) {
     const staticGate = new StaticVerificationGate({ root: target, budgetMs: staticBudgetMs });
 
     let run;
+    let managedRuntime = null;
     try {
+      if (adapterName === 'managed') {
+        managedRuntime = await startManagedLlamaServer();
+        const managedEnv = {
+          ...process.env,
+          KILN_LOCAL_MODEL: managedRuntime.alias,
+          KILN_LOCAL_FAST_MODEL: managedRuntime.alias,
+          KILN_LOCAL_STRONG_MODEL: managedRuntime.alias,
+          KILN_LOCAL_MODEL_BASE_URL: managedRuntime.baseUrl,
+          KILN_LOCAL_API_KEY: managedRuntime.apiKey,
+        };
+        adapter = createModelAdapters({ root: target, mode: 'local', env: managedEnv });
+        console.log('managed local model ready: ' + managedRuntime.alias);
+      }
       run = await createOrchestrator({
         root: target,
         planner: adapter.planner,
@@ -403,6 +440,8 @@ switch (command) {
       console.error(`agent run failed: ${error.message}`);
       process.exitCode = 1;
       break;
+    } finally {
+      if (managedRuntime) await managedRuntime.stop();
     }
     previewTelemetryFeed?.stop();
     adapter?.close?.();
