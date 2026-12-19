@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { isCollectiveLearningEnabled } from './collective-preferences.mjs';
+import { createCollectivePrivacyLedger } from './collective-release-gate.mjs';
 
 const OUTCOMES = Object.freeze([
   'verified-success',
@@ -34,6 +35,7 @@ export function createCollectiveContribution({
   releaseId,
   outcome,
   randomBytesFn = randomBytes,
+  maximumPrivacyEpsilon = 3,
 } = {}) {
   if (enabled !== undefined && typeof enabled !== 'boolean') throw new TypeError('enabled must be a boolean');
   if (enabled === false || !isCollectiveLearningEnabled(root)) return null;
@@ -50,6 +52,10 @@ export function createCollectiveContribution({
     category,
     Math.max(0, Number(((category === outcome ? 1 : 0) + laplaceNoise(scale, randomBytesFn)).toFixed(4))),
   ]));
+
+  const reservation = createCollectivePrivacyLedger({ root, maximumEpsilon: maximumPrivacyEpsilon })
+    .reserve(releaseId, EPSILON);
+  if (!reservation.reserved) return null;
 
   return Object.freeze({
     schemaVersion: 1,

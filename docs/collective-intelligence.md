@@ -121,3 +121,46 @@ known-good artifact contents as a new release. The store records acceptance
 only; it does not install, activate or delete artifacts. Recovery from a
 corrupted local state requires an explicit operator recovery procedure rather
 than silently resetting the sequence.
+
+
+## Local privacy budget and aggregate intake gate
+
+Contribution drafts now reserve a local privacy-budget entry before they are
+returned to a caller. The ledger is stored at
+`.kiln/collective-privacy-ledger.json`, allows one contribution per release
+per installation, and uses conservative sequential composition with a default
+cumulative epsilon ceiling of 3. A malformed or unsafe ledger blocks further
+contribution generation. This is a local guardrail, not a global privacy
+accountant: reinstalling, deleting local state, or using multiple installations
+can reset or multiply the budget. A future coordinator must enforce identity
+and composition limits across the actual protocol without collecting stable
+personal identifiers.
+
+The aggregate intake gate accepts only a coordinator-signed, fixed-schema
+aggregate report with an allowlisted outcome vector, a cohort size at or above
+the configured minimum (50 by default), declared DP parameters within policy,
+a transcript digest, and an audit-report reference. Unknown fields (including
+raw packet fields) are rejected. Its signature authenticates the coordinator's
+statement; it does **not** prove that secure aggregation actually ran or that
+the transcript is valid. The `secagg-plus-v1` protocol identifier is a policy
+label, not a cryptographic attestation.
+
+No secure aggregation client, server, network uploader, coordinator, or
+participant identity system is implemented in this phase. Do not send
+individual contribution drafts to a service. Before production, select and
+independently review a maintained SecAgg/SecAgg+ implementation, define the
+threat model and dropout handling, bind signed reports to verifiable protocol
+transcripts, and audit the end-to-end privacy accounting.
+
+
+Privacy-ledger reservations use an exclusive lock file to serialize the local
+read-modify-write operation across concurrent Kiln processes. If a process
+crashes while holding the lock, later reservations fail closed; an operator
+must inspect and remove a confirmed stale lock before retrying. This avoids
+silently racing the per-installation budget, but it is not a distributed or
+global privacy accountant.
+
+
+## SecAgg+ candidate assessment
+
+See [collective-secagg-integration.md](./collective-secagg-integration.md) for the protocol mapping, threat-model gaps, and implementation gates. The document is design-only; it does not enable contribution transmission.

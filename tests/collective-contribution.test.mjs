@@ -42,9 +42,14 @@ test('malformed saved preferences fail closed', () => {
 });
 
 test('contributions default on, but an explicit opt-out suppresses the draft', () => {
-  const packet = createCollectiveContribution({ releaseId: 'v1', outcome: 'verified-success', randomBytesFn: fixedRandom() });
-  assert.equal(packet.kind, 'kiln-collective-contribution');
-  assert.equal(createCollectiveContribution({ enabled: false, releaseId: 'v1', outcome: 'verified-success' }), null);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-collective-default-'));
+  try {
+    const packet = createCollectiveContribution({ root, releaseId: 'v1', outcome: 'verified-success', randomBytesFn: fixedRandom() });
+    assert.equal(packet.kind, 'kiln-collective-contribution');
+    assert.equal(createCollectiveContribution({ root, enabled: false, releaseId: 'v2', outcome: 'verified-success' }), null);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('contribution builder always respects the saved opt-out', () => {
@@ -56,17 +61,19 @@ test('contribution builder always respects the saved opt-out', () => {
     assert.equal(createCollectiveContribution(input), null);
     assert.equal(createCollectiveContribution({ ...input, enabled: true }), null);
     setCollectivePreference(root, true);
-    assert.ok(createCollectiveContribution(input));
+    assert.ok(createCollectiveContribution({ ...input, releaseId: 'v2' }));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
 
 test('creates only bounded, allowlisted, differentially private aggregate fields', () => {
-  const packet = createCollectiveContribution({
-    enabled: true, releaseId: 'v1.2.3', outcome: 'verified-success', randomBytesFn: fixedRandom(),
-  });
-  assert.equal(packet.kind, 'kiln-collective-contribution');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-collective-schema-'));
+  try {
+    const packet = createCollectiveContribution({
+      root, enabled: true, releaseId: 'v1.2.3', outcome: 'verified-success', randomBytesFn: fixedRandom(),
+    });
+    assert.equal(packet.kind, 'kiln-collective-contribution');
   assert.deepEqual(Object.keys(packet.counts), [...COLLECTIVE_OUTCOME_CATEGORIES]);
   assert.equal(packet.privacy.epsilon, 1);
   assert.equal(packet.privacy.delta, 0);
@@ -75,7 +82,10 @@ test('creates only bounded, allowlisted, differentially private aggregate fields
   assert.equal('userId' in packet, false);
   assert.equal('prompt' in packet, false);
   assert.equal('sourceCode' in packet, false);
-  assert.equal('diagnostics' in packet, false);
+    assert.equal('diagnostics' in packet, false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('rejects free-form categories and malformed release identifiers', () => {
