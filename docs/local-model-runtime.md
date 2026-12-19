@@ -68,7 +68,45 @@ The environment variables are:
 No DeepSeek or Nemotron keys are read in local mode. `--adapter live` remains
 unchanged and continues to use the configured hosted providers.
 
-## 3. Routing and model sizing
+## 3. Hardware-aware resource planning
+
+Inspect the host and produce a conservative inference budget:
+
+```bash
+node agent/cli.mjs resources .
+node agent/cli.mjs resources . --effort deep --complexity hard
+```
+
+The report includes total/free system RAM, process RSS, CPU logical cores,
+platform and architecture. GPU VRAM remains unknown unless the operator sets
+`KILN_GPU_VRAM_GB`; Kiln does not guess GPU capacity from generic Node APIs.
+
+The planner adjusts context, output-token and concurrency recommendations
+using available RAM, task complexity and requested effort. In local adapter
+calls, the resulting context-character and output-token ceilings are applied
+to planner, builder and debugger requests. Concurrency is reported as a
+recommendation; the current orchestrator still owns its existing execution
+bounds. These are estimates, not guaranteed allocations. Memory can change
+after inspection, and a local model server may consume additional memory.
+
+To compare installed candidates, provide explicit metadata in
+`KILN_LOCAL_MODEL_CATALOG`:
+
+```bash
+KILN_LOCAL_MODEL_CATALOG='[
+  {"id":"small-7b-q4","parametersB":7,"quantizationBits":4,"minRuntimeGb":1,"kvCacheGbPer1kTokens":0.08},
+  {"id":"large-14b-q4","parametersB":14,"quantizationBits":4,"minRuntimeGb":1.5,"kvCacheGbPer1kTokens":0.12}
+]' node agent/cli.mjs resources .
+```
+
+Kiln does not infer model size or quantization from display names. The
+recommended candidate is the lowest estimated-memory option that fits the
+conservative host-RAM budget. The actual model server must still confirm it
+can load. This planner does not auto-download, load, quantize or switch models,
+and it does not claim to measure inference quality or GPU utilization. Compare
+actual installed models with the local-agent benchmark before changing defaults.
+
+## 4. Routing and model sizing
 
 Kiln continues to classify work into fast, standard and deep effort. The fast
 and strong model names above are mapped onto the same tiers used by the existing
@@ -86,7 +124,7 @@ format as the hosted adapters. The model still must return a valid blueprint or
 action stream. Kiln applies the edits and runs its normal verification gates;
 a fluent answer is not treated as proof that the project works.
 
-## 4. Benchmark local models on real agent work
+## 5. Benchmark local models on real agent work
 
 Use the included fixed benchmark suite to compare installed local models through
 Kiln's actual **perceive → route → plan → build → verify → repair** orchestration
@@ -128,7 +166,7 @@ results. One pass over three tasks is a smoke benchmark, not a statistically
 strong ranking; use repeated runs and a larger held-out task suite before
 changing the default model router.
 
-## 5. Bounded reasoning contract
+## 6. Bounded reasoning contract
 
 The coding agent now builds a deterministic reasoning frame for each planning
 cycle and passes it to the planner, builder and debugger through the context
@@ -153,7 +191,7 @@ The first implementation improves consistency and grounding, but it is not
 proof of better model quality. Its impact must be measured on held-out tasks
 and compared against the same model without the frame.
 
-## 6. Verified persistent learning
+## 7. Verified persistent learning
 
 The Node coding agent maintains a local lesson ledger at
 `.kiln/brain/lessons.jsonl`. Lessons are admitted only after the orchestrator
@@ -188,7 +226,7 @@ The next evaluation should compare repeated held-out tasks with learning enabled
 and disabled, tracking success rate, regressions, false lesson matches and
 latency.
 
-## 7. Evaluate and calibrate lesson retrieval
+## 8. Evaluate and calibrate lesson retrieval
 
 Kiln includes a deterministic retrieval-quality suite at
 `eval/lesson-retrieval.json`. It uses synthetic lesson signatures and labelled
@@ -219,7 +257,7 @@ Compare local models and end-to-end task outcomes separately with
 `npm run benchmark:local-agent`; retrieval metrics alone do not establish
 coding-agent quality.
 
-## 8. Privacy and network boundary
+## 9. Privacy and network boundary
 
 - The base URL must use HTTP(S) with `127.0.0.1`, `::1` or `localhost`.
 - URL credentials, query strings and fragments are rejected.
@@ -229,7 +267,7 @@ coding-agent quality.
 - Keep the model server bound to loopback. Other services on the same machine
   may still be able to contact it; Kiln's loopback check is not an OS firewall.
 
-## 9. What this does—and does not—mean
+## 10. What this does—and does not—mean
 
 A small local model will not have the raw breadth, pretraining scale or
 multimodal ability of a frontier hosted model simply because Kiln adds an agent

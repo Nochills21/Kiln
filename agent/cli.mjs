@@ -21,6 +21,7 @@ import {
 import { createPreviewTelemetry, readPreviewTelemetryFile } from './brain/preview-telemetry.mjs';
 import { createLessonStore } from './brain/memory.mjs';
 import { createTrace } from './brain/trace.mjs';
+import { createResourceProfile, planInferenceBudget, validateModelCatalog } from './brain/resources.mjs';
 
 /**
  * node agent/cli.mjs map <root> [--chars N]
@@ -76,6 +77,31 @@ function usage() {
 }
 
 switch (command) {
+  case 'resources': {
+    const profile = createResourceProfile();
+    let models = [];
+    const catalogText = process.env.KILN_LOCAL_MODEL_CATALOG;
+    if (catalogText) {
+      try {
+        models = validateModelCatalog(JSON.parse(catalogText));
+      } catch (error) {
+        console.error(`Invalid KILN_LOCAL_MODEL_CATALOG: ${error.message}`);
+        process.exitCode = 2;
+        break;
+      }
+    }
+    const report = {
+      profile,
+      plan: planInferenceBudget({
+        profile,
+        effort: flag('--effort', 'standard'),
+        complexity: flag('--complexity', 'standard'),
+        models,
+      }),
+    };
+    console.log(JSON.stringify(report, null, 2));
+    break;
+  }
   case 'map': {
     const map = buildRepoMap(target, { maxChars: Number(flag('--chars', 12000)) });
     process.stdout.write(`${map.text}\n`);
