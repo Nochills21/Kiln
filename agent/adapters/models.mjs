@@ -288,6 +288,11 @@ function requireValue(value, name, hint) {
   return text;
 }
 
+/** Present the first-party identity in local prompts without changing role contracts. */
+export function localIdentity(system) {
+  return String(system || '').replace(/^You are (?:DeepSeek|Nemotron Ultra),/, 'You are Kiln,');
+}
+
 export function validateLocalModelBaseUrl(value = 'http://127.0.0.1:11434/v1') {
   let url;
   try {
@@ -368,7 +373,7 @@ export function createModelAdapters({
     const localApiKey = String(env.KILN_LOCAL_API_KEY || '').trim() || undefined;
     fastModelName = fastModel;
     strongModelName = strongModel;
-    fastCall = createChatClient({
+    const fastComplete = createChatClient({
       provider: 'Kiln local fast model',
       baseUrl,
       apiKey: localApiKey,
@@ -377,7 +382,7 @@ export function createModelAdapters({
       fetchImpl,
       timeoutMs,
     });
-    strongCall = createChatClient({
+    const strongComplete = createChatClient({
       provider: 'Kiln local strong model',
       baseUrl,
       apiKey: localApiKey,
@@ -386,6 +391,8 @@ export function createModelAdapters({
       fetchImpl,
       timeoutMs,
     });
+    fastCall = (request) => fastComplete({ ...request, system: localIdentity(request.system) });
+    strongCall = (request) => strongComplete({ ...request, system: localIdentity(request.system) });
   } else {
     const deepseekKey = requireValue(
       env.DEEPSEEK_API_KEY,
@@ -491,7 +498,7 @@ export function createModelAdapters({
 
   const adapter = {
     kind: mode,
-    capabilities: { fast: true, strong: true },
+    capabilities: { fast: true, strong: mode === 'local' ? strongModelName !== fastModelName : true },
     models: {
       planner: strongModelName,
       plannerFast: fastModelName,

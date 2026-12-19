@@ -354,6 +354,8 @@ KILN_LOCAL_MODEL=qwen2.5-coder:7b npm run agent -- run . --adapter local --brief
 npm run agent -- run <root> --adapter live --brief "…" --preview http://localhost:5173
 npm run agent -- snapshots <root> list       # shadow-git checkpoints
 npm run agent -- failures .kiln/failures     # summarize recorded failures
+
+The `local` adapter connects Kiln's planner, builder and debugger to a user-installed OpenAI-compatible model server. It defaults to a loopback endpoint and refuses remote endpoints. Supply `KILN_LOCAL_MODEL` (or separate fast/strong model names) and `KILN_LOCAL_MODEL_BASE_URL`. This is an inference adapter, not proof that the independent 6B Foundry model has been trained; the historical SmolLM2 checkpoint remains a separate pretrained-base experiment.
 ```
 
 Live runs need the DeepSeek and Nemotron keys above. Local runs use an
