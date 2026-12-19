@@ -188,7 +188,15 @@ function readableError(provider, response, body) {
   return `${provider} returned ${response.status}${detail ? `: ${detail}` : ''}`;
 }
 
-function createChatClient({ provider, baseUrl, apiKey, model, fetchImpl, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+function createChatClient({
+  provider,
+  baseUrl,
+  apiKey,
+  model,
+  fetchImpl,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  redirect = 'follow',
+}) {
   const endpoint = `${trimBase(baseUrl)}/chat/completions`;
   return async ({ system, user, temperature = 0.2, maxTokens = 4096 }) => {
     const controller = new AbortController();
@@ -196,9 +204,10 @@ function createChatClient({ provider, baseUrl, apiKey, model, fetchImpl, timeout
     try {
       const response = await fetchImpl(endpoint, {
         method: 'POST',
+        redirect,
         headers: {
           'content-type': 'application/json',
-          authorization: `Bearer ${apiKey}`,
+          ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
         },
         body: JSON.stringify({
           model,
@@ -274,50 +283,118 @@ function requireValue(value, name, hint) {
   return text;
 }
 
+export function validateLocalModelBaseUrl(value = 'http://127.0.0.1:11434/v1') {
+  let url;
+  try {
+    url = new URL(String(value));
+  } catch {
+    throw new TypeError('KILN_LOCAL_MODEL_BASE_URL must be a valid URL on the local machine');
+  }
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!['http:', 'https:'].includes(url.protocol)
+    || !['127.0.0.1', '::1', 'localhost'].includes(hostname)
+    || url.username || url.password || url.search || url.hash) {
+    throw new Error(
+      'local model endpoint must use HTTP(S) on 127.0.0.1, [::1] or localhost, without credentials, query or fragment',
+    );
+  }
+  return trimBase(url.toString());
+}
+
+function localSystemPrompt(prompt, tier) {
+  const identity = tier === 'strong' ? "Kiln's local strong model" : "Kiln's local fast model";
+  return String(prompt)
+    .replaceAll('Nemotron Ultra', identity)
+    .replaceAll('Nemotron', identity)
+    .replaceAll('DeepSeek', identity)
+    .replace(
+      'You are the planner for Kiln on a small, low-risk task.',
+      `You are ${identity}, the planner for Kiln on a small, low-risk task.`,
+    );
+}
+
 export function createModelAdapters({
   root = '.',
   env = process.env,
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  mode = 'live',
 } = {}) {
   if (typeof fetchImpl !== 'function') throw new Error('a fetch implementation is required');
+  if (!['live', 'local'].includes(mode)) throw new Error("mode must be 'live' or 'local'");
 
-  const deepseekKey = requireValue(
-    env.DEEPSEEK_API_KEY,
-    'DEEPSEEK_API_KEY',
-    'before using the live builder/debugger adapter.',
-  );
-  const nemotronKey = String(env.NEMOTRON_API_KEY || env.NVIDIA_API_KEY || '').trim();
-  if (!nemotronKey) {
-    throw new Error(
-      'Set NEMOTRON_API_KEY (or NVIDIA_API_KEY) and NEMOTRON_MODEL before using the live Nemotron planner adapter.',
+  let fastModelName;
+  let strongModelName;
+  let fastCall;
+  let strongCall;
+  if (mode === 'local') {
+    const fastModel = String(env.KILN_LOCAL_FAST_MODEL || env.KILN_LOCAL_MODEL || '').trim();
+    if (!fastModel) {
+      throw new Error('Set KILN_LOCAL_MODEL (or KILN_LOCAL_FAST_MODEL) to a model installed in your local model server.');
+    }
+    const strongModel = String(env.KILN_LOCAL_STRONG_MODEL || fastModel).trim();
+    const baseUrl = validateLocalModelBaseUrl(
+      env.KILN_LOCAL_MODEL_BASE_URL || 'http://127.0.0.1:11434/v1',
     );
-  }
-  const nemotronModel = requireValue(
-    env.NEMOTRON_MODEL,
-    'NEMOTRON_MODEL',
-    'before using the live Nemotron planner adapter.',
-  );
-  const deepseekModel = String(env.DEEPSEEK_MODEL || 'deepseek-chat').trim();
-  const deepseekBase = String(env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com');
-  const nemotronBase = String(env.NEMOTRON_BASE_URL || 'https://integrate.api.nvidia.com/v1');
+    const localApiKey = String(env.KILN_LOCAL_API_KEY || '').trim() || undefined;
+    fastModelName = fastModel;
+    strongModelName = strongModel;
+    fastCall = createChatClient({
+      provider: 'Kiln local fast model',
+      baseUrl,
+      apiKey: localApiKey,
+      model: fastModel,
+      redirect: 'error',
+      fetchImpl,
+      timeoutMs,
+    });
+    strongCall = createChatClient({
+      provider: 'Kiln local strong model',
+      baseUrl,
+      apiKey: localApiKey,
+      model: strongModel,
+      redirect: 'error',
+      fetchImpl,
+      timeoutMs,
+    });
+  } else {
+    const deepseekKey = requireValue(
+      env.DEEPSEEK_API_KEY,
+      'DEEPSEEK_API_KEY',
+      'before using the live builder/debugger adapter.',
+    );
+    const nemotronKey = String(env.NEMOTRON_API_KEY || env.NVIDIA_API_KEY || '').trim();
+    if (!nemotronKey) {
+      throw new Error(
+        'Set NEMOTRON_API_KEY (or NVIDIA_API_KEY) and NEMOTRON_MODEL before using the live Nemotron planner adapter.',
+      );
+    }
+    strongModelName = requireValue(
+      env.NEMOTRON_MODEL,
+      'NEMOTRON_MODEL',
+      'before using the live Nemotron planner adapter.',
+    );
+    fastModelName = String(env.DEEPSEEK_MODEL || 'fastCall-chat').trim();
+    const deepseekBase = String(env.DEEPSEEK_BASE_URL || 'https://api.fastCall.com');
+    const nemotronBase = String(env.NEMOTRON_BASE_URL || 'https://integrate.api.nvidia.com/v1');
 
-  const deepseek = createChatClient({
-    provider: 'DeepSeek',
-    baseUrl: deepseekBase,
-    apiKey: deepseekKey,
-    model: deepseekModel,
-    fetchImpl,
-    timeoutMs,
-  });
-  const nemotron = createChatClient({
-    provider: 'Nemotron',
-    baseUrl: nemotronBase,
-    apiKey: nemotronKey,
-    model: nemotronModel,
-    fetchImpl,
-    timeoutMs,
-  });
+    fastCall = createChatClient({
+      provider: 'DeepSeek',
+      baseUrl: deepseekBase,
+      apiKey: deepseekKey,
+      model: fastModelName,
+      fetchImpl,
+      timeoutMs,
+    });
+    strongCall = createChatClient({
+      provider: 'Nemotron',
+      baseUrl: nemotronBase,
+      apiKey: nemotronKey,
+      model: strongModelName,
+      fetchImpl,
+      timeoutMs,
+    });
+  }
 
   // One repo scan per adapters instance, refreshed only when the workspace has
   // actually changed (a repair or a re-plan), instead of on every model call.
@@ -361,15 +438,15 @@ export function createModelAdapters({
   }
 
   return {
-    kind: 'live',
+    kind: mode,
     capabilities: { fast: true, strong: true },
     models: {
-      planner: nemotronModel,
-      plannerFast: deepseekModel,
-      builder: deepseekModel,
-      builderStrong: nemotronModel,
-      debugger: deepseekModel,
-      debuggerStrong: nemotronModel,
+      planner: strongModelName,
+      plannerFast: fastModelName,
+      builder: fastModelName,
+      builderStrong: strongModelName,
+      debugger: fastModelName,
+      debuggerStrong: strongModelName,
     },
     async planner(context = {}) {
       const policy = policyOf(context);
@@ -431,15 +508,17 @@ export function createModelAdapters({
         }`,
       });
       const packed = packer.render();
-      const call = strong ? nemotron : deepseek;
+      const call = strong ? strongCall : fastCall;
       return {
         text: await call({
-          system: strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT,
+          system: mode === 'local'
+            ? localSystemPrompt(strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT, strong ? 'strong' : 'fast')
+            : strong ? NEMOTRON_PLANNER_PROMPT : DEEPSEEK_PLANNER_PROMPT,
           user: packed.text,
           temperature: strong ? 0.1 : 0.15,
           maxTokens: policy.tier === 'deep' ? 2600 : 2048,
         }),
-        model: strong ? nemotronModel : deepseekModel,
+        model: strong ? strongModelName : fastModelName,
         tier: strong ? 'strong' : 'fast',
       };
     },
@@ -516,15 +595,17 @@ export function createModelAdapters({
         }`,
       });
       const packed = packer.render();
-      const call = strong ? nemotron : deepseek;
+      const call = strong ? strongCall : fastCall;
       return {
         text: await call({
-          system: strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT,
+          system: mode === 'local'
+            ? localSystemPrompt(strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT, strong ? 'strong' : 'fast')
+            : strong ? NEMOTRON_BUILDER_PROMPT : DEEPSEEK_BUILDER_PROMPT,
           user: packed.text,
           temperature: strong ? 0.1 : policy.tier === 'fast' ? 0.15 : 0.2,
           maxTokens: strong ? 6144 : 4096,
         }),
-        model: strong ? nemotronModel : deepseekModel,
+        model: strong ? strongModelName : fastModelName,
         tier: strong ? 'strong' : 'fast',
       };
     },
@@ -604,15 +685,17 @@ export function createModelAdapters({
         }`,
       });
       const packed = packer.render();
-      const call = strong ? nemotron : deepseek;
+      const call = strong ? strongCall : fastCall;
       return {
         text: await call({
-          system: strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT,
+          system: mode === 'local'
+            ? localSystemPrompt(strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT, strong ? 'strong' : 'fast')
+            : strong ? NEMOTRON_DEBUGGER_PROMPT : DEEPSEEK_DEBUGGER_PROMPT,
           user: packed.text,
           temperature: 0.1,
           maxTokens: 4096,
         }),
-        model: strong ? nemotronModel : deepseekModel,
+        model: strong ? strongModelName : fastModelName,
         tier: strong ? 'strong' : 'fast',
       };
     },
