@@ -11,6 +11,8 @@
 > quality review, deduplication, contamination and held-out evaluation gates before
 > it can train Kiln.
 
+See the [Qwen teacher-data contract](scratch/QWEN_TEACHER_DATA.md) for the exact schema and offline generation-harness requirements.
+
 ## Historical laptop CPT experiment (SmolLM2-360M; not Kiln Foundry)
 
 The `kiln_cpt/` and `windows/` directories preserve an earlier continued-pretraining experiment using a third-party SmolLM2-360M base checkpoint on the owner's Windows laptop. It is kept for reproducibility and future comparison only. It is **not** the randomly initialized 6B Foundry path, does not establish Kiln's first-party base-model release, and must not be presented as a trained Kiln 6B checkpoint.

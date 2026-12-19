@@ -118,6 +118,8 @@ install a wheel for a CUDA version that does not match the host.
 
 ## Qwen teacher data — opt-in, traceable, and human-reviewed
 
+See [QWEN_TEACHER_DATA.md](QWEN_TEACHER_DATA.md) for the complete generation-harness requirements, review workflow, provenance contract, and held-out-split rules.
+
 The generator and the trainer are separate processes. Qwen may create **candidate
 documents or candidate conversations** offline. The Foundry trainer never
 calls Qwen, imports Qwen weights, or uses Qwen's tokenizer. The data-preparation
@@ -149,7 +151,7 @@ Example document record:
     "model_revision": "immutable revision or exact local build",
     "generation_run_id": "run-2026-001",
     "generated_at": "2026-12-19T12:00:00Z",
-    "prompt_template_sha256": "64-character SHA-256 of the exact generation template"
+    "prompt_template_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   },
   "evidence_refs": [
     "https://primary-source.example/reference"
