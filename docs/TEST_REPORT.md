@@ -197,3 +197,11 @@ binary.
 - Real browser journeys with a live local model, real multi-turn conversations, real
   voice capture/playback, real training, merge, quantisation, benchmarks and
   clean-machine installation. See `docs/NEXT_STEPS.md` and `GATES.md` handoffs.
+
+### Test-stage summary (live deploy version 8399bea1)
+
+- `npm run a11y:audit` → 0 critical/serious/moderate/minor across 9 pages at mobile and desktop widths (18 checks).
+- `npm run audit:contrast` → pass (light/dark pairs); `npm run audit:design` could not run because its script expects a local server on 127.0.0.1:8788 that was not started.
+- `npm run test:browser` → 25 pass after adding the `/api/audio/status` stub; live `/app` signed-out console errors fixed by guarding API calls when signed out.
+- Convio browser service live checks: `/` and `/app` at 390 and 1440 → HTTP 200, no console errors, no failed requests, LCP 0.2–0.4 s, CLS ≤ 0.01. One harmless console warning about the `usb` Permissions-Policy token remains.
+- Root `TEST-PLAN.md` and `TEST-REPORT.md` written; real-model, voice, training, Firefox/WebKit, Lighthouse, link check and ZAP journeys remain open and are listed in them.

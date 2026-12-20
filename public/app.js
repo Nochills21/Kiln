@@ -2170,6 +2170,10 @@ async function loadAuth() {
 }
 
 async function loadSharedLearning() {
+  if (!state.auth.user) {
+    state.sharedLearning = { available: false, optedIn: false, loaded: true };
+    return;
+  }
   try {
     const response = await fetch('/api/learning/me');
     if (!response.ok) throw new Error('shared status unavailable');
@@ -3268,7 +3272,16 @@ async function start() {
   }
   renderResearchMode();
   renderAudioControls();
-  loadAudioStatus();
+  if (state.auth.user) {
+    loadAudioStatus();
+  } else {
+    setAudioState({
+      available: false,
+      stt: { ok: false },
+      tts: { ok: false },
+      message: 'Sign in to use the local speech service. Text chat keeps working.',
+    });
+  }
   updateSendButton();
   autosize();
   // Dashboard and landing actions can hand the studio a starting brief.
