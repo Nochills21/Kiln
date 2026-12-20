@@ -6,9 +6,10 @@ name: Uptime
 # the outside observer: when it fails, GitHub notifies the repository owner, so
 # an outage is not discovered by a visitor.
 #
-# It checks the two things that must work before anything else: /health says the
-# database and model assets are reachable, and / answers the landing page with
-# its security headers.
+# It checks the two things that must work before anything else: /api/status
+# reports the adopted base model and licence, and / answers the landing page
+# with its security headers. Hosted /health is expected to be 503 because the
+# local llama.cpp runtime stays on the user's loopback interface.
 on:
   schedule:
     - cron: '23 * * * *'
@@ -26,20 +27,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Health check
+      - name: Status check
         run: |
+          # /health also probes the loopback Kiln runtime, which a Cloudflare
+          # Worker cannot reach by design, so hosted /health legitimately returns
+          # 503. /api/status proves the Worker, D1-less routes and config are up
+          # and still name the adopted local base model and licence.
           set -o pipefail
-          response=$(curl -sS --max-time 20 -w '\n%{http_code}' "$SITE/health" || true)
+          response=$(curl -sS --max-time 20 -w '\n%{http_code}' "$SITE/api/status" || true)
           code=$(printf '%s' "$response" | tail -n 1)
           body=$(printf '%s' "$response" | sed '$d')
-          echo "GET /health -> $code"
+          echo "GET /api/status -> $code"
           echo "$body"
           if [ "$code" != "200" ]; then
-            echo "::error::/health answered ${code:-nothing}. A 503 means a check failed: $body"
+            echo "::error::/api/status answered ${code:-nothing}: $body"
             exit 1
           fi
-          printf '%s' "$body" | grep -q '"ok":true' \
-            || { echo "::error::/health answered 200 without ok:true"; exit 1; }
+          printf '%s' "$body" | grep -q '"base":"Qwen3-14B"' \
+            || { echo "::error::/api/status did not name Qwen3-14B"; exit 1; }
+          printf '%s' "$body" | grep -q '"baseLicense":"Apache-2.0"' \
+            || { echo "::error::/api/status did not name Apache-2.0"; exit 1; }
 
       - name: Landing page and headers
         run: |

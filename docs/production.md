@@ -1,11 +1,19 @@
 # Production deployment
 
-The Worker is deploy-ready in code. What is left is account-specific: a D1
-database id, OAuth credentials and a session secret. None of those belong in the
-repository.
+Kiln v0.0.1 is local-first. The Worker is deploy-ready in code for the web
+surface (landing, legal, auth, shared learning, published sites, research), but
+**inference stays on the user's computer**: a Cloudflare Worker cannot reach a
+loopback `llama-server`, so `/api/chat` on a hosted deployment answers
+`503 model_unavailable` / `runtime_unreachable` and there is no hosted fallback.
+The full product experience is `wrangler dev` + `npm run runtime:serve` on
+loopback (see `README.md` and `docs/local-model-runtime.md`).
+
+What is left for a hosted reachable domain is account-specific: a D1 database
+id, OAuth credentials, a session secret and deploy token. None of those belong
+in the repository.
 
 Run the check first. It reads `wrangler.jsonc` and `.dev.vars` and names what is
-still missing, without printing any value:
+still missing without printing any value:
 
 ```bash
 npm run deploy:check
@@ -18,50 +26,26 @@ npx wrangler login
 npx wrangler d1 create kiln-shared-learning
 ```
 
-Copy the returned `database_id` into the `DB` binding in `wrangler.jsonc`,
-replacing the placeholder. Then create the schema on the remote database:
+Copy the returned `database_id` into the `DB` binding in `wrangler.jsonc`. Then
+apply the schema to the remote database:
 
 ```bash
 npx wrangler d1 execute kiln-shared-learning --remote --file=worker/schema.sql
 ```
 
-Local development uses `npm run db:local`, which applies the same file to the
-Wrangler state directory.
+Local development uses `npm run db:local`, which applies the same idempotent
+file to `.wrangler/state`.
 
-## 2. Secrets
+## 2. Secrets and accounts
+
+Accounts: Cloudflare (Worker + D1 + optional R2), a Google OAuth client for
+sign-in, and optionally a Brave Search key. No model provider account is needed.
 
 ```bash
 npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 npx wrangler secret put AUTH_SECRET          # 32+ random bytes
 ```
-
-Set `KILN_OWNER_EMAILS` (comma-separated) as a plain variable if the owner-only
-training and memory APIs should be reachable after sign-in. Without it those
-routes answer 403.
-
-### Owner access, and the learning loop
-
-There are two ways in. The allowlist above is the simplest for one operator. The
-other is self-claim, which keeps the address out of the repository and survives
-a change of email:
-
-```bash
-npx wrangler secret put KILN_OWNER_CLAIM   # any 16+ character random string
-```
-
-Deploy, sign in, then paste the same value into **Settings → Owner access** and
-press Claim. The Worker checks it against the secret and sets a sealed cookie
-signed to that Google account; the account panel then reads `owner`.
-
-This is what turns on improving the deployment from its own use. Signed-in users
-who opt in contribute pairs; an owner reviews them at `/api/learning/pending`
-and approves or rejects them at `/api/learning/moderate`; the studio's account
-panel is the UI for it and reads `owner` once the claim lands. Approved pairs are
-what a retrain draws on: run `npm run teach:loop` locally, whose eval gate keeps
-the new weights only if neither eval set regresses. With no owner configured,
-both routes answer 403, so the site keeps answering from its current weights and
-contributed pairs sit unapproved.
 
 In the Google OAuth client, register the exact callback for the deployed origin:
 
@@ -72,323 +56,178 @@ https://<your-domain>/api/auth/google/callback
 A custom domain or proxy changes the callback; set `GOOGLE_REDIRECT_URI` to the
 registered value if the request origin is not the one Google sees.
 
-## 3. Sidecar
+Optional owner access for shared-learning moderation:
+
+- `KILN_OWNER_EMAILS` (plain variable, comma-separated) — simplest allowlist;
+  owner-only routes answer 403 without it.
+- or `KILN_OWNER_CLAIM` (16+ random characters, secret) — deploy, sign in, paste
+  the same value into **Settings → Owner access**, and claim; this sets a sealed
+  owner cookie for that Google account.
+
+Owner routes are `/api/learning/pending` and `/api/learning/moderate`. Approved
+pairs are dataset candidates only: they still pass the licence, provenance,
+dedup, PII and contamination gates in `training/adapt/gates.py` and human review
+before any future training run. The legacy `teach:loop` automation is retired.
+
+## 3. Research providers
 
 `BROWSER_SERVICE_URL` is not in `wrangler.jsonc`: the sidecar is private and
-loopback-only, so it is set per environment instead. Locally, put
-`BROWSER_SERVICE_URL=http://127.0.0.1:8790` in `.dev.vars` (gitignored).
+loopback-only, so a deployed Worker rejects a loopback value and uses
+`worker/research.js` directly instead.
 
-A deployed Worker rejects a loopback value by design: `sidecarBase()` in
-`worker/index.js` returns null when the sidecar host is loopback and the request
-origin is not, so research is answered by the Worker itself (`worker/research.js`)
-instead of forwarding to an unreachable address.
+On a deployment:
 
-## 3b. Research on the deployment
+- **Brave Search** (`wrangler secret put BRAVE_SEARCH_API_KEY`, alias
+  `BRAVE_API_KEY`) enables web search and page reading with citations.
+- **CyReSearch** scholarly index uses `RESEARCH_MCP_URL` in `wrangler.jsonc`
+  and needs no key.
+- `BROWSER_SERVICE_TOKEN` is optional for a remote research proxy.
 
-`worker/research.js` is the research path a deployed Worker can actually use.
-The private service holds a browser; the Worker holds two providers:
+`/api/status` reports `research`, `researchWeb` and `researchPapers`. With no
+provider, research is off and the UI says so; with only the literature index,
+general web questions answer `422 research_no_web_index` rather than pretending.
 
-- **Brave Search** for web questions. `wrangler secret put BRAVE_SEARCH_API_KEY`
-  adds it (or the `BRAVE_API_KEY` alias). The Worker reads the top pages itself
-  and cites what it read.
-- **CyReSearch** for evidence questions, over the MCP endpoint in
-  `RESEARCH_MCP_URL` (`wrangler.jsonc`). No key: the Worker calls
-  `search_research`, follows a verified open-access HTML copy when there is one,
-  and asks for APA references.
+## 4. Build, deploy and rollback
 
-`/api/status` reports what is connected: `research` for either provider,
-`researchWeb` for a web index and `researchPapers` for the literature index.
-With neither, `research:false` and every surface says research is off. With
-only the literature index, the site says so and a general web question answers
-422 `research_no_web_index` rather than pretending. Adding the Brave key needs
-no redeploy: the next `/api/status` reports web search and the copy switches.
+`npm run build` builds the studio preview and runs a `wrangler deploy --dry-run`.
+`npm run size:check` adds the model-asset and 10 MiB gzip gate.
 
-If both a sidecar and a provider are configured, the sidecar answers first.
-
-## 4. Build and deploy
-
-Deploys run in GitHub Actions (`.github/workflows/deploy.yml`): every push to
-`main`, or manually from the Actions tab. The workflow needs two repository
-settings, both set once:
+Deploys run in GitHub Actions (`.github/workflows/deploy.yml`) on every push to
+`main` or manually. Repository settings, set once:
 
 | Kind | Name | Value |
 |---|---|---|
-| secret | `CLOUDFLARE_API_TOKEN` | an account-owned token scoped to `Workers Scripts: Edit`, `Workers Scripts: Read`, `D1: Edit`, `D1: Read` and `Account Settings: Read`, on this account only |
+| secret | `CLOUDFLARE_API_TOKEN` | account-owned token scoped to Workers Scripts Edit/Read, D1 Edit/Read, Account Settings Read (add R2 Edit for backups) |
 | variable | `CLOUDFLARE_ACCOUNT_ID` | the 32-character account id |
 
-No deploy token is stored in the checkout. `.cf-token` is gone and stays
-gitignored if anyone creates one again.
+The workflow applies `worker/schema.sql` to remote D1, deploys, checks
+`/api/status` names Qwen3-14B / Apache-2.0, checks the landing page and headers,
+and checks signed-out `/api/sites` (401) and missing `/s/abcdefghij` (404).
 
-To rotate, create a replacement token with the same permissions, update the
-secret, confirm one deploy is green, and only then delete the old token in the
-Cloudflare dashboard (My Profile → API Tokens). Deleting first breaks the next
-run.
-
-Every deploy also applies `worker/schema.sql` to the remote D1 database with
-`wrangler d1 execute … --remote`. The file is idempotent, and this is why the
-token needs `D1: Edit`: a database without the `sites` table makes publishing
-answer 503 `sites_unavailable`.
-
-A local deploy still works with the same token in the environment:
+Local deploy with the same token:
 
 ```bash
-npm run size:check     # model assets, studio build, dry-run, 10 MiB gzip gate
-npm run deploy:check   # no blockers
+npm run size:check
+npm run deploy:check
 CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… npx wrangler deploy
 ```
 
-## 5. Smoke test the deployment
+Rollback:
 
-Use the real origin, signed out and signed in:
+```bash
+npx wrangler deployments list
+npx wrangler rollback [deployment-id]
+```
+
+Roll back the Worker code, then check `/api/status` and `/health` (see below).
+Database changes are additive/idempotent; use D1 Time Travel or a dump if a
+schema change caused the incident.
+
+## 5. Smoke test the deployed site
+
+The deployed Worker is signed-out for visitors; use the real origin:
 
 | Request | Expected |
 |---|---|
-| `GET /` | landing page, 200, `content-security-policy` header |
+| `GET /` | landing page, 200, CSP and security headers |
 | `GET /app` | sign-in gate for a signed-out visitor |
 | `GET /home` signed out | 302 to `/app` |
-| `GET /health` | 200 with `"ok": true` (503 means a real problem) |
+| `GET /api/status` | 200 naming Kiln / Qwen3-14B / Apache-2.0; `runtime.ok=false` on Cloudflare (loopback unreachable, expected) |
+| `GET /api/sites` signed out | 401 `sign_in_required` |
+| `GET /api/learning/me` signed out | 401 |
+| `POST /api/chat` from another origin | 403 |
+| `GET /does-not-exist` | 404 document, not the landing page |
+| `GET /s/abcdefghij` | 404; a miss is not the app shell |
 | `GET /robots.txt` | disallows `/app`, `/home`, `/memories`, `/settings`, `/health`, `/api/` |
 | `GET /sitemap.xml` | one absolute `<loc>` for the origin |
-| `GET /does-not-exist` | 404 document, not the landing page |
-| `GET /model/missing.json` | plain-text 404, not HTML |
-| `GET /api/sites` signed out | 401 `sign_in_required` |
-| `GET /s/abcdefghij` | 404: a published site is public, a miss is not the app shell |
+| `GET /health` on Cloudflare | 503 `status:"degraded"`, `checks.model.error:"runtime_unreachable"` (expected: local model is not on the internet) |
+| sign-in round trip | callback returns to `/app` with an `HttpOnly; SameSite=Lax` session cookie |
 
-Published sites are served at `/s/<id>` with `content-security-policy: sandbox
-…` (no `allow-same-origin`), so generated pages run in an opaque origin and can
-never read Kiln's cookies or call its API.
-| `GET /api/nope` | `{"error":"not_found"}` with 404 |
-| `POST /api/chat` from another origin | 403 |
-| sign-in round trip | callback returns to `/app` with a session cookie |
+Published sites are served at `/s/<id>` with `content-security-policy: sandbox …`
+(no `allow-same-origin`), so generated pages run in an opaque origin and cannot
+read Kiln cookies or call its API. Check the browser console on `/`, `/app` and
+`/settings` for CSP violations: no external script or connect host is allowed.
 
-Check the browser console on `/` and `/app` for CSP violations. The policy
-allows the inline bootstrap scripts and styles the pages ship with, and the WASM
-the browser embedding worker loads; anything else is a real finding.
-
-## 5b. Monitoring
+## 6. Monitoring, limits and logs
 
 ### `GET /health`
 
-Answers without a session, because a check that needed one could not tell "signed
-out" from "database gone". It runs one `SELECT 1` against D1 and one status read
-of `/model/weights.json`, parses nothing, and caches nothing:
+Answers without a session. It runs `SELECT 1` against D1 and `GET /models`
+against the loopback Kiln runtime, with 2.5 s timeouts, and caches nothing.
+`200` means database and runtime are both healthy; any failure is `503` with
+`status:"degraded"` and error codes (`db_unbound`, `db_no_answer`,
+`db_unreachable`, `runtime_unreachable`, `model_missing`, `upstream_error`),
+never exception text. `HEAD` returns the same status without a body.
 
-```json
-{
-  "ok": true,
-  "status": "ok",
-  "checkedAt": "2026-11-29T10:20:00.000Z",
-  "checks": { "db": { "ok": true }, "model": { "ok": true } }
-}
-```
-
-A failing check makes the answer `503` with `status: "degraded"` and a code, never
-the exception text (health is public, and SQL errors can carry query fragments):
-
-| Code | Meaning |
-|---|---|
-| `db_unbound` | the `DB` binding is missing from the deployment |
-| `db_no_answer` | the query returned no row |
-| `db_unreachable` | the query threw or took over 2.5s |
-| `assets_unbound` | the `ASSETS` binding is missing |
-| `model_asset_404` (etc.) | the model asset answered a non-200 status |
-| `model_asset_unreachable` | reading the asset threw or took over 2.5s |
-
-`HEAD` returns the same status with no body. Point an uptime monitor at
-`https://<domain>/health`; `503` is the failure signal.
-
-`.github/workflows/uptime.yml` is that monitor: hourly it checks `/health` for
-`200` and `"ok":true`, `/` for a 200 with a content-security-policy, and that
-`/api/sites`, `/api/learning/me` and account deletion still answer 401 signed
-out. A failing run notifies the repository owner, so an outage does not have to
-be discovered by a visitor. Run it by hand from **Actions → Uptime → Run
-workflow** after a deploy.
+Because hosted Workers cannot reach the loopback runtime, hosted `/health`
+returns 503 by design. Uptime (`uptime.yml`) therefore probes `/api/status`
+(200 + Qwen3-14B / Apache-2.0), `/` (200 + CSP) and signed-out 401 routes
+hourly; run it by hand after a deploy. `/health` is the readiness check for a
+local or self-hosted runtime reachable on loopback.
 
 ### Error capture
 
-Every request that ends in a 5xx — thrown or handled by the route itself, such as
-`shared_learning_not_initialized` — writes one structured line to `console.error`
-for Workers Logs (`observability` is already on):
+Every request that ends in a 5xx writes one structured line to `console.error`
+for Workers Logs (`observability` is enabled): event, status, method, path
+(without query), name, message, stack, ray. Headers, cookies and bodies are
+never logged.
 
-```json
-{ "event": "worker_error", "status": 500, "method": "GET", "path": "/api/chat",
-  "name": "TypeError", "message": "…", "stack": "…", "ray": "8f…" }
-```
+Set a Slack or Discord webhook with `npx wrangler secret put ERROR_WEBHOOK_URL`
+for alerts. Alerts are capped at five a minute per isolate and one per identical
+signature per five minutes.
 
-The path is logged without its query string. Headers, cookies and bodies are
-never included.
+### Usage limits and cost
 
-To be told rather than to look, set a Slack or Discord webhook (either payload
-shape is sent):
+Inference runs locally, so there is no per-token model bill. Worker usage has no
+inference cost; D1 and Workers have Cloudflare plan limits. Application limits
+in `worker/index.js`: 80 requests/day per client for chat, 20/day for research,
+40/day for sharing, with `429 rate_limited` and `retry-after` until UTC midnight.
+Research requests also have a timeout mapped to `503 research_timeout`.
 
-```bash
-npx wrangler secret put ERROR_WEBHOOK_URL
-```
+Prompts and outputs are not logged by the Worker. Shared learning is opt-in per
+account and owner-moderated; device memory is local-only and consent-gated.
+Locally, `.env` and `.dev.vars` are gitignored; rotate or remove legacy provider
+keys (see `docs/SECURITY_REVIEW.md` F1).
 
-Alerts are capped at five a minute per isolate and one per identical signature
-per five minutes, so a repeating bug does not flood the channel. Logs are never
-capped. Without the variable, capture is log-only and the Worker behaves the same.
+## 7. Backups and restore (D1)
 
-## 6. Backups and restore
+Two layers:
 
-Three layers, cheapest first. Time Travel answers "undo the last hour"; the
-nightly export answers "the database is gone"; both are needed.
+- **Time Travel** (always on): restore to any minute in the last 30 days on
+  Workers Paid / 7 days on Free. `npx wrangler d1 time-travel info kiln-shared-learning`
+  to get a bookmark, `… time-travel restore kiln-shared-learning --timestamp …`
+  to restore; save the returned undo bookmark. Ten restores per ten minutes.
+- **Nightly export** (`.github/workflows/d1-backup.yml`, 03:17 UTC): exports
+  `kiln-shared-learning`, verifies tables from `worker/schema.sql`, records
+  SHA-256, stores in R2 bucket `kiln-d1-backups` with a stable `latest.sql`
+  alias, and uploads a 90-day workflow artifact. Requires R2 enabled on the
+  account, the bucket created, and `Workers R2 Storage: Edit` on the token.
 
-### Time Travel (no setup)
-
-Cloudflare keeps every D1 database restorable to any minute within the last 30
-days on Workers Paid, or 7 on Workers Free. It is always on, needs no
-configuration, and a restore costs nothing extra.
-
-```bash
-# the bookmark for "now": keep it, it is how a mistaken restore is undone
-npx wrangler d1 time-travel info kiln-shared-learning
-npx wrangler d1 time-travel info kiln-shared-learning --timestamp 2026-11-28T14:00:00Z
-npx wrangler d1 time-travel restore kiln-shared-learning --timestamp 2026-11-28T14:00:00Z
-```
-
-The restore overwrites the live database in place and returns a bookmark for the
-state just before it, so write that down. A database allows ten restores per ten
-minutes. It is the right tool for a bad migration or a mistaken `DELETE` inside
-the window; outside the window, use a dump. `wrangler d1 info kiln-shared-learning`
-shows `version: production`, which a restorable database must be on.
-
-### Nightly export to R2
-
-`.github/workflows/d1-backup.yml` runs daily at 03:17 UTC (or from **Actions →
-D1 backup → Run workflow**). It exports `kiln-shared-learning` with
-`wrangler d1 export --remote`, refuses to continue if the dump is empty or is
-missing any table declared in `worker/schema.sql` (the list is read from that
-file, so a new table is covered without editing the workflow), records its
-SHA-256, and stores it twice:
-
-| Where | Key | Kept for |
-|---|---|---|
-| R2 bucket `kiln-d1-backups` | `kiln-shared-learning/<YYYY-MM-DDTHH-MMZ>.sql` | lifecycle rule (below) |
-| R2 bucket, stable alias | `kiln-shared-learning/latest.sql` | overwritten nightly |
-| Workflow artifact `d1-backup-<stamp>` | the dump and its checksum | 90 days |
-
-The artifact is uploaded before R2 on purpose: a broken token still leaves a
-restorable copy for the run while the token is fixed.
-
-Scheduled workflows only run from the default branch, so the job starts on the
-first day after this file is on `main`. Its remote path has not run yet: R2 is
-not enabled on the account, so the first green run is the real proof. The dump,
-verification and restore commands it uses were rehearsed locally (below).
-
-Setup, once:
-
-1. Enable R2 on the account (Cloudflare dashboard → R2 → *Enable R2*). The API
-   answers `Please enable R2 through the Cloudflare Dashboard` until this is done.
-2. Create the bucket:
-   ```bash
-   npx wrangler r2 bucket create kiln-d1-backups
-   ```
-3. Add the `Workers R2 Storage: Edit` scope to the `CLOUDFLARE_API_TOKEN` used by
-   the deploy and backup jobs. Without it the backup run fails at the upload step
-   with an explicit message rather than writing nothing.
-4. Optional but recommended, expire stored dumps after a year (`latest.sql` is
-   rewritten every night, so the rule keeps that key alive):
-   ```bash
-   npx wrangler r2 bucket lifecycle add kiln-d1-backups expire-dated \
-     kiln-shared-learning/ --expire-days 365
-   ```
-
-A dump contains account email addresses and published page bodies. The bucket
-is private by default; do not add a public `r2.dev` domain to it, and treat an
-downloaded dump like the database itself.
-
-### Restore from a dump
-
-`wrangler d1 export` writes plain `CREATE TABLE` statements plus `INSERT`s with
-quoted table names, so it imports into an **empty** database. Restoring into a
-database that still has the tables fails on `table already exists`, which is why
-the steps below create a new one and swap the binding.
+Restore into a fresh database and swap the binding:
 
 ```bash
-# 1. fetch the newest dump
 npx wrangler r2 object get kiln-d1-backups/kiln-shared-learning/latest.sql \
   --remote --file backup.sql
-
-# 2. restore into a fresh database
 npx wrangler d1 create kiln-restore
 npx wrangler d1 execute kiln-restore --remote --file=backup.sql
-
-# 3. check it before trusting it
-npx wrangler d1 execute kiln-restore --remote --command \
-  "SELECT (SELECT COUNT(*) FROM sites) AS sites,
-          (SELECT COUNT(*) FROM learned_pairs) AS pairs,
-          (SELECT COUNT(*) FROM learning_opt_in) AS opt_in"
-
-# 4. point production at it
-#    replace database_id in wrangler.jsonc with the id step 2 printed, then push
-#    (or run the deploy job); the schema step is a no-op on a restored database
+# check counts, then update database_id in wrangler.jsonc and redeploy
 ```
 
-Step 4 is a deploy, so the Worker and the data move together. To move rows back
-into the existing database instead, delete the tables first (`DROP TABLE sites`,
-… for each table in `worker/schema.sql`), then `d1 execute --remote --file=backup.sql`
-against `kiln-shared-learning`; the schema file is reasserted by the next deploy.
+A dump contains account email addresses and published page bodies; the bucket is
+private — do not add a public R2 domain.
 
-### Rehearsing a restore locally
+## 8. Headers the Worker sets
 
-This is the checkpoint that proves the dump is complete; it was last run on
-2026-11-29 against wrangler 4.163.0 with the result below. It uses a throwaway
-config so the repository's own `.wrangler/state` is not touched:
-
-```bash
-ROOT=$(pwd)
-WORK=$(mktemp -d)/kiln-restore-check && mkdir -p "$WORK" && cd "$WORK"
-cat > wrangler.jsonc <<'JSON'
-{ "name": "kiln-backup-check",
-  "d1_databases": [{ "binding": "DB", "database_name": "kiln-shared-learning",
-                     "database_id": "00000000-0000-0000-0000-000000000000" }] }
-JSON
-W="node $ROOT/node_modules/wrangler/bin/wrangler.js"
-
-$W d1 execute kiln-shared-learning --local --file="$ROOT/worker/schema.sql"
-# …insert a row into each table, or copy a real dump in place of the export…
-$W d1 export kiln-shared-learning --local --output backup.sql
-rm -rf .wrangler/state                       # the database is gone
-$W d1 execute kiln-shared-learning --local --file=backup.sql
-$W d1 execute kiln-shared-learning --local --command \
-  "SELECT (SELECT COUNT(*) FROM sites) AS sites, (SELECT COUNT(*) FROM learned_pairs) AS pairs"
-```
-
-If those counts match the counts before the `rm`, the dump is complete. The
-same commands with `--remote` (and a token) are the production restore.
-
-The 2026-11-29 run seeded two `learned_pairs`, one `learning_opt_in`, one `site`,
-one `session_cutoffs` and one `rate_limits` row. The export was 2,334 bytes with
-seven `INSERT`s and all five tables plus their indexes; after deleting the state
-directory and importing the dump, the counts were `2 / 1 / 1 / 1 / 1` and the
-site row kept its id, title, size and owner. Uploading that file to a local R2
-bucket and downloading it back gave a byte-identical copy (`shasum` equal).
-
-## Headers the Worker sets
-
-Every response passes through `worker/http.js`:
-
-- `content-security-policy` with `default-src 'self'`, no plugins, no external
-  scripts, `frame-ancestors 'self'` (the studio preview is a srcdoc child of the
-  same origin). Two third-party hosts are named, both for the browser sentence
-  model:
-  - Hugging Face (`*.huggingface.co`, `*.hf.co`) serves the q8 BGE weights on
-    first use; the browser caches them and prompts are embedded on the device.
-  - `cdn.jsdelivr.net` serves the pinned `onnxruntime-web` build the vendored
-    transformers bundle loads. Self-hosting it was tried: the asyncify WASM it
-    requires is 26,861,777 bytes, over Cloudflare's 25 MiB per-asset limit, and
-    the smaller build is ABI-incompatible.
-
-  Blocking either host silently reduces Kiln to word matching, so both are
-  deliberate. Everything else, including all other external scripts and
-  connections, is refused.
-- `x-content-type-options: nosniff`
-- `x-frame-options: DENY`
-- `referrer-policy: strict-origin-when-cross-origin`
-- `permissions-policy` denying camera, microphone, geolocation, payment, USB
-- `cross-origin-opener-policy: same-origin`
-- `strict-transport-security` on HTTPS requests only
-
-A thrown handler returns a branded 500 for documents and `{"error":"internal"}`
-for API routes. The error text goes to `console.error`, never to the reply.
+`worker/http.js` hardens every response: CSP `default-src 'self'`,
+`base-uri 'self'`, `object-src 'none'`, `frame-ancestors 'self'`,
+`form-action 'self'`, `img-src 'self' data: blob:`, `font-src 'self' data:`,
+`style-src 'self' 'unsafe-inline'`, `script-src 'self' 'unsafe-inline'`,
+`worker-src 'self'`, `connect-src 'self'`, `frame-src 'self' blob: data:`,
+`media-src 'self' data: blob:`, `manifest-src 'self'`; plus
+`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`
+denying camera/microphone/geolocation/payment/USB,
+`Cross-Origin-Opener-Policy: same-origin`, and HSTS on HTTPS only. No external
+script or connect host is allowed after v0.0.1. A thrown handler returns a
+branded 500 document or `{"error":"internal"}`; error text goes to
+`console.error`, never to the reply.

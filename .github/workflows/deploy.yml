@@ -31,13 +31,9 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # public/model is generated and gitignored. A checkout without it uploads
-      # a Worker that answers 503 model_unavailable however green the upload is.
-      - name: Build model assets and the studio bundle
-        run: |
-          npm run model:assets
-          npm run studio:build
-          test -s public/model/weights.json
+      # The studio preview bundle is built into public/preview at deploy time.
+      - name: Build the studio bundle
+        run: npm run studio:build
 
       # Published sites live in D1, so a Worker whose database predates the
       # feature would answer 503 sites_unavailable. The schema file is
@@ -56,17 +52,29 @@ jobs:
 
       - name: Smoke test the deployed site
         run: |
+          # A deployed Worker cannot reach a loopback llama.cpp runtime, so
+          # /api/status reports runtime.ok=false by design; it must still answer
+          # 200 and name the pinned local base and licence. /app pages must load.
           for attempt in $(seq 1 10); do
             code=$(curl -s -o /tmp/status.json -w '%{http_code}' "$SITE/api/status")
-            if [ "$code" = "200" ] && grep -q '"configured":true' /tmp/status.json; then
-              echo "Worker answered 200 with a loaded model"
+            if [ "$code" = "200" ] \
+              && grep -q '"base":"Qwen3-14B"' /tmp/status.json \
+              && grep -q '"baseLicense":"Apache-2.0"' /tmp/status.json; then
+              echo "Worker answered 200 naming Qwen3-14B / Apache-2.0"
               exit 0
             fi
             sleep 5
           done
-          echo "deployed Worker never answered a healthy /api/status" >&2
+          echo "deployed Worker never answered the expected /api/status" >&2
           cat /tmp/status.json >&2 || true
           exit 1
+
+      - name: Smoke test the landing page
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/")
+          echo "GET / -> $code (want 200)"
+          test "$code" = "200"
+          curl -sS -D - -o /dev/null "$SITE/" | grep -qi '^content-security-policy:'
 
       - name: Smoke test publishing
         run: |

@@ -42,14 +42,35 @@ what is tested, what was measured and what is planned.
   assets, KACF, collective/federated experiments, legacy experiments, Android,
   Electron desktop, tracked caches and stale images removed.
 
+## Tested in the v0.0.1 reset
+
+- Full Node suite: **518 pass, 5 pre-existing Windows failures, 1 skipped**
+  (524 tests); the 5 failures are EPERM/symlink and Windows allowlist tests
+  that also failed before the reset (see `docs/TEST_REPORT.md`).
+- Browser page tests (`npm run test:browser`): **25 pass**. Browser package
+  (`npm run browser:test`): **76 pass**.
+- axe accessibility: **0 serious/critical** across 8 pages at 390/1440 px;
+  design audit **0 findings**; responsive 360–1920 **no horizontal overflow**;
+  Lighthouse mobile landing **99 performance / 100 accessibility / 100 best
+  practices / 100 SEO** (LCP 1.0 s, CLS 0, TBT 130 ms); Linkinator **27 links
+  all 200**.
+- Security review (`docs/SECURITY_REVIEW.md`): `npm audit` **0
+  vulnerabilities**, `gitleaks git` **no leaks**, CSP tightened; remaining
+  items are local legacy keys (F1, user action) and unavailable scanners
+  (Semgrep/OSV/ZAP).
+- Eval harness tests: 5 pass; real baseline still `not_run`.
+
 ## Not run / not measured on this machine
 
 - No CUDA GPU (`nvidia-smi` missing): real CPT/SFT/DPO training was **not run**.
 - The 9 GB Qwen3-14B GGUF was **not downloaded**; no local inference benchmark,
   load time, TTFT, tokens/s, RAM/VRAM or quality score has been measured yet.
 - `eval:baseline` records `status: "not_run"` until a runtime is available.
-- Browser/Playwright suites were not run here (no browser check performed in
-  this reset); unit suites only.
+- Live model chat/build journeys in a browser, live preview deployment and
+  Convio browser checks were not performed: no runtime/model here, and
+  `wrangler deploy --temporary` refuses because wrangler is already
+  Cloudflare-authenticated. Local Playwright checks ran against `wrangler dev`.
+  See `docs/LAUNCH_CHECKLIST.md` for open launch items.
 
 ## Planned (not implemented)
 

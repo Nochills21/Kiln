@@ -67,11 +67,50 @@ Optional environment (`.dev.vars` for Wrangler, `.env` for scripts):
 ```bash
 npm run typecheck                      # syntax checks + TypeScript for core/browser/studio
 npm test                               # Node test suite (skips browser tests)
-node --test tests/model-manager.test.mjs tests/runtime.test.mjs tests/intelligence.test.mjs tests/training-pipeline.test.mjs
+npm run test:browser                   # Playwright/jsdom page journeys
+npm run browser:test                   # Playwright browser package tests
+node --test tests/eval-runner.test.mjs # offline tests of the frozen eval harness
 npm run train:test                     # Python adaptation pipeline tests (no GPU needed)
 npm run verify:reset                   # reset invariants: manifest, legacy removal, docs, brain
 npm run eval:baseline                  # frozen baseline suite; records "not_run" if no runtime
+npm run dev -- --port 8787 --ip 127.0.0.1   # then, in another shell:
+npm run a11y:audit -- http://127.0.0.1:8787  # axe WCAG A/AA
+node scripts/design-audit.mjs http://127.0.0.1:8787
 ```
+
+See `TEST-PLAN.md`, `docs/TEST_REPORT.md` and `docs/SECURITY_REVIEW.md`.
+
+## Deploy, secrets, accounts and rollback
+
+Kiln v0.0.1 is local-first: run it with `npm run dev` + `npm run runtime:serve`.
+A hosted Cloudflare Worker serves the landing/legal pages, auth, shared
+learning, published sites and research, but **cannot reach your loopback
+llama.cpp runtime** — hosted `/api/chat` deliberately returns `503
+model_unavailable` with no hosted fallback, and hosted `/health` reports
+degraded for the same reason.
+
+The deployment code is ready; a live deploy is an open handover item. Full
+sequence and exact commands are in `docs/production.md` and
+`docs/LAUNCH_CHECKLIST.md`. Summary:
+
+- **Accounts:** Cloudflare (Worker + D1, optional R2 for backups), Google OAuth
+  client for sign-in, optional Brave Search key for web research. No model
+  provider account is used.
+- **Secrets:** set with `wrangler secret put GOOGLE_CLIENT_ID`,
+  `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET` (32+ chars), optionally
+  `KILN_OWNER_CLAIM` / `KILN_OWNER_EMAILS`, `BRAVE_SEARCH_API_KEY`,
+  `ERROR_WEBHOOK_URL`. Deploy uses repository secret `CLOUDFLARE_API_TOKEN` and
+  variable `CLOUDFLARE_ACCOUNT_ID`. Run `npm run deploy:check` first; it prints
+  no secret values.
+- **Database:** set the real `database_id` in `wrangler.jsonc`, apply
+  `worker/schema.sql` with `--remote`, and keep the D1 backup workflow's R2
+  bucket/private storage.
+- **Rollback:** `npx wrangler deployments list`, then
+  `npx wrangler rollback <deployment-id>`; for data, use D1 Time Travel or the
+  nightly dump in `docs/production.md`.
+- **Current blocker:** `npx wrangler deploy --temporary` refuses on this machine
+  because wrangler is already authenticated with Cloudflare; publishing to the
+  user's real Cloudflare account requires their approval.
 
 ## Training
 
@@ -90,7 +129,9 @@ hardware.
 - `docs/PERFORMANCE.md` — hardware profiles and measurement method.
 - `docs/ROADMAP.md` — implementation sequence.
 - `docs/STATUS.md` — what is implemented, tested, measured and not run.
-- `docs/SECURITY_REVIEW.md`, `docs/TEST_REPORT.md` — release gate records.
+- `docs/SECURITY_REVIEW.md`, `docs/TEST_REPORT.md`, `TEST-PLAN.md` — test and security gate records.
+- `docs/production.md` — deploy, secrets, accounts, rollback, backups and monitoring.
+- `docs/LAUNCH_CHECKLIST.md` — launch checklist with done / not applicable / open items.
 
 ## Licence
 
