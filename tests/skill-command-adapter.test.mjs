@@ -120,17 +120,51 @@ test('command registration rejects relative executables and malformed environmen
 
 test('command environment is empty unless host allowlists inherited names', async (t) => {
   const root = await fixture(t);
+  const previousSecret = process.env.KILN_TEST_SECRET;
+  const previousAllowed = process.env.KILN_TEST_ALLOWED;
+  process.env.KILN_TEST_SECRET = 'must-not-leak';
+  process.env.KILN_TEST_ALLOWED = 'allowed-value';
+  t.after(() => {
+    if (previousSecret === undefined) delete process.env.KILN_TEST_SECRET;
+    else process.env.KILN_TEST_SECRET = previousSecret;
+    if (previousAllowed === undefined) delete process.env.KILN_TEST_ALLOWED;
+    else process.env.KILN_TEST_ALLOWED = previousAllowed;
+  });
+  const childScript = 'process.stdout.write(JSON.stringify(process.env))';
   const handlers = createCommandCapabilityHandlers({
     root,
     commands: {
       inspect: nodeCommand((args) => {
-        assert.deepEqual(args, ['-e', 'process.stdout.write(Object.keys(process.env).join(","))']);
+        assert.deepEqual(args, ['-e', childScript]);
         return args;
       }),
+      allowlisted: {
+        executable: process.execPath,
+        envAllowlist: ['KILN_TEST_ALLOWED'],
+        validateArgs: (args) => {
+          assert.deepEqual(args, ['-e', childScript]);
+          return args;
+        },
+      },
     },
   });
   const result = await handlers['terminal.run']({
-    input: { command: 'inspect', args: ['-e', 'process.stdout.write(Object.keys(process.env).join(","))'] },
+    input: { command: 'inspect', args: ['-e', childScript] },
   });
-  assert.equal(result.stdout, '');
+  const childEnv = JSON.parse(result.stdout || '{}');
+  assert.equal(Object.hasOwn(childEnv, 'KILN_TEST_SECRET'), false, 'unlisted host variable leaked into the child');
+  if (process.platform === 'win32') {
+    // Windows always supplies a small set of system variables to a new process.
+    const windowsSystemVars = /^(HOMEDRIVE|HOMEPATH|LOGONSERVER|PATH|SYSTEMDRIVE|SYSTEMROOT|TEMP|TMP|USERDOMAIN|USERNAME|USERPROFILE|WINDIR)$/;
+    const unexpected = Object.keys(childEnv).filter((key) => !windowsSystemVars.test(key));
+    assert.deepEqual(unexpected, [], 'only Windows system variables may appear without an allowlist');
+  } else {
+    assert.deepEqual(Object.keys(childEnv), []);
+  }
+  const allowed = await handlers['terminal.run']({
+    input: { command: 'allowlisted', args: ['-e', childScript] },
+  });
+  const allowedEnv = JSON.parse(allowed.stdout);
+  assert.equal(allowedEnv.KILN_TEST_ALLOWED, 'allowed-value');
+  assert.equal(Object.hasOwn(allowedEnv, 'KILN_TEST_SECRET'), false, 'unlisted host variable leaked into the allowlisted child');
 });

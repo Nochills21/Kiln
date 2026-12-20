@@ -213,5 +213,60 @@ Changed attack surface and controls:
 - `npm audit` and `npm audit --omit=dev` → **0 vulnerabilities**.
 - OSV-Scanner, Semgrep, Docker/ZAP and pip-audit are not installed here and
   were not run; this is recorded as an open verification gap, not a pass.
-- Convio security report written to root `SECURITY-REVIEW.md`; no critical or
+- Convio security report written to root `SECURITY-REVIEW.md` (now preserved in this file); no critical or
   high code finding is open.
+
+---
+
+## Preserved security-stage report (v0.0.2, 2026-12-20, moved from root)
+
+Scope: the Kiln Worker app, chat studio UI, local audio service, training
+scripts and repository history after commit `8ef948a`.
+
+### Attack surface map
+
+- Public landing/legal pages and signed-in app pages (`/app`, `/home`,
+  `/settings`, `/memories`) served by the Cloudflare Worker.
+- API routes: auth (Google OAuth + signed session cookie), `/api/chat`
+  (streams from the loopback runtime; no hosted fallback), `/api/status`,
+  `/health`, deterministic builder endpoints, learning/sites routes, and
+  `/api/audio/status`, `/api/audio/transcribe`, `/api/audio/speak`.
+- Local loopback services: `llama-server` (`127.0.0.1:18080`) and the audio
+  service (`127.0.0.1:18081`), never exposed publicly.
+- Inputs: prompts, persona custom instructions, uploaded WAV recordings, speak
+  text, device-local memories/conversations, auth callbacks.
+- Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`,
+  `KILN_OWNER_EMAILS`, optional `KILN_AUDIO_TOKEN` in host/local env only;
+  `.env` and `.dev.vars` are gitignored.
+
+### Scanner results
+
+| Check | Result |
+|---|---|
+| `gitleaks git -v` (1,071 commits, 54.6 MB) | **no leaks found** |
+| `gitleaks dir .` | 5 matches, all in gitignored local `.env` and `.dev.vars`; no tracked or committed file matches. Keep private and rotate keys if ever shared. |
+| `npm audit` / `npm audit --omit=dev` | **0 vulnerabilities** |
+| OSV-Scanner, Semgrep, OWASP ZAP (Docker), pip-audit | not installed / Docker unavailable; not run |
+
+### Findings
+
+| Finding | Severity | Where | Status |
+|---|---|---|---|
+| Audio proxy could forward to a remote host | High | `worker/index.js`, `audio/service.mjs` | Fixed: loopback http only, rejected before fetch (tested). |
+| Audio routes had no caller limits | Medium | `worker/index.js` | Fixed: sign-in, same-origin POST, 40/day, 20 MB WAV cap, 2000-char speak cap. |
+| Microphone blocked site-wide while voice UI records | Low | `worker/http.js` | Fixed: `microphone=(self)`; camera, geolocation, payment stay denied. |
+| Audio CLI invocation could allow argument injection | High if unfixed | `audio/service.mjs` | Fixed: `spawn(..., { shell: false })`, fixed flag arrays, validated language codes, temp dirs, 60 s timeout. |
+| Live API keys in local `.env` / `.dev.vars` | Medium local hygiene | gitignored files | Open by design, documented; rotate if ever shared. |
+| Unbounded `body.mode` could alter system prompt | Low | `worker/index.js` | Fixed: allow-list `chat|build|code|reason`. |
+| Chat title rename could inject markup | Medium if unfixed | `public/app.js` | Fixed: escaped in history list and archive; code copy uses `textContent`. |
+| Prompt injection from user/retrieved content | Medium | runtime prompt/context | Open by design; real-model prompt-injection tests need a loaded runtime. |
+| API keys only in server env | Info | `.env`, Worker secrets | Verified: no secrets in client bundle; gitleaks clean. |
+| Parameterised SQL and ownership checks | Info | `worker/*.js` | Bound parameters and server-side ownership checks on learning, sites, deletion and status routes. |
+
+### Open items and conclusion
+
+No critical or high code finding is open. OSV-Scanner, Semgrep, ZAP and
+pip-audit were unavailable locally; run them before a public launch. Real-model
+prompt injection, generated-app sandboxing and voice-service behaviour were
+not exercised without a model, audio binaries or Docker. Remaining open items
+are environmental or need a working runtime.

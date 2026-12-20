@@ -1,30 +1,57 @@
-// Gate helper: evaluation files must stay not_run while no runtime can produce scores.
-import { readFileSync } from 'node:fs';
+// Gate helper: evaluation files must be honest records.
+// Each report is either a valid unmeasured record (not_run/blocked, no score)
+// or a valid measured report that matches its frozen suite and carries evidence.
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  classifyReport,
+  validateMeasuredReport,
+  validateUnmeasuredReport,
+} from './eval-measured-check.mjs';
 
-const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
-const baseline = read('eval/baseline-results/latest.json');
-const identity = read('eval/identity-results/latest.json');
+const targets = [
+  { name: 'baseline', report: 'eval/baseline-results/latest.json', suite: 'eval/baseline-suite.json', tasks: 24, model: 'kiln-v0.0.2-base' },
+  { name: 'identity', report: 'eval/identity-results/latest.json', suite: 'eval/identity-suite.json', tasks: 12, model: 'kiln-v0.0.2-base' },
+];
 
 const problems = [];
-if (baseline.status !== 'not_run' || baseline.reason !== 'runtime_unreachable') {
-  problems.push('baseline result is not an honest not_run/runtime_unreachable record');
+const reports = {};
+for (const target of targets) {
+  let report;
+  try {
+    report = JSON.parse(fs.readFileSync(target.report, 'utf8'));
+  } catch (error) {
+    problems.push(`${target.name}: cannot read report (${error.message})`);
+    continue;
+  }
+  reports[target.name] = report;
+  if (report.status === 'measured') {
+    problems.push(...validateMeasuredReport(report, { suitePath: target.suite, label: target.name }));
+  } else {
+    problems.push(...validateUnmeasuredReport(report, { suitePath: target.suite, label: target.name }));
+    if (report.status === 'not_run') {
+      if (report.tasks !== target.tasks) problems.push(`${target.name}: task count does not match the frozen suite`);
+      if (report.model !== target.model) problems.push(`${target.name}: record must name the ${target.model} label`);
+      if (report.reason !== 'runtime_unreachable') problems.push(`${target.name}: not_run reason must be runtime_unreachable`);
+    }
+  }
 }
-if (identity.status !== 'not_run' || identity.reason !== 'runtime_unreachable') {
-  problems.push('identity result is not an honest not_run/runtime_unreachable record');
-}
-if (baseline.model !== 'kiln-v0.0.2-base' || identity.model !== 'kiln-v0.0.2-base') {
-  problems.push('evaluation records must name the kiln-v0.0.2-base label');
-}
-if (baseline.tasks !== 24 || identity.tasks !== 12) {
-  problems.push('evaluation task counts do not match the frozen suites');
-}
-if (baseline.overall !== null || identity.overall !== null) {
-  problems.push('a not_run report must not carry a score');
-}
+
 if (problems.length) {
   for (const problem of problems) console.error(problem);
   process.exit(1);
 }
-console.log(
-  `EVAL NOT_RUN HONEST baseline=${baseline.tasks} identity=${identity.tasks} model=${baseline.model}`,
-);
+const classes = {
+  baseline: classifyReport(reports.baseline),
+  identity: classifyReport(reports.identity),
+};
+if (classes.baseline === 'not_run' && classes.identity === 'not_run') {
+  const { baseline, identity } = reports;
+  console.log(
+    `EVAL NOT_RUN HONEST baseline=${baseline.tasks} identity=${identity.tasks} model=${baseline.model}`,
+  );
+} else {
+  console.log(
+    `EVAL RECORDS HONEST baseline=${classes.baseline} identity=${classes.identity} model=${reports.baseline.model}`,
+  );
+}

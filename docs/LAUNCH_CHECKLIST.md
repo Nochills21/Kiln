@@ -135,3 +135,46 @@ Blocked before any real release (do not claim complete):
 - [ ] Verify the new chat UI and voice journeys in a browser with the local runtime, microphone and audio components.
 - [ ] Record hardware benchmarks and test a clean-machine install.
 - [ ] Review browser-served production assets after deployment (avatar, CSS, setup card) in a real browser.
+
+---
+
+## Preserved launch-stage report (v0.0.2, 2026-12-20, moved from root)
+
+Live URL: https://kiln.zaidthaersaadeh.workers.dev (Cloudflare Worker `kiln`,
+HTTPS, version `8399bea1-d165-43d0-a110-c0e3230c9fd5`; rollback target
+`3f060661-53e5-4989-9115-68864578768d`). Detailed items live in the checklist
+above.
+
+- **Deploy:** typecheck and build checks pass; Worker secrets set on the host
+  (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`,
+  `KILN_OWNER_EMAILS`); `.env`/`.dev.vars` local and gitignored; gitleaks git
+  clean; no secret in client bundle; production D1 schema applied; no new
+  migrations. Open: custom domain not configured; HSTS is visible only on a
+  custom domain, not on `workers.dev`.
+- **Search and sharing:** landing and studio have unique titles and meta
+  descriptions, `lang="en"`; landing and legal pages have Open Graph tags and
+  a served `public/og.png`; `robots.txt` and `sitemap.xml` routes exist; icons
+  and a real 404 page exist (checked live). Open: canonical tags not set on
+  every page; no Twitter card tags or separate 1200x630 card image.
+- **Commerce, email:** not applicable; no store, payments or transactional
+  email. Sign-in is Google OAuth; no sending endpoint.
+- **Legal and privacy:** privacy and terms pages return 200 live; no
+  non-essential cookies or analytics, so no cookie banner is needed. Open:
+  legal contact/imprint details before a commercial launch if required.
+- **Observability:** error capture hook exists (`worker/alerts.js`, optional
+  `ERROR_WEBHOOK_URL` secret); not configured on the deployment — open. Uptime
+  and analytics not configured (hourly workflow exists, no GitHub schedule set
+  up). Usage limits enforced server-side: chat 80/day, research 20/day, share
+  40/day, audio 40/day. No prompt/output logging by default; shared learning is
+  opt-in only.
+- **Handover:** README covers run, deploy, secrets, accounts, rollback and
+  training; `docs/production.md` has operational detail. Test and security
+  reports linked. Next steps and blockers documented in `docs/STATUS.md`,
+  `docs/NEXT_STEPS.md` and `docs/TRAINING_PLAN.md`.
+
+Still open before a real Kiln release (not blockers to the foundation deploy):
+real base GGUF download and local runtime; real baseline and identity scores;
+GPU SFT/DPO training, adapter merge, Q4/Q5/Q6 export and evaluation; real
+voice hardware test; builder journeys with a real model; hardware benchmarks;
+Firefox/WebKit/Lighthouse/ZAP checks; clean-machine install; custom domain,
+OG/Twitter image, error webhook and uptime monitoring.

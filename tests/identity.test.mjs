@@ -35,8 +35,18 @@ test('personality v2 prompt carries identity, values, honesty, Arabic and bounda
 test('identity dataset has English and Arabic multi-turn SFT examples and preference pairs', () => {
   const sft = readLines(SFT);
   const dpo = readLines(DPO);
-  assert.ok(sft.length >= 12, `expected at least 12 SFT records, got ${sft.length}`);
-  assert.ok(dpo.length >= 8, `expected at least 8 DPO pairs, got ${dpo.length}`);
+  assert.ok(sft.length >= 40, `expected at least 40 SFT records, got ${sft.length}`);
+  assert.ok(dpo.length >= 20, `expected at least 20 DPO pairs, got ${dpo.length}`);
+  const ids = new Set([...sft, ...dpo].map((record) => record.id));
+  assert.equal(ids.size, sft.length + dpo.length, 'record ids must be unique');
+  const train = sft.filter((record) => record.split === 'train');
+  const val = sft.filter((record) => record.split === 'val');
+  assert.ok(train.length >= 30, `expected at least 30 training conversations, got ${train.length}`);
+  assert.ok(val.length >= 2, `expected at least 2 validation conversations, got ${val.length}`);
+  assert.equal(train.length + val.length, sft.length, 'every SFT record needs a train or val split');
+  assert.ok(sft.filter((record) => record.language === 'ar').length >= 8, 'expected at least 8 Arabic SFT conversations');
+  assert.ok(sft.filter((record) => record.messages.length >= 4).length >= 8, 'expected several multi-turn SFT conversations');
+  assert.ok(dpo.some((pair) => /[\u0600-\u06FF]/.test(pair.prompt)), 'expected Arabic DPO pairs');
   assert.ok(sft.some((r) => r.language === 'en'));
   assert.ok(sft.some((r) => r.language === 'ar'));
   assert.ok(sft.some((r) => r.messages.length >= 4), 'expected at least one multi-turn SFT conversation');
@@ -95,8 +105,12 @@ test('identity datasets pass gates, SFT preparation and DPO preparation', { skip
     assert.equal(sftRun.status, 0, sftRun.stderr);
     const preparedSft = JSON.parse(fs.readFileSync(sftManifest, 'utf8'));
     assert.equal(preparedSft.rejected, 0, JSON.stringify(preparedSft.rejected_records));
-    assert.equal(preparedSft.accepted, readLines(SFT).length);
-    assert.deepEqual(preparedSft.by_split, { train: readLines(SFT).length - 2, val: 2 });
+    const sftRecords = readLines(SFT);
+    assert.equal(preparedSft.accepted, sftRecords.length);
+    assert.deepEqual(preparedSft.by_split, {
+      train: sftRecords.filter((record) => record.split === 'train').length,
+      val: sftRecords.filter((record) => record.split === 'val').length,
+    });
 
     const dpoOut = path.join(tmp, 'dpo.jsonl');
     const dpoManifest = path.join(tmp, 'dpo-manifest.json');

@@ -38,9 +38,9 @@
       "licence": "Kiln-Owned-1.0",
       "provenance": "human_authored",
       "url": "training/adapt/data/identity",
-      "revision": "v1-2026-12-20",
+      "revision": "v2-2026-12-20",
       "status": "approved",
-      "notes": "Original Kiln-authored English and Arabic multi-turn SFT examples and human preference pairs. Authored and reviewed for the Kiln project; no third-party or model-generated text. Prompt-only eval sets stay isolated in eval/."
+      "notes": "Original Kiln-authored English and Arabic multi-turn SFT examples (40 conversations: 36 train, 4 val) and human preference pairs (20 pairs) for v0.0.3. Authored and reviewed for the Kiln project; no third-party or model-generated text. Prompt-only eval sets stay isolated in eval/."
     },
     {
       "id": "fineweb-edu",

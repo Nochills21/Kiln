@@ -125,12 +125,14 @@ export function createSkillSecurityStore({
         await handle.close();
         handle = null;
         await fs.promises.rename(temporary, filename);
+        let dir;
         try {
-          const dir = await fs.promises.open(directory, 'r');
+          dir = await fs.promises.open(directory, 'r');
           await dir.sync();
-          await dir.close();
         } catch {
           // Directory fsync is not available on every supported platform.
+        } finally {
+          await dir?.close().catch(() => {});
         }
       } catch (error) {
         await handle?.close().catch(() => {});

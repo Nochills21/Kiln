@@ -205,3 +205,47 @@ binary.
 - `npm run test:browser` → 25 pass after adding the `/api/audio/status` stub; live `/app` signed-out console errors fixed by guarding API calls when signed out.
 - Convio browser service live checks: `/` and `/app` at 390 and 1440 → HTTP 200, no console errors, no failed requests, LCP 0.2–0.4 s, CLS ≤ 0.01. One harmless console warning about the `usb` Permissions-Policy token remains.
 - Root `TEST-PLAN.md` and `TEST-REPORT.md` written; real-model, voice, training, Firefox/WebKit, Lighthouse, link check and ZAP journeys remain open and are listed in them.
+
+---
+
+## Preserved test-stage report (v0.0.2, 2026-12-20, moved from root)
+
+Environment: Windows, Node v26.10.0, Python 3.12.10, Chromium via bundled
+Playwright, Wrangler OAuth. Deployed after the test-stage fix:
+https://kiln.zaidthaersaadeh.workers.dev (Worker `kiln`, version
+`8399bea1-d165-43d0-a110-c0e3230c9fd5`; previous v0.0.2 deploy
+`3f060661-53e5-4989-9115-68864578768d`).
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | exit 0 |
+| `npm test` | 540 tests: 537 pass, 2 fail, 1 skipped (pre-existing Windows tests `skill-command-adapter`, `skill-security-store`) |
+| `npm run test:browser` (Chromium, mocked Worker) | 25 pass, 0 fail |
+| `node --test tests/audio.test.mjs tests/chat-ui.test.mjs tests/pages.test.mjs tests/surface.test.mjs tests/copy-claims.test.mjs` | 49 pass, 0 fail |
+| `node --test tests/intelligence.test.mjs tests/identity.test.mjs tests/training-pipeline.test.mjs` | 13 pass, 0 fail |
+| `npm run train:test` | 11 tests OK |
+| `npm run data:identity` | 14/14 SFT accepted, 10/10 DPO accepted |
+| `npm run a11y:audit` | 0 violations (9 pages × mobile/desktop) |
+| `npm run audit:contrast` | pass |
+| `npm run audit:design` | could not run: expects a local server on 127.0.0.1:8788 |
+| `npm run eval:baseline` / `eval:identity` | exit 0, both `not_run` / `runtime_unreachable`, model `kiln-v0.0.2-base` |
+| `node scripts/eval-honesty-check.mjs` | `EVAL NOT RUN HONEST` |
+| `node scripts/merge-dry-run-check.mjs` | exit 0, both plans ready false |
+| `verify-reset` (`manifest`, `legacy`, `docs`) | `MODEL MANIFEST OK`, `LEGACY REMOVAL OK`, `DOCS OK` at that time |
+
+Live check: `/` and `/app` at 390 and 1440 returned HTTP 200 with no console
+errors and no failed requests after the signed-out fetch guards; LCP 0.2–0.4 s,
+CLS <= 0.01; `/does-not-exist` returned HTTP 404; live `/api/status` reported
+`Qwen3-14B-Base`, `kiln-persona-v2`, runtime unreachable; `/api/audio/status`
+returned 401 signed out; `/icons/kiln-avatar.svg` returned 200; CSP, referrer
+and nosniff headers present. One harmless console warning about the `usb`
+Permissions-Policy token remained (fixed in v0.0.3).
+
+Fixed during the stage: signed-out `/app` console errors from `/api/learning/me`
+and `/api/audio/status` (guarded in `public/app.js`); missing `/api/audio/status`
+stub in the browser fake server; external avatar 404 in the setup card (inlined).
+
+Still open on this machine: real local runtime/model chat and evaluation, real
+microphone/whisper/Piper, SFT/DPO training, adapter merge, quantisation,
+performance benchmarks, Firefox/WebKit, Lighthouse CLI, linkinator, ZAP and
+clean-machine install.

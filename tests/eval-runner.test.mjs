@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { evaluateChecks, runSuite } from '../eval/run-baseline.mjs';
+import { classifyReport, validateMeasuredReport } from '../scripts/eval-measured-check.mjs';
 
 test('evaluateChecks scores includes, groups and forbidden phrases', () => {
   assert.equal(evaluateChecks('Hello Kiln', { non_empty: true }).passed, true);
@@ -108,6 +109,45 @@ test('runSuite records not_run when the local runtime is unreachable', async () 
   assert.equal(report.reason, 'runtime_unreachable');
   assert.equal(report.results.length, 0);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('measured gate accepts a real measured report and rejects invented or partial scores', async () => {
+  const { dir, file } = temporarySuite();
+  const fetchImpl = async (url, options) => {
+    if (String(url).endsWith('/models')) {
+      return new Response(JSON.stringify({ data: [{ id: 'kiln-local' }] }), { status: 200 });
+    }
+    const body = JSON.parse(options.body);
+    const last = body.messages[body.messages.length - 1].content;
+    const answer = /2\+2/.test(last) ? '4' : /colour/.test(last) ? 'blue' : 'hello';
+    return new Response(
+      JSON.stringify({ model: 'kiln-local', choices: [{ message: { content: answer }, finish_reason: 'stop' }] }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+  const report = await runSuite({ suitePath: file, fetchImpl, env: {} });
+  assert.deepEqual(validateMeasuredReport(report, { suitePath: file }), []);
+
+  const wrongHash = { ...report, suite_sha256: '0'.repeat(64) };
+  assert.ok(validateMeasuredReport(wrongHash, { suitePath: file }).some((p) => /suite_sha256/.test(p)));
+  const partial = { ...report, results: report.results.slice(0, 2), tasks: 3 };
+  assert.ok(validateMeasuredReport(partial, { suitePath: file }).some((p) => /results 2 != tasks 3/.test(p)));
+  const invented = { ...report, passed: 2, overall: 1 };
+  assert.ok(validateMeasuredReport(invented, { suitePath: file }).some((p) => /passed 2 != counted 3/.test(p)));
+  const noEvidence = { ...report, results: report.results.map((r) => ({ ...r, reply: '' })) };
+  assert.ok(validateMeasuredReport(noEvidence, { suitePath: file }).some((p) => /empty reply/.test(p)));
+  const notRun = { status: 'not_run', reason: 'runtime_unreachable', model: 'kiln-v0.0.2-base', suite: 'kiln-test-suite', suite_sha256: report.suite_sha256, tasks: 3, overall: null, by_category: {}, results: [] };
+  assert.ok(validateMeasuredReport(notRun, { suitePath: file }).some((p) => /not "measured"/.test(p)));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('report classification distinguishes not_run, blocked, measured, passed and failed', () => {
+  assert.equal(classifyReport({ status: 'not_run' }), 'not_run');
+  assert.equal(classifyReport({ status: 'blocked', reason: 'no runtime' }), 'blocked');
+  assert.equal(classifyReport({ status: 'measured' }), 'measured');
+  assert.equal(classifyReport({ status: 'measured', gate_passed: true }), 'passed');
+  assert.equal(classifyReport({ status: 'measured', gate_passed: false }), 'failed');
+  assert.equal(classifyReport(null), 'failed');
 });
 
 test('the frozen baseline suite is well formed', () => {
