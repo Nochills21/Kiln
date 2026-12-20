@@ -1,96 +1,100 @@
-# Kiln: brief (v0.0.1 reset)
+# Kiln: brief (model transformation, 2026-12-20)
 
-**What it is:** A local-first AI workspace. Kiln adopts a permissively licensed
-open-weight language model, legally transforms it into Kiln's own assistant
-through adaptation training, gives it a defined personality and behaviour, and
-runs it fully offline for chat and software building.
+**What it is:** Kiln is a local-first AI product: a multi-turn chatbot,
+software builder and coding partner powered by a Kiln-adapted open-weight model
+that runs only on the user's computer.
 
-**For:** A single user on their own machine. First action: open Kiln and ask a
-question or ask Kiln to build/fix software, then get a streamed answer from the
-local model, with clear errors when the model is not installed.
+**For:** A single person on their own machine. First action: open Kiln, start a
+chat (by typing or speaking), or hand it a brief to build or fix software. The
+answer streams from the local Kiln runtime; when the model or runtime is
+missing, the UI says so and shows the install steps.
 
-**Success in month one:** One pinned, licence-audited base checkpoint; a
-reproducible model download/verify/load path; an adaptation training pipeline
-(continued pretraining → SFT → preference optimisation) with manifests and
-provenance gates; a personality specification plus runtime instruction layer;
-a working local chatbot with streaming and multi-turn context; the coding agent
-and builder wired to the local model; honest evaluation and performance
-measurements; one clean `main` branch with no competing model paths.
+**Success in month one:** a corrected base-model foundation (base, not
+instruct, checkpoint), a complete Kiln identity spec plus reviewed English and
+Arabic identity datasets and preference pairs, a complete local chatbot UI
+(conversations, rename/delete, stop, regenerate, edit/resend, copy, memory
+controls, first-run setup), local voice input/output with text fallback, an
+adapter-to-GGUF merge/quantise/benchmark path, a real training handoff for a
+CUDA machine, and passing security, test and launch checks.
 
-## Scope (v0.0.1)
+## Scope (this pass)
 
-- Base model: Qwen3-14B (instruction-tuned, Apache-2.0, pinned revision) as the
-  primary checkpoint. gpt-oss-20b, Qwen3.8-27B, Gemma 4 12B, Qwen3.5-4B,
-  Ministral 3 8B and others are compared and documented in
-  `docs/MODEL_SELECTION.md` and `docs/MODEL_LICENSE_AUDIT.md`.
-- Model management: manifest in `model/`, resumable downloader, SHA-256
-  verification, immutable source weights stored outside Git, separate working
-  copies, safe loading checks (no pickle), clear missing-asset errors.
-- Training: `training/adapt/` pipeline for continued pretraining, SFT,
-  preference (DPO) data and runs, with dataset manifests, licence/provenance
-  gates, deduplication, contamination checks and checkpoint management.
-- Runtime: `runtime/` local inference through llama.cpp `llama-server`
-  (OpenAI-compatible, loopback only), streaming, KV/context controls, task-size
-  inference budgets, load/health checks.
-- Intelligence: `intelligence/` personality spec runtime prompt, conversation
-  formatting, multi-turn context manager, opt-in private memory.
-- Agent/builder: keep the Node coding agent, planning DAGs, verification,
-  host-enforced permissions and isolated execution; point adapters at the
-  local Kiln runtime; remove hosted-provider requirements from the default path.
-- Evaluation: frozen baseline suites for chat, Arabic, reasoning, coding and
-  builder tasks; every adapted checkpoint is compared with the baseline.
-- Cleanup: remove the random-init 6B scratch plan, the old `kiln_model`
-  mini-transformer, the legacy retrieval model (corpus/weights/memory-vectors),
-  legacy QLoRA/DPO/teacher experiments that conflict with the new strategy,
-  KACF/collective/federated subsystems, tracked caches, stale images and
-  obsolete docs.
+- **Audit:** `docs/IMPLEMENTATION_MAP.md` separates code, tests, real-model
+  runs, hardware measurements and user readiness.
+- **Foundation:** switch the pinned base from `Qwen/Qwen3-14B` (instruct /
+  thinking) to `Qwen/Qwen3-14B-Base` after licence, revision and file-hash
+  verification. Keep upstream notices and hashes. No random init.
+- **Identity:** full written specification, runtime identity prompt v2, curated
+  English and Arabic multi-turn SFT examples, human-authored DPO preference
+  pairs, and offline identity/consistency tests.
+- **Chatbot:** full conversation controls (new, history, multiple chats,
+  rename, delete, stop, regenerate, edit and resend, copy, markdown/code
+  highlighting), first-run setup and model-download guidance, memory controls,
+  settings, clear offline/error states. Keep the existing plain HTML/CSS/JS PWA
+  and Cloudflare Worker plus Node/Python backend.
+- **Voice:** local-only speech layer: loopback audio service wrapping
+  whisper.cpp (speech to text) and Piper (text to speech), Worker proxy routes,
+  browser recording/playback controls, per-user voice settings, text-only
+  fallback when components or models are missing.
+- **Training path:** keep `training/adapt/` gates, add base-model config,
+  identity data pipeline, adapter merge script, GGUF conversion/quantisation
+  commands, and a single reproducible handoff script. Real training and
+  quantisation stay blocked until a CUDA GPU or suitable hardware exists.
+- **Evaluation and performance:** frozen baseline suite kept; add a Kiln
+  identity/consistency suite and an audio/voice checklist; extend the
+  benchmark script to cover variants. No numbers are invented.
+- **Docs:** update README, `docs/MODEL_SELECTION.md`,
+  `docs/MODEL_LICENSE_AUDIT.md`, `docs/KILN_PERSONALITY.md`,
+  `docs/ARCHITECTURE.md`, `docs/STATUS.md`, `docs/NEXT_STEPS.md`,
+  `docs/SECURITY_REVIEW.md`, `docs/TEST_REPORT.md`, `docs/LAUNCH_CHECKLIST.md`.
 
-- **Not in v0.0.1:** a trained Kiln checkpoint release (no GPU on this machine),
-  real multi-node training, Android carry-forward (assessed, not default),
-  hosted inference fallbacks, uploading private data.
+**Not in this pass:** trained Kiln weights (no GPU, no 9 GB download),
+hosted/cloud inference, fine-tuning on private user conversations without
+per-record consent, voice cloning of a real person, a custom trained voice
+(the default licensed voice is labelled as such).
 
 ## Design
 
-- Existing Kiln visual/product design stays unchanged for the app surface.
-- No hidden cloud fallback. The adopted local model and the Kiln runtime are the
-  only answer path. When the model is missing, the UI shows a clear model
-  unavailable state with install steps.
-- Branding is Kiln. Upstream licence texts and notices are kept intact; Kiln
-  does not claim it created the inherited weights or architecture.
+- Existing Kiln visual style stays the base: warm paper/ink palette, Archivo and
+  Manrope fonts, kiln-arch mark. Add a Kiln avatar/system asset and consistent
+  dark/light tokens, empty/loading/offline/error states, and audio controls.
+- Honesty rules: never show model features as working when runtime or audio
+  components are missing. No hosted LLM fallback. Upstream model notices stay
+  in `model/`.
 
 ## Stack
 
-- Node 22+ (existing Worker, agent, runtime, browser service).
-- Python 3.12 + PyTorch + Transformers/TRL/PEFT/bitsandbytes for adaptation
-  training (GPU-oriented configs; CPU validation possible at small scale).
-- llama.cpp `llama-server` as the local inference engine (GGUF), pinned and
-  verified by the runtime doctor.
-- No hosted model provider in the default path. No external accounts required.
+- Existing repository stack: Cloudflare Worker + D1 + static PWA assets,
+  Node 22+ agent/runtime scripts, Python 3.12 adaptation pipeline, llama.cpp
+  `llama-server` on loopback. Convio's Next.js + AI SDK default is set aside
+  because it would duplicate the existing product and contradict local-only
+  inference.
+- New: `audio/` Node loopback service (whisper.cpp + Piper adapters). No cloud
+  audio or LLM dependencies.
 
 ## Content and integrations
 
-- Training data: legally sourced, curated, traceable datasets with per-source
-  licence and provenance records; no bulk import of the old retrieval corpus or
-  unreviewed generated examples.
-- Runtime memory is local and opt-in; private conversations never enter shared
-  training by default.
+- Identity datasets are authored in-repo under a project-owned licence
+  recorded in the dataset manifest; they pass licence, provenance, dedup, PII
+  and contamination gates. Evaluation prompts stay isolated from training.
+- Public datasets stay `candidate` until a revision is pinned and reviewed.
+- Accounts: none new. Cloudflare and Google OAuth already exist; audio and
+  model weights are local files outside Git.
 
 ## Constraints and risks
 
-- This machine has no CUDA GPU (`nvidia-smi` missing), so training runs cannot
-  be executed here; pipeline code, configs, unit tests and dry runs are
-  validated, and real training results are reported as not run.
-- Checkpoints are 8–13 GB; they are not committed to Git. Download integrity can
-  only be fully verified when the checkpoint is fetched.
-- Adopting an open model does not remove upstream obligations; licence notices
-  stay in `model/NOTICE` and `docs/MODEL_LICENSE_AUDIT.md`.
+- This machine has no CUDA GPU, no llama.cpp binary, no GGUF and no Python
+  training stack installed. Real baseline, training, merge, quantisation and
+  hardware benchmarks are handed off with exact commands and marked not run.
+- 9 GB GGUF and voice models are not committed or downloaded here; download
+  and checksum verification are implemented but unmeasured.
+- Qwen3-14B-Base has no inherited chat template. Kiln supplies its own
+  conversation template for the base checkpoint; the manifest records this.
 
 ## Assumptions (please check)
 
-- Qwen3-14B-Instruct (Apache-2.0) is the v0.0.1 base; a smaller distilled
-  Qwen3.5-4B-class model is the follow-up for 8 GB machines.
-- "Kiln personality" is implemented through a runtime instruction layer plus
-  SFT/preference data specs, not by claiming new weights exist today.
-- Local chat in the deployed Worker talks to the user's loopback Kiln runtime;
-  when no runtime is reachable it reports that state instead of answering from
-  the retired retrieval model.
+- Qwen3-14B-Base is the foundation. If it proves unsuitable on real hardware,
+  the manifest and configs switch back without changing product code.
+- The published Workers URL is a landing/app shell only; real model chat runs
+  on the user's loopback runtime.
+- Audio components are optional add-ons with clear missing-component errors.
