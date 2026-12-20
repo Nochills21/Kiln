@@ -1,33 +1,58 @@
 # Kiln roadmap
 
-## v0.0.1 — repository reset and local foundation (current)
+## v0.0.1 — repository reset and local foundation (done)
 
-Delivered in this reset:
+Delivered in the reset:
 - One active branch (`main`), pre-reset tag `pre-reset-v0.0.1-2026-12-20`.
-- Adopted base: Qwen3-14B (Apache-2.0), pinned manifest, licence audit, model
-  manager with resumable verified downloads and source/working separation.
+- Adopted open-weight base, pinned manifest, licence audit, model manager with
+  resumable verified downloads and source/working separation.
 - Local runtime client, adaptive budgets, managed llama-server launcher and
   doctor; Worker chat cut over to the local runtime with a clear
   model-unavailable state and no hidden fallback.
-- Kiln personality v1 runtime prompt, conversation shaping, opt-in memory rules.
+- Kiln personality prompt, conversation shaping, opt-in memory rules.
 - Adaptation pipeline (gates, CPT/SFT/DPO, checkpoints) with dry-run support.
 - Frozen baseline suite and runner; legacy systems removed.
 
-Next on the same hardware (no GPU needed):
-1. Download Qwen3-14B Q4_K_M GGUF on a 16 GB machine and run `runtime:doctor`.
-2. Record the measured baseline: `eval/run-baseline.mjs` → `eval/baseline-results/`.
-3. Measure load time, TTFT, tokens/s, RAM at 4K/8K/16K context.
-4. Run the first Kiln conversation and builder session through the Worker UI
-   and coding agent; record observed issues for SFT data.
+## v0.0.2 — base correction, identity, chat and voice code (done in code; model runs not yet done)
 
-## v0.0.2 — first adapted checkpoint (needs a CUDA GPU)
+Delivered and committed:
+- Base corrected to `Qwen/Qwen3-14B-Base` (Apache-2.0, revision pinned,
+  18 file hashes, pinned base GGUF variants).
+- Identity v2 prompt and spec, 14 own-authored SFT conversations and 10 DPO
+  pairs (English + Arabic), 12-task identity suite.
+- Chat UI controls (rename/delete, regenerate, edit/resend, code copy, mode
+  selector, setup card, avatar), voice controls and text-only fallback.
+- Local audio service (whisper.cpp + Piper on loopback), Worker audio proxy
+  with auth and limits, Settings Voice section.
+- Adapter merge and GGUF export scripts with dry runs.
+- Security review, test report and launch checklist recorded.
+- Still not run: real model chat, real baseline/identity scores, training,
+  merge, quantisation, real voice, hardware benchmarks.
 
-- Collect and review SFT conversations (English and Arabic) and builder
-  trajectories with assistant-only loss.
-- QLoRA SFT on Qwen3-14B; DPO on human/verified-test pairs.
-- Evaluate against the frozen baseline; approve only without regression;
-  register and release `kiln-v0.0.2-sft` with notices and rollback.
-- Measure quantisation levels (Q4_K_M, Q5_K_M, Q6_K) for quality and speed.
+## v0.0.3 — first real runtime and measured baseline (next; planned)
+
+Full plan: `docs/MILESTONE_v0.0.3.md`.
+
+- **Track A (current machine, no model):** grow identity data to ≥ 40 SFT
+  conversations and ≥ 20 DPO pairs; fix the two Windows test failures and the
+  `usb` Permissions-Policy warning; add the measured-results gate; restore the
+  docs gate by merging and removing the root stage reports.
+- **Track B (16 GB machine, ~15 GB disk; CPU is enough):** fetch the pinned
+  Q4_K_M GGUF, install llama.cpp, run the real chat and builder journeys in a
+  browser, record the immutable baseline and identity reports, write
+  `docs/BASELINE_FINDINGS.md`, measure runtime performance, run real voice
+  with whisper.cpp and Piper.
+- **Track C:** update STATUS, IMPLEMENTATION_MAP, GATES, ROADMAP and the
+  brain with measured evidence.
+
+## v0.0.4 — first adapted checkpoint (needs a CUDA GPU)
+
+- Use the expanded data and `docs/BASELINE_FINDINGS.md` from v0.0.3.
+- QLoRA SFT and DPO on `Qwen3-14B-Base`; merge the adapter; export and
+  evaluate Q4_K_M, Q5_K_M and Q6_K.
+- Approve only with a measured report that passes the gate and does not
+  regress against the frozen base baseline; keep rollback and Apache-2.0
+  notices.
 
 ## v0.1 — small local tier and stronger builder
 

@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-12-20T13:24:50.575Z._
+_Auto-generated. Last updated 2026-12-20T17:35:50.704Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [advanced-reasoning-patch-004](pages/advanced-reasoning-patch-004.md) — category: decision | tags: [reasoning, engine, evaluation, logic] | ---
@@ -45,6 +45,7 @@ _Auto-generated. Last updated 2026-12-20T13:24:50.575Z._
 - [local-loopback-mode](pages/local-loopback-mode.md) — category: decision | tags: [auth, local, security] | # Direct loopback opens Kiln without sign-in
 - [local-owner-opt-in](pages/local-owner-opt-in.md) — category: decision | tags: [auth, security, owner] | # Local owner elevation is signed-in only
 - [memory-cards-rare-slot-vetoes](pages/memory-cards-rare-slot-vetoes.md) — category: decision | tags: [retrieval, evaluation, memory] | ## What was decided
+- [milestone-v003-real-runtime](pages/milestone-v003-real-runtime.md) — category: decision | tags: [milestone, model, evaluation] | Kiln v0.0.3 is the next milestone after the v0.0.2 code pass. It replaces `not_run` records with measured evidence from the pinned `Qwen/Qwe
 - [model-candidate-union-reranker](pages/model-candidate-union-reranker.md) — category: decision | status: experimental | tags: [evaluation, reranker, candidates, calibration] | ## What was decided
 - [model-report-card-freeze-guard](pages/model-report-card-freeze-guard.md) — category: decision | tags: [evaluation, holdout, governance] | ## What was decided
 - [offline-shell](pages/offline-shell.md) — category: decision | tags: [offline, pwa, service-worker, auth] | <current best understanding — replace this with the real content>

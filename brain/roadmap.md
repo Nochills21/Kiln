@@ -2,26 +2,29 @@
 slug: roadmap
 title: Roadmap
 role: milestones
-updated: "2026-12-20T16:43:51"
+updated: "2026-12-20T20:34:44"
 ---
 
 # Roadmap
 
-## v0.0.1 — reset and local foundation (done, pending commit)
-- One branch `main`; pre-reset tag `pre-reset-v0.0.1-2026-12-20`; obsolete remote branches removed.
-- Adopted Qwen3-14B with licence audit, pinned manifest, model manager, loopback runtime client/launcher, Worker chat cut-over with 503 model_unavailable, personality v1, adaptation pipeline with gates and checkpoint approval/rollback, frozen baseline suite, legacy cleanup.
+## v0.0.1 — reset and local foundation (done)
+- One branch `main`; pre-reset tag `pre-reset-v0.0.1-2026-12-20`.
+- Adopted open-weight base, pinned manifest, model manager, loopback runtime client/launcher, Worker chat cut-over with 503 model_unavailable, adaptation pipeline with gates, frozen baseline suite, legacy cleanup.
 
-## Next (no GPU required)
-1. Download pinned GGUF on a 16 GB machine; `runtime:doctor`, `runtime:serve`.
-2. Record measured baseline via `eval/run-baseline.mjs` (currently `not_run`).
-3. Measure load time, TTFT, tokens/s, RAM at 4K/8K/16K context.
-4. Dogfood chat + builder through the Worker UI and coding agent; collect observed weaknesses.
+## v0.0.2 — base correction, identity, chat and voice code (done in code; model runs not done)
+- Base corrected to `Qwen/Qwen3-14B-Base` (Apache-2.0, revision `0b0bd37…`), pinned Q4/Q5/Q6 base GGUF.
+- Identity v2 prompt, 14 own-authored SFT conversations, 10 DPO pairs (EN+AR), 12-task identity suite.
+- Chat controls, voice UI and loopback audio service, Worker audio proxy, merge/export dry runs.
+- Security review, test report and launch checklist recorded. Real runtime, real scores, training and voice remain `not_run`.
 
-## v0.0.2 — first adapted checkpoint (CUDA GPU needed)
-- Reviewed SFT data (English + Arabic) and builder trajectories with assistant-only loss.
-- QLoRA SFT + DPO on human or verified-test preferences; evaluate against frozen baseline; register/approve/rollback with Apache-2.0 notices.
-- Quantisation comparison Q4_K_M / Q5_K_M / Q6_K.
+## v0.0.3 — first real runtime and measured baseline (next; planned)
+Plan: `docs/MILESTONE_v0.0.3.md`. Three tracks:
+- Track A (current machine, no model): grow identity data to ≥ 40 SFT conversations and ≥ 20 DPO pairs; fix the two Windows test failures and the `usb` Permissions-Policy warning; add the measured-results gate.
+- Track B (16 GB machine, ~15 GB disk, CPU is enough): pinned Q4_K_M GGUF + llama.cpp, real chat and builder journeys in a browser, immutable baseline and identity reports, `docs/BASELINE_FINDINGS.md`, performance measurements, real whisper.cpp + Piper voice run.
+- Track C: update STATUS, IMPLEMENTATION_MAP, GATES, ROADMAP and brain with measured evidence.
+
+## v0.0.4 — first adapted checkpoint (needs a CUDA GPU)
+- QLoRA SFT + DPO on the expanded data from v0.0.3; merge, export and evaluate Q4_K_M/Q5_K_M/Q6_K; approve only with a measured non-regressing report; rollback and Apache-2.0 notices.
 
 ## Later
-- Smaller distilled Kiln model (Qwen3.5-4B class or smaller) for 8 GB machines; keep Apache-2.0 notices.
-- Adaptive-computation benchmarks; optional desktop packaging; re-evaluate Gemma 4 12B / Qwen3.8-27B once runtime support is verified.
+- Smaller distilled Kiln tier for 8 GB machines; stronger builder on real repositories; adaptive-computation benchmarks; optional desktop packaging; re-evaluate newer Apache-2.0 bases once runtime support is verified.

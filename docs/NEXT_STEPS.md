@@ -1,6 +1,8 @@
 # Kiln next steps (handoff)
 
 Updated: 2026-12-20. Every command below is run from the repository root.
+The milestone that turns these steps into accepted evidence is
+`docs/MILESTONE_v0.0.3.md`.
 Steps 1–4 need hardware or binaries not present on the current machine; they
 were **not** run here. Steps 5–7 can run on this machine.
 

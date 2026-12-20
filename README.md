@@ -130,6 +130,7 @@ hardware.
 - `docs/KILN_PERSONALITY.md` — personality and behaviour specification.
 - `docs/PERFORMANCE.md` — hardware profiles and measurement method.
 - `docs/ROADMAP.md` — implementation sequence.
+- `docs/MILESTONE_v0.0.3.md` — next milestone plan: real runtime, measured baseline, performance and voice.
 - `docs/STATUS.md` — what is implemented, tested, measured and not run.
 - `docs/SECURITY_REVIEW.md`, `docs/TEST_REPORT.md`, `TEST-PLAN.md` — test and security gate records.
 - `docs/production.md` — deploy, secrets, accounts, rollback, backups and monitoring.
