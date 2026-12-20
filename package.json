@@ -40,11 +40,13 @@
     "benchmark:runtime": "node --env-file-if-exists=.env scripts/benchmark-inference-runtime.mjs",
     "audit:design": "node scripts/design-audit.mjs",
     "audit:contrast": "node scripts/contrast-check.mjs",
+    "a11y:audit": "node scripts/a11y-audit.mjs",
     "deploy:check": "node scripts/check-production.mjs",
     "size:check": "npm run build && node scripts/check-bundle-size.mjs",
     "verify:reset": "node scripts/verify-reset.mjs legacy && node scripts/verify-reset.mjs manifest && node scripts/verify-reset.mjs docs && node scripts/verify-reset.mjs brain && node scripts/verify-reset.mjs checkpoint"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@mozilla/readability": "^0.6.0",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.6",

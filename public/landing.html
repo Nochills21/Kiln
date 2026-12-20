@@ -6,14 +6,14 @@
     <title>Kiln — a local language model you can keep</title>
     <meta
       name="description"
-      content="Kiln is a local language model that chats, writes complete pages and builds small working apps. The weights are a file in this repository and no teacher is called at request time."
+      content="Kiln is a local language model that chats, writes complete pages and builds small working apps. The base weights are a pinned open model kept outside Git, and no hosted model is called."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Kiln" />
     <meta property="og:title" content="Kiln — a local language model you can keep" />
     <meta
       property="og:description"
-      content="Chat with a local model trained in this project, or hand it a brief for a complete website or a small working app."
+      content="Chat with a local model adapted in this project, or hand it a brief for a complete website or a small working app."
     />
     <meta property="og:image" content="https://kiln.zaidthaersaadeh.workers.dev/og.png" />
     <meta property="og:image:type" content="image/png" />
@@ -154,8 +154,8 @@
           <li>
             <h3>Chat</h3>
             <p>
-              Ask plainly. It answers from weights trained in this repository, and says “not
-              trained” when the answer is not there instead of filling the gap with confidence.
+              Ask plainly. It answers from the local model on this computer, and says when it
+              cannot verify something instead of filling the gap with confidence.
             </p>
             <span class="where">Computed on this machine</span>
           </li>
@@ -428,7 +428,7 @@
       </div>
       <div class="foot-base">
         <span>© <span data-year>2026</span> Kiln. Runs on this machine.</span>
-        <span>No request-time teacher</span>
+        <span>No hosted model fallback</span>
       </div>
     </footer>
 

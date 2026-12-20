@@ -117,7 +117,7 @@
             <span class="micro">Chat history</span>
             <span class="history-count" id="historyCount"></span>
           </div>
-          <div class="history-list" id="historyList" aria-label="Saved chats"></div>
+          <div class="history-list" id="historyList"></div>
         </div>
         <div class="rail-foot">
           <p class="micro">Local model</p>
@@ -144,9 +144,9 @@
                 <p class="empty-model">Working in <span id="emptyModelName">My Model</span></p>
                 <h1>A model that<br /><span class="accent">lives here.</span></h1>
                 <p class="lede">
-                  Ask what Kiln has learned, teach it a correction, or hand it a brief for a complete website
-                  or a small working app. Local replies come from trained memory; open Answer details to see
-                  what supported a reply.
+                  Ask Kiln a question, teach it a correction, or hand it a brief for a complete website
+                  or a small working app. Local replies stream from the Kiln runtime on this computer, with
+                  a clear status when the runtime is not running.
                 </p>
               </div>
               <svg class="empty-kiln" viewBox="0 0 280 300" aria-hidden="true" focusable="false">
@@ -304,7 +304,7 @@
               id="memorySearch"
               type="search"
               autocomplete="off"
-              placeholder="Prompt, answer, or teacher…"
+                                placeholder="Prompt, answer, or keyword…"
               aria-label="Search trained memories"
             />
           </label>

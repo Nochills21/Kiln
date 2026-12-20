@@ -644,7 +644,7 @@ function messageTools(message, index) {
     ? `<button type="button" class="tool-btn" data-copy="${index}">Copy</button>`
     : '';
   const why = message.why && state.auth.owner
-    ? `<button type="button" class="tool-btn is-visible" data-why="${index}">Inspect retrieval</button>`
+    ? `<button type="button" class="tool-btn is-visible" data-why="${index}">Why this answer</button>`
     : '';
   const teach =
     message.mode === 'unknown'

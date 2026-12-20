@@ -1343,9 +1343,14 @@ section[id],
 
 /* ── App shell ──────────────────────────────────────────── */
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body.app {
   min-height: 100dvh;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .shell {

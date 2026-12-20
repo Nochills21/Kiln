@@ -12,7 +12,7 @@
   --wash: #ecece6;
   --ink: #141518;
   --ink-2: #50535a;
-  --ink-3: #6d7076;
+  --ink-3: #64676d;
   --rule: #d8d8d1;
   --rule-strong: #b9bab2;
   --signal: #2547ff;
@@ -53,6 +53,7 @@
 html,
 body {
   height: 100%;
+  overflow-x: clip;
 }
 
 body {
