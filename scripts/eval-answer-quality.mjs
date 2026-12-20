@@ -19,6 +19,7 @@ import { behaviorReply } from '../worker/behavior.js';
 import { combineReplies, resolveFollowUp, splitPrompt } from '../worker/thinking.js';
 import { reasoningReply } from '../worker/reasoning.js';
 import { toolReply } from '../worker/tools.js';
+import { countSentences, summarizeAnswerQuality, validateAnswerQualitySet } from '../agent/brain/answer-quality.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(ROOT, relative), 'utf8'));
@@ -29,8 +30,27 @@ const arg = (name, fallback) => {
 
 const setPath = arg('set', 'eval/answer-quality.json');
 const set = readJson(setPath);
+validateAnswerQualitySet(set);
 const setBytes = fs.readFileSync(path.join(ROOT, setPath));
 const evalHash = crypto.createHash('sha256').update(setBytes).digest('hex');
+const runtimeFiles = [
+  'scripts/eval-answer-quality.mjs',
+  'agent/brain/answer-quality.mjs',
+  'worker/runtime-engine.js',
+  'worker/engine-core.js',
+  'worker/behavior.js',
+  'worker/thinking.js',
+  'worker/reasoning.js',
+  'worker/tools.js',
+  'model/rerank.js',
+];
+const runtimeHashes = Object.fromEntries(runtimeFiles.map((relative) => [
+  relative,
+  crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, relative))).digest('hex'),
+]));
+const runtimeHash = crypto.createHash('sha256')
+  .update(Object.entries(runtimeHashes).map(([file, hash]) => `${file}:${hash}`).join('\\n'))
+  .digest('hex');
 const weights = (await import(pathToFileURL(path.join(ROOT, 'model/weights.js')).href)).default;
 const engine = createRuntimeEngine(weights);
 
@@ -72,15 +92,6 @@ function answerCase(item) {
   return { reply, followUp, query, text: textOf(reply) };
 }
 
-function sentenceCount(text) {
-  const prose = String(text)
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/\b(?:e\.g|i\.e|vs|mr|mrs|ms|dr)\./gi, '$1<dot>')
-    .replace(/(\d)\.(\d)/g, '$1<dot>$2');
-  return (prose.match(/[^.!?]+[.!?]+/g) || []).filter((part) => part.trim().split(/\s+/).length >= 2)
-    .length;
-}
-
 function hasBulletShape(text) {
   return String(text)
     .split(/\n+/)
@@ -115,7 +126,7 @@ function scoreCase(item) {
   if (item.maxWords && text.split(/\s+/).filter(Boolean).length > item.maxWords) {
     failures.push(`over ${item.maxWords} words`);
   }
-  if (item.maxSentences && sentenceCount(text) > item.maxSentences) {
+  if (item.maxSentences && countSentences(text) > item.maxSentences) {
     failures.push(`over ${item.maxSentences} sentence(s)`);
   }
   if (item.format === 'bullets' && !hasBulletShape(text)) failures.push('not rendered as a list');
@@ -151,39 +162,51 @@ function scoreCase(item) {
     synthesisSources: Array.isArray(reply?.synthesis?.sources) ? reply.synthesis.sources : [],
     conflicts: Number(reply?.why?.evidence?.conflicts) || 0,
     words: text.split(/\s+/).filter(Boolean).length,
-    sentences: sentenceCount(text),
+    sentences: countSentences(text),
     text,
   };
 }
 
 const results = set.cases.map(scoreCase);
-const passed = results.filter((result) => result.pass).length;
+const summary = summarizeAnswerQuality(results);
+const passed = summary.passed;
 for (const result of results) {
   console.log(`${result.pass ? 'PASS' : 'FAIL'} ${result.id} (${result.kind}) — ${result.words} words, ${result.sentences} sentences, ${result.mode}`);
   for (const failure of result.failures) console.log(`  - ${failure}`);
 }
-console.log(`\nanswer quality: ${passed}/${results.length}`);
+console.log(`\nanswer quality: ${passed}/${results.length} (${(summary.passRate * 100).toFixed(1)}%)`);
+for (const group of summary.byKind) {
+  console.log(`  ${group.kind}: ${group.passed}/${group.total} (${(group.passRate * 100).toFixed(1)}%)`);
+}
 
 const out = arg('out', '');
 if (out) {
   const target = path.resolve(ROOT, out);
   fs.mkdirSync(path.dirname(target), { recursive: true });
+  const temporary = `${target}.${process.pid}.tmp`;
   fs.writeFileSync(
-    target,
+    temporary,
     `${JSON.stringify(
       {
+        schemaVersion: 2,
         at: new Date().toISOString(),
+        nodeVersion: process.version,
         weightSet: 'model/weights.js',
+        weightsHash: crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'model/weights.js'))).digest('hex'),
+        runtimeHash,
+        runtimeHashes,
         evalFile: setPath,
         evalHash,
         passed,
         total: results.length,
+        summary,
         results,
       },
       null,
       2,
     )}\n`,
   );
+  fs.renameSync(temporary, target);
   console.log(`wrote ${out}`);
 }
 process.exitCode = passed === results.length ? 0 : 1;

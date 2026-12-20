@@ -4,6 +4,7 @@ datasets==3.6.0
 pydantic==2.14.1
 PyYAML==6.0.3
 transformers==4.53.3
+peft==0.16.0
 tokenizers==0.21.2
 huggingface-hub==0.34.3
 httpx==0.28.1

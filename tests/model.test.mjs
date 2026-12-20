@@ -6,6 +6,7 @@ import { createEngine, createReply, modelInfo, knowledge } from '../worker/engin
 import { tokenize, stem, synonymsFor } from '../worker/tokens.js';
 import { findDuplicates } from '../scripts/holdout.mjs';
 import weights from '../model/weights.js';
+import memoryCardManifest from '../model/memory-cards.js';
 import rerankModel from '../model/rerank.js';
 import memoryVectorsPayload from '../model/memory-vectors.js';
 import { decodeMemoryVectors, packMemoryVectors } from '../worker/embedding.js';
@@ -395,6 +396,52 @@ test('a single rare word does not turn an unrelated question into a card answer'
 test('cross hard negatives reject a combined website-content and S3 question', () => {
   const reply = ask('How do I verify website content on S3?');
   assert.equal(reply.mode, 'unknown');
+});
+
+test('the generated memory-card module matches the reviewable source manifest', () => {
+  const payload = JSON.parse(fs.readFileSync(
+    new URL('../model/memory-cards.json', import.meta.url),
+    'utf8',
+  ));
+  assert.deepEqual(memoryCardManifest, payload.cards);
+  const trainer = fs.readFileSync(new URL('../scripts/train.mjs', import.meta.url), 'utf8');
+  assert.ok(trainer.includes('Do not edit by hand.\\nexport default'));
+  assert.ok(!trainer.includes('Do not edit by hand.\\\\nexport default'));
+});
+
+test('a model-release question cannot be captured by a Friday email-tone memory', () => {
+  const engine = createRuntimeEngine(weights);
+  const reply = engine.createReply({
+    messages: [{ role: 'user', content: 'Can I ship a model update on a Friday?' }],
+  });
+  assert.ok(['recalled', 'unknown'].includes(reply.mode));
+  assert.notEqual(reply.source, 'Make this warmer: "Send the file by Friday."');
+  if (reply.mode === 'recalled') assert.match(reply.source, /model|release|deploy|rollout/i);
+});
+
+test('founder-facing model-quality reporting avoids the broad model-evaluation memory', () => {
+  const engine = createRuntimeEngine(weights);
+  const reply = engine.createReply({
+    messages: [{ role: 'user', content: 'How do I report model quality to a non-technical founder?' }],
+  });
+  assert.ok(['recalled', 'unknown'].includes(reply.mode));
+  assert.notEqual(reply.source, 'How do I evaluate whether my model is good?');
+  if (reply.mode === 'recalled') {
+    assert.ok([
+      'What metrics track answer quality?',
+      "What's a simple way to measure quality?",
+      'What metrics should I use for regression checks on a small model?',
+    ].includes(reply.source), `unexpected quality source: ${reply.source}`);
+  }
+});
+
+test('a ceiling-fan installation question is not answered with standing-fan moving advice', () => {
+  const engine = createRuntimeEngine(weights);
+  const reply = engine.createReply({
+    messages: [{ role: 'user', content: 'How do I install a ceiling fan safely?' }],
+  });
+  assert.equal(reply.mode, 'unknown');
+  assert.equal(reply.source, null);
 });
 
 test('punctuation alone never counts as content', () => {

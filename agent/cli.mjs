@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildRepoMap } from './repo-map.mjs';
+import { createBlueprintBuildDAG } from './blueprint.mjs';
 import { applyActions, parseActions } from './patch.mjs';
 import { detectStages, runVerification } from './verify.mjs';
 import { buildRecord, readFailures, recordFailure, summarize } from './failures.mjs';
@@ -9,6 +10,7 @@ import { createSnapshots } from './snapshots.mjs';
 import { StaticVerificationGate } from '../src/core/verification/static-verification.mjs';
 import { createDryRunAdapter } from './adapters/dry-run.mjs';
 import { createModelAdapters } from './adapters/models.mjs';
+import { inspectManagedRuntime, startManagedLlamaServer } from './runtime/managed-llama-server.mjs';
 import { createOrchestrator } from './orchestrator.mjs';
 import { createMemoryRecall } from './planning-memory.mjs';
 import {
@@ -21,6 +23,9 @@ import {
 import { createPreviewTelemetry, readPreviewTelemetryFile } from './brain/preview-telemetry.mjs';
 import { createLessonStore } from './brain/memory.mjs';
 import { createTrace } from './brain/trace.mjs';
+import { createResourceProfile, planInferenceBudget, validateModelCatalog } from './brain/resources.mjs';
+import { selectModelsFromBenchmark } from './brain/model-selection.mjs';
+import { readCollectivePreference, setCollectivePreference } from './brain/collective-preferences.mjs';
 
 /**
  * node agent/cli.mjs map <root> [--chars N]
@@ -28,7 +33,11 @@ import { createTrace } from './brain/trace.mjs';
  * node agent/cli.mjs verify <root>
  * node agent/cli.mjs run <root> --adapter dry-run --turns <file> [--brief "…"]
  * node agent/cli.mjs run <root> --adapter live --brief "…" [--max-attempts N]
+ * node agent/cli.mjs run <root> --adapter local --brief "…" [--max-attempts N]
+ * node agent/cli.mjs run <root> --adapter managed --brief "…" [--max-attempts N]
+ * node agent/cli.mjs runtime doctor
  * node agent/cli.mjs failures <failures.jsonl>
+ * node agent/cli.mjs lessons <root> [list | rate <lesson-id> helpful|harmful|neutral [reason]]
  * node agent/cli.mjs snapshots <root> [commit <label> | list | diff <id> | restore <id>]
  */
 
@@ -47,9 +56,15 @@ function usage() {
   run <root> --adapter dry-run --turns <file>
                              plan, build, verify and repair with scripted turns
   run <root> --adapter live --brief "…"
-                             use DeepSeek builder/debugger and Nemotron planner
-                             (requires DEEPSEEK_API_KEY, NVIDIA_API_KEY,
-                              NEMOTRON_MODEL; --max-attempts N)
+                             use hosted DeepSeek/Nemotron inference
+  run <root> --adapter local --brief "…"
+                             use a local OpenAI-compatible model server
+                             (requires KILN_LOCAL_MODEL; default Ollama URL)
+                             optional KILN_LOCAL_FAST_MODEL and
+                             KILN_LOCAL_STRONG_MODEL select separate tiers
+  run <root> --adapter kacf --brief "…"
+                             run a native KACF checkpoint via PyTorch stdio
+                             (requires KILN_KACF_CHECKPOINT; no model server)
                              --effort fast|standard|deep  override model routing
                              --strong-builder  spend on the strong builder; the
                                                default deep run builds fast
@@ -64,10 +79,66 @@ function usage() {
                              --headed          run the QA browser visibly for debugging
                              --trace <file>    persist the run trace as JSONL
                              --no-checkpoints  skip workspace snapshots
-  failures <file>            summarize a failures.jsonl`);
+  resources <root> [--effort fast|standard|deep] [--complexity easy|standard|hard]\n  select-models <benchmark-report.json> [--resources <report.json>] [--min-tasks N]\n                             rank measured local models; abstains without evidence\n  failures <file>            summarize a failures.jsonl
+  collective <root> [status|on|off]  manage collective learning contributions\n  lessons <root> list        list active verified lessons
+  lessons <root> rate <id> helpful|harmful|neutral [reason]
+                             rate a lesson after observing its reuse outcome`);
 }
 
 switch (command) {
+  case 'runtime': {
+    const [action = 'doctor'] = rest;
+    if (action !== 'doctor') {
+      console.error('runtime accepts doctor');
+      process.exitCode = 2;
+      break;
+    }
+    const report = await inspectManagedRuntime();
+    console.log(JSON.stringify(report, null, 2));
+    process.exitCode = report.ok ? 0 : 1;
+    break;
+  }
+  case 'select-models': {
+    try {
+      const benchmark = JSON.parse(fs.readFileSync(target, 'utf8'));
+      const resourcesPath = flag('--resources', null);
+      const resourceReport = resourcesPath ? JSON.parse(fs.readFileSync(resourcesPath, 'utf8')) : null;
+      const minTasks = Number(flag('--min-tasks', '3'));
+      if (!Number.isInteger(minTasks) || minTasks < 1 || minTasks > 100) throw new RangeError('--min-tasks must be an integer from 1 to 100');
+      const selection = selectModelsFromBenchmark(benchmark, { minTasks, resourcePlan: resourceReport?.plan || resourceReport || null });
+      console.log(JSON.stringify(selection, null, 2));
+      if (!selection.recommendedModel) process.exitCode = 1;
+    } catch (error) {
+      console.error('Model selection failed: ' + error.message);
+      process.exitCode = 2;
+    }
+    break;
+  }
+  case 'resources': {
+    const profile = createResourceProfile();
+    let models = [];
+    const catalogText = process.env.KILN_LOCAL_MODEL_CATALOG;
+    if (catalogText) {
+      try {
+        models = validateModelCatalog(JSON.parse(catalogText));
+      } catch (error) {
+        console.error(`Invalid KILN_LOCAL_MODEL_CATALOG: ${error.message}`);
+        process.exitCode = 2;
+        break;
+      }
+    }
+    const report = {
+      profile,
+      plan: planInferenceBudget({
+        profile,
+        effort: flag('--effort', 'standard'),
+        complexity: flag('--complexity', 'standard'),
+        models,
+      }),
+    };
+    console.log(JSON.stringify(report, null, 2));
+    break;
+  }
   case 'map': {
     const map = buildRepoMap(target, { maxChars: Number(flag('--chars', 12000)) });
     process.stdout.write(`${map.text}\n`);
@@ -101,8 +172,8 @@ switch (command) {
   }
   case 'run': {
     const adapterName = flag('--adapter', 'dry-run');
-    if (!['dry-run', 'live'].includes(adapterName)) {
-      console.error(`unknown adapter: ${adapterName} (use dry-run or live)`);
+    if (!['dry-run', 'live', 'local', 'kacf', 'managed'].includes(adapterName)) {
+      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local, kacf or managed)`);
       process.exitCode = 2;
       break;
     }
@@ -146,17 +217,25 @@ switch (command) {
         process.exitCode = 2;
         break;
       }
+    } else if (adapterName === 'managed') {
+      brief = flag('--brief');
+      if (!brief) {
+        console.error('run needs --brief when using the managed adapter');
+        process.exitCode = 2;
+        break;
+      }
+      // Start the server only after CLI validation, immediately before orchestration.
     } else {
       brief = flag('--brief');
       if (!brief) {
-        console.error('run needs --brief when using the live adapter');
+        console.error(`run needs --brief when using the ${adapterName} adapter`);
         process.exitCode = 2;
         break;
       }
       try {
-        adapter = createModelAdapters({ root: target });
+        adapter = createModelAdapters({ root: target, mode: adapterName });
       } catch (error) {
-        console.error(`live adapter unavailable: ${error.message}`);
+        console.error(`${adapterName} adapter unavailable: ${error.message}`);
         process.exitCode = 2;
         break;
       }
@@ -294,12 +373,29 @@ switch (command) {
     const staticGate = new StaticVerificationGate({ root: target, budgetMs: staticBudgetMs });
 
     let run;
+    let managedRuntime = null;
     try {
+      if (adapterName === 'managed') {
+        managedRuntime = await startManagedLlamaServer();
+        const managedEnv = {
+          ...process.env,
+          KILN_LOCAL_MODEL: managedRuntime.alias,
+          KILN_LOCAL_FAST_MODEL: managedRuntime.alias,
+          KILN_LOCAL_STRONG_MODEL: managedRuntime.alias,
+          KILN_LOCAL_MODEL_BASE_URL: managedRuntime.baseUrl,
+          KILN_LOCAL_API_KEY: managedRuntime.apiKey,
+        };
+        adapter = createModelAdapters({ root: target, mode: 'local', env: managedEnv });
+        console.log('managed local model ready: ' + managedRuntime.alias);
+      }
       run = await createOrchestrator({
         root: target,
         planner: adapter.planner,
         builder: adapter.builder,
         debugger: adapter.debugger,
+        // Large, multi-layer blueprints are built in bounded dependency stages.
+        // Small edits retain the original single-builder-turn path.
+        buildDag: ({ blueprint }) => createBlueprintBuildDAG(blueprint),
         verify,
         qa,
         uiqa,
@@ -340,11 +436,15 @@ switch (command) {
       }).run(brief);
     } catch (error) {
       previewTelemetryFeed?.stop();
+      adapter?.close?.();
       console.error(`agent run failed: ${error.message}`);
       process.exitCode = 1;
       break;
+    } finally {
+      if (managedRuntime) await managedRuntime.stop();
     }
     previewTelemetryFeed?.stop();
+    adapter?.close?.();
 
     for (const [index, verification] of verifications.entries()) {
       console.log(`verification ${index + 1} ${verification.ok ? '(pass)' : '(fail)'}`);
@@ -428,6 +528,32 @@ switch (command) {
       })}`,
     );
     process.exitCode = run.ok ? 0 : 1;
+    break;
+  }
+  case 'collective': {
+    const [action = 'status'] = rest;
+    if (action === 'status') console.log(JSON.stringify(readCollectivePreference(target), null, 2));
+    else if (action === 'on' || action === 'off') console.log(JSON.stringify(setCollectivePreference(target, action === 'on'), null, 2));
+    else { console.error('collective accepts status, on or off'); process.exitCode = 2; }
+    break;
+  }
+  case 'lessons': {
+    const [action = 'list', lessonId, outcome, ...reasonParts] = rest;
+    const store = createLessonStore({ root: target });
+    if (action === 'list') {
+      const lessons = store.all().filter((entry) => entry.kind === 'lesson' && !store.isSuperseded(entry.id));
+      console.log(JSON.stringify({ stats: store.stats(), lessons: lessons.map(({ id, at, signatureKey, rootCause, fixPattern, files, patchDigest }) => ({ id, at, signatureKey, rootCause, fixPattern, files, patchDigest })) }, null, 2));
+    } else if (action === 'rate') {
+      if (!lessonId || !['helpful', 'harmful', 'neutral'].includes(outcome)) {
+        console.error('lessons rate needs <lesson-id> helpful|harmful|neutral [reason]');
+        process.exitCode = 2;
+        break;
+      }
+      console.log(JSON.stringify(store.feedback(lessonId, { outcome, reason: reasonParts.join(' ') }), null, 2));
+    } else {
+      usage();
+      process.exitCode = 2;
+    }
     break;
   }
   case 'failures': {

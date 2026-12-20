@@ -1,0 +1,20 @@
+{
+  "schema": "kiln.builder-gate.policy.v1",
+  "minimum_tasks": 20,
+  "minimum_overall_pass_rate": 0.70,
+  "maximum_overall_regression": 0.02,
+  "categories": {
+    "frontend": {
+      "task_ids": ["frontend-001", "frontend-002"],
+      "minimum_pass_rate": 0.65
+    },
+    "backend": {
+      "task_ids": ["backend-001", "backend-002"],
+      "minimum_pass_rate": 0.70
+    },
+    "debugging": {
+      "task_ids": ["debug-001", "debug-002"],
+      "minimum_pass_rate": 0.70
+    }
+  }
+}

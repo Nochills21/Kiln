@@ -24,3 +24,11 @@ public/vendor/transformers.min.js
 .cf-token
 # Generated residency scratch store
 kiln_model/artifacts/residency_store/
+# Kiln Foundry local datasets, model checkpoints and Python environments
+training/data/
+training/runs/
+training/outputs/
+training/.venv*/
+__pycache__/
+*.py[cod]
+origin/main

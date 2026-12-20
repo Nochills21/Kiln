@@ -428,3 +428,74 @@ test('the deployed route answers from the MCP when no private service exists', a
     globalThis.fetch = originalFetch;
   }
 });
+
+test('explicit research forwards only the question and never asks for a teacher', async () => {
+  const { impl, seen } = routedFetch([
+    [
+      'sidecar.kiln.test',
+      () =>
+        new Response(
+          JSON.stringify({ answer: 'Light answer [1].', citations: [{ url: 'https://docs.example.test/a' }] }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    ],
+  ]);
+  globalThis.fetch = impl;
+  try {
+    const request = withSession(
+      new Request('https://kiln.test/api/research/answer', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        // A client asking for a deeper, model-written answer is ignored.
+        body: JSON.stringify({
+          query: 'How do service workers cache pages?',
+          allowTeacher: true,
+          maxResults: 50,
+          maxDocs: 50,
+        }),
+      }),
+      sessionCookie(),
+    );
+    const response = await worker.fetch(request, {
+      ...AUTH_ENV,
+      BROWSER_SERVICE_URL: 'https://sidecar.kiln.test',
+    });
+    assert.equal(response.status, 200);
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].url, 'https://sidecar.kiln.test/api/research/answer');
+    assert.deepEqual(JSON.parse(seen[0].init.body), {
+      query: 'How do service workers cache pages?',
+      allowTeacher: false,
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('the deep interactive research browser is never reachable through the Worker', async () => {
+  const { impl, seen } = routedFetch([['sidecar.kiln.test', () => new Response('{}', { status: 200 })]]);
+  globalThis.fetch = impl;
+  try {
+    const request = withSession(
+      new Request('https://kiln.test/api/research/browse', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ url: 'https://docs.example.test/a', steps: 20 }),
+      }),
+      sessionCookie(),
+    );
+    const response = await worker.fetch(request, {
+      ...envWithModel(),
+      ...AUTH_ENV,
+      BROWSER_SERVICE_URL: 'https://sidecar.kiln.test',
+    });
+    assert.ok(response.status >= 400, `expected a refusal, got ${response.status}`);
+    assert.equal(
+      seen.filter((call) => call.url.includes('sidecar.kiln.test')).length,
+      0,
+      'the browse request must not reach the private service',
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

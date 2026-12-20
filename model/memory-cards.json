@@ -303,6 +303,30 @@
         "site ssl"
       ],
       "hardNegatives": []
+    },
+    {
+      "of": "Make this warmer: \"Send the file by Friday.\"",
+      "rareSlots": [],
+      "hardNegatives": [
+        "ship model update",
+        "release model update"
+      ]
+    },
+    {
+      "of": "How do I evaluate whether my model is good?",
+      "rareSlots": [],
+      "hardNegatives": [
+        "report model quality",
+        "non technical founder"
+      ]
+    },
+    {
+      "of": "What is the safest way to relocate a standing fan?",
+      "rareSlots": [],
+      "hardNegatives": [
+        "ceiling fan",
+        "install ceiling fan"
+      ]
     }
   ]
 }

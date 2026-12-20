@@ -1,0 +1,75 @@
+name: KACF Python tests
+
+on:
+  pull_request:
+    paths:
+      - "training/kacf/**"
+      - "training/train/train_kacf.py"
+      - "training/train/train_kacf_tokenizer.py"
+      - "training/train/train_kacf_controller.py"
+      - "training/train/calibrate_kacf_controller.py"
+      - "training/benchmarks/**"
+      - "training/kacf/sweep.py"
+      - "training/benchmarks/sweep_kacf_depth.py"
+      - "training/tests/test_kacf_*.py"
+      - "training/requirements-kacf.txt"
+      - ".github/workflows/kacf-python.yml"
+  push:
+    branches:
+      - "feat/kacf-first-party-compute-fabric"
+    paths:
+      - "training/train/train_kacf_controller.py"
+      - "training/train/calibrate_kacf_controller.py"
+      - "training/kacf/**"
+      - "training/train/train_kacf.py"
+      - "training/train/train_kacf_tokenizer.py"
+      - "training/benchmarks/**"
+      - "training/tests/test_kacf_*.py"
+      - "training/requirements-kacf.txt"
+      - ".github/workflows/kacf-python.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  cpu-model-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: training/requirements-kacf.txt
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<3"
+          python -m pip install "pytest>=8,<9" ninja
+      - name: Run first-party model and tokenizer tests
+        run: python -m pytest -q training/tests/test_kacf_model.py training/tests/test_kacf_tokenizer.py training/tests/test_kacf_adaptive.py training/tests/test_kacf_controller.py training/tests/test_kacf_sweep.py training/tests/test_kacf_runtime.py training/tests/test_kacf_cache_precision.py training/tests/test_kacf_memory_benchmark.py training/tests/test_kacf_memory.py training/tests/test_kacf_int4_tiling.py training/tests/test_kacf_native_int4_scaling.py training/tests/test_kacf_residency.py training/tests/test_kacf_training.py
+      - name: Smoke-test CPU benchmark
+        run: python -m training.benchmarks.benchmark_kacf --device cpu --width 32 --heads 4 --layers 2 --experts 2 --top-k 1 --sequence-length 8 --warmup 0 --iterations 2
+
+
+  arm64-native-int4:
+    # GitHub-hosted ARM64 runner; verifies the NEON branch on real AArch64 hardware.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: training/requirements-kacf.txt
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<3"
+          python -m pip install "pytest>=8,<9" ninja
+      - name: Verify ARM64 and run native INT4 tests
+        run: |
+          python -c "import platform; assert platform.machine().lower() in ('aarch64', 'arm64'), platform.machine()"
+          python -m pytest -q training/tests/test_kacf_int4_tiling.py

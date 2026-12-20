@@ -1,7 +1,25 @@
 # Kiln
 
-Kiln is a local-first AI workspace built around a small retrieval model it trains
-itself. It ships three runtimes:
+Kiln is a local-first AI workspace and first-party model research project.
+The repository now contains two distinct model tracks; do not confuse them:
+
+- **Kiln-1 (legacy runtime):** the lexical/vector retrieval system built around
+  `model/corpus.json`, its trained retrieval snapshot, and the existing Worker
+  chat path. It remains in the application while Foundry develops.
+- **Kiln Foundry (first-party model):** the independent language-model path in
+  `training/scratch/`. Its target architecture is approximately 6.09B
+  parameters, initialized from random weights with a tokenizer trained from
+  curated data. It has not yet produced a validated 6B release checkpoint.
+
+Qwen is a **data-generation teacher only**. It may produce candidate training
+examples through a separate offline data-preparation process. Kiln must never
+load Qwen's weights or tokenizer as its own model, or rely on Qwen for inference.
+Qwen output is not training-ready until its origin, model revision, prompt
+template, usage-rights review, evidence, human quality review, deduplication,
+privacy review, and held-out contamination checks are recorded and approved.
+See `training/scratch/README.md` and `CLAUDE.md`.
+
+The existing application stack includes three runtimes:
 
 1. a **Cloudflare Worker** that serves the public site, the chat assistant, the
    deterministic page/app builder, Google sign-in and shared learning in D1;
@@ -10,24 +28,26 @@ itself. It ships three runtimes:
 3. a **private browser/QA service** on loopback that owns Playwright, UI QA,
    research, memory inspection and the preview surface.
 
-The model itself (Kiln-1) is a lexical + vector retrieval engine trained from
-`model/corpus.json`, not a transformer chat model. It answers from grounded
+The existing Kiln-1 chat path is a lexical + vector retrieval engine trained from
+`model/corpus.json`, not the Foundry language model. It answers from grounded
 memories, composes several memories when useful, and abstains when it has not
-been trained. Its evaluation is retrieval accuracy plus honest abstention, not
-free-form generation quality.
+been trained. Its retrieval evaluation is separate from Foundry's language-model,
+reasoning, coding, and builder evaluation.
 
 ---
 
-## Current state (2026-11-23)
+## Historical Kiln-1 runtime snapshot (2026-12-17; not Foundry model evidence)
 
 | Signal | Value |
 |---|---|
 | Corpus | **20,120 pairs** — 6,311 chat (31.4%), 13,809 web/app (68.6%), no duplicate prompts at Jaccard 0.8 (`verify-corpus-goal.mjs` passes) |
 | Trained weights | **20,120 pairs** (`model/weights.js`, full-corpus snapshot, 7.5 MB) |
-| Test suite | **394/394 pass** on the 20,120-pair snapshot, including the seven retrieval regressions |
-| Typechecks | `typecheck`, `core:typecheck`, `types:check`, `browser:typecheck` all pass |
-| Browser tests | **71 pass** on the last pre-retrain run (`browser:test`); not rerun after the 20,120-pair retrain |
-| CI | `.github/workflows/ci.yml` — all documented typechecks + `types:check` + Node suite on every push and PR, and the browser suite with Chromium |
+| Test suite | **613/613 pass** (`npm test`), including the seven retrieval regressions and the corpus-review gate |
+| Typechecks | `typecheck`, `core:typecheck`, `types:check`, `browser:typecheck`, `studio:typecheck` all pass |
+| Browser tests | **76/76** browser-service tests (`browser:test`) and **25/25** page tests (`test:browser`) |
+| Training tests | **17/17** (`training/`, pytest) |
+| Corpus review | **0 of 20,120 pairs verified** — all set aside from training until reviewed (`model/corpus-verification.json`) |
+| CI | `.github/workflows/ci.yml` — all documented typechecks + Node suite, the browser suite with Chromium, and the Python training tests on every push and PR |
 | Known advisories | `npm audit --omit=dev`: **0 vulnerabilities** |
 
 Corpus growth and model release are deliberately separate: `model/corpus.json`
@@ -77,6 +97,10 @@ sub-second subprocess startup.
   deploying.
 
 ### 2. Coding agent
+
+The planner can emit a validated dependency-aware task DAG for multi-part changes; independent tasks run within a concurrency cap, dependent tasks wait for prerequisites, and the normal whole-run verifier still decides success. See [`docs/agent-planning.md`](docs/agent-planning.md).
+
+For an already-running local model server use `--adapter local`. To have Kiln manage a local llama.cpp process for one run, use `--adapter managed`; run `npm run agent -- runtime doctor` first to check the executable, GGUF path and loopback port. Managed mode still requires an installed llama-server binary and local GGUF file.
 
 `agent/orchestrator.mjs` runs a bounded state machine:
 `perceive → route → recall → plan → execute → verify → heal|replan → synthesize`.
@@ -170,11 +194,20 @@ any auth variables; deployed hosts require a real session.
 | `DEEPSEEK_API_KEY` | for `--adapter live` | Builder and debugger |
 | `NEMOTRON_API_KEY` **or** `NVIDIA_API_KEY` | for `--adapter live` | Planner |
 | `NEMOTRON_MODEL` | for `--adapter live` | Planner model id |
-| `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`, `NEMOTRON_BASE_URL` | optional | Provider overrides |
+| `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`, `NEMOTRON_BASE_URL` | optional | Hosted provider overrides |
+| `KILN_LOCAL_MODEL` | for `--adapter local` | Installed model id for a local OpenAI-compatible server |
+| `KILN_LOCAL_FAST_MODEL`, `KILN_LOCAL_STRONG_MODEL` | optional | Separate local model tiers; otherwise one model serves both |
+| `KILN_LOCAL_MODEL_BASE_URL` | optional | Loopback endpoint; defaults to Ollama at `127.0.0.1:11434/v1` |
+| `KILN_LOCAL_API_KEY` | optional | Bearer token only when the local server requires it |
 | `KILN_SERVICE_TOKEN` | optional | Bearer token for the private browser service |
 | `BROWSER_SERVICE_URL` | optional | Sidecar URL when using `--preview` |
 | `KILN_RUNTIME_CHECK` | optional | Extra runtime check command for verification |
 | `KILN_STATIC_BUDGET_MS` | optional | Static-gate budget override in ms; the interactive default is 1500 |
+| `KILN_LLAMA_SERVER_PATH` | for `--adapter managed` | Installed llama-server executable (or executable name on PATH) |
+| `KILN_MANAGED_MODEL_PATH` | for `--adapter managed` | Existing local GGUF model file |
+| `KILN_MANAGED_MODEL_ALIAS`, `KILN_MANAGED_PORT` | optional | Local model id and loopback port; defaults to `kiln-local` and `18080` |
+| `KILN_MANAGED_CONTEXT`, `KILN_MANAGED_THREADS`, `KILN_MANAGED_GPU_LAYERS`, `KILN_MANAGED_PARALLEL` | optional | Managed llama-server context, CPU, GPU offload and concurrency limits |
+| `KILN_MANAGED_STARTUP_TIMEOUT_MS` | optional | Model readiness deadline; default 120000 ms |
 
 Dry-run agent runs need no keys.
 
@@ -231,6 +264,22 @@ untouched-old-pair guarantee in `tests/compliance.test.mjs`.
 
 ---
 
+#### Corpus review status (set aside from training)
+
+Owner decision, 2026-12-17: the existing corpus is kept for retrieval but set
+aside from model training, because about 90% of it was written by other models
+and none of it has been reviewed. `scripts/tag-corpus.mjs` writes
+`model/corpus-verification.json`, one row per pair with its origin (`model`,
+`unknown` or `human`) and status. Every pair starts `unverified`, human-written
+ones included. A pair may enter training only when its status is `verified`
+**and** it has a review record; `training/scripts/corpus_gate.py` drops every
+other corpus pair from every training source, including copies hidden in
+teacher or open JSONL files. `corpus.json` itself is never rewritten, so the
+released weights' corpus hash stays valid.
+
+After the corpus grows, run `npm run corpus:tag`; `npm test` fails while the
+manifest is stale.
+
 ## Commands that work
 
 ✓ = run in this repository on 2026-11-23. Commands without ✓ are the documented
@@ -247,8 +296,9 @@ npm run core:typecheck   # ✓ tsc for src/core
 npm run browser:typecheck# ✓ tsc for browser/src
 npm run studio:typecheck #   tsc for studio/src
 npm run types:check      # ✓ compiles the public DAG consumer fixture
-npm test                 # 394/394 pass on the 20,120-pair snapshot (~35s)
-npm run browser:test     # ✓ build + 71 browser-service tests (needs Chromium)
+npm test                 # ✓ 613/613 pass (~60s)
+npm run browser:test     # ✓ build + 76 browser-service tests (needs Chromium)
+npm run corpus:check     # ✓ corpus review manifest is current with model/corpus.json
 npm run ui-qa:eval       #   build + real Playwright UI QA fixtures
 ```
 
@@ -349,8 +399,8 @@ build near 320 ms instead of roughly 500 ms.
 The Worker script must stay under Cloudflare's 10 MiB gzip limit. The model
 payloads live in `public/model/` (generated by `npm run model:assets`) and are
 loaded lazily from `env.ASSETS`; they are not part of the script. On
-2026-11-24 the Wrangler dry-run reported **66.43 KiB gzip** for the Worker
-(0.25 MiB raw), down from 8.78 MiB gzip when the payloads were bundled at
+2026-12-17 the Wrangler dry-run reported **0.11 MiB gzip** for the Worker
+(0.42 MiB raw), down from 8.78 MiB gzip when the payloads were bundled at
 9,086 pairs. The 20,120-pair snapshot would have exceeded the limit.
 
 `npm run size:check` runs the dry-run and then
@@ -367,12 +417,18 @@ npm run agent -- map . --chars 4000          # ✓ budgeted repo map
 npm run agent -- verify .                    # configured typecheck/build/runtime stages
 npm run agent -- run <root> --adapter dry-run --turns <script.json>
 npm run agent -- run <root> --adapter live --brief "Add a settings page"
+KILN_LOCAL_MODEL=qwen2.5-coder:7b npm run agent -- run . --adapter local --brief "Add a settings page"
 npm run agent -- run <root> --adapter live --brief "…" --preview http://localhost:5173
 npm run agent -- snapshots <root> list       # shadow-git checkpoints
 npm run agent -- failures .kiln/failures     # summarize recorded failures
+
+The `local` adapter connects Kiln's planner, builder and debugger to a user-installed OpenAI-compatible model server. It defaults to a loopback endpoint and refuses remote endpoints. Supply `KILN_LOCAL_MODEL` (or separate fast/strong model names) and `KILN_LOCAL_MODEL_BASE_URL`. This is an inference adapter, not proof that the independent 6B Foundry model has been trained; the historical SmolLM2 checkpoint remains a separate pretrained-base experiment.
 ```
 
-Live runs need the DeepSeek and Nemotron keys above. `--effort fast|standard|deep`,
+Live runs need the DeepSeek and Nemotron keys above. Local runs use an
+OpenAI-compatible model server on loopback and need only an installed model;
+see `docs/local-model-runtime.md`. The local adapter refuses non-loopback
+endpoints and redirects. `--effort fast|standard|deep`,
 `--max-attempts`, `--strong-builder`, `--no-ui-qa`, `--viewports`,
 `--visual-threshold`, `--interaction-limit`, `--trace` and `--no-checkpoints`
 are documented in `npm run agent --` usage output.
@@ -475,7 +531,7 @@ How to read this:
 | `worker/` | Cloudflare Worker: chat, router, synthesis, page/app builders, auth, D1 |
 | `public/` | Marketing site, app shell, preview bridge, built preview bundle |
 | `agent/` | Coding agent: orchestrator, adapters, patch engine, verification, brain modules |
-| `agent/adapters/` | DeepSeek/Nemotron live adapters, dry-run adapter |
+| `agent/adapters/` | Hosted DeepSeek/Nemotron and loopback-only local inference adapters, dry-run adapter |
 | `agent/brain/` | Perception, routing, workspace index, design, UI defects, memory, synthesis, trace |
 | `src/core/` | Typed core modules: static verification, shadow checkpoints, DAG executor, AST repo map, circuit breaker, preview telemetry |
 | `browser/src/` | Private Playwright/QA/research service |
@@ -490,13 +546,19 @@ How to read this:
 
 ## Known limitations
 
-- **The 20,120-pair retrain changed retrieval behavior.** Main is 29/30 and
+- **Research is light by design.** Research stays on, but the Worker forwards
+  only the question to the private service, which runs one search pass (at most
+  five sources) and composes the answer from the fetched pages. No outside model
+  writes a research answer through the Worker, and the deep interactive research
+  browser is not exposed. Answers are plainer as a result.
+
+- **The 20,120-pair Kiln-1 retrain changed retrieval behavior.** Main is 29/30 and
   fresh is 25/30. The six false-recall regressions it introduced (one curated
   fact, one unknown-answer explanation, four out-of-domain/card-veto cases)
   are fixed in `worker/engine-core.js`: a marginal two-word overlap no longer
   answers when the query's subject words are unaccounted for, and a curated
   fact reports the research record it displaced as the runner-up. The original
-  assertions still pass, 394/394. Retraining is manual and behavior-changing;
+  assertions still pass. Retraining is manual and behavior-changing;
   re-run evals after it.
 - **Generalization is weak.** The last blind evidence is **17.2% in-domain** on
   the 9,086-pair rescore (20.6% on the 3,919-pair one-shot); the 20,120-pair
@@ -520,6 +582,11 @@ How to read this:
 
 ---
 
+## Licence
+
+Kiln is proprietary: all rights reserved (see `LICENSE`). Third-party
+components, such as the vendored skills and fonts, keep their own licences.
+
 ## Further reading
 
 - `docs/brain-audit.md` — why the agent is shaped the way it is, with an audit of
@@ -534,3 +601,15 @@ How to read this:
   `docs/three-layer-*.md` — repair lessons, retrieval scale, browser layers.
 - `GATES.md`, `GATES.ui-qa.md` — corpus and UI missions with dated evidence.
 - `BRAIN.md` — the project-brain read/write contract.
+
+
+## Local agent benchmark
+
+Kiln includes a reproducible end-to-end benchmark for comparing installed local models through its real perceive, route, plan, build, verify and repair loop.
+
+```bash
+KILN_LOCAL_MODEL=qwen2.5-coder:7b npm run benchmark:local-agent
+npm run benchmark:local-agent -- --models qwen2.5-coder:7b,qwen2.5-coder:14b --repeat 3
+```
+
+Each model/task/repeat runs in a fresh disposable workspace. A task passes only when Kiln's run succeeds and its Node regression tests pass. Reports include success, attempts, changed files, model calls by role, latency and verification status. The small committed suite is a smoke benchmark, not a statistically strong model ranking. Results are local artifacts under `.kiln/benchmarks/`, not training data. Non-loopback inference endpoints and hosted fallbacks are refused.

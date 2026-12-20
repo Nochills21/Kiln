@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseBlueprint, orderSteps } from './blueprint.mjs';
-import { applyActions } from './patch.mjs';
+import { blueprintBuildDAG, parseBlueprint, orderSteps } from './blueprint.mjs';
+import { applyActions, parseActions } from './patch.mjs';
 import { signatureOf } from './verify.mjs';
 import { createMachine, TransitionError } from './brain/machine.mjs';
 import { perceive } from './brain/perception.mjs';
@@ -14,6 +14,7 @@ import { DAGError, TaskDAGExecutor, validateBuildDAG } from '../src/core/orchest
 import { ProjectRulesMemory } from '../src/core/memory/project-rules.mjs';
 import { runAcceptanceChecks } from './brain/acceptance.mjs';
 import { lessonFromRun } from './brain/memory.mjs';
+import { createReasoningFrame } from './brain/reasoning.mjs';
 import { synthesize } from './brain/synthesis.mjs';
 import { createTrace } from './brain/trace.mjs';
 import {
@@ -31,6 +32,9 @@ import {
   uiDefectsToDiagnostics,
 } from './brain/ui-defects.mjs';
 import { selectionFromTelemetry } from './brain/preview-telemetry.mjs';
+import { createSkillRegistry } from './skills/registry.mjs';
+import { createSkillExecutionContext } from './skills/execution-context.mjs';
+import { decideAdaptiveEscalation } from './brain/adaptive-escalation.mjs';
 
 /**
  * The cognitive runtime: perceive -> route -> recall -> plan -> execute ->
@@ -57,6 +61,42 @@ class BudgetError extends Error {
     super(message);
     this.name = 'BudgetError';
   }
+}
+
+export function validateNodeActionScope(actions, node) {
+  const normalize = (value) => String(value || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  const targets = new Set((Array.isArray(node?.targetFiles) ? node.targetFiles : []).map(normalize));
+  const fileActions = (Array.isArray(actions) ? actions : []).filter(
+    (action) => action?.type === 'file_write' || action?.type === 'file_patch',
+  );
+  const errors = [];
+  if (!targets.size) errors.push({ code: 'BUILD_NODE_NO_TARGETS', message: 'build node has no target files' });
+  if (!fileActions.length) {
+    errors.push({ code: 'BUILD_NODE_NO_FILE_ACTION', message: 'builder returned no file_write or file_patch action for this task' });
+  }
+  const touched = new Set();
+  for (const action of fileActions) {
+    const file = normalize(action.path);
+    if (!file || !targets.has(file)) {
+      errors.push({
+        code: 'BUILD_NODE_OUT_OF_SCOPE',
+        path: action.path || '',
+        message: 'builder action targets a file outside this node: ' + (action.path || '(missing path)'),
+      });
+      continue;
+    }
+    touched.add(file);
+  }
+  for (const file of targets) {
+    if (!touched.has(file)) {
+      errors.push({
+        code: 'BUILD_NODE_TARGET_NOT_TOUCHED',
+        path: file,
+        message: 'builder did not emit a file action for its assigned target: ' + file,
+      });
+    }
+  }
+  return { ok: errors.length === 0, errors };
 }
 
 function collectDiagnostics(verification) {
@@ -199,6 +239,7 @@ export function createOrchestrator(options) {
     maxAttempts,
     maxReplans,
     maxModelCalls,
+    maxAdaptiveEscalations = 1,
     onEvent = () => {},
     onPhase = () => {},
     onVerification = () => {},
@@ -215,6 +256,10 @@ export function createOrchestrator(options) {
     checks,
     buildDag = null,
     buildConcurrency,
+    skillRegistry: skillRegistryOption = null,
+    skillPermissionGrants = [],
+    skillPermissionDenials = [],
+    skillCapabilityBroker: skillCapabilityBrokerOption = null,
   } = options;
 
   if (typeof planner !== 'function') throw new Error('planner is required');
@@ -282,6 +327,7 @@ export function createOrchestrator(options) {
     let lastEscalation = null;
     let blueprint = null;
     let planText = '';
+    let reasoningFrame = null;
     let verification = null;
     let acceptance = { ran: false, conformance: [], regression: [], imports: [], diagnostics: [] };
     let qaReport = null;
@@ -311,6 +357,49 @@ export function createOrchestrator(options) {
       telemetry: basePerception.telemetry || previewTelemetry?.summary?.() || null,
       ui: basePerception.ui || { isUi: false, greenfield: false, polish: false, visualBug: false, target: null },
     };
+    // Skills are selected from local metadata first; only the small, relevant
+    // instruction set is loaded. Skill text is advisory and is never executed.
+    let skillSelection = { skills: [], chars: 0, candidates: 0 };
+    try {
+      const registry = skillRegistryOption || createSkillRegistry({ root });
+      skillSelection = registry.select(brief, { limit: 5, maxTotalChars: 12_000 });
+    } catch (error) {
+      trace.record('skills-unavailable', { message: error instanceof Error ? error.message : String(error) });
+    }
+    const skillContexts = Object.freeze(skillSelection.skills.map((skill) => {
+      const persistedGrants = skillCapabilityBrokerOption?.getGrantedCapabilities?.(skill.id);
+      const context = createSkillExecutionContext(skill, {
+        grants: Array.isArray(persistedGrants) ? persistedGrants : skillPermissionGrants,
+        denied: skillPermissionDenials,
+      });
+      return Object.freeze({
+        id: skill.id,
+        context,
+        broker: skillCapabilityBrokerOption?.forSkill?.({ skillId: skill.id, permissions: context }) || null,
+      });
+    }));
+    const skillContextById = new Map(skillContexts.map((entry) => [entry.id, entry.context]));
+    const skillGuidance = skillSelection.skills.map((skill) =>
+      [
+        `### ${skill.metadata.name} (${skill.id})`,
+        `Description: ${skill.metadata.description}`,
+        `Capability policy: ${JSON.stringify(skillContextById.get(skill.id))}`,
+        skill.instructions,
+      ].join('\n'),
+    ).join('\n\n');
+    emit('skills', {
+      selected: skillSelection.skills.map((skill) => ({ id: skill.id, score: skill.score })),
+      candidates: skillSelection.candidates,
+      chars: skillSelection.chars,
+      permissions: skillContexts.map(({ id, context }) => ({ id, allowed: context.allowedCapabilities, denied: context.deniedCapabilities })),
+    });
+    trace.record('skills', {
+      selected: skillSelection.skills.map((skill) => skill.id),
+      candidates: skillSelection.candidates,
+      chars: skillSelection.chars,
+      permissions: skillContexts.map(({ id, context }) => ({ id, allowed: context.allowedCapabilities, denied: context.deniedCapabilities })),
+    });
+
     const perceptionEvent = {
       intent: perception.intent,
       scope: perception.scope,
@@ -487,6 +576,8 @@ export function createOrchestrator(options) {
     emit('recall', { patterns: recalled.matches.length, lessons: recalled.lessons.length });
     trace.record('recall', { patterns: recalled.matches.length, lessons: recalled.lessons.length });
 
+    let replans = 0;
+
     /**
      * Finish the run: synthesize from evidence, then enter done or failed.
      * Safe to call from any active phase.
@@ -512,11 +603,27 @@ export function createOrchestrator(options) {
         builtBy: [...builtBy],
         design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
         uiDefects,
         checkpoints: checkpointState(),
         trace,
       });
       trace.record('synthesis', { status: synthesis.status, headline: synthesis.headline });
+      const verificationEvents = trace.events.filter((event) => event.type === 'verify');
+      const finalVerification = verificationEvents.at(-1)?.data || null;
+      trace.record('run-outcome', {
+        runId: trace.id,
+        ok: outcome.ok === true,
+        reason: outcome.reason || '',
+        attempts: outcome.attempts ?? 0,
+        replans,
+        verificationCount: verificationEvents.length,
+        finalVerificationPassed: finalVerification?.passed === true,
+        acceptancePassed: acceptance.diagnostics.length === 0,
+        uiPassed: !uiQaEnabled || (uiReport?.ok === true || Boolean(uiReport && isUIUnavailable(uiReport))),
+      });
       emit('synthesis', { status: synthesis.status, headline: synthesis.headline, text: synthesis.text });
       enterPhase(outcome.ok ? 'done' : 'failed');
       return {
@@ -534,6 +641,9 @@ export function createOrchestrator(options) {
         policy,
         design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
         ui: { report: uiReport, defects: uiDefects, static: staticUi },
         synthesis,
         trace: { id: trace.id, file: trace.file, events: trace.events, summary: trace.summary() },
@@ -604,12 +714,16 @@ export function createOrchestrator(options) {
     }
 
     // ---- planning --------------------------------------------------------
+    // planOnce is called before the execute loop is initialized; keep the
+    // re-plan counter in this outer scope so the first reasoning frame never
+    // reads a later temporal-dead-zone binding.
     let preflight = { ok: true, errors: [], warnings: [] };
 
     async function planOnce({ failureDiagnostics = [], directives = '', current = null, isReplan = false } = {}) {
       enterPhase('plan');
       recalled = await recall({ diagnostics: failureDiagnostics, blueprint: current });
       const repoMap = await repoSkeleton(policy.context?.repoMapChars ?? 12_000);
+      reasoningFrame = createReasoningFrame({ brief, perception, policy, repoMap, focusFiles, diagnostics: failureDiagnostics, directives, attempt: replans });
       let output;
       try {
         output = await ask('planner', () =>
@@ -623,7 +737,11 @@ export function createOrchestrator(options) {
             diagnostics: failureDiagnostics,
             directives,
             design: designBrief,
-        projectRules,
+            projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
+            reasoningFrame,
             telemetryDigest,
             uiDefects,
             focusFiles,
@@ -656,10 +774,15 @@ export function createOrchestrator(options) {
               diagnostics: checked.errors,
               design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
+              reasoningFrame,
               telemetryDigest,
               uiDefects,
               focusFiles,
               repoMap,
+              reasoningFrame,
               directives: [
                 directives,
                 'The previous plan named paths that do not match the workspace. Return a plan whose actions are possible against the repository map.',
@@ -706,13 +829,14 @@ export function createOrchestrator(options) {
     trace.record('plan', {
       goal: blueprint.goal.slice(0, 200),
       files: blueprint.files.length,
+      tasks: blueprint.tasks?.length || 0,
       acceptance: blueprint.acceptance.length,
       replan: false,
     });
 
     // ---- execute / verify / heal ----------------------------------------
     let attempt = 0;
-    let replans = 0;
+    let escalationCount = 0;
     let dagBuilt = false;
     let lastSignature = '';
     let repeats = 0;
@@ -784,7 +908,7 @@ export function createOrchestrator(options) {
           const dagSpec =
             typeof buildDag === 'function'
               ? buildDag({ blueprint, brief, attempt, policy })
-              : buildDag;
+              : buildDag || blueprintBuildDAG(blueprint);
           if (dagSpec && Array.isArray(dagSpec.nodes) && !dagBuilt) {
             dagBuilt = true;
             const buildCheck = validateBuildDAG(dagSpec);
@@ -817,6 +941,10 @@ export function createOrchestrator(options) {
                       policy,
                       design: designBrief,
                       projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
+                      reasoningFrame,
                       telemetryDigest,
                       uiDefects,
                       focusFiles,
@@ -829,12 +957,27 @@ export function createOrchestrator(options) {
                     }),
                   );
                   const text = String(turn?.text ?? turn ?? '');
-                  const result = await apply(text, { root });
+                  const scope = validateNodeActionScope(parseActions(text), node);
+                  const result = scope.ok
+                    ? await apply(text, { root })
+                    : {
+                        ok: false,
+                        results: scope.errors.map((entry) => ({
+                          type: 'scope',
+                          path: entry.path || '',
+                          ok: false,
+                          code: entry.code,
+                          error: entry.message,
+                        })),
+                        packages: [],
+                        touched: [],
+                      };
                   trace.record('apply', {
                     source: `builder:${node.id}`,
                     ok: result.ok,
                     touched: successfulPaths(result.results),
                     failed: result.results.filter((entry) => !entry.ok).length,
+                    scopeRejected: !scope.ok,
                   });
                   return { text, applied: result };
                 },
@@ -893,6 +1036,10 @@ export function createOrchestrator(options) {
                 policy,
                 design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
+                reasoningFrame,
                 telemetryDigest,
                 uiDefects,
                 focusFiles,
@@ -1070,6 +1217,9 @@ export function createOrchestrator(options) {
                 perception,
                 design: designBrief,
         projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
                 telemetry: previewTelemetry,
               });
             } catch (error) {
@@ -1223,6 +1373,12 @@ export function createOrchestrator(options) {
                     files: [...new Set(applied.filter((entry) => entry.ok && entry.path).map((entry) => entry.path))],
                     patch: lastAppliedActions,
                     runId: trace.id,
+                    verification: {
+                      source: 'kiln-orchestrator',
+                      ok: verification?.ok === true,
+                      acceptancePassed: acceptance.ran === true && acceptance.diagnostics.length === 0,
+                      uiPassed: passed === true,
+                    },
                   }),
                 );
               } catch (error) {
@@ -1262,26 +1418,57 @@ export function createOrchestrator(options) {
           repeats = signature && signature === lastSignature ? repeats + 1 : 1;
           lastSignature = signature;
 
-          const builderUsage = modelUsage.get('builder') || {};
-          const breakerDecision = breaker.recordAttempt({
-            signature,
+          const guardResult = guard.observe({
+            actions: lastActions,
             diagnostics,
-            patch: lastAppliedActions,
-            attemptNumber: attempt + 1,
-            modelId: builderUsage.model || 'unknown',
-            modelTier: builderUsage.tier || policy.builder || 'unknown',
-            source: failureSourceFor(failureDiagnostics),
-            rawSummary: failureDiagnostics[0]?.message || signature,
-            timestamp: Date.now(),
-            fullDiagnostics: fullDiagnosticsFor(failureDiagnostics),
-            turnDiff: lastTurnDiff?.unifiedDiff || '',
-            affectedFiles: affectedFilesFor(root, [
-              ...lastTurnTouched,
-              ...(lastTurnDiff?.changedFiles || []).map((entry) => entry.path),
-            ]),
-            subtaskId: trace.id,
-            userObjective: brief,
+            applied: turnTouched.length,
+            surface: index ? index.exportSurface() : null,
+            visualDefects: uiDefects,
           });
+          if (guardResult.stuck) {
+            trace.record('loop', {
+              reasons: guardResult.reasons,
+              identical: guardResult.identical,
+              signatureRepeats: guardResult.signatureRepeats,
+              visualRepeats: guardResult.visualRepeats,
+            });
+            emit('loop', { reasons: guardResult.reasons, directive: guardResult.directive });
+          }
+
+          const builderUsage = modelUsage.get('builder') || {};
+          // An identical action stream should get one bounded strategy change
+          // before the breaker counts the same unchanged failure again. Other
+          // repeated failures, including same diagnostics without repeated
+          // actions, continue to trip the breaker at its normal threshold.
+          const deferBreakerForLoopShift =
+            guardResult.reasons.includes('identical-actions') && replans < policy.maxReplans;
+          const breakerDecision = deferBreakerForLoopShift
+            ? { counted: true, tripped: false, shouldEscalate: false, deferred: true }
+            : breaker.recordAttempt({
+                signature,
+                diagnostics,
+                patch: lastAppliedActions,
+                attemptNumber: attempt + 1,
+                modelId: builderUsage.model || 'unknown',
+                modelTier: builderUsage.tier || policy.builder || 'unknown',
+                source: failureSourceFor(failureDiagnostics),
+                rawSummary: failureDiagnostics[0]?.message || signature,
+                timestamp: Date.now(),
+                fullDiagnostics: fullDiagnosticsFor(failureDiagnostics),
+                turnDiff: lastTurnDiff?.unifiedDiff || '',
+                affectedFiles: affectedFilesFor(root, [
+                  ...lastTurnTouched,
+                  ...(lastTurnDiff?.changedFiles || []).map((entry) => entry.path),
+                ]),
+                subtaskId: trace.id,
+                userObjective: brief,
+              });
+          if (deferBreakerForLoopShift) {
+            trace.record('circuit-breaker-deferred', {
+              reason: 'identical-actions',
+              replansRemaining: policy.maxReplans - replans,
+            });
+          }
           if (breakerDecision.counted === false) {
             if (breakerDecision.packet) lastEscalation = breakerDecision.packet;
             return stopForOpenCircuit('verify');
@@ -1314,23 +1501,6 @@ export function createOrchestrator(options) {
               failures: breakerDecision.totalFailures,
               packet: breakerDecision.packet || null,
             });
-          }
-
-          const guardResult = guard.observe({
-            actions: lastActions,
-            diagnostics,
-            applied: turnTouched.length,
-            surface: index ? index.exportSurface() : null,
-            visualDefects: uiDefects,
-          });
-          if (guardResult.stuck) {
-            trace.record('loop', {
-              reasons: guardResult.reasons,
-              identical: guardResult.identical,
-              signatureRepeats: guardResult.signatureRepeats,
-              visualRepeats: guardResult.visualRepeats,
-            });
-            emit('loop', { reasons: guardResult.reasons, directive: guardResult.directive });
           }
 
           // The teacher queue is fed only after the second failure, never on the
@@ -1422,19 +1592,52 @@ export function createOrchestrator(options) {
             });
           }
 
+          const adaptiveDecision = decideAdaptiveEscalation({
+            tier: policy.tier,
+            source: failureSourceFor(failureDiagnostics),
+            diagnostics: failureDiagnostics,
+            repeats,
+            guardStuck: guardResult.stuck,
+            attemptsRemaining: Math.max(0, policy.maxAttempts - attempt),
+            replansRemaining: Math.max(0, policy.maxReplans - replans),
+            modelCallsRemaining: Math.max(0, budget.limit - budget.calls),
+            escalationsUsed: escalationCount,
+            maxEscalations: maxAdaptiveEscalations,
+          });
           const wantsStrategyChange =
-            guardResult.stuck || repeats >= 2 || breakerDecision.shouldEscalate;
+            adaptiveDecision.strategyChange || breakerDecision.shouldEscalate;
           if (
             wantsStrategyChange &&
             !breakerDecision.shouldEscalate &&
+            !breakerDecision.tripped &&
             replans < policy.maxReplans
           ) {
             replans += 1;
             guard.resetStrategy();
-            policy = escalate(
-              policy,
-              guardResult.directive ? guardResult.reasons.join(', ') : 'repeated failure',
-            );
+            const previousTier = policy.tier;
+            if (adaptiveDecision.escalate) {
+              policy = escalate(
+                policy,
+                guardResult.directive ? guardResult.reasons.join(', ') : 'verification evidence justified escalation',
+              );
+              escalationCount += 1;
+              // Escalation may unlock the bounded higher-tier call allowance.
+              // The original tier cap is never exceeded.
+              budget.limit = Math.max(budget.limit, policy.maxModelCalls);
+            }
+            const escalationEvent = {
+              replans,
+              escalationCount,
+              escalated: adaptiveDecision.escalate,
+              classification: adaptiveDecision.classification,
+              reason: adaptiveDecision.reason,
+              previousTier,
+              tier: policy.tier,
+              modelCallsRemaining: Math.max(0, budget.limit - budget.calls),
+              reasons: guardResult.reasons,
+            };
+            trace.record('adaptive-escalation', escalationEvent);
+            emit('adaptive-escalation', escalationEvent);
             trace.record('replan', { replans, tier: policy.tier, reasons: guardResult.reasons });
             const directives = [
               guardResult.directive,
@@ -1502,6 +1705,9 @@ export function createOrchestrator(options) {
                 policy,
                 design: designBrief,
                 projectRules,
+        skills: skillSelection.skills.map(({ id, metadata }) => ({ id, metadata, permissionContext: skillContextById.get(id) })),
+        skillContexts,
+        skillGuidance,
                 escalation: lastEscalation,
                 escalationPacket: lastEscalation,
                 telemetryDigest,

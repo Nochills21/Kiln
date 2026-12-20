@@ -886,6 +886,12 @@ async function researchProxy(request, env) {
 
   if (!target) return localResearchAnswer(query, env);
 
+  // Research is light by owner decision (2026-12-17): one search pass composed
+  // from the fetched pages. The Worker forwards only the question, so a client
+  // cannot ask the private service for an outside model to write the answer
+  // or for larger source/document limits.
+  const forwarded = JSON.stringify({ query, allowTeacher: false });
+
   let timedOut = false;
   const configuredTimeout = Number(env?.RESEARCH_PROXY_TIMEOUT_MS);
   const timeoutMs =
@@ -906,7 +912,7 @@ async function researchProxy(request, env) {
           ? { authorization: `Bearer ${env.BROWSER_SERVICE_TOKEN}` }
           : {}),
       },
-      body,
+      body: forwarded,
       signal: controller.signal,
     });
     const text = await response.text();

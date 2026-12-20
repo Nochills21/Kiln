@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-12-18T15:15:47.599Z._
+_Auto-generated. Last updated 2026-12-20T11:45:38.402Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [advanced-reasoning-patch-004](pages/advanced-reasoning-patch-004.md) — category: decision | tags: [reasoning, engine, evaluation, logic] | ---
@@ -20,6 +20,7 @@ _Auto-generated. Last updated 2026-12-18T15:15:47.599Z._
 - [corpus-200k-growth-blueprint](pages/corpus-200k-growth-blueprint.md) — category: reference | tags: [corpus, growth, licensing, evaluation] | # 200k-pair corpus growth blueprint
 - [corpus-chat-and-build-domains](pages/corpus-chat-and-build-domains.md) — category: decision | tags: [corpus, domains, chat, web, app] | ## What was decided
 - [corpus-daily-runner](pages/corpus-daily-runner.md) — category: decision | tags: [growth, quota, operations] | ## Purpose
+- [corpus-review-gate](pages/corpus-review-gate.md) — category: ? | status: ? | The existing retrieval corpus (`model/corpus.json`) is kept but set aside from model training. About 90% of it was written by other models (
 - [corpus-scale-plan](pages/corpus-scale-plan.md) — category: decision | tags: [teaching, corpus, scale, architecture] | # Growing Kiln's corpus to 20,000 chat and web/app pairs
 - [d1-backups](pages/d1-backups.md) — category: decision | ## Three layers
 - [daylight-studio-ui](pages/daylight-studio-ui.md) — category: decision | tags: [ui, design, frontend] | Kiln's app surface uses the approved Daylight studio visual system: near-white paper (#f8f8f4), near-black ink (#141518), one cobalt signal
@@ -33,10 +34,12 @@ _Auto-generated. Last updated 2026-12-18T15:15:47.599Z._
 - [headless-runtime-verification](pages/headless-runtime-verification.md) — category: decision | tags: [verification, runtime, browser] | ## What was decided
 - [health-and-error-alerts](pages/health-and-error-alerts.md) — category: decision | ## `/health`
 - [inner-loop-verification](pages/inner-loop-verification.md) — category: decision | tags: [verification, checkpoints, git, static-analysis, agent] | <!-- compiled_truth -->
-- [kiln-model-stack](pages/kiln-model-stack.md) — category: decision | tags: [model, architecture, local-first] | # Kiln model stack
+- [kiln-model-base-strategy](pages/kiln-model-base-strategy.md) — category: ? | status: ? | Kiln's model will start from a permissive (Apache 2.0), well-documented open-weight base and be adapted with continued pretraining and fine-
+- [kiln-model-stack](pages/kiln-model-stack.md) — category: ? | status: ? | # Kiln model stack
 - [kiln-personality-app-builder](pages/kiln-personality-app-builder.md) — category: decision | tags: [personality, app-builder, worker] | ## What was decided
 - [knowledge-agent-skill](pages/knowledge-agent-skill.md) — category: reference | tags: [knowledge-agent, claude-mem, skills, tooling] | ## What it is
 - [landing-visual-direction](pages/landing-visual-direction.md) — category: decision | tags: [design, landing, ui] | # Landing visual direction
+- [light-research](pages/light-research.md) — category: ? | status: ? | Research remains enabled by default, but only as light research.
 - [local-first-answer-path](pages/local-first-answer-path.md) — category: decision | tags: [architecture, worker, models] | ## What was decided
 - [local-loopback-mode](pages/local-loopback-mode.md) — category: decision | tags: [auth, local, security] | # Direct loopback opens Kiln without sign-in
 - [local-owner-opt-in](pages/local-owner-opt-in.md) — category: decision | tags: [auth, security, owner] | # Local owner elevation is signed-in only
@@ -53,6 +56,7 @@ _Auto-generated. Last updated 2026-12-18T15:15:47.599Z._
 - [per-account-device-local-history](pages/per-account-device-local-history.md) — category: decision | tags: [storage, localstorage, accounts, privacy] | ## What was decided
 - [production-surface-hardening](pages/production-surface-hardening.md) — category: decision | tags: [production, security, worker, deploy] | # Production surface: headers, real 404s, error boundary
 - [project-brain-toolkit](pages/project-brain-toolkit.md) — category: reference | tags: [brain, tooling, documentation] | ## What it is
+- [proprietary-licence](pages/proprietary-licence.md) — category: ? | status: ? | Kiln will ship inside the owner's own operating system and as a desktop app with its own model, so the code is proprietary: `LICENSE` states
 - [published-sites](pages/published-sites.md) — category: concept | tags: [sites, publish, d1, security] | <current best understanding — replace this with the real content>
 - [rare-subject-retrieval-gate](pages/rare-subject-retrieval-gate.md) — category: decision | tags: [retrieval, engine] | ## What was decided
 - [repository-and-generated-assets](pages/repository-and-generated-assets.md) — category: decision | tags: [repo, github, build, assets] | # GitHub repository and generated assets

@@ -450,7 +450,9 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
         {
           maxResults: Number(body.maxResults) || undefined,
           maxDocs: body.maxDocs === undefined ? undefined : Number(body.maxDocs),
-          allowTeacher: body.allowTeacher !== false,
+          // Opt-in: an outside model writes a research answer only when the
+          // caller asks for it. The Worker never does (light research).
+          allowTeacher: body.allowTeacher === true,
         },
       );
       send(response, 200, answer);
@@ -627,7 +629,9 @@ function handleSignal(): void {
 process.on('SIGINT', handleSignal);
 process.on('SIGTERM', handleSignal);
 
-const port = Number(process.env.KILN_BROWSER_PORT) || 8790;
+const configuredPort = process.env.KILN_BROWSER_PORT;
+// Port 0 asks the OS for an atomic ephemeral port; this is useful for isolated tests.
+const port = configuredPort === '0' ? 0 : Number(configuredPort) || 8790;
 const host = process.env.KILN_BROWSER_HOST || '127.0.0.1';
 server.listen(port, host, () => {
   console.log(`[kiln-browser] listening on http://${host}:${port}`);

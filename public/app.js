@@ -34,6 +34,7 @@ import {
 import { researchLesson } from './research-learning.js';
 import { researchAppliesTo, researchLabel, researchScope } from './research-scope.js';
 import { bindSuggestionPicking } from './suggestion-picking.js';
+import { describeAnswer } from './answer-details.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 let storageKey = accountStorageKey(null);
@@ -566,13 +567,36 @@ function citationsHtml(message) {
       </div>`;
 }
 
+function answerDetailsHtml(message) {
+  const details = describeAnswer(message);
+  if (!details) return '';
+  const sources = details.sources.length
+    ? `<div class="answer-details-sources"><span class="micro">Knowledge records</span><ul>${details.sources.map((source) => `<li>${esc(source)}</li>`).join('')}</ul></div>`
+    : '';
+  return `
+    <details class="answer-details">
+      <summary>
+        <span>Answer details</span>
+        <span class="answer-details-method">${esc(details.method)}</span>
+      </summary>
+      <div class="answer-details-body">
+        <p class="answer-details-explanation">${esc(details.explanation)}</p>
+        <div class="answer-details-evidence">
+          <span class="micro">Evidence check</span>
+          <p>${esc(details.evidence)}</p>
+        </div>
+        ${sources}
+      </div>
+    </details>`;
+}
+
 function thinkingHtml(message) {
   const plan = message.thinking;
   if (!plan || !Array.isArray(plan.steps) || !plan.steps.length) return '';
   const steps = plan.steps.map((step) => `<li>${esc(step)}</li>`).join('');
   return `
       <details class="plan">
-        <summary>How Kiln thought about this</summary>
+        <summary>Processing route</summary>
         <ol>${steps}</ol>
       </details>`;
 }
@@ -690,8 +714,8 @@ function messageTools(message, index) {
   const copy = message.content
     ? `<button type="button" class="tool-btn" data-copy="${index}">Copy</button>`
     : '';
-  const why = message.why
-    ? `<button type="button" class="tool-btn is-visible" data-why="${index}">Why this answer</button>`
+  const why = message.why && state.auth.owner
+    ? `<button type="button" class="tool-btn is-visible" data-why="${index}">Inspect retrieval</button>`
     : '';
   const teach =
     message.mode === 'unknown'
@@ -745,7 +769,7 @@ function messageHtml(message, index, model) {
         <span class="msg-model">${esc(modelName())} · ${esc(modeLabel(message))}</span>
         ${teacherHtml(message)}
       </div>
-      <div class="prose">${renderMarkdown(message.content, { citations: message.citations, suggestions })}${caret}</div>${pageHtml(message)}${citationsHtml(message)}${thinkingHtml(message)}
+      <div class="prose">${renderMarkdown(message.content, { citations: message.citations, suggestions })}${caret}</div>${pageHtml(message)}${citationsHtml(message)}${answerDetailsHtml(message)}${thinkingHtml(message)}
       ${message.teachOpen ? teachForm(index, model) : ''}
       <div class="msg-foot">${messageTools(message, index)}</div>
     </article>`;
