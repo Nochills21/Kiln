@@ -201,3 +201,17 @@ Changed attack surface and controls:
   still need testing on a machine with the runtime. Voice-cloning and
   training-data consent rules remain as documented in `audio/manifest.json` and
   `docs/TRAINING_PLAN.md`.
+
+### Security-stage scanner run (2026-12-20, commit 8ef948a)
+
+- `gitleaks git -v --no-banner` → 1,071 commits scanned, **no leaks found**.
+- `gitleaks dir . --no-banner` → 5 matches, all in gitignored local `.env`
+  and `.dev.vars` (local API keys and OAuth/`AUTH_SECRET`); no tracked or
+  committed file matches, both files are gitignored (`git check-ignore`
+  verified), and git history is clean. Keep these local files private and
+  rotate keys if they were ever shared.
+- `npm audit` and `npm audit --omit=dev` → **0 vulnerabilities**.
+- OSV-Scanner, Semgrep, Docker/ZAP and pip-audit are not installed here and
+  were not run; this is recorded as an open verification gap, not a pass.
+- Convio security report written to root `SECURITY-REVIEW.md`; no critical or
+  high code finding is open.
