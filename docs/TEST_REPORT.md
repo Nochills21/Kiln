@@ -12,10 +12,11 @@ running.
 | Reset invariant gates | `node scripts/verify-reset.mjs checkpoint\|manifest\|legacy\|docs\|brain` | **PASS** after commit (see below) |
 | New-reset tests | `node --test tests/model-manager.test.mjs tests/runtime.test.mjs tests/intelligence.test.mjs tests/training-pipeline.test.mjs` | **25 pass, 0 fail, 1 skipped** (26 tests) |
 | Full Node suite | `npm test` | **513 pass, 5 fail, 1 skipped** (519 tests); all 5 failures pre-exist on Windows, see below |
+| Eval harness tests | `node --test tests/eval-runner.test.mjs` | **5 pass, 0 fail** (checks scoring, passing/failing suite via injected local runtime, not_run on unreachable runtime, frozen suite shape) |
 | Adaptation pipeline tests | `npm run train:test` (`python -m unittest training.adapt.tests.test_adapt`) | **10 pass, OK** |
 | Salvaged guard tests | `python -m unittest discover -s training/adapt/tests -t .` | **not run here**: `pytest` and `pydantic` are not installed on this machine (they are in `training/requirements.txt`; CI installs them). Covered by the skipped Node test. |
 | SFT dry-run | `python -m training.adapt.train_sft --dry-run` | verified in the pipeline test (`SFT trainer dry-run prints the pinned plan without downloading weights`) |
-| Baseline evaluation | `npm run eval:baseline` | **not run**: `status: "not_run"`, `reason: "runtime_unreachable"` (recorded in `eval/baseline-results/latest.json`). No score exists. |
+| Baseline evaluation | `npm run eval:baseline` | **not run**: `status: "not_run"`, `reason: "runtime_unreachable"` (recorded in `eval/baseline-results/latest.json`). The harness itself passes its offline tests; no model score exists and the agreed bar is not yet measured. |
 | Model manager status | `npm run model:status` | reports Qwen3-14B pinned manifest; source files missing locally (not downloaded) |
 
 ## Pre-existing failures (also fail before the reset)
