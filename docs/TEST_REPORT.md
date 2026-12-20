@@ -53,13 +53,18 @@ running**, no Docker. Test plan: `TEST-PLAN.md`.
   `wrangler dev`), and the studio shows the model-unavailable state. A real
   streamed answer/build cannot be exercised without the 9 GB GGUF and
   llama.cpp binary.
-- **Preview deployment / Convio browser service**: not performed.
-  `npx wrangler deploy --temporary` refuses on this machine because wrangler
-  considers it already authenticated with Cloudflare (existing wrangler config
-  / credentials), and deploying to the user's real Cloudflare account requires
-  their approval. No preview URL exists; no Convio browser lease was used.
-  Local Playwright served the same Worker through `wrangler dev` on
-  `127.0.0.1:8787` for the checks above.
+- **Live deployment (2026-12-20):** deployed Worker `kiln` to
+  https://kiln.zaidthaersaadeh.workers.dev (version
+  `1d2158e6-1edb-4169-9c6f-5489aca5d3e0`). Signed-out HTTP smoke checks passed:
+  `/api/status` returns 200 naming Kiln / Qwen3-14B / Apache-2.0 with
+  `runtime.ok=false`; `/` returns 200 with the tightened CSP (no external
+  hosts); `/app` returns 200; `/api/sites` 401 `sign_in_required`;
+  `/does-not-exist` returns the 404 document; `/health` returns 503 `degraded`
+  with `db.ok=true` and `runtime_unreachable` (expected: the loopback runtime
+  is not on the internet); `robots.txt` and `sitemap.xml` name the live origin.
+  In the preview browser the landing page loaded its scripts, styles and
+  `/api/status` with 200. Signed-in journeys (Google OAuth, chat) were not
+  tested; Convio's browser service was not used.
 
 ## Fixes made during testing
 

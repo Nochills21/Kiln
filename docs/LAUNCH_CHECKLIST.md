@@ -1,8 +1,9 @@
 # Kiln v0.0.1 — launch checklist
 
 Date: 2026-12-20. Based on the Convio launch checklist. Status is honest for
-this machine: code, tests, security review and documentation are done; a live
-public deployment is **open** because no deployment was made (see Deploy).
+this machine: code, tests, security review, documentation and a live deployment
+on the user's Cloudflare account are done. Signed-in journeys, monitoring and
+model measurements remain open (see the end of this file).
 
 Legend: **Done**, **N/A**, **Open**.
 
@@ -20,17 +21,18 @@ Legend: **Done**, **N/A**, **Open**.
       **Open follow-up:** local legacy provider keys in `.env`/`.dev.vars`
       (OpenRouter/Gemini/Cloudflare) are no longer read by Kiln — rotate and
       remove them (`docs/SECURITY_REVIEW.md` F1).
-- [x] **N/A locally / config ready — database migrations.** Schema is
-      `worker/schema.sql` (5 tables), applied locally by `npm run db:local`.
-      The deploy workflow re-applies it with `--remote`; remote D1, Time Travel
-      and the R2 backup bucket belong to the target Cloudflare account and were
-      not touched.
-- [ ] **Open — live domain.** No public deployment was made. `npx wrangler
-      deploy --temporary` refuses on this machine because wrangler is already
-      authenticated with Cloudflare, and deploying to the user's real
-      Cloudflare account needs their approval. No custom domain was attached.
-      HTTPS, canonical host redirect and HSTS are implemented in
-      `worker/http.js` and verified by unit tests (HSTS sent on HTTPS only).
+- [x] **Done — database migrations.** Schema is `worker/schema.sql` (5 tables),
+      applied locally by `npm run db:local` and already present on remote D1
+      `kiln-shared-learning` (`e54e2b65-3e17-4cf5-9af1-ab25214ae36d`). Time
+      Travel is on by default; the R2 backup bucket and nightly export were not
+      set up.
+- [x] **Done — live domain.** Deployed Worker `kiln` to
+      https://kiln.zaidthaersaadeh.workers.dev on 2026-12-20 (version
+      `1d2158e6-1edb-4169-9c6f-5489aca5d3e0`). HTTPS and HSTS are on; CSP is
+      the tightened self-only policy; signed-out smoke checks passed (status,
+      landing, 401 routes, 404 document, degraded `health` with D1 ok). No
+      custom domain was attached. Hosted chat needs a reachable runtime, so it
+      answers 503 by design.
 - [x] **Done — preview indexing.** App pages send `noindex` and published sites
       send `X-Robots-Tag: noindex, nofollow`; `robots.txt` disallows `/app`,
       `/home`, `/memories`, `/settings`, `/health`, `/api/`. Preview and
@@ -77,8 +79,9 @@ Legend: **Done**, **N/A**, **Open**.
       Discord alerts via `ERROR_WEBHOOK_URL` (rate-limited). `/api/status` and
       `/health` report runtime/database state by code, never exception text.
       `uptime.yml` probes `/api/status`, `/` headers and signed-out 401 routes
-      hourly. **Not activated here:** no deployment/monitor was set up; hosted
-      `/health` is expected 503 because the loopback runtime is unreachable.
+      hourly. The live Worker has Workers Logs enabled; no Slack/Discord
+      `ERROR_WEBHOOK_URL` and no GitHub uptime schedule were set up; hosted
+      `/health` is 503 by design because the loopback runtime is unreachable.
 - [x] **Done — no analytics.** No third-party analytics or tracking scripts are
       loaded.
 
@@ -92,7 +95,7 @@ Legend: **Done**, **N/A**, **Open**.
       `TEST-PLAN.md`, `docs/SECURITY_REVIEW.md`, `docs/STATUS.md` and this file
       record results and open items (no GPU/GGUF → real eval/training/perf not
       measured; 5 pre-existing Windows test failures; Hallmark legacy CSS lint
-      exceptions; live deployment not performed).
+      exceptions; live deployment smoke-tested signed-out only).
 - [x] **Done — next steps stated.** `docs/ROADMAP.md` lists first-week steps
       (fetch GGUF, run `runtime:doctor`, measure baseline and performance, try
       first chat/build sessions) and v0.0.2 (first adapted checkpoint on a CUDA
@@ -100,12 +103,12 @@ Legend: **Done**, **N/A**, **Open**.
 
 ## Still open before a public launch
 
-1. Approve and run a Cloudflare deploy (or temporary preview) and smoke-test
-   the live URL with Convio's browser service.
-2. Rotate and remove legacy provider keys from local `.env`/`.dev.vars`.
-3. Attach the real D1 database id, apply schema remotely, enable R2 backups and
-   uptime monitoring in the account.
+1. Rotate and remove legacy provider keys from local `.env`/`.dev.vars`.
+2. Test signed-in journeys on https://kiln.zaidthaersaadeh.workers.dev (Google
+   OAuth callback `/api/auth/google/callback`, chat error state, shared
+   learning) and attach a custom domain if wanted.
+3. Enable R2 backups and uptime monitoring in the account.
 4. Fetch the pinned GGUF and llama.cpp binary on target hardware, run
    `runtime:doctor`, record real baseline evaluation and performance numbers.
-5. Run Semgrep, OSV-Scanner and OWASP ZAP once a preview exists; run the
+5. Run Semgrep, OSV-Scanner and OWASP ZAP against the live URL; run the
    training package tests on a Linux CI runner with pytest/pydantic installed.

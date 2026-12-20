@@ -60,17 +60,29 @@ what is tested, what was measured and what is planned.
   (Semgrep/OSV/ZAP).
 - Eval harness tests: 5 pass; real baseline still `not_run`.
 
+## Deployment
+
+- Live: https://kiln.zaidthaersaadeh.workers.dev (Worker `kiln`, deployed
+  2026-12-20, version `1d2158e6-1edb-4169-9c6f-5489aca5d3e0`). D1
+  `kiln-shared-learning` has the schema applied; secrets `GOOGLE_CLIENT_ID`,
+  `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET` and `KILN_OWNER_EMAILS` are preserved;
+  the legacy `FALLBACK_ENABLED` and `KILN_ANDROID_SHA256` vars are removed.
+- Signed-out smoke checks passed: `/api/status` 200 (Qwen3-14B / Apache-2.0,
+  `runtime.ok=false`), `/` 200 with tightened CSP, `/api/sites` 401, missing
+  path 404 document, `/health` 503 `degraded` (D1 ok, loopback runtime
+  unreachable by design). Hosted chat stays 503 without a reachable runtime.
+
 ## Not run / not measured on this machine
 
 - No CUDA GPU (`nvidia-smi` missing): real CPT/SFT/DPO training was **not run**.
 - The 9 GB Qwen3-14B GGUF was **not downloaded**; no local inference benchmark,
   load time, TTFT, tokens/s, RAM/VRAM or quality score has been measured yet.
 - `eval:baseline` records `status: "not_run"` until a runtime is available.
-- Live model chat/build journeys in a browser, live preview deployment and
-  Convio browser checks were not performed: no runtime/model here, and
-  `wrangler deploy --temporary` refuses because wrangler is already
-  Cloudflare-authenticated. Local Playwright checks ran against `wrangler dev`.
-  See `docs/LAUNCH_CHECKLIST.md` for open launch items.
+- Live model chat/build journeys in a browser and Convio browser checks were
+  not performed: no runtime/model is available on this machine.
+- Signed-in production journeys (Google OAuth, chat, shared learning) were not
+  tested on the live deployment. See `docs/LAUNCH_CHECKLIST.md` for open launch
+  items.
 
 ## Planned (not implemented)
 

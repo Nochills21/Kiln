@@ -108,9 +108,10 @@ sequence and exact commands are in `docs/production.md` and
 - **Rollback:** `npx wrangler deployments list`, then
   `npx wrangler rollback <deployment-id>`; for data, use D1 Time Travel or the
   nightly dump in `docs/production.md`.
-- **Current blocker:** `npx wrangler deploy --temporary` refuses on this machine
-  because wrangler is already authenticated with Cloudflare; publishing to the
-  user's real Cloudflare account requires their approval.
+- **Live deployment:** https://kiln.zaidthaersaadeh.workers.dev (Worker `kiln`,
+  deployed 2026-12-20, version `1d2158e6-1edb-4169-9c6f-5489aca5d3e0`).
+  Hosted `/api/chat` still answers `503 model_unavailable` because a Cloudflare
+  Worker cannot reach the loopback runtime; local chat needs `runtime:serve`.
 
 ## Training
 

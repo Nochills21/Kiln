@@ -8,6 +8,9 @@ loopback `llama-server`, so `/api/chat` on a hosted deployment answers
 The full product experience is `wrangler dev` + `npm run runtime:serve` on
 loopback (see `README.md` and `docs/local-model-runtime.md`).
 
+Current deployment: https://kiln.zaidthaersaadeh.workers.dev (Worker `kiln`,
+version `1d2158e6-1edb-4169-9c6f-5489aca5d3e0`, deployed 2026-12-20).
+
 What is left for a hosted reachable domain is account-specific: a D1 database
 id, OAuth credentials, a session secret and deploy token. None of those belong
 in the repository.
