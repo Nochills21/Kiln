@@ -1,0 +1,15 @@
+# Gitleaks configuration for Kiln.
+# Test fixtures use deliberately fake provider tokens; everything else keeps
+# the default rules. Local .env/.dev.vars are gitignored and never scanned in
+# git history; `gitleaks dir` still reports them on purpose so local secrets
+# are visible in a working-tree scan.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic credentials in unit-test fixtures"
+regexes = [
+  '''sk_live_abcdefghijklmnop1234''',
+  '''glpat-abcdefghijklmnopqrst''',
+  '''sk-abcdefghijklmnopqrstuvwxyz123456''',
+]

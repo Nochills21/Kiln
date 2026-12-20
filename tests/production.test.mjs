@@ -37,6 +37,8 @@ test('every page response carries the security headers', async () => {
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /frame-ancestors 'self'/);
   assert.match(csp, /object-src 'none'/);
+  assert.doesNotMatch(csp, /huggingface|jsdelivr|wasm-unsafe-eval/, 'no legacy browser-model hosts in the CSP');
+  assert.match(csp, /connect-src 'self'/);
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.equal(response.headers.get('permissions-policy').includes('camera=()'), true);

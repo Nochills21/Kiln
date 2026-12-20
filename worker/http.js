@@ -3,35 +3,13 @@
  *
  * Every response the Worker returns passes through `harden`, so the headers a
  * deployment needs are set once instead of in each route. The policy allows the
- * inline bootstrap scripts and inline styles the shipped pages already use, and
- * the WASM the browser embedding worker loads; it forbids anything the product
- * does not do (external scripts, frames, form posts, plugins).
+ * inline bootstrap scripts and inline styles the shipped pages already use;
+ * it forbids anything the product does not do (external scripts, external
+ * connections, form posts, plugins).
  *
  * `frame-ancestors 'self'` rather than 'none': the studio preview embeds a
  * sandboxed srcdoc document, and its policy is inherited from this one.
  */
-
-/**
- * Legacy browser embedding hosts (BGE-small) kept in the CSP allowlist only so
- * older cached clients do not break while they update. Kiln v0.0.1 has no
- * browser embedding worker and sends no text to these hosts.
- */
-const MODEL_HOSTS = [
-  'https://huggingface.co',
-  // Model files are served from a rotating set of CDN subdomains (cdn-lfs,
-  // cas-bridge, the regional aws.cdn hosts), so the whole owned domain is
-  // named rather than a list that goes stale.
-  'https://*.huggingface.co',
-  'https://*.hf.co',
-].join(' ');
-
-/**
- * The vendored transformers build loads onnxruntime-web from jsDelivr at a
- * pinned version. Self-hosting it was tried: the asyncify WASM it requires is
- * 26,861,777 bytes, over Cloudflare's 25 MiB per-asset limit, and the smaller
- * build is ABI-incompatible. So this one host serves code, and only this one.
- */
-const RUNTIME_HOST = 'https://cdn.jsdelivr.net';
 
 const CSP = [
   "default-src 'self'",
@@ -42,11 +20,11 @@ const CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  // `blob:` is for the runtime's own worker bootstrap, which it creates from a
-  // blob URL; the inline scripts the pages already ship make it no weaker.
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: ${RUNTIME_HOST}`,
-  "worker-src 'self' blob:",
-  `connect-src 'self' ${MODEL_HOSTS} ${RUNTIME_HOST}`,
+  // Inline scripts are used by the shipped pages and by preview documents;
+  // no external script or connect host is allowed.
+  "script-src 'self' 'unsafe-inline'",
+  "worker-src 'self'",
+  "connect-src 'self'",
   "frame-src 'self' blob: data:",
   "media-src 'self' data: blob:",
   "manifest-src 'self'",
