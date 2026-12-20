@@ -24,6 +24,7 @@ ALLOWED_LICENSES = {
     "CC-BY-2.0",
     "CC-BY-4.0",
     "ODC-By-1.0",
+    "Kiln-Owned-1.0",
 }
 DOMAINS = {
     "general_knowledge",
@@ -33,6 +34,8 @@ DOMAINS = {
     "reasoning",
     "english_arabic",
     "web_apps",
+    "identity",
+    "software_building",
 }
 PROVENANCE = {"human_authored", "public_dataset", "user_opt_in", "reviewed_teacher"}
 SPLITS = {"train", "val"}
@@ -71,8 +74,16 @@ def record_text(record: dict[str, Any]) -> str:
     return ""
 
 
-def load_eval_prompts(suite_path: Path | None) -> list[str]:
-    if not suite_path or not suite_path.exists():
+def load_eval_prompts(suite_path: Path | str | None) -> list[str]:
+    if not suite_path:
+        return []
+    if isinstance(suite_path, str) and "," in suite_path:
+        prompts: list[str] = []
+        for part in suite_path.split(","):
+            prompts.extend(load_eval_prompts(Path(part.strip())))
+        return prompts
+    suite_path = Path(suite_path)
+    if not suite_path.exists():
         return []
     suite = json.loads(suite_path.read_text(encoding="utf-8"))
     prompts: list[str] = []
@@ -80,6 +91,9 @@ def load_eval_prompts(suite_path: Path | None) -> list[str]:
         for turn in task.get("messages", []):
             if turn.get("role") == "user" and isinstance(turn.get("content"), str):
                 prompts.append(turn["content"])
+        for turn in task.get("turns", []):
+            if isinstance(turn, str):
+                prompts.append(turn)
     return prompts
 
 

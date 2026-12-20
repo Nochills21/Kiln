@@ -19,7 +19,13 @@ test('dataset registry is licence-clean and excludes the legacy corpus', () => {
     assert.ok(source.id && source.domain && source.licence, `source ${source.id} missing fields`);
     assert.ok(allowed.has(source.licence), `source ${source.id} licence not allowed: ${source.licence}`);
     assert.ok(registry.domains.includes(source.domain), `source ${source.id} domain not allowed`);
-    assert.notEqual(source.status, 'approved', 'no source is approved before download review');
+    const approved = source.status === 'approved';
+    if (approved) {
+      assert.equal(source.provenance, 'human_authored', `only reviewed in-repo authored sources may be approved: ${source.id}`);
+      assert.ok(source.revision && source.revision !== 'unpinned', `approved source ${source.id} needs a pinned revision`);
+    } else {
+      assert.equal(source.status, 'candidate', `source ${source.id} has an unknown status`);
+    }
   }
   assert.ok(registry.excluded.some((entry) => entry.id === 'kiln-legacy-retrieval-corpus'));
 });

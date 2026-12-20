@@ -167,3 +167,37 @@ No critical or high finding is open. F2 (the only high finding) is fixed.
   Secret Manager add-on or Shielded Nodes work applies.
 - `mukul975/performing-android-app-static-analysis-with-mobsf`: the Android app
   shell was removed in v0.0.1; MobSF has no target here.
+
+---
+
+## Transformation pass addendum (2026-12-20)
+
+Changed attack surface and controls:
+
+- **Audio service isolation:** `audio/service.mjs` accepts only loopback
+  `KILN_AUDIO_URL` values (`http://127.0.0.1|localhost|::1`); remote URLs are
+  rejected and tested. `audio/server.mjs` binds `127.0.0.1` only and can
+  require `KILN_AUDIO_TOKEN` (`x-kiln-audio-token`); commands run with
+  `spawn(..., { shell: false })`, fixed argument lists, temp files in the OS
+  temp directory and a 60 s timeout.
+- **Worker proxy:** `/api/audio/status`, `/api/audio/transcribe` and
+  `/api/audio/speak` require a signed-in user; POST routes pass the global
+  same-origin check; daily limit 40; WAV upload capped at 20 MB (declared
+  content-length and actual bytes); speak text capped at 2000 characters;
+  errors map to clear 400/413/503/504 responses without leaking upstream
+  details. No user text is sent to any cloud provider.
+- **Microphone permission:** `Permissions-Policy` changed from
+  `microphone=()` to `microphone=(self)` so the studio's own origin can request
+  the microphone for local recording. Camera, geolocation, payment and USB stay
+  denied. Recording audio is decoded in the browser and posted as WAV to the
+  same-origin Worker route only.
+- **Mode field:** `body.mode` is accepted only from the fixed set
+  `chat|build|code|reason`; any other value falls back to the existing
+  content-based mode. It changes the system prompt only and does not bypass
+  runtime availability or limits.
+- **No new third-party dependencies** and no hosted model or speech API.
+- **Remaining risks:** audio components and real model prompts were not
+  exercised here; real-model prompt injection and builder sandbox behaviour
+  still need testing on a machine with the runtime. Voice-cloning and
+  training-data consent rules remain as documented in `audio/manifest.json` and
+  `docs/TRAINING_PLAN.md`.

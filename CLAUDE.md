@@ -11,8 +11,8 @@
 
 ## Non-negotiable strategy
 
-- Kiln is built on the adopted, pinned open-weight base: **Qwen/Qwen3-14B at
-  revision `40c069824f4251a91eefaf281ebe4c544efd3e18`, Apache-2.0**
+- Kiln is built on the adopted, pinned open-weight base: **Qwen/Qwen3-14B-Base at
+  revision `0b0bd3732e2c374d483664439ea334928b65f304`, Apache-2.0**
   (`model/manifest.json`). The previous random-initialisation 6B plan,
   `kiln_model/` and the legacy retrieval model are retired. Do not bring them
   back.

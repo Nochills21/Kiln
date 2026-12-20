@@ -232,16 +232,53 @@
                 </div>
               </section>
 
+              <section class="settings-section" id="voice" aria-labelledby="voice-title">
+                <h2 id="voice-title">Voice and speech</h2>
+                <p>Speech runs on this computer through the local speech service (whisper.cpp and Piper). Nothing is sent to a cloud speech provider. When the service is not installed, Kiln stays text-only.</p>
+                <div class="settings-body">
+                  <div class="field-row">
+                    <div class="field-copy">
+                      <b>Speech status</b>
+                      <small data-audio-status>Checking the local speech service…</small>
+                    </div>
+                    <div class="voice-status">
+                      <small data-audio-stt>Speech recognition: checking</small>
+                      <small data-audio-tts>Speech output: checking</small>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field-copy">
+                      <b>Speak replies</b>
+                      <small>Read new Kiln replies aloud. The default voice is an unmodified licensed Piper voice, not a uniquely trained Kiln voice.</small>
+                    </div>
+                    <button type="button" class="btn btn-quiet btn-sm" data-voice-toggle aria-pressed="false">Speak replies</button>
+                  </div>
+                  <div class="field-row">
+                    <div class="field-copy">
+                      <label for="voiceLang"><b>Speech language</b></label>
+                      <small>Recognition and speech language. Auto detects Arabic script for speech output.</small>
+                    </div>
+                    <select id="voiceLang" data-voice-lang class="voice-select">
+                      <option value="auto">Auto</option>
+                      <option value="en">English</option>
+                      <option value="ar">Arabic</option>
+                    </select>
+                  </div>
+                  <p class="account-note">To enable speech, install whisper.cpp and Piper, set the KILN_WHISPER_* and KILN_PIPER_* variables, and run <code>npm run audio:serve</code>. Text chat never needs it.</p>
+                </div>
+              </section>
+
               <section class="settings-section" id="runtime" aria-labelledby="runtime-title">
                 <h2 id="runtime-title">Runtime</h2>
                 <p>Read live from the local model service. No hosted inference is involved.</p>
                 <div class="settings-body">
                   <div class="runtime-table">
                     <div class="runtime-row"><span>Model</span><b data-runtime="model">Kiln</b></div>
-                    <div class="runtime-row"><span>Base</span><b data-runtime="base">Qwen3-14B</b></div>
+                    <div class="runtime-row"><span>Base</span><b data-runtime="base">Qwen3-14B-Base</b></div>
                     <div class="runtime-row"><span>Base licence</span><b data-runtime="licence">Apache-2.0</b></div>
                     <div class="runtime-row"><span>Runtime</span><b data-runtime="runtime">not running</b></div>
-                    <div class="runtime-row"><span>Personality</span><b data-runtime="personality">kiln-persona-v1</b></div>
+                    <div class="runtime-row"><span>Personality</span><b data-runtime="personality">kiln-persona-v2</b></div>
+                    <div class="runtime-row"><span>Speech</span><b data-runtime="voice">local only</b></div>
                     <div class="runtime-row"><span>Web research</span><b data-runtime="research">off on this deployment</b></div>
                     <div class="runtime-row"><span>Templates / apps</span><b><span data-runtime="templates">10</span> / <span data-runtime="apps">15</span></b></div>
                   </div>
@@ -251,12 +288,12 @@
 
               <section class="settings-section" id="about" aria-labelledby="about-title">
                 <h2 id="about-title">About Kiln</h2>
-                <p>Kiln is a local-first assistant with a maker’s temperament, built on the adopted Qwen3-14B base (Apache-2.0) and adapted by Kiln. It chats, builds, learns from corrections and reads the web when a research service is connected.</p>
+                <p>Kiln is a local-first assistant with a maker’s temperament, built on the adopted Qwen3-14B-Base (Apache-2.0) and adapted by Kiln. It chats, builds, learns from corrections and reads the web when a research service is connected.</p>
                 <div class="settings-body">
                   <div class="field-row">
                     <div class="field-copy">
                       <b>Kiln v0.0.1</b>
-                      <small>Local Kiln runtime on the Qwen3-14B base; no hosted model fallback.</small>
+                      <small>Local Kiln runtime on the Qwen3-14B-Base checkpoint; no hosted model fallback.</small>
                     </div>
                     <a class="btn btn-quiet btn-sm" href="/">Read the site</a>
                   </div>

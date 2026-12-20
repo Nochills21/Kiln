@@ -29,8 +29,13 @@ test('personality prompt defines Kiln and states the base provenance honestly', 
   assert.match(prompt, /created by Qwen, not by Kiln/);
   assert.match(prompt, /No warm-up/);
   assert.equal(KILN_PERSONALITY.name, 'Kiln');
-  assert.equal(PERSONALITY_VERSION, 'kiln-persona-v1');
+  assert.equal(PERSONALITY_VERSION, 'kiln-persona-v2');
+  assert.equal(KILN_PERSONALITY.name, 'Kiln');
+  assert.ok(Array.isArray(KILN_PERSONALITY.values) && KILN_PERSONALITY.values.length >= 4);
+  assert.ok(Array.isArray(KILN_PERSONALITY.boundaries) && KILN_PERSONALITY.boundaries.length >= 3);
+  assert.match(prompt, /Modern Standard Arabic/);
   assert.match(KILN_IDENTITY_NOTE, /local AI assistant/);
+  assert.match(prompt, /Never claim to be human/);
 });
 
 test('builder mode adds host permission rules and bounds client instructions', () => {

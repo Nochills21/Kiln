@@ -1,103 +1,102 @@
 # Kiln implementation status
 
-Updated: 2026-12-20 (v0.0.1 reset). This file separates what is implemented,
-what is tested, what was measured and what is planned.
+Updated: 2026-12-20 (v0.0.2 transformation pass). This file separates what is
+implemented, what is tested with automated checks, what was measured with a
+real model, and what is still blocked. **v0.0.1 is not a complete Kiln
+product**, and no Kiln-trained weights exist yet.
 
-## Selected model and licence
+## Foundation
 
-- **Base:** Qwen/Qwen3-14B, revision `40c069824f4251a91eefaf281ebe4c544efd3e18`,
-  Apache-2.0 (`model/manifest.json`, `docs/MODEL_LICENSE_AUDIT.md`).
-- **Running checkpoint:** none adapted yet. v0.0.1 runs the unmodified pinned
-  base through llama.cpp. No Kiln-trained weights exist yet.
+- **Base checkpoint:** `Qwen/Qwen3-14B-Base`, revision
+  `0b0bd3732e2c374d483664439ea334928b65f304`, Apache-2.0, 18 files hashed in
+  `model/manifest.json`. This replaces the earlier instruction-tuned
+  `Qwen/Qwen3-14B` choice (see `docs/MODEL_SELECTION.md`,
+  `docs/MODEL_LICENSE_AUDIT.md`).
+- **Pinned baseline GGUF:** `mradermacher/Qwen3-14B-Base-GGUF` rev
+  `7c835dd1…`, `Qwen3-14B-Base.Q4_K_M.gguf` (9.0 GB, sha256 `30d27f52…`) plus
+  Q5_K_M and Q6_K variants. Not downloaded on this machine.
+- **Adapted checkpoint:** none. No training, merge or quantisation run has
+  happened (no CUDA GPU, no llama.cpp, no base weights).
 
-## Implemented and tested
+## Implemented in code
 
-- **Model manager** (`scripts/model-manager.mjs`): pinned manifest validation,
-  resumable download with size+SHA-256 verification, immutable source dir,
-  separate working copy, GGUF fetch, unsafe format refusal (`tests/model-manager.test.mjs`).
-- **Runtime** (`runtime/`): loopback-only client with SSE streaming, non-stream
-  completion, health check, structured error codes; adaptive task budgets;
-  managed `llama-server` launcher, doctor and serve commands
-  (`tests/runtime.test.mjs`, `tests/managed-local-inference.test.mjs`).
-- **Intelligence** (`intelligence/`): Kiln personality prompt v1, conversation
-  trimming/sanitising, opt-in private memory rules (`tests/intelligence.test.mjs`).
-- **Worker chat** (`worker/index.js`): `/api/chat` streams from the local
-  runtime with the Kiln system prompt and budget; deterministic page/app builder
-  retained; 503 `model_unavailable` with install steps when the runtime is down;
-  `/api/status` and `/health` report runtime state. Legacy retrieval, fallback
-  and training endpoints removed.
-- **Adaptation pipeline** (`training/adapt/`): dataset registry, licence/
-  provenance/dedup/PII/contamination gates, SFT and DPO preparation, CPT/SFT/DPO
-  trainers with `--dry-run`, checkpoint registry with approval gate and rollback,
-  salvaged guards (`runtime_policy.py`, `tool_plan_eval.py`, `builder_eval.py`,
-  `builder_gate.py`). Verified by `tests/training-pipeline.test.mjs` and
-  `npm run train:test` (CPU, no weights loaded).
-- **Evaluation**: frozen `eval/baseline-suite.json` (24 tasks) and
-  `eval/run-baseline.mjs`.
-- **Coding agent**: retained orchestrator, DAG planner, patch engine,
-  verification, repair, SkillForge policy/registry; local and managed adapters
-  use the Kiln runtime path; KACF/collective removed.
-- **Cleanup**: pre-reset tag pushed, all obsolete remote branches deleted
-  (`origin/main` only), `kiln_model/`, `training/scratch/`, retrieval model
-  assets, KACF, collective/federated experiments, legacy experiments, Android,
-  Electron desktop, tracked caches and stale images removed.
+- **Identity v2** (`intelligence/personality.mjs`,
+  `PERSONALITY_VERSION = 'kiln-persona-v2'`): values, voice, boundaries,
+  teaching, builder and Arabic rules; prompt under 4000 characters; custom
+  instructions bounded at 2000. Spec in `docs/KILN_PERSONALITY.md`.
+- **Identity training data** (`training/adapt/data/identity/`): 14 multi-turn
+  SFT conversations (English + Arabic, 12 train / 2 validation) and 10 human
+  preference DPO pairs, own-authored under `Kiln-Owned-1.0` with registry
+  approval in `training/adapt/manifests/datasets.json`. Prepared by
+  `npm run data:identity` (gates pass: 14/14 SFT, 10/10 DPO).
+- **Identity evaluation suite** (`eval/identity-suite.json`, 12 tasks,
+  `kiln-identity-v1`) and `npm run eval:identity`.
+- **Chatbot UI** (`public/app.js`, `public/index.html`, `public/styles.css`):
+  new/archive chats, rename and delete chats (inline editor), regenerate last
+  reply, edit and resend user messages with an edit banner, per-code-block copy
+  button, mode selector (chat / build / code / reason) sent to the worker as a
+  sanitised `mode` field, first-run setup card when the local runtime is
+  unavailable (with real commands and honest message), Kiln avatar asset,
+  Listen / pause / stop voice controls per reply, microphone record and
+  transcribe flow, graceful text-only fallback with disabled controls and a
+  toast explaining why.
+- **Settings**: new Voice and speech section (`public/settings.html`,
+  `public/site.js`) showing live speech status, speak-replies toggle and
+  speech language (auto / English / Arabic); runtime panel reports
+  `kiln-persona-v2` and local-only speech.
+- **Local audio service** (`audio/`):
+  - `audio/manifest.json` — whisper.cpp (MIT) and Piper (MIT), local-only, no
+    shipped voice weights, default voice explicitly marked uncloned/untrained.
+  - `audio/service.mjs` — loopback-only config, status detection, WAV
+    validation, whisper.cpp transcription, Piper synthesis, Arabic voice
+    requirement, timeouts, install hints.
+  - `audio/server.mjs` — loopback HTTP on `127.0.0.1:18081` with `/health`,
+    `/transcribe`, `/speak`; optional `KILN_AUDIO_TOKEN`; `npm run audio:serve`
+    and `npm run audio:doctor`.
+- **Worker audio proxy** (`worker/index.js`): `/api/audio/status`,
+  `/api/audio/transcribe`, `/api/audio/speak`. Requires sign-in, same-origin
+  for POST, daily limit (40), 20 MB WAV cap, 2000-char speak cap, loopback
+  `KILN_AUDIO_URL` only, 503 `audio_unreachable` with install steps when the
+  service is down. `Permissions-Policy` now allows `microphone=(self)` (same
+  origin only); camera/geolocation/payment/USB stay denied.
+- **Training merge/export** (`training/adapt/merge_adapter.py`,
+  `training/adapt/export_gguf.py`): validated dry-run plans against the pinned
+  manifest; real merge (`merge_and_unload`, safetensors, provenance) and real
+  GGUF export (F16 → Q4_K_M / Q5_K_M / Q6_K with llama.cpp, provenance) are
+  implemented but not executed here.
 
-## Tested in the v0.0.1 reset
+## Automated checks run in this pass
 
-- Full Node suite: **518 pass, 5 pre-existing Windows failures, 1 skipped**
-  (524 tests); the 5 failures are EPERM/symlink and Windows allowlist tests
-  that also failed before the reset (see `docs/TEST_REPORT.md`).
-- Browser page tests (`npm run test:browser`): **25 pass**. Browser package
-  (`npm run browser:test`): **76 pass**.
-- axe accessibility: **0 serious/critical** across 8 pages at 390/1440 px;
-  design audit **0 findings**; responsive 360–1920 **no horizontal overflow**;
-  Lighthouse mobile landing **99 performance / 100 accessibility / 100 best
-  practices / 100 SEO** (LCP 1.0 s, CLS 0, TBT 130 ms); Linkinator **27 links
-  all 200**.
-- Security review (`docs/SECURITY_REVIEW.md`): `npm audit` **0
-  vulnerabilities**, `gitleaks git` **no leaks**, CSP tightened; remaining
-  items are local legacy keys (F1, user action) and unavailable scanners
-  (Semgrep/OSV/ZAP).
-- Eval harness tests: 5 pass; real baseline still `not_run`.
+- `npm run typecheck` → exit 0.
+- `node --test tests/audio.test.mjs tests/chat-ui.test.mjs tests/pages.test.mjs tests/surface.test.mjs tests/copy-claims.test.mjs tests/intelligence.test.mjs tests/identity.test.mjs` → pass (audio covers manifest, loopback enforcement, status, transcribe/synthesize validation with injected runners, HTTP handler, worker auth/proxy/limits).
+- `node --test tests/training-pipeline.test.mjs tests/model-manager.test.mjs` → pass.
+- `python -m unittest training.adapt.tests.test_adapt` → 11 tests OK.
+- `npm run data:identity` → 14/14 SFT conversations accepted, 10/10 DPO pairs accepted.
+- `npm run eval:baseline` and `npm run eval:identity` → both write
+  `status: "not_run"` (`runtime_unreachable`), model `kiln-v0.0.2-base`.
+- Merge and export dry runs → exit 0, print plans with `ready: false` blockers.
+- Full suite and browser/a11y counts: see `docs/TEST_REPORT.md`.
 
-## Deployment
+## Not done or blocked
 
-- Live: https://kiln.zaidthaersaadeh.workers.dev (Worker `kiln`, deployed
-  2026-12-20, version `1d2158e6-1edb-4169-9c6f-5489aca5d3e0`). D1
-  `kiln-shared-learning` has the schema applied; secrets `GOOGLE_CLIENT_ID`,
-  `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET` and `KILN_OWNER_EMAILS` are preserved;
-  the legacy `FALLBACK_ENABLED` and `KILN_ANDROID_SHA256` vars are removed.
-- Signed-out smoke checks passed: `/api/status` 200 (Qwen3-14B / Apache-2.0,
-  `runtime.ok=false`), `/` 200 with tightened CSP, `/api/sites` 401, missing
-  path 404 document, `/health` 503 `degraded` (D1 ok, loopback runtime
-  unreachable by design). Hosted chat stays 503 without a reachable runtime.
+- **Trained weights:** no SFT/DPO run, no merged checkpoint, no Kiln-made GGUF.
+  Blocked by no CUDA GPU, no base weights downloaded, no llama.cpp binaries.
+- **Real chat and voice verification:** no `llama-server`, `whisper-cli`,
+  `piper` or audio models on this machine. Chat UI and voice flows are verified
+  by source tests and mocked runner tests only, not by a real model or
+  microphone. No real baseline or identity score exists.
+- **Performance:** no measurements (no hardware runtime). No hardware benchmark
+  report, no memory/KV-cache tuning numbers, no quantisation quality comparison.
+- **Smaller tiers:** Kiln Small and Kiln Minimal are not built or trained.
+- **Builder with real model:** agent infrastructure exists and is unit tested,
+  but has not been driven by a real local model; generated project execution
+  and browser QA journeys with a real model are unverified.
+- **Voice identity:** no custom trained voice; only a configuration contract
+  for an unmodified licensed Piper voice.
+- **Clean-machine install validation** is still pending.
+- Five pre-existing Windows failures in the full test suite are documented in
+  `docs/TEST_REPORT.md`; they are unrelated to this pass.
 
-## Not run / not measured on this machine
+## Next concrete actions
 
-- No CUDA GPU (`nvidia-smi` missing): real CPT/SFT/DPO training was **not run**.
-- The 9 GB Qwen3-14B GGUF was **not downloaded**; no local inference benchmark,
-  load time, TTFT, tokens/s, RAM/VRAM or quality score has been measured yet.
-- `eval:baseline` records `status: "not_run"` until a runtime is available.
-- Live model chat/build journeys in a browser and Convio browser checks were
-  not performed: no runtime/model is available on this machine.
-- Signed-in production journeys (Google OAuth, chat, shared learning) were not
-  tested on the live deployment. See `docs/LAUNCH_CHECKLIST.md` for open launch
-  items.
-
-## Planned (not implemented)
-
-- First Kiln adapted checkpoint (SFT/DPO) and its published evaluation.
-- Smaller distilled model for 8 GB machines.
-- Self-improvement loop automation (currently only the checkpoint approval and
-  rollback primitives exist).
-- Desktop packaging; Android assessment deferred.
-
-## Removed subsystems (see `docs/archive/LEGACY_RETRIEVAL.md`)
-
-`kiln_model/` tiny transformer, random-init `training/scratch/` plan and
-trainers, the 20,120-pair lexical/vector retrieval model (`model/corpus.json`,
-`weights.js`, `memory-vectors.js`, `worker/engine-core.js` and related),
-legacy QLoRA/DPO/LLaMA-Factory/teacher-generation experiments, KACF compute
-fabric, collective/federated learning and signed intelligence releases, Android
-app, Electron desktop shell, old evaluation artifacts, duplicate images and
-tracked caches.
+See `docs/NEXT_STEPS.md` for the exact handoff commands.

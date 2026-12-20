@@ -16,7 +16,9 @@ from training.adapt.checkpoints import (  # noqa: E402
     register_checkpoint,
     rollback,
 )
+from training.adapt.export_gguf import load_export_plan  # noqa: E402
 from training.adapt.gates import gate_records  # noqa: E402
+from training.adapt.merge_adapter import load_merge_plan  # noqa: E402
 from training.adapt.prepare_dpo import prepare_dpo  # noqa: E402
 from training.adapt.prepare_sft import prepare_sft  # noqa: E402
 from training.adapt.train_sft import load_plan  # noqa: E402
@@ -150,6 +152,45 @@ class ConfigAndCheckpointTests(unittest.TestCase):
             registry["checkpoints"][-1]["previous_active"] = "sft-1"
             registry["active"] = "sft-2"
             self.assertEqual(rollback(registry), "sft-1")
+
+    def test_merge_and_export_plans_are_dry_run_safe(self):
+        config = ROOT / "training/adapt/configs/qwen3-14b-lora.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            adapter = root / "adapter"
+            adapter.mkdir()
+            (adapter / "adapter_config.json").write_text("{}", encoding="utf-8")
+            merge_plan = load_merge_plan(config, adapter, root / "merged")
+            self.assertEqual(merge_plan["schema"], "kiln.adapt.merge-plan.v1")
+            self.assertTrue(merge_plan["ready"])
+            self.assertEqual(merge_plan["method"], "peft_merge_and_unload")
+            self.assertTrue(merge_plan["safeSerialization"])
+            self.assertFalse(merge_plan["trustRemoteCode"])
+
+            merged = root / "merged"
+            merged.mkdir(exist_ok=True)
+            (merged / "config.json").write_text("{}", encoding="utf-8")
+            (merged / "model.safetensors").write_bytes(b"stub")
+            export_plan = load_export_plan(config, merged, root / "gguf", ["Q4_K_M", "Q5_K_M", "Q6_K"])
+            self.assertTrue(export_plan["mergedPresent"])
+            self.assertEqual(
+                [q["quantization"] for q in export_plan["quants"]],
+                ["Q4_K_M", "Q5_K_M", "Q6_K"],
+            )
+            self.assertEqual(export_plan["quants"][0]["file"], "kiln-v0.0.2-Q4_K_M.gguf")
+            self.assertIn("convert_hf_to_gguf.py", " ".join(export_plan["commands"]["convert"]))
+            self.assertEqual(export_plan["commands"]["quantize"][0][3], "Q4_K_M")
+
+            self.assertFalse(load_merge_plan(config, root / "absent", root / "merged2")["ready"])
+            self.assertFalse(load_export_plan(config, root / "absent", root / "gguf2")["mergedPresent"])
+            with self.assertRaises(SystemExit):
+                load_export_plan(config, merged, root / "gguf", ["Q2_NOT_REAL"])
+            bad = json.loads(config.read_text(encoding="utf-8"))
+            bad["base"]["revision"] = "0" * 40
+            bad_path = root / "bad.json"
+            bad_path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                load_merge_plan(bad_path, adapter, root / "merged3")
 
 
 if __name__ == "__main__":

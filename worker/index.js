@@ -3,7 +3,7 @@
  * runtime, deterministic page/app builder, auth, shared learning and sites.
  *
  * There is no hosted model fallback. Normal chat turns stream from the user's
- * loopback Kiln runtime (Qwen3-14B base + Kiln adaptation); when it is not
+ * loopback Kiln runtime (Qwen3-14B-Base + Kiln adaptation); when it is not
  * running the API answers 503 model_unavailable with install steps.
  */
 
@@ -74,6 +74,11 @@ const RESEARCH_DAILY_LIMIT = 20;
 const RESEARCH_PROXY_TIMEOUT_MS = 50_000;
 const MAX_INPUT_CHARS = 20_000;
 const SHARE_DAILY_LIMIT = 40;
+const AUDIO_DAILY_LIMIT = 40;
+const AUDIO_TIMEOUT_MS = 90_000;
+const MAX_AUDIO_UPLOAD_BYTES = 20 * 1024 * 1024;
+const AUDIO_OFFLINE_MESSAGE =
+  'Local speech service is not running. Install whisper.cpp and Piper, then run "npm run audio:serve". Text chat keeps working.';
 const PACING_MS = 6;
 const MAX_BODY_BYTES = 512 * 1024;
 const buckets = new Map();
@@ -449,6 +454,131 @@ function responseMode(text) {
   return 'chat';
 }
 
+const REPLY_MODES = new Set(['chat', 'build', 'code', 'reason']);
+
+function selectedMode(requested, text) {
+  return typeof requested === 'string' && REPLY_MODES.has(requested) ? requested : responseMode(text);
+}
+
+function audioBase(env) {
+  const raw = String(env?.KILN_AUDIO_URL || 'http://127.0.0.1:18081').trim().replace(/\/$/, '');
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    if (url.protocol === 'http:' && ['127.0.0.1', 'localhost', '::1'].includes(host)) return raw;
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+function audioHeaders(env) {
+  const token = String(env?.KILN_AUDIO_TOKEN || '').trim();
+  return token ? { 'x-kiln-audio-token': token } : {};
+}
+
+async function relayAudioJson(response) {
+  const text = await response.text();
+  try {
+    return json(JSON.parse(text), response.status);
+  } catch {
+    return json({ error: 'audio_failed', message: 'Speech service returned an invalid response.' }, 502);
+  }
+}
+
+async function audioStatusRoute(request, env) {
+  if (request.method !== 'GET') return methodNotAllowed();
+  const user = await accessUser(request, env);
+  if (!user) return signInRequired();
+  const base = audioBase(env);
+  const offline = {
+    available: false,
+    stt: { ok: false },
+    tts: { ok: false },
+    localOnly: true,
+    error: base ? 'audio_unreachable' : 'invalid_audio_url',
+    message: base ? AUDIO_OFFLINE_MESSAGE : 'KILN_AUDIO_URL must be a loopback http address.',
+  };
+  if (!base) return json(offline);
+  try {
+    const response = await fetch(`${base}/health`, {
+      headers: audioHeaders(env),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) return json(offline);
+    const value = await response.json();
+    return json({ ...value, localOnly: true });
+  } catch {
+    return json(offline);
+  }
+}
+
+async function audioProxy(request, env, kind) {
+  if (request.method !== 'POST') return methodNotAllowed();
+  const user = await accessUser(request, env);
+  if (!user) return signInRequired();
+  const base = audioBase(env);
+  if (!base) return json({ error: 'audio_unreachable', message: AUDIO_OFFLINE_MESSAGE }, 503);
+  if (!(await consumeDailyLimit(env, `audio:${user.sub}`, AUDIO_DAILY_LIMIT))) {
+    return rateLimited('Daily speech limit reached.');
+  }
+  const offline = () => json({ error: 'audio_unreachable', message: AUDIO_OFFLINE_MESSAGE }, 503);
+  try {
+    if (kind === 'transcribe') {
+      const declared = Number(request.headers.get('content-length') || 0);
+      if (declared > MAX_AUDIO_UPLOAD_BYTES) {
+        return json({ error: 'too_large', message: 'Audio upload is larger than 20 MB.' }, 413);
+      }
+      const raw = await request.arrayBuffer();
+      if (raw.byteLength === 0) return json({ error: 'invalid_wav', message: 'Send WAV audio bytes.' }, 400);
+      if (raw.byteLength > MAX_AUDIO_UPLOAD_BYTES) {
+        return json({ error: 'too_large', message: 'Audio upload is larger than 20 MB.' }, 413);
+      }
+      const requested = String(request.headers.get('x-kiln-language') || 'auto').toLowerCase();
+      const language = requested === 'auto' || /^[a-z]{2}$/.test(requested) ? requested : 'auto';
+      const response = await fetch(`${base}/transcribe`, {
+        method: 'POST',
+        headers: { 'content-type': 'audio/wav', 'x-kiln-language': language, ...audioHeaders(env) },
+        body: raw,
+        signal: AbortSignal.timeout(AUDIO_TIMEOUT_MS),
+      });
+      return relayAudioJson(response);
+    }
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: 'bad_json', message: 'Request body must be JSON.' }, 400);
+    }
+    const text = typeof body?.text === 'string' ? body.text.trim() : '';
+    if (!text) return json({ error: 'invalid_text', message: 'Text to speak is empty.' }, 400);
+    if (text.length > 2000) {
+      return json({ error: 'invalid_text', message: 'Text to speak is limited to 2000 characters.' }, 400);
+    }
+    const language = /^[a-z]{2}$/.test(String(body?.language || '')) ? body.language : 'en';
+    const response = await fetch(`${base}/speak`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...audioHeaders(env) },
+      body: JSON.stringify({ text, language }),
+      signal: AbortSignal.timeout(AUDIO_TIMEOUT_MS),
+    });
+    if (!response.ok) return relayAudioJson(response);
+    return new Response(await response.arrayBuffer(), {
+      status: 200,
+      headers: {
+        'content-type': response.headers.get('content-type') || 'audio/wav',
+        'cache-control': 'no-store',
+        'x-kiln-voice': response.headers.get('x-kiln-voice') || '',
+      },
+    });
+  } catch (error) {
+    if (error?.name === 'TimeoutError') {
+      return json({ error: 'audio_timeout', message: 'Speech service timed out.' }, 504);
+    }
+    return offline();
+  }
+}
+
 async function chat(request, env) {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
@@ -501,7 +631,7 @@ async function chat(request, env) {
 
   const budget = budgetFor(clean, env);
   const conversation = buildConversation(clean, {
-    systemPrompt: buildSystemPrompt({ mode: responseMode(latest.content), customInstructions: customInstructions(body) }),
+    systemPrompt: buildSystemPrompt({ mode: selectedMode(body?.mode, latest.content), customInstructions: customInstructions(body) }),
     maxChars: contextCharsForBudget(budget.contextTokens),
   });
 
@@ -843,7 +973,7 @@ async function handleRequest(request, env, ctx) {
       apps: apps?.size || 0,
       model: {
         name: 'Kiln',
-        base: 'Qwen3-14B',
+        base: 'Qwen3-14B-Base',
         baseLicense: 'Apache-2.0',
         personality: PERSONALITY_VERSION,
       },
@@ -867,6 +997,9 @@ async function handleRequest(request, env, ctx) {
   if (pathname === '/api/learning/pending') return learningRoute(learningPending, request, env);
   if (pathname === '/api/learning/moderate') return learningRoute(learningModerate, request, env);
   if (pathname === '/api/chat') return chat(request, env, ctx);
+  if (pathname === '/api/audio/status') return audioStatusRoute(request, env);
+  if (pathname === '/api/audio/transcribe') return audioProxy(request, env, 'transcribe');
+  if (pathname === '/api/audio/speak') return audioProxy(request, env, 'speak');
   if (pathname === '/api/sites') {
     if (method === 'GET') return sitesRoute(sitesList, request, env);
     if (method === 'POST') return sitesRoute((user, e) => sitesPublish(user, e, request), request, env);

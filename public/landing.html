@@ -87,7 +87,7 @@
           <p class="lede">
             Kiln chats, writes complete pages, builds small working apps, and reads the web when a
             research service is connected. It runs on the local Kiln runtime, built on the adopted
-            Qwen3-14B base (Apache-2.0) and adapted by Kiln. Your chats stay in this browser, and
+            Qwen3-14B-Base (Apache-2.0) and adapted by Kiln. Your chats stay in this browser, and
             no hosted model writes an answer when you press send.
           </p>
           <div class="hero-actions">
@@ -97,7 +97,7 @@
           <dl class="facts">
             <div>
               <dt>Base model</dt>
-              <dd><span data-runtime="base">Qwen3-14B</span></dd>
+              <dd><span data-runtime="base">Qwen3-14B-Base</span></dd>
             </div>
             <div>
               <dt>Base licence</dt>
@@ -136,7 +136,7 @@
           </svg>
           <figcaption class="specimen-label">
             <span class="spec-name">Kiln</span>
-            <span>Local runtime · Qwen3-14B base, adapted by Kiln</span>
+            <span>Local runtime · Qwen3-14B-Base, adapted by Kiln</span>
           </figcaption>
         </figure>
       </section>
@@ -193,12 +193,12 @@
         <div class="band-inner">
           <h2>Adopted, then made Kiln.</h2>
           <p class="band-copy">
-            Kiln starts from Qwen3-14B, a permissively licensed open-weight model (Apache-2.0), and
+            Kiln starts from Qwen3-14B-Base, a permissively licensed pretrained open-weight model (Apache-2.0), and
             adapts it through its own training pipeline. The weights stay on your computer. Chat runs
             on the local Kiln runtime; there is no hosted model fallback.
           </p>
           <ul class="listing" aria-label="What the base and runtime are">
-            <li><span>Base checkpoint</span><span>Qwen3-14B · Apache-2.0</span></li>
+            <li><span>Base checkpoint</span><span>Qwen3-14B-Base · Apache-2.0</span></li>
             <li><span>Runtime</span><span>llama.cpp on loopback</span></li>
             <li><span>Quantised weights</span><span>Q4_K_M · pinned SHA-256</span></li>
             <li><span>Request-time cloud calls</span><span>0</span></li>

@@ -141,6 +141,15 @@ async function startServer({ user = USER } = {}) {
       if (url.pathname === '/api/learning/me') {
         return sendJson(response, { available: false, optedIn: false });
       }
+      if (url.pathname === '/api/audio/status') {
+        return sendJson(response, {
+          available: false,
+          localOnly: true,
+          stt: { ok: false },
+          tts: { ok: false },
+          message: 'Local speech service is not running. Text chat keeps working.',
+        });
+      }
       if (url.pathname === '/api/memories') {
         return sendJson(response, { total: 0, memories: [] });
       }

@@ -1,5 +1,5 @@
 /* Kiln — client. Personas and chats live in localStorage; replies stream from
-   the local Kiln runtime (Qwen3-14B base, adapted by Kiln). Kiln has a maker's
+   the local Kiln runtime (Qwen3-14B-Base, adapted by Kiln). Kiln has a maker's
    temperament: direct, warm, and honest about limits. It chats, writes, and
    builds websites and small apps. There is no hosted model fallback: when the
    local runtime is not running the app says so. */
@@ -100,6 +100,13 @@ const state = {
   sites: null,
   clearHistoryConfirm: false,
   locked: true,
+  editingChat: null,
+  editIndex: null,
+  mode: 'chat',
+  voiceReplies: false,
+  audio: { loaded: false, available: false, stt: false, tts: false, message: '' },
+  speaking: { index: null, playing: false, audio: null, url: null },
+  recording: null,
 };
 
 let abort = null;
@@ -370,7 +377,7 @@ function renderMarkdown(source, options = {}) {
         i += 1;
       }
       i += 1;
-      out.push(`<pre><code${lang ? ` data-lang="${esc(lang)}"` : ''}>${esc(code.join('\n'))}</code></pre>`);
+      out.push(`<div class="code-block"><div class="code-head"><span class="code-lang">${esc(lang || 'code')}</span><button type="button" class="tool-btn code-copy" data-copy-code="1" aria-label="Copy code">Copy code</button></div><pre><code${lang ? ` data-lang="${esc(lang)}"` : ''}>${esc(code.join('\n'))}</code></pre></div>`);
       continue;
     }
 
@@ -546,7 +553,9 @@ function renderModels() {
     .join('');
 }
 
-function chatTitle(messages, model) {
+function chatTitle(messages, model, customTitle = '') {
+  const named = String(customTitle || '').replace(/\s+/g, ' ').trim();
+  if (named) return named.length > 64 ? `${named.slice(0, 63).trimEnd()}…` : named;
   const first = messages.find(
     (message) => message.role === 'user' && String(message.content || '').trim(),
   );
@@ -567,7 +576,7 @@ function historyWhen(value) {
     : date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
-function archiveMessages(model, messages) {
+function archiveMessages(model, messages, customTitle = '') {
   if (!model || !Array.isArray(messages)) return false;
   const clean = messages
     .filter((message) => message && typeof message === 'object')
@@ -576,7 +585,7 @@ function archiveMessages(model, messages) {
   state.history.unshift({
     id: uid(),
     modelId: model.id,
-    title: chatTitle(clean, model),
+    title: chatTitle(clean, model, customTitle),
     messages: clean,
     updatedAt: Date.now(),
   });
@@ -585,7 +594,31 @@ function archiveMessages(model, messages) {
 
 function archiveCurrent() {
   const model = active();
-  return model ? archiveMessages(model, convo(model.id).messages) : false;
+  return model ? archiveMessages(model, convo(model.id).messages, convo(model.id).title) : false;
+}
+
+function historyRow(key, current, attrs, title, meta) {
+  if (state.editingChat === key) {
+    return `
+      <div class="history-row is-editing">
+        <label class="sr-only" for="rename-${esc(key)}">Chat name</label>
+        <input id="rename-${esc(key)}" class="history-rename" data-rename-input="${esc(key)}" value="${esc(title)}" maxlength="80" autocomplete="off" />
+        <div class="history-actions">
+          <button type="button" class="tool-btn" data-save-rename="${esc(key)}">Save</button>
+        </div>
+      </div>`;
+  }
+  return `
+    <div class="history-row${current ? ' is-current' : ''}">
+      <button type="button" class="history-item${current ? ' is-current' : ''}" ${attrs} title="${esc(title)}">
+        <span class="history-title">${esc(title)}</span>
+        <span class="history-meta">${esc(meta)}</span>
+      </button>
+      <div class="history-actions">
+        <button type="button" class="tool-btn" data-rename-chat="${esc(key)}" aria-label="Rename chat: ${esc(title)}">Rename</button>
+        <button type="button" class="tool-btn" data-delete-chat="${esc(key)}" aria-label="Delete chat: ${esc(title)}">Delete</button>
+      </div>
+    </div>`;
 }
 
 function renderHistory() {
@@ -610,25 +643,39 @@ function renderHistory() {
 
   const items = [];
   if (current.length && model) {
-    const title = chatTitle(current, model);
-    items.push(`
-      <button type="button" class="history-item is-current" data-current="1" aria-current="true" title="${esc(title)}">
-        <span class="history-title">${esc(title)}</span>
-        <span class="history-meta">${esc(model.name || 'Untitled model')} · ${current.length} msg${current.length === 1 ? '' : 's'} · current</span>
-      </button>`);
+    const title = chatTitle(current, model, convo(model.id).title);
+    items.push(
+      historyRow(
+        'current',
+        true,
+        'data-current="1" aria-current="true"',
+        title,
+        `${model.name || 'Untitled model'} · ${current.length} msg${current.length === 1 ? '' : 's'} · current`,
+      ),
+    );
   }
 
   for (const chat of chats) {
     const chatModel = known.get(chat.modelId);
     const messages = chat.messages.length;
-    items.push(`
-      <button type="button" class="history-item" data-history="${esc(chat.id)}" title="${esc(chat.title)}">
-        <span class="history-title">${esc(chat.title)}</span>
-        <span class="history-meta">${esc(chatModel.name || 'Untitled model')} · ${messages} msg${messages === 1 ? '' : 's'} · ${esc(historyWhen(chat.updatedAt))}</span>
-      </button>`);
+    const title = chatTitle(chat.messages, chatModel, chat.title);
+    items.push(
+      historyRow(
+        chat.id,
+        false,
+        `data-history="${esc(chat.id)}"`,
+        title,
+        `${chatModel.name || 'Untitled model'} · ${messages} msg${messages === 1 ? '' : 's'} · ${historyWhen(chat.updatedAt)}`,
+      ),
+    );
   }
 
   list.innerHTML = items.join('');
+  const input = $('[data-rename-input]', list);
+  if (input) {
+    input.focus();
+    input.select();
+  }
 }
 
 function queryBefore(messages, index) {
@@ -650,7 +697,26 @@ function messageTools(message, index) {
     message.mode === 'unknown'
       ? `<button type="button" class="tool-btn is-visible is-teach" data-teach="${index}">Teach this miss</button>`
       : '';
-  return `${why}${teach}${copy}${usage}`;
+  const messages = convo(active().id).messages;
+  const regenerate =
+    message.role === 'assistant' &&
+    !state.streaming &&
+    message.content &&
+    index === messages.length - 1 &&
+    index > 0
+      ? `<button type="button" class="tool-btn" data-regenerate="${index}">Regenerate</button>`
+      : '';
+  const edit =
+    message.role === 'user' && !state.streaming
+      ? `<button type="button" class="tool-btn" data-edit-user="${index}">Edit</button>`
+      : '';
+  const speaking = state.speaking.index === index;
+  const ttsReady = Boolean(state.audio.tts);
+  const speak =
+    message.role === 'assistant' && message.content && !message.pending
+      ? `<button type="button" class="tool-btn${ttsReady ? '' : ' is-muted'}" data-speak="${index}" aria-disabled="${ttsReady ? 'false' : 'true'}" title="${ttsReady ? 'Read this reply aloud on this computer' : 'Spoken replies need the local speech service'}">${speaking && state.speaking.playing ? 'Pause voice' : speaking ? 'Resume voice' : 'Listen'}</button>${speaking ? `<button type="button" class="tool-btn" data-stop-speak="${index}">Stop voice</button>` : ''}`
+      : '';
+  return `${why}${teach}${copy}${regenerate}${edit}${speak}${usage}`;
 }
 
 function teachForm(index, model) {
@@ -679,6 +745,7 @@ function messageHtml(message, index, model) {
       <article class="msg msg-user" data-index="${index}">
         <div class="msg-head"><span class="msg-label">You</span></div>
         <div class="bubble">${esc(message.content)}</div>
+        <div class="msg-foot">${messageTools(message, index)}</div>
       </article>`;
   }
 
@@ -709,6 +776,22 @@ function renderTranscript() {
   $('#empty').hidden = messages.length > 0;
   $('#transcript').innerHTML = messages.map((message, index) => messageHtml(message, index, model)).join('');
   $('#emptyModelName').textContent = model.name || 'Untitled model';
+  renderSetup();
+}
+
+function renderSetup() {
+  const card = $('#setupCard');
+  if (!card) return;
+  const runtime = state.status?.runtime;
+  const show = Boolean(state.status && runtime && !runtime.ok);
+  card.hidden = !show;
+  if (!show) return;
+  $('#setupTitle').textContent = 'Finish setting up Kiln';
+  $('#setupText').textContent =
+    runtime.message ||
+    'Kiln local model is not running. Chat replies wait until the runtime is ready; models and history stay on this device.';
+  $('#setupSteps').hidden = false;
+  $('#setupReady').hidden = true;
 }
 
 function paint(index) {
@@ -1284,6 +1367,8 @@ async function send(text) {
   const model = active();
   const messages = convo(model.id).messages;
 
+  if (state.editIndex !== null) cancelEditMessage(false);
+  stopVoice();
   messages.push({ role: 'user', content: value });
   const index = messages.push({ role: 'assistant', content: '', pending: true }) - 1;
   const reply = messages[index];
@@ -1343,6 +1428,7 @@ async function send(text) {
       })),
     },
     messages: messages.slice(0, index).map(({ role, content }) => ({ role, content })).filter((turn) => turn.content),
+    mode: state.mode,
   };
 
   const relevantMemories = retrieveMemories(deviceMemories(), value, 3);
@@ -1404,6 +1490,7 @@ async function send(text) {
     // One announcement per exchange, once the text has stopped changing.
     if (state.error) announce(state.error);
     else if (reply.content) announce(`Kiln replied: ${reply.content.replace(/\s+/g, ' ').slice(0, 160)}`);
+    if (!state.error) maybeSpeakReply(index);
   }
 }
 
@@ -1472,19 +1559,23 @@ function openHistoryChat(id) {
   closeInspector();
   const current = active();
   if (current && current.id !== target.id) {
-    archiveMessages(current, convo(current.id).messages);
+    archiveMessages(current, convo(current.id).messages, convo(current.id).title);
     convo(current.id).messages = [];
-    archiveMessages(target, convo(target.id).messages);
+    delete convo(current.id).title;
+    archiveMessages(target, convo(target.id).messages, convo(target.id).title);
     convo(target.id).messages = [];
+    delete convo(target.id).title;
     state.activeId = target.id;
   } else if (current) {
-    archiveMessages(current, convo(current.id).messages);
+    archiveMessages(current, convo(current.id).messages, convo(current.id).title);
   }
 
   const index = state.history.findIndex((entry) => entry.id === id);
   if (index < 0) return;
   const [restored] = state.history.splice(index, 1);
-  convo(target.id).messages = Array.isArray(restored.messages) ? restored.messages : [];
+  const targetConvo = convo(target.id);
+  targetConvo.messages = Array.isArray(restored.messages) ? restored.messages : [];
+  if (restored.title) targetConvo.title = restored.title;
   persistNow();
   renderAll();
   $('#input').focus();
@@ -2299,6 +2390,25 @@ function bind() {
   });
 
   $('#historyList').addEventListener('click', (event) => {
+    const rename = event.target.closest('[data-rename-chat]');
+    if (rename) {
+      if (state.streaming) return toast('Stop the current reply first.');
+      state.editingChat = rename.dataset.renameChat;
+      renderHistory();
+      return;
+    }
+    const saveRename = event.target.closest('[data-save-rename]');
+    if (saveRename) {
+      const key = saveRename.dataset.saveRename;
+      const field = $(`[data-rename-input="${key}"]`, $('#historyList'));
+      finishRenameChat(key, field?.value ?? '');
+      return;
+    }
+    const remove = event.target.closest('[data-delete-chat]');
+    if (remove) {
+      deleteChat(remove.dataset.deleteChat);
+      return;
+    }
     const button = event.target.closest('[data-history], [data-current]');
     if (!button) return;
     if (button.dataset.current) {
@@ -2306,6 +2416,27 @@ function bind() {
       return;
     }
     openHistoryChat(button.dataset.history);
+  });
+  $('#historyList').addEventListener('keydown', (event) => {
+    const input = event.target.closest('[data-rename-input]');
+    if (!input) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      finishRenameChat(input.dataset.renameInput, input.value);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      state.editingChat = null;
+      renderHistory();
+    }
+  });
+  $('#historyList').addEventListener('focusout', (event) => {
+    const input = event.target.closest('[data-rename-input]');
+    if (!input) return;
+    const key = input.dataset.renameInput;
+    const value = input.value;
+    setTimeout(() => {
+      if (state.editingChat === key) finishRenameChat(key, value);
+    }, 0);
   });
 
   $('#dismissError').addEventListener('click', () => {
@@ -2348,7 +2479,11 @@ function bind() {
     if (state.streaming) return toast('Stop the current reply first.');
     closeInspector();
     const saved = archiveCurrent();
-    convo(active().id).messages = [];
+    const chat = convo(active().id);
+    chat.messages = [];
+    delete chat.title;
+    cancelEditMessage(false);
+    stopVoice();
     persistNow();
     renderAll();
     if (saved) toast('Previous chat saved to history');
@@ -2444,9 +2579,26 @@ function bind() {
     const input = $('#input');
     const value = input.value;
     if (!value.trim()) return;
+    if (state.editIndex !== null) {
+      const messages = convo(active().id).messages;
+      if (messages[state.editIndex]?.role === 'user') messages.splice(state.editIndex);
+      cancelEditMessage(false);
+    }
     input.value = '';
     autosize();
     send(value);
+  });
+
+  $('#cancelEdit')?.addEventListener('click', () => cancelEditMessage(true));
+  $('#micBtn')?.addEventListener('click', toggleRecording);
+  $('#speakBtn')?.addEventListener('click', toggleSpeakReplies);
+  $('#modeSelect')?.addEventListener('change', (event) => {
+    state.mode = ['chat', 'build', 'code', 'reason'].includes(event.target.value) ? event.target.value : 'chat';
+    try {
+      localStorage.setItem('kiln.site.mode', state.mode);
+    } catch {
+      /* storage blocked: keep the in-memory mode */
+    }
   });
 
   $('#input').addEventListener('input', autosize);
@@ -2485,6 +2637,44 @@ function bind() {
     // A citation is a link, not a transcript action. The suggestion picker
     // also ignores it; this guard keeps it from falling through to copy/teach.
     if (event.target.closest('a[href]')) return;
+
+    const copyCode = event.target.closest('[data-copy-code]');
+    if (copyCode) {
+      const code = copyCode.closest('.code-block')?.querySelector('pre code');
+      if (code) {
+        try {
+          await navigator.clipboard.writeText(code.textContent || '');
+          toast('Code copied');
+        } catch {
+          toast('Copy blocked by the browser');
+        }
+      }
+      return;
+    }
+
+    const editUser = event.target.closest('[data-edit-user]');
+    if (editUser) {
+      startEditMessage(Number(editUser.dataset.editUser));
+      return;
+    }
+
+    const regenerate = event.target.closest('[data-regenerate]');
+    if (regenerate) {
+      regenerateReply(Number(regenerate.dataset.regenerate));
+      return;
+    }
+
+    const speak = event.target.closest('[data-speak]');
+    if (speak) {
+      await speakMessage(Number(speak.dataset.speak));
+      return;
+    }
+
+    const stopSpeak = event.target.closest('[data-stop-speak]');
+    if (stopSpeak) {
+      stopVoice();
+      return;
+    }
 
     const teach = event.target.closest('[data-teach]');
     if (teach) {
@@ -2616,6 +2806,7 @@ async function checkStatus() {
       : (runtime.message || 'Start the local runtime with npm run runtime:serve');
     $('#modelChipName').textContent = state.model.name;
     renderResearchMode();
+    renderSetup();
   } catch (error) {
     status.classList.add('is-down');
     status.classList.remove('is-live');
@@ -2628,6 +2819,415 @@ async function checkStatus() {
       : 'The model did not load. Check the server log.';
     renderError();
   }
+}
+
+/* ── Chat actions: rename, delete, edit, regenerate ─────── */
+
+function beginRenameChat(key) {
+  if (state.streaming) return toast('Stop the current reply first.');
+  state.editingChat = key;
+  renderHistory();
+}
+
+function finishRenameChat(key, raw) {
+  const title = String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (key === 'current') {
+    const chat = convo(active().id);
+    if (title) chat.title = title;
+    else delete chat.title;
+  } else {
+    const chat = state.history.find((entry) => entry.id === key);
+    if (chat && title) chat.title = title;
+  }
+  state.editingChat = null;
+  persistNow();
+  renderHistory();
+  if (title) toast('Chat renamed');
+}
+
+function deleteChat(key) {
+  if (state.streaming) return toast('Stop the current reply first.');
+  if (state.editingChat === key) state.editingChat = null;
+  if (key === 'current') {
+    const chat = convo(active().id);
+    chat.messages = [];
+    delete chat.title;
+    if (state.editIndex !== null) cancelEditMessage(true);
+    stopVoice();
+  } else {
+    state.history = state.history.filter((entry) => entry.id !== key);
+  }
+  persistNow();
+  renderAll();
+  toast('Chat deleted');
+}
+
+function startEditMessage(index) {
+  if (state.streaming) return toast('Stop the current reply first.');
+  const messages = convo(active().id).messages;
+  const message = messages[index];
+  if (!message || message.role !== 'user') return;
+  state.editIndex = index;
+  const input = $('#input');
+  input.value = message.content;
+  autosize();
+  $('#editText').textContent = 'Editing your message. Send to resend from here.';
+  $('#editBanner').hidden = false;
+  input.focus();
+  try {
+    input.setSelectionRange(input.value.length, input.value.length);
+  } catch {
+    /* some input types do not support selection */
+  }
+}
+
+function cancelEditMessage(clearInput = true) {
+  if (state.editIndex === null) return;
+  state.editIndex = null;
+  const banner = $('#editBanner');
+  if (banner) banner.hidden = true;
+  if (clearInput) {
+    const input = $('#input');
+    if (input) {
+      input.value = '';
+      autosize();
+    }
+  }
+}
+
+function regenerateReply(index) {
+  if (state.streaming) return toast('Stop the current reply first.');
+  const messages = convo(active().id).messages;
+  const message = messages[index];
+  if (!message || message.role !== 'assistant' || index !== messages.length - 1) return;
+  let userIndex = -1;
+  for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+    if (messages[cursor]?.role === 'user') {
+      userIndex = cursor;
+      break;
+    }
+  }
+  if (userIndex < 0) return;
+  const prompt = messages[userIndex].content;
+  messages.splice(userIndex);
+  persistNow();
+  renderTranscript();
+  renderHistory();
+  send(prompt);
+}
+
+/* ── Local voice and speech ─────────────────────────────── */
+
+function savedVoiceLanguage() {
+  try {
+    const value = localStorage.getItem('kiln.site.voiceLang');
+    if (value === 'auto' || value === 'en' || value === 'ar') return value;
+  } catch {
+    /* storage blocked */
+  }
+  return 'auto';
+}
+
+function languageForText(text) {
+  const saved = savedVoiceLanguage();
+  if (saved === 'en' || saved === 'ar') return saved;
+  return /[\u0600-\u06FF]/.test(String(text || '')) ? 'ar' : 'en';
+}
+
+function setAudioState(data) {
+  const stt = Boolean(data?.stt?.ok);
+  const tts = Boolean(data?.tts?.ok);
+  state.audio = {
+    loaded: true,
+    available: Boolean(data?.available ?? (stt || tts)),
+    stt,
+    tts,
+    message: data?.message || '',
+  };
+  if (!tts) state.voiceReplies = false;
+  renderAudioControls();
+}
+
+async function loadAudioStatus() {
+  try {
+    const response = await fetch('/api/audio/status', { credentials: 'same-origin' });
+    if (!response.ok) throw new Error('status');
+    setAudioState(await response.json());
+  } catch {
+    setAudioState({
+      available: false,
+      stt: { ok: false },
+      tts: { ok: false },
+      message: 'Local speech service is unavailable. Text chat keeps working.',
+    });
+  }
+}
+
+function renderAudioControls() {
+  const mic = $('#micBtn');
+  const speak = $('#speakBtn');
+  if (!mic || !speak) return;
+  const recording = Boolean(state.recording);
+  const sttReady = Boolean(state.audio.stt);
+  const ttsReady = Boolean(state.audio.tts);
+  mic.setAttribute('aria-disabled', sttReady ? 'false' : 'true');
+  mic.setAttribute('aria-pressed', recording ? 'true' : 'false');
+  mic.textContent = recording ? 'Stop mic' : 'Mic';
+  mic.classList.toggle('is-recording', recording);
+  mic.title = sttReady
+    ? recording
+      ? 'Stop recording and transcribe on this computer'
+      : 'Record a question with local speech recognition'
+    : state.audio.message || 'Voice input needs the local speech service';
+  speak.setAttribute('aria-pressed', state.voiceReplies ? 'true' : 'false');
+  speak.setAttribute('aria-disabled', ttsReady ? 'false' : 'true');
+  speak.classList.toggle('is-on', state.voiceReplies);
+  speak.textContent = state.voiceReplies ? 'Speak replies: on' : 'Speak replies';
+  speak.title = ttsReady
+    ? 'Read Kiln replies aloud on this computer'
+    : 'Spoken replies need the local speech service';
+}
+
+function stopVoice() {
+  const speaking = state.speaking;
+  if (speaking.audio) {
+    try {
+      speaking.audio.pause();
+    } catch {
+      /* already stopped */
+    }
+  }
+  if (speaking.url) {
+    try {
+      URL.revokeObjectURL(speaking.url);
+    } catch {
+      /* ignore */
+    }
+  }
+  const wasActive = speaking.index !== null;
+  state.speaking = { index: null, playing: false, audio: null, url: null };
+  if (wasActive && $('#transcript')) renderTranscript();
+}
+
+async function speakMessage(index) {
+  const message = convo(active().id).messages[index];
+  if (!message?.content) return;
+  if (!state.audio.tts) {
+    toast(state.audio.message || 'Spoken replies need the local speech service. Text replies still work.');
+    return;
+  }
+  if (state.speaking.index === index && state.speaking.audio) {
+    if (state.speaking.playing) {
+      state.speaking.audio.pause();
+      state.speaking.playing = false;
+      toast('Voice paused');
+    } else {
+      try {
+        await state.speaking.audio.play();
+        state.speaking.playing = true;
+      } catch {
+        toast('Playback was blocked by the browser. Press Resume voice again.');
+      }
+    }
+    renderTranscript();
+    return;
+  }
+  stopVoice();
+  const text = stripCitationMarkers(message.content).replace(/\s+/g, ' ').trim().slice(0, 2000);
+  if (!text) return;
+  try {
+    const response = await fetch('/api/audio/speak', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text, language: languageForText(text) }),
+    });
+    if (!response.ok) {
+      const info = await response.json().catch(() => ({}));
+      toast(info.message || 'Speech is not available right now. Text replies still work.');
+      return;
+    }
+    const blob = await response.blob();
+    if (!blob.size) {
+      toast('Speech service returned no audio.');
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.addEventListener('ended', () => {
+      if (state.speaking.audio !== audio) return;
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        /* ignore */
+      }
+      state.speaking = { index: null, playing: false, audio: null, url: null };
+      renderTranscript();
+    });
+    audio.addEventListener('error', () => {
+      if (state.speaking.audio !== audio) return;
+      stopVoice();
+      toast('Audio playback failed.');
+    });
+    state.speaking = { index, playing: true, audio, url };
+    renderTranscript();
+    try {
+      await audio.play();
+    } catch {
+      state.speaking.playing = false;
+      renderTranscript();
+      toast('Playback was blocked by the browser. Press Resume voice again.');
+    }
+  } catch {
+    toast('Could not reach the local speech service. Text replies still work.');
+  }
+}
+
+function maybeSpeakReply(index) {
+  if (!state.voiceReplies || !state.audio.tts) return;
+  const message = convo(active().id).messages[index];
+  if (!message?.content || message.pending) return;
+  speakMessage(index);
+}
+
+function toggleSpeakReplies() {
+  if (!state.audio.tts) {
+    toast(state.audio.message || 'Spoken replies need the local speech service. Text replies still work.');
+    return;
+  }
+  state.voiceReplies = !state.voiceReplies;
+  try {
+    localStorage.setItem('kiln.site.voiceReplies', state.voiceReplies ? 'on' : 'off');
+  } catch {
+    /* storage blocked: session only */
+  }
+  if (!state.voiceReplies) stopVoice();
+  renderAudioControls();
+  renderTranscript();
+  toast(state.voiceReplies ? 'Spoken replies on' : 'Spoken replies off');
+}
+
+async function blobToWav(blob) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!Ctx || !Offline) throw new Error('audio decoding unavailable');
+  const bytes = await blob.arrayBuffer();
+  const ctx = new Ctx();
+  let decoded;
+  try {
+    decoded = await new Promise((resolve, reject) => {
+      const result = ctx.decodeAudioData(bytes, resolve, reject);
+      if (result && typeof result.then === 'function') result.then(resolve, reject);
+    });
+  } finally {
+    try {
+      await ctx.close();
+    } catch {
+      /* ignore */
+    }
+  }
+  const rate = 16000;
+  const frames = Math.max(1, Math.ceil(decoded.duration * rate));
+  const offline = new Offline(1, frames, rate);
+  const source = offline.createBufferSource();
+  source.buffer = decoded;
+  source.connect(offline.destination);
+  source.start(0);
+  const rendered = await offline.startRendering();
+  const samples = rendered.getChannelData(0);
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const writeAscii = (offset, text) => {
+    for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i));
+  };
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeAscii(36, 'data');
+  view.setUint32(40, samples.length * 2, true);
+  for (let i = 0, offset = 44; i < samples.length; i += 1, offset += 2) {
+    const sample = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+async function toggleRecording() {
+  if (state.recording) {
+    try {
+      state.recording.stop();
+    } catch {
+      state.recording = null;
+      renderAudioControls();
+    }
+    return;
+  }
+  if (state.streaming) return toast('Stop the current reply first.');
+  if (!state.audio.stt) {
+    return toast(state.audio.message || 'Voice input needs the local speech service. Type your question instead.');
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    return toast('This browser cannot record audio. Type your question instead.');
+  }
+  stopVoice();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    return toast('Microphone permission was denied or no microphone was found.');
+  }
+  const chunks = [];
+  let recorder;
+  try {
+    recorder = new MediaRecorder(stream);
+  } catch {
+    stream.getTracks().forEach((track) => track.stop());
+    return toast('This browser cannot record audio. Type your question instead.');
+  }
+  state.recording = recorder;
+  recorder.addEventListener('dataavailable', (event) => {
+    if (event.data?.size) chunks.push(event.data);
+  });
+  recorder.addEventListener('stop', async () => {
+    stream.getTracks().forEach((track) => track.stop());
+    state.recording = null;
+    renderAudioControls();
+    if (!chunks.length) return;
+    toast('Transcribing on this computer…');
+    try {
+      const wav = await blobToWav(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }));
+      const response = await fetch('/api/audio/transcribe', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'audio/wav', 'x-kiln-language': savedVoiceLanguage() },
+        body: wav,
+      });
+      const info = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return toast(info.message || 'Speech recognition is not available right now. Type your question instead.');
+      }
+      const text = String(info.text || '').trim();
+      if (!text) return toast('No speech was recognised. Try again closer to the microphone.');
+      const input = $('#input');
+      input.value = input.value.trim() ? `${input.value.trim()} ${text}` : text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+      toast('Transcribed — edit it, then send.');
+    } catch {
+      toast('Could not transcribe the recording. Check the local speech service.');
+    }
+  });
+  recorder.start();
+  renderAudioControls();
+  toast('Recording… press Mic again to stop.');
 }
 
 async function start() {
@@ -2645,6 +3245,15 @@ async function start() {
   }
   renderAccount();
   renderChips();
+  try {
+    const savedMode = localStorage.getItem('kiln.site.mode');
+    if (['chat', 'build', 'code', 'reason'].includes(savedMode)) state.mode = savedMode;
+    state.voiceReplies = localStorage.getItem('kiln.site.voiceReplies') === 'on';
+  } catch {
+    /* storage blocked: keep defaults */
+  }
+  const modeSelect = $('#modeSelect');
+  if (modeSelect) modeSelect.value = state.mode;
   bind();
   renderAll();
   renderDeviceMemorySummary();
@@ -2658,6 +3267,8 @@ async function start() {
     /* storage blocked: keep the studio default */
   }
   renderResearchMode();
+  renderAudioControls();
+  loadAudioStatus();
   updateSendButton();
   autosize();
   // Dashboard and landing actions can hand the studio a starting brief.

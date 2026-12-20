@@ -56,7 +56,7 @@ function messageForFailure(code, detail = '') {
     case 'runtime_unreachable':
       return `Kiln's local model runtime is not running${suffix}. Start it with "npm run runtime:serve" after fetching the model, then try again.`;
     case 'model_missing':
-      return `Kiln's model file is missing${suffix}. Run "npm run model:fetch-gguf" to download the pinned Qwen3-14B GGUF, then start the runtime.`;
+      return `Kiln's model file is missing${suffix}. Run "npm run model:fetch-gguf" to download the pinned Qwen3-14B-Base GGUF, then start the runtime.`;
     case 'upstream_error':
       return `The local model runtime returned an error${suffix}. Check the runtime log (npm run runtime:doctor).`;
     case 'context_too_long':

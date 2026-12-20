@@ -1,17 +1,30 @@
-Kiln
-Copyright (c) 2026 Kiln. All rights reserved.
+Kiln — upstream model notice
+============================
 
-This product includes model weights and derived technology from Qwen3-14B
-(Copyright (c) Alibaba Cloud / Qwen), licensed under the Apache License,
-Version 2.0. The full licence text is in model/LICENSE. The upstream model card
-is in model/QWEN_MODEL_CARD.md.
+The foundation weights used by Kiln are Qwen/Qwen3-14B-Base, revision
+0b0bd3732e2c374d483664439ea334928b65f304, published by Qwen (Alibaba Cloud)
+under the Apache License, Version 2.0.
 
-Base model: Qwen/Qwen3-14B
-Pinned revision: 40c069824f4251a91eefaf281ebe4c544efd3e18
-Source: https://huggingface.co/Qwen/Qwen3-14B/tree/40c069824f4251a91eefaf281ebe4c544efd3e18
-Licence: Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+The inherited weights, model architecture and tokenizer were created by Qwen,
+not by Kiln. Kiln does not claim authorship of the base checkpoint or its
+architecture. Kiln adapts the base through its own training data and
+pipeline; adapted checkpoints, when produced, record their parent revision and
+training provenance.
 
-Kiln adopts and adapts this base checkpoint. The original weights, architecture
-and tokenizer were not created by Kiln. Modified files and derived checkpoints
-are marked as changed; this notice and the licence text are kept with every
-redistribution.
+The pinned base checkpoint's upstream files and licence are in:
+
+  - model/LICENSE            (Apache License 2.0, upstream text)
+  - model/QWEN_MODEL_CARD.md (upstream model card)
+  - model/manifest.json      (revision, file sizes and SHA-256 hashes)
+
+Starting from the pretrained base instead of the instruction-tuned Qwen3-14B
+checkpoint removes an inherited assistant persona from the starting behaviour.
+It does not remove pretraining data, copyright or licence obligations.
+
+The GGUF used by the local runtime is derived from the same pinned base
+checkpoint (Qwen3-14B-Base.Q4_K_M.gguf, Apache-2.0). Kiln's own adapted
+checkpoints and their quantised variants are released with the same upstream
+notices and their own training provenance record.
+
+The Kiln name, personality specification, brand assets and training data
+authored by the Kiln project are separate from the upstream materials.

@@ -5,7 +5,7 @@ engineering rules are in `CLAUDE.md`; this file states the same contract for
 every coding agent.
 
 - Work directly on `main`. Do not create feature branches unless asked.
-- Base model: Qwen/Qwen3-14B, revision `40c069824f4251a91eefaf281ebe4c544efd3e18`,
+- Base model: Qwen/Qwen3-14B-Base, revision `0b0bd3732e2c374d483664439ea334928b65f304`,
   Apache-2.0 (`model/manifest.json`). Keep upstream notices. The random-init 6B
   track and the legacy retrieval model are retired; do not restore them.
 - Local inference only: loopback Kiln runtime (`runtime/`). No cloud fallback.

@@ -1,0 +1,78 @@
+{
+  "schema": "kiln.audio-manifest.v1",
+  "updated": "2026-12-20",
+  "localOnly": true,
+  "cloudDependency": false,
+  "defaultEndpoint": "http://127.0.0.1:18081",
+  "voiceProfile": {
+    "id": "kiln-default-voice-v1",
+    "description": "Kiln's default voice is a licensed Piper voice played unmodified at rate 1.0. It is not a cloned, fine-tuned or uniquely trained voice.",
+    "cloned": false,
+    "trained": false,
+    "rate": 1.0,
+    "status": "not_installed",
+    "trainingNote": "A distinctive Kiln voice requires a licensed voice dataset with documented consent and a Piper training run. Neither is available in this repository yet."
+  },
+  "engines": {
+    "stt": {
+      "name": "whisper.cpp",
+      "licence": "MIT",
+      "source": "https://github.com/ggml-org/whisper.cpp",
+      "role": "Local speech recognition (CLI)",
+      "env": {
+        "binary": "KILN_WHISPER_BIN",
+        "model": "KILN_WHISPER_MODEL"
+      },
+      "candidates": [
+        {
+          "id": "whisper-multilingual-small",
+          "file": "ggml-small.bin",
+          "languages": ["en", "ar"],
+          "weightsLicence": "MIT (OpenAI Whisper weights, multilingual model)",
+          "status": "requires_local_install",
+          "pinned": false,
+          "note": "Install whisper.cpp and download a multilingual ggml model yourself, then pin the exact release and SHA-256 before distribution."
+        }
+      ]
+    },
+    "tts": {
+      "name": "Piper",
+      "licence": "MIT",
+      "source": "https://github.com/OHF-Voice/piper1-gpl",
+      "role": "Local speech synthesis (CLI)",
+      "env": {
+        "binary": "KILN_PIPER_BIN",
+        "voice": "KILN_PIPER_VOICE",
+        "arabicVoice": "KILN_PIPER_VOICE_AR"
+      },
+      "candidates": [
+        {
+          "id": "kiln-default-en",
+          "file": "en_US voice model (.onnx + .onnx.json)",
+          "languages": ["en"],
+          "voiceLicence": "Varies per speaker; check the voice card before use or redistribution.",
+          "status": "not_selected",
+          "pinned": false
+        },
+        {
+          "id": "kiln-default-ar",
+          "file": "Arabic voice model (.onnx + .onnx.json)",
+          "languages": ["ar"],
+          "voiceLicence": "Varies per speaker; check the voice card before use or redistribution.",
+          "status": "not_selected",
+          "pinned": false,
+          "note": "Arabic TTS depends on an available licensed Piper Arabic voice. Without one, Kiln keeps text-only replies for Arabic."
+        }
+      ]
+    }
+  },
+  "limits": {
+    "maxRecordingSeconds": 60,
+    "maxWavBytes": 20971520,
+    "maxSpeakChars": 2000
+  },
+  "licenceNotes": [
+    "Whisper.cpp and Piper run locally and are not cloud AI providers.",
+    "This repository ships no voice weights, no cloned voices and no downloadable audio models."
+  ]
+}

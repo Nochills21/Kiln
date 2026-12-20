@@ -1,21 +1,23 @@
 {
   "schema": "kiln.model-manifest.v1",
-  "kilnModel": "kiln-v0.0.1-base",
-  "description": "Kiln adopts Qwen3-14B (Apache-2.0) as its base checkpoint. The inherited weights, architecture and tokenizer were created by Qwen (Alibaba Cloud); Kiln adapts them and keeps all upstream licence notices.",
+  "kilnModel": "kiln-v0.0.2-base",
+  "description": "Kiln adopts Qwen3-14B-Base (Apache-2.0) as its foundation: a pretrained base checkpoint with no inherited instruction persona. The weights, architecture and tokenizer were created by Qwen (Alibaba Cloud); Kiln adapts them and keeps all upstream licence notices.",
   "base": {
-    "id": "Qwen/Qwen3-14B",
-    "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+    "id": "Qwen/Qwen3-14B-Base",
+    "revision": "0b0bd3732e2c374d483664439ea334928b65f304",
     "license": "Apache-2.0",
     "licenseFile": "LICENSE",
     "noticeFile": "NOTICE",
     "modelCard": "QWEN_MODEL_CARD.md",
     "publisher": "Qwen (Alibaba Cloud)",
-    "sourceUrl": "https://huggingface.co/Qwen/Qwen3-14B/tree/40c069824f4251a91eefaf281ebe4c544efd3e18",
+    "sourceUrl": "https://huggingface.co/Qwen/Qwen3-14B-Base/tree/0b0bd3732e2c374d483664439ea334928b65f304",
     "task": "text-generation",
+    "checkpointKind": "base",
     "parameters": {
-      "total": 14770000000,
-      "active": 14770000000,
-      "notes": "dense model; every parameter is active per token"
+      "total": 14800000000,
+      "nonEmbedding": 13200000000,
+      "active": 14800000000,
+      "notes": "dense pretrained base; every parameter is active per token. Upstream card reports 14.8B total / 13.2B non-embedding."
     },
     "architecture": {
       "class": "Qwen3ForCausalLM",
@@ -24,30 +26,29 @@
       "attention": "grouped-query attention (40 query / 8 KV heads), RoPE",
       "context": 32768,
       "extendedContext": 131072,
-      "extendedContextNote": "YaRN"
+      "extendedContextNote": "YaRN; not enabled by default"
     },
     "tokenizer": {
       "class": "Qwen2Tokenizer",
       "vocabSize": 151936,
-      "eosToken": "<|im_end|>",
-      "chatTemplate": "tokenizer_config.json (chatml with thinking switch)"
+      "eosToken": "<|endoftext|>",
+      "eosTokenId": 151643,
+      "chatTemplate": "tokenizer_config.json ships a generic Qwen ChatML template; Kiln applies its own system prompt and dataset roles on top of it"
     },
     "capabilities": {
-      "conversation": true,
-      "reasoning": "thinking / non-thinking modes",
-      "coding": true,
-      "toolCalling": true,
-      "languages": "100+ including English and Arabic",
-      "localFit": "Q4_K_M 9.0 GB GGUF; 16 GB RAM class"
+      "checkpointKind": "Pretrained base (not instruction-tuned). Kiln must teach conversation, identity, instruction following and preference behaviour through its own SFT/DPO data.",
+      "pretrainingLanguages": "119 languages including English and Arabic",
+      "context": 32768,
+      "baseVsInstruct": "The earlier pin Qwen/Qwen3-14B (revision 40c06982…) is the instruction/thinking checkpoint. v0.0.2 switches to Qwen/Qwen3-14B-Base so Kiln's identity and behaviour come from Kiln adaptation, not from an inherited assistant persona."
     },
     "weightFormat": "safetensors",
-    "provenanceNote": "Kiln does not claim these weights or this architecture as originally created by Kiln. Upstream notices in LICENSE, NOTICE and QWEN_MODEL_CARD.md are retained."
+    "provenanceNote": "Kiln does not claim these weights or this architecture as originally created by Kiln. Upstream notices in LICENSE, NOTICE and QWEN_MODEL_CARD.md are retained. Starting from a base checkpoint removes an inherited instruction persona; it does not remove pretraining data or upstream licence duties."
   },
   "files": [
     {
       "path": ".gitattributes",
-      "size": 1570,
-      "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930"
+      "size": 1519,
+      "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
     },
     {
       "path": "LICENSE",
@@ -56,18 +57,18 @@
     },
     {
       "path": "README.md",
-      "size": 16670,
-      "sha256": "7ef503e68996a4e32007fedc7d8e198846e9b1f36620d38a79b89934100b1250"
+      "size": 2941,
+      "sha256": "dd321759a5304d5c2a253310585f3bfe1e011e9bb24202562d2cc306dde991ca"
     },
     {
       "path": "config.json",
-      "size": 728,
-      "sha256": "e73c3664ca09b10a673fef0c22e8a6b456201d49bd4713c9691f775720e8857a"
+      "size": 729,
+      "sha256": "eb65771c8f108f88e4d87f771e1c9d40b7e35bc8070be8c97246c9446ccdf179"
     },
     {
       "path": "generation_config.json",
-      "size": 239,
-      "sha256": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2"
+      "size": 138,
+      "sha256": "8c970692323e3ea0e9b8b0a4dca79388d31226e41f83c9fd6014804280ebf6e8"
     },
     {
       "path": "merges.txt",
@@ -77,57 +78,57 @@
     {
       "path": "model-00001-of-00008.safetensors",
       "size": 3841788544,
-      "sha256": "e942bdbdf08857d16a8fef7d1dae9fceabeb4e84def6043485fe2f6f085dab0e"
+      "sha256": "fd1c6d2cf56f0a67d4d1491e8fee36cc6e5bfd6a114ab4e61667a63763662b3a"
     },
     {
       "path": "model-00002-of-00008.safetensors",
       "size": 3963750816,
-      "sha256": "f7c9c6eee628f5ad831d2d1d292e120505e5fcadeb38f88b4d3c4cb86306ccf9"
+      "sha256": "92dbde5d38ecb4fb25b405d1c4d46907481317be6646e8492a22463b48fd09a5"
     },
     {
       "path": "model-00003-of-00008.safetensors",
       "size": 3963750880,
-      "sha256": "dfb8c5df9404b41ad6ae74e8b6b367135f017b4467b884cf71b17c71954f18a9"
+      "sha256": "60945918edc6fb2eca950ca2d6d350020f31b805d02b7cac53cd1fac96c1a804"
     },
     {
       "path": "model-00004-of-00008.safetensors",
       "size": 3963750880,
-      "sha256": "eab286fec759e3e59ab228621aefa0fef14ed56039e06f959e67257d5af7604d"
+      "sha256": "dc3757a85266e177e57719b334052137d881f4d5a586a4a239c5844c00f9fbb5"
     },
     {
       "path": "model-00005-of-00008.safetensors",
       "size": 3963750880,
-      "sha256": "97f0dc2992e59da95c466eff6f4fd0c8335843bbc36ed5c913a6f5150748c0e6"
+      "sha256": "10d1be9a383fd3371f00916d26484a263c08649bfc59ba94a7afe78ae86285ce"
     },
     {
       "path": "model-00006-of-00008.safetensors",
       "size": 3963750880,
-      "sha256": "9e8e76a013cd5e253865b792991e0b410f869b136b3c500079b531b09198e99e"
+      "sha256": "c046e2c218ad550b8a535ce001b258913c5d956e243d01c2a67acc8c4bca8294"
     },
     {
       "path": "model-00007-of-00008.safetensors",
       "size": 3963750880,
-      "sha256": "0aee70ee6e91dc00d818804fb47f124d13ee4ad5b4a64553e09dbf9391cd5750"
+      "sha256": "27a80e8c324120762187ae76b8cb4983e332b6843645d79137cefe964b19ed2a"
     },
     {
       "path": "model-00008-of-00008.safetensors",
       "size": 1912371880,
-      "sha256": "0d6b92296e326d39bbbaeb32c3ec454ac606da843d4c8ffa8edf010b62b8c9e0"
+      "sha256": "73bcc7f129c1884540a8ea079cd5e8b3ec07f4cd66bf1b5a71d3d2c276af160f"
     },
     {
       "path": "model.safetensors.index.json",
       "size": 36514,
-      "sha256": "62d7ad35757bae5e7baa452cb1483178b7daa50e869e923226b8da10871f7ebc"
+      "sha256": "8bb45057e5de5b87096da94fab4492dfa0d7b9fc1b7fe9bc0d91cb9cd6c19bcb"
     },
     {
       "path": "tokenizer.json",
-      "size": 11422654,
-      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+      "size": 7031645,
+      "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
     },
     {
       "path": "tokenizer_config.json",
-      "size": 9732,
-      "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+      "size": 9678,
+      "sha256": "3c04ed3ca964ea2f6b2b5faf0dc4d31aec1cb1e8b4bcf63f402d295046b422b5"
     },
     {
       "path": "vocab.json",
@@ -138,13 +139,32 @@
   "inference": {
     "engine": "llama.cpp llama-server",
     "gguf": {
-      "repo": "Qwen/Qwen3-14B-GGUF",
-      "revision": "main",
-      "file": "Qwen3-14B-Q4_K_M.gguf",
-      "size": 9001752960,
-      "sha256": "500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0",
-      "quantization": "Q4_K_M"
+      "repo": "mradermacher/Qwen3-14B-Base-GGUF",
+      "revision": "7c835dd1a0c22634be5569f4d583279c7eb9cae0",
+      "file": "Qwen3-14B-Base.Q4_K_M.gguf",
+      "size": 9001753408,
+      "sha256": "30d27f5291ef4ec25caddbf6468fa9fbb3e4ceffadbcf098bc618b54b65d9708",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "derivedFrom": "Qwen/Qwen3-14B-Base@0b0bd3732e2c374d483664439ea334928b65f304",
+      "note": "Third-party quantisation of the pinned base weights. Kiln's own adapted checkpoints are converted and quantised locally with training/adapt/export_gguf.py."
     },
+    "variants": [
+      {
+        "tier": "main-q5",
+        "quantization": "Q5_K_M",
+        "file": "Qwen3-14B-Base.Q5_K_M.gguf",
+        "size": 10514570048,
+        "sha256": "c9143fd81a523df7462e28363be0c29d3a7cbc6c0efca2677a59b89f8810820d"
+      },
+      {
+        "tier": "main-q6",
+        "quantization": "Q6_K",
+        "file": "Qwen3-14B-Base.Q6_K.gguf",
+        "size": 12121937728,
+        "sha256": "5fea42ca9c8e83273e34744efb9a1eb121e212e125acf8565243d838fcd9bacf"
+      }
+    ],
     "defaultPort": 18080,
     "loopbackOnly": true
   },

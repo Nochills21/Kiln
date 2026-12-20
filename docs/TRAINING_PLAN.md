@@ -1,103 +1,132 @@
 # Kiln training plan
 
-Kiln adopts Qwen3-14B (Apache-2.0, revision `40c0698…`) and adapts it in
-controlled stages. Nothing starts from random weights. Every dataset and
-checkpoint is reproducible and traceable.
+Kiln starts from `Qwen/Qwen3-14B-Base` (Apache-2.0, revision
+`0b0bd3732e2c374d483664439ea334928b65f304`), not an instruction-tuned model,
+and adapts it in controlled stages. Nothing starts from random weights. Every
+dataset and checkpoint is reproducible and traceable. **No Kiln-trained weights
+exist yet**: training, merging and export are blocked by missing CUDA hardware
+and missing llama.cpp tools on the current machine.
 
 ## Stage 0 — Base integration
 
-1. `npm run model:verify` confirms the pinned safetensors files and tokenizer
-   (`model/manifest.json`, 18 files, SHA-256 each).
-2. `npm run model:working-copy` creates a separate working copy; the source
-   directory is immutable.
-3. Keep the original tokenizer with the inherited weights. Changing the
-   vocabulary requires resizing and retraining the embedding and output layers,
-   which is out of scope for v0.0.1.
-4. No pickle-style checkpoints are loaded; safetensors/GGUF only.
-5. Local load/generation check: `npm run runtime:doctor`, `npm run runtime:serve`,
-   then a chat turn or `node eval/run-baseline.mjs`.
+1. `npm run model:verify` confirms the pinned safetensors and tokenizer
+   (`model/manifest.json`, 18 files with SHA-256).
+2. `npm run model:working-copy` creates the separate writable working copy.
+3. Keep the original Qwen tokenizer; no vocabulary resizing.
+4. Only safetensors/GGUF are loaded; pickle checkpoints are refused.
+5. `npm run runtime:doctor`, then `npm run runtime:serve` after
+   `npm run model:fetch-gguf`.
 
-## Stage 1 — Baseline evaluation (before any training)
+## Stage 1 — Baseline evaluation (before training)
 
-Run `eval/run-baseline.mjs` on the unmodified base and store the report under
-`eval/baseline-results/qwen3-14b-base.json`. The suite
-(`eval/baseline-suite.json`, 24 tasks) covers chat, multi-turn memory,
-instruction following, English and Arabic, math and logic, reasoning, coding,
-debugging, website and app creation, tool planning and uncertainty. Every later
-checkpoint is compared with these scores using the same suite and hash.
+`eval/run-baseline.mjs` runs the frozen 24-task `eval/baseline-suite.json`
+(English, Arabic, math, reasoning, coding, debugging, building, tools,
+uncertainty) against the unmodified base. Save the report as
+`eval/baseline-results/base-qwen3-14b.json` and keep it immutable. A separate
+12-task `eval/identity-suite.json` measures Kiln identity from `kiln-persona-v2`.
 
-Status: runner and suite implemented; **not measured** (no GPU, model not
-downloaded on this machine). No score is recorded or implied.
+Current records: `eval/baseline-results/latest.json` and
+`eval/identity-results/latest.json` are both `status: "not_run"` with reason
+`runtime_unreachable` (model/runtime absent). No scores are invented.
 
-## Stage 2 — Continued pretraining (CPT)
+## Stage 2 — Data preparation
 
-Goal: strengthen domain knowledge and style while keeping general ability.
-- Method: LoRA continued pretraining on curated text (`train_cpt.py`), with a
-  held-out validation split evaluated every save interval.
-- Data domains: general knowledge, conversational language, programming,
-  mathematics and science, reasoning, English/Arabic, web and app development.
-- Data must pass `training/adapt/gates.py` (licence allowlist, provenance,
-  duplicate and near-duplicate removal, secret/PII scan, eval contamination
-  check) and come from approved entries in
-  `training/adapt/manifests/datasets.json`.
-- The retired 20,120-pair retrieval corpus is excluded: it was mostly
-  model-generated and unreviewed. Do not bulk-import it.
-- Original training data cannot be extracted from model weights, and fine-tuning
-  does not erase upstream knowledge. Targeted knowledge removal, if ever
-  required, is a separate unlearning project with its own evaluation.
+- Registry: `training/adapt/manifests/datasets.json` (licence, provenance,
+  domains, approval status).
+- Gates: `training/adapt/gates.py` enforces licence allow-list, reviewed
+  provenance, consent for user data, deduplication, secret/PII scanning and
+  evaluation contamination checks.
+- Identity datasets (own-authored, `Kiln-Owned-1.0`, `human_authored`):
+  - `training/adapt/data/identity/kiln_identity_sft.jsonl` — 14 multi-turn
+    conversations (12 train / 2 validation), English and Arabic, covering
+    introduction, boundaries, criticism, debugging, ambiguity and uncertainty.
+  - `training/adapt/data/identity/kiln_identity_dpo.jsonl` — 10 reviewed
+    chosen/rejected preference pairs (English and Arabic) for honesty,
+    concision, verification and Kiln identity.
+- Prep commands:
 
-## Stage 3 — Supervised fine-tuning (SFT)
+```bash
+npm run data:identity
+# writes training/adapt/outputs/identity/{sft,dpo}.jsonl + manifests
+```
 
-Goal: teach Kiln to behave as a capable, honest assistant and builder.
-- Method: QLoRA SFT (`train_sft.py`, TRL `SFTTrainer`, `assistant_only_loss`).
-- Data: complete multi-turn conversations, follow-ups and contextual references,
-  clear explanations, instruction following, coding and debugging, complex
-  problem solving, website/app building, tool use, error recovery, appropriate
-  uncertainty and refusal.
-- Preparation: `prepare_sft.py` validates roles, final assistant turn and marks
-  `train_on: ["assistant"]`. Quality matters more than size.
-- Builder/tool trajectories: validated action schemas, observations masked from
-  loss, recovery links to failed steps. Host-side guards in
-  `training/adapt/guards/` validate trajectories and runtime policy.
+- Additional domains needed before real training: general conversation,
+  instruction following, math/science, multi-language coding, debugging, web
+  and app building, architecture, tool use and teaching. All must enter
+  through the same registry and gates. No bulk import of retired corpora or
+  unreviewed teacher output.
 
-## Stage 4 — Personality and identity
+## Stage 3 — Continued pretraining (CPT) decision
 
-Personality is implemented twice: a runtime system prompt
-(`intelligence/personality.mjs`, specified in `docs/KILN_PERSONALITY.md`) and
-curated SFT/DPO examples that demonstrate the voice. Personality must not
-undermine accuracy, reasoning or honesty.
+CPT is **deferred and not justified yet**. The current curated corpus is small
+and targeted at identity/behaviour; SFT plus DPO is the right first step.
+Revisit CPT only when there is a large, licensed, reviewed domain corpus and
+evaluation shows capability gaps. `training/adapt/train_cpt.py --dry-run`
+validates the configuration only.
+
+## Stage 4 — Supervised fine-tuning (QLoRA SFT)
+
+Config: `training/adapt/configs/qwen3-14b-lora.json` (`kilnModel:
+kiln-v0.0.2`, base id/revision pinned, QLoRA r=16, alpha=32, assistant-only
+loss, 4-bit NF4, bf16, resumable checkpoints).
+
+Dry-run check:
+
+```bash
+python -m training.adapt.train_sft --data training/adapt/outputs/identity/sft.jsonl --output training/adapt/outputs/runs/kiln-sft --dry-run
+```
+
+Real run (CUDA GPU required; ~10–16 GB VRAM for QLoRA 14B, not measured here):
+
+```bash
+pip install torch transformers peft trl bitsandbytes datasets accelerate
+python -m training.adapt.train_sft --data training/adapt/outputs/identity/sft.jsonl --output training/adapt/outputs/runs/kiln-sft
+```
 
 ## Stage 5 — Preference optimisation (DPO)
 
-- Method: `train_dpo.py` (`DPOTrainer`, LoRA/QLoRA) on prepared pairs from
-  `prepare_dpo.py`.
-- Accepted evidence: recorded human preference, or a verified executable outcome
-  (`verified_test`) that records the task, repository context, proposed change,
-  test results and final outcome. A model-generated score is never accepted as
-  approval.
-- Never reward code because it looks plausible.
+`training/adapt/prepare_dpo.py` produces `{"prompt", "chosen", "rejected"}`
+pairs; `training/adapt/train_dpo.py` uses the SFT adapter with a DPO beta of
+0.1 (config already includes the DPO section).
 
-## Stage 6 — Evaluation, promotion and rollback
+```bash
+python -m training.adapt.train_dpo --data training/adapt/outputs/identity/dpo.jsonl --config training/adapt/configs/qwen3-14b-lora.json --output training/adapt/outputs/runs/kiln-dpo --dry-run
+```
 
-- Evaluate every candidate on the frozen baseline suite and regression sets.
-- Register with `python -m training.adapt.checkpoints register`.
-- Approve only with `approve_checkpoint`: measured report, gate passed, overall
-  within the regression tolerance of the baseline. `rollback` restores the
-  previous active checkpoint.
-- Self-improvement loop (planned, not automatic): identify weakness → propose
-  correction → curated dataset/training change → independent evaluation →
-  regression tests → approval → checkpoint with rollback. Kiln never modifies
-  production weights or approves its own data.
+## Stage 6 — Merge, export and quantise (new)
 
-## Stage 7 — Distillation and smaller models (later)
+- `training/adapt/merge_adapter.py` merges the PEFT adapter into the pinned
+  base with `merge_and_unload`, saves safetensors and writes `provenance.json`.
+- `training/adapt/export_gguf.py` converts the merged checkpoint to GGUF F16
+  with llama.cpp `convert_hf_to_gguf.py`, then produces Q4_K_M, Q5_K_M and
+  Q6_K with `llama-quantize` and writes `export-provenance.json`.
 
-Apache-2.0 permits using Qwen3-14B outputs as a teacher for a smaller Kiln
-model; the distilled model still carries Apache-2.0 notices. Target: a smaller
-model for 8 GB laptops (candidate Qwen3.5-4B class or a distilled model). Not
-started in v0.0.1.
+Dry-run plans (work without weights or GPU; exit 0 and print blockers):
 
-## Hardware and status
+```bash
+python -m training.adapt.merge_adapter --adapter training/adapt/outputs/runs/kiln-sft --output training/adapt/outputs/runs/kiln-merged --dry-run
+python -m training.adapt.export_gguf --merged training/adapt/outputs/runs/kiln-merged --output training/adapt/outputs/runs/kiln-gguf --dry-run
+```
 
-Trainers default to QLoRA on a CUDA GPU (roughly 8.5–12 GB VRAM for
-Qwen3-14B). This machine has no GPU: pipeline tests, gates and `--dry-run`
-plans are verified; real training runs and their metrics are **not run**.
+Real handoff (requires a CUDA machine, the merged checkpoint, and llama.cpp
+with `convert_hf_to_gguf.py` and `llama-quantize`; `KILN_LLAMA_CPP_DIR` may point at a checkout):
+
+```bash
+python -m training.adapt.merge_adapter --adapter runs/kiln-dpo --output runs/kiln-merged
+python -m training.adapt.export_gguf --merged runs/kiln-merged --output runs/kiln-gguf --quants Q4_K_M,Q5_K_M,Q6_K
+```
+
+## Stage 7 — Evaluation, approval and rollback
+
+- Compare every candidate against the immutable base baseline and the previous
+  accepted checkpoint using `eval/run-baseline.mjs` (same suites and hashes).
+- Register with `training/adapt/checkpoints.py`; approval requires a measured,
+  passing report with no regression beyond 2%. Rollback restores the previous
+  active checkpoint.
+- Never accept a checkpoint because training completed. Never store weights in Git.
+
+## Stage 8 — Smaller tiers (planned)
+
+After an accepted Kiln checkpoint exists, distil into smaller Qwen3 dense
+models (Kiln Small, Kiln Minimal) and evaluate identity plus capability suites.
+No smaller tier has been trained or measured yet.

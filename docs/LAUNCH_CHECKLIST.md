@@ -112,3 +112,26 @@ Legend: **Done**, **N/A**, **Open**.
    `runtime:doctor`, record real baseline evaluation and performance numbers.
 5. Run Semgrep, OSV-Scanner and OWASP ZAP against the live URL; run the
    training package tests on a Linux CI runner with pytest/pydantic installed.
+
+
+---
+
+## Transformation pass checklist (2026-12-20, v0.0.2 work)
+
+Ready in code and checked by automated tests:
+
+- [x] Base manifest corrected to Qwen3-14B-Base with licence, notice and pinned GGUF variants.
+- [x] Identity v2 prompt, spec, 14 SFT conversations, 10 DPO pairs and 12-task identity suite.
+- [x] Chat UI: rename/delete chats, regenerate, edit/resend, code copy, mode selector, setup card, avatar, voice controls and text-only fallback.
+- [x] Settings voice section with live local speech status.
+- [x] Local audio service and Worker audio proxy limited to loopback with auth and limits.
+- [x] Training merge/export scripts with provenance and passing dry runs.
+- [x] Security addendum, test report, STATUS and NEXT_STEPS updated; GATES ledger G1–G11 and G16 met.
+
+Blocked before any real release (do not claim complete):
+
+- [ ] Download and verify the base GGUF; run the real baseline and identity evaluation.
+- [ ] Run SFT and DPO on GPU, merge, export Q4/Q5/Q6, evaluate every variant and approve a checkpoint.
+- [ ] Verify the new chat UI and voice journeys in a browser with the local runtime, microphone and audio components.
+- [ ] Record hardware benchmarks and test a clean-machine install.
+- [ ] Review browser-served production assets after deployment (avatar, CSS, setup card) in a real browser.

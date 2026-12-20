@@ -25,7 +25,7 @@ const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
 test('pinned manifest is Apache-2.0, pinned to a revision and keeps upstream notices', () => {
   const manifest = loadManifest();
-  assert.equal(manifest.base.id, 'Qwen/Qwen3-14B');
+  assert.equal(manifest.base.id, 'Qwen/Qwen3-14B-Base');
   assert.match(manifest.base.revision, /^[0-9a-f]{40}$/);
   assert.equal(manifest.base.license, 'Apache-2.0');
   const weights = manifest.files.filter((f) => f.path.endsWith('.safetensors'));
@@ -56,7 +56,7 @@ test('unsafe pickle-style checkpoint formats are refused', () => {
     assert.throws(() => assertSafeModelFile(name), (error) => error instanceof ModelManagerError && error.code === 'unsafe_checkpoint_format');
   }
   assert.equal(assertSafeModelFile('model-00001-of-00008.safetensors'), true);
-  assert.equal(assertSafeModelFile('Qwen3-14B-Q4_K_M.gguf'), true);
+  assert.equal(assertSafeModelFile('Qwen3-14B-Base.Q4_K_M.gguf'), true);
 });
 
 test('downloadResumable downloads, verifies and skips an already verified file', async () => {

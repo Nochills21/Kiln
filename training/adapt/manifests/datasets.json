@@ -8,6 +8,7 @@
     "Generated data requires a recorded human review and an allowances check for the generating model."
   ],
   "allowed_licences": [
+    "Kiln-Owned-1.0",
     "Apache-2.0",
     "MIT",
     "BSD-2-Clause",
@@ -25,9 +26,22 @@
     "math_science",
     "reasoning",
     "english_arabic",
-    "web_apps"
+    "web_apps",
+    "identity",
+    "software_building"
   ],
   "sources": [
+    {
+      "id": "kiln-identity-v1",
+      "title": "Kiln identity conversations and preference pairs",
+      "domain": "identity",
+      "licence": "Kiln-Owned-1.0",
+      "provenance": "human_authored",
+      "url": "training/adapt/data/identity",
+      "revision": "v1-2026-12-20",
+      "status": "approved",
+      "notes": "Original Kiln-authored English and Arabic multi-turn SFT examples and human preference pairs. Authored and reviewed for the Kiln project; no third-party or model-generated text. Prompt-only eval sets stay isolated in eval/."
+    },
     {
       "id": "fineweb-edu",
       "title": "FineWeb-Edu",

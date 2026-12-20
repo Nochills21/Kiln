@@ -72,7 +72,8 @@ async function checkManifest() {
   const { loadManifest } = await import('./model-manager.mjs');
   const manifest = loadManifest();
   const problems = [];
-  if (manifest.base.id !== 'Qwen/Qwen3-14B') problems.push('base is not Qwen/Qwen3-14B');
+  if (manifest.base.id !== 'Qwen/Qwen3-14B-Base') problems.push('base is not Qwen/Qwen3-14B-Base');
+  if (manifest.base.checkpointKind !== 'base') problems.push('base checkpoint is not marked as pretrained base');
   if (manifest.base.license !== 'Apache-2.0') problems.push('licence is not Apache-2.0');
   if (!/^[0-9a-f]{40}$/.test(manifest.base.revision)) problems.push('revision not pinned');
   if (!fs.existsSync(path.join(ROOT, 'model', 'LICENSE'))) problems.push('model/LICENSE missing');

@@ -505,6 +505,58 @@ async function initSettings() {
     }
   }
 
+  const voiceToggle = $("[data-voice-toggle]");
+  const voiceLang = $("[data-voice-lang]");
+  if (voiceToggle || voiceLang) {
+    let audio = null;
+    try {
+      const response = await fetch("/api/audio/status", { credentials: "same-origin" });
+      if (response.ok) audio = await response.json();
+    } catch {
+      audio = null;
+    }
+    const sttOn = Boolean(audio?.stt?.ok);
+    const ttsOn = Boolean(audio?.tts?.ok);
+    const statusLabel = $("[data-audio-status]");
+    if (statusLabel) {
+      statusLabel.textContent = audio?.available
+        ? "Local speech service is running on this computer."
+        : audio?.message || "Local speech service is not running. Text-only chat keeps working.";
+    }
+    const sttLabel = $("[data-audio-stt]");
+    if (sttLabel) sttLabel.textContent = sttOn ? "Speech recognition: ready" : "Speech recognition: not installed";
+    const ttsLabel = $("[data-audio-tts]");
+    if (ttsLabel) {
+      ttsLabel.textContent = ttsOn
+        ? "Speech output: ready"
+        : audio?.tts?.arabicVoice && !audio?.tts?.arabicReady && audio?.tts?.ok
+          ? "Speech output: English only"
+          : "Speech output: not installed";
+    }
+    if (voiceToggle) {
+      const on = readSetting("kiln.site.voiceReplies") === "on";
+      voiceToggle.setAttribute("aria-pressed", String(on));
+      voiceToggle.addEventListener("click", () => {
+        if (!ttsOn) {
+          toast("Spoken replies need the local speech service. Text replies still work.");
+          return;
+        }
+        const next = voiceToggle.getAttribute("aria-pressed") !== "true";
+        writeSetting("kiln.site.voiceReplies", next ? "on" : "off");
+        voiceToggle.setAttribute("aria-pressed", String(next));
+        toast(`Spoken replies ${next ? "on" : "off"} in the chat studio.`);
+      });
+    }
+    if (voiceLang) {
+      const saved = readSetting("kiln.site.voiceLang");
+      voiceLang.value = saved === "en" || saved === "ar" ? saved : "auto";
+      voiceLang.addEventListener("change", () => {
+        writeSetting("kiln.site.voiceLang", voiceLang.value);
+        toast("Speech language saved.");
+      });
+    }
+  }
+
   const exportButton = $("[data-export]");
   exportButton?.addEventListener("click", () => {
     const key = accountStorageKey(auth?.user || null);

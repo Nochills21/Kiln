@@ -161,3 +161,39 @@ dry-runs and reset gates pass, apart from the Windows-only pre-existing
 failures above. No model-quality improvement is claimed: no adapted checkpoint
 exists, no baseline was measured, no real training ran, and no public preview
 was deployed.
+
+---
+
+## Transformation pass (2026-12-20, v0.0.2 work)
+
+Environment: Windows, Node v26.10.0, Python 3.12.10, no CUDA GPU, no
+`llama-server`, no `whisper-cli`, no `piper`, no `ffmpeg`, no downloaded model
+weights. Therefore no test below exercises a real model, microphone or audio
+binary.
+
+### Focused suites run
+
+- `npm run typecheck` → exit 0.
+- `node --test tests/audio.test.mjs tests/chat-ui.test.mjs tests/pages.test.mjs tests/surface.test.mjs tests/copy-claims.test.mjs tests/intelligence.test.mjs tests/identity.test.mjs` → exit 0 (0 failures). Audio tests cover manifest claims, loopback-only URL enforcement, missing-component status, WAV validation, whisper.cpp and Piper argument construction with injected runners, HTTP handler auth, worker sign-in/cross-origin/limit checks and proxying; chat-ui tests are source-contract checks, not browser interaction tests.
+- `node --test tests/training-pipeline.test.mjs tests/model-manager.test.mjs` → exit 0.
+- `python -m unittest training.adapt.tests.test_adapt` → 11 tests OK (adds merge/export plan validation).
+- `npm run data:identity` → 14/14 SFT conversations accepted, 10/10 DPO pairs accepted.
+- `npm run eval:baseline` and `npm run eval:identity` → exit 0, both write `status: "not_run"`, reason `runtime_unreachable`, model `kiln-v0.0.2-base`; no scores.
+- Merge/export dry runs → exit 0 with `ready: false` plans and explicit blockers.
+
+### Full suite
+
+- `npm run test:browser` → **25 tests, 25 pass, 0 fail** (after adding an `/api/audio/status` stub to the fake browser-test server; no real browser was driven against a live runtime).
+- `npm test` → **540 tests, 537 pass, 2 fail, 1 skipped**.
+  - Failures are Windows environment/allowlist issues in
+    `tests/skill-command-adapter.test.mjs` (host allowlist inherited Windows
+    env vars) and `tests/skill-security-store.test.mjs` (Windows allowlist /
+    symlink behaviour). Neither touches the changed model, identity, chat UI,
+    audio or training code. Previous reset report recorded 5 similar
+    pre-existing Windows failures; the count differs because the suite changed.
+
+### Not run here
+
+- Real browser journeys with a live local model, real multi-turn conversations, real
+  voice capture/playback, real training, merge, quantisation, benchmarks and
+  clean-machine installation. See `docs/NEXT_STEPS.md` and `GATES.md` handoffs.

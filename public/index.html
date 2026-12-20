@@ -125,7 +125,7 @@
             <span class="engine-name" id="engineName">Kiln</span>
             <span class="engine-sub" id="enginePairs">Qwen3-14B base · local runtime</span>
           </div>
-          <p class="rail-note">Kiln chats, writes, and builds websites and small apps from briefs. Local replies stream from the local Kiln runtime, built on the adopted Qwen3-14B base (Apache-2.0) and adapted by Kiln. There is no hosted model fallback. Web research is opt-in and runs in this deployment when it has a search provider connected; fetched pages are untrusted sources.</p>
+          <p class="rail-note">Kiln chats, writes, and builds websites and small apps from briefs. Local replies stream from the local Kiln runtime, built on the adopted Qwen3-14B-Base (Apache-2.0) and adapted by Kiln. There is no hosted model fallback. Web research is opt-in and runs in this deployment when it has a search provider connected; fetched pages are untrusted sources.</p>
           <p class="rail-note">
             <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
           </p>
@@ -160,6 +160,28 @@
                 <path class="kiln-line" d="M40 268h-12M240 268h12" />
               </svg>
             </div>
+            <div class="setup-card" id="setupCard" hidden>
+              <div class="setup-head">
+                <svg class="setup-avatar" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                  <rect width="64" height="64" rx="16" fill="#241f1c" />
+                  <path d="M17 48V31a15 15 0 0 1 30 0v17" fill="none" stroke="#f5e6d3" stroke-width="3" stroke-linecap="round" />
+                  <path d="M13 48h38" stroke="#f5e6d3" stroke-width="3" stroke-linecap="round" />
+                  <path d="M25 48V34a7 7 0 0 1 14 0v14" fill="none" stroke="#f5e6d3" stroke-width="2" stroke-linecap="round" opacity=".7" />
+                  <path d="M32 46c-4-3-5-7-3-10 1 2 2 3 3 2 1 3 4 4 4 6 0 1-1 2-4 2Z" fill="#e07a3f" />
+                </svg>
+                <div>
+                  <p class="micro">First run · local setup</p>
+                  <h2 id="setupTitle">Finish setting up Kiln</h2>
+                </div>
+              </div>
+              <p class="setup-text" id="setupText"></p>
+              <p class="setup-ready" id="setupReady" hidden>Kiln is ready. Start a conversation below.</p>
+              <ol class="setup-steps" id="setupSteps">
+                <li><b>Download the base model:</b> run <code>npm run model:fetch-gguf</code> (about 9 GB, checked by SHA-256).</li>
+                <li><b>Start the local runtime:</b> run <code>npm run runtime:serve</code>, then check it with <code>npm run runtime:doctor</code>.</li>
+                <li><b>Start your first conversation:</b> type below, or use the microphone when the local speech service is installed.</li>
+              </ol>
+            </div>
             <p class="suggest-label">Try a starting prompt</p>
             <div class="chips" id="chips"></div>
           </div>
@@ -175,6 +197,10 @@
             <p id="errorText"></p>
             <button type="button" class="ghost-btn small" id="dismissError">Dismiss</button>
           </div>
+          <div class="edit-banner" id="editBanner" role="status" hidden>
+            <span id="editText">Editing your message. Send to resend from here.</span>
+            <button type="button" class="ghost-btn small" id="cancelEdit">Cancel</button>
+          </div>
           <form class="composer" id="composer">
             <textarea
               id="input"
@@ -188,6 +214,35 @@
                 <span id="modelChipName">Kiln</span> · local runtime
               </span>
               <span class="kbd">Ctrl ↵</span>
+              <label class="mode-pick">
+                <span class="sr-only">Reply mode</span>
+                <select id="modeSelect" aria-label="Reply mode">
+                  <option value="chat">Chat</option>
+                  <option value="build">Build</option>
+                  <option value="code">Code</option>
+                  <option value="reason">Reason</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                class="voice-btn"
+                id="micBtn"
+                aria-pressed="false"
+                aria-disabled="true"
+                title="Voice input needs the local speech service"
+              >
+                Mic
+              </button>
+              <button
+                type="button"
+                class="voice-btn"
+                id="speakBtn"
+                aria-pressed="false"
+                aria-disabled="true"
+                title="Spoken replies need the local speech service"
+              >
+                Speak replies
+              </button>
               <button
                 type="button"
                 class="research-toggle"
@@ -210,9 +265,9 @@
           <p
             class="legal"
             id="composerNote"
-            data-available="Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B base (Apache-2.0) and adapted by Kiln. No hosted model fallback. Kiln builds self-contained pages and small apps from a brief. Web research is opt-in and runs in this deployment; fetched pages are treated as untrusted sources. Questions that ask for evidence (a study, research, or a paper) also query a scholarly index."
-            data-papers="Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B base (Apache-2.0) and adapted by Kiln. No hosted model fallback. This deployment has a scholarly index but no web search: with the toggle on, questions about studies, papers or evidence search the index, and every other question stays local. Fetched sources are untrusted."
-            data-unavailable="Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B base (Apache-2.0) and adapted by Kiln. No hosted model fallback. Kiln builds self-contained pages and small apps from a brief. Web research is not available on this deployment: no research service is connected, so the toggle stays off and answers stay local."
+            data-available="Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B-Base (Apache-2.0) and adapted by Kiln. No hosted model fallback. Kiln builds self-contained pages and small apps from a brief. Web research is opt-in and runs in this deployment; fetched pages are treated as untrusted sources. Questions that ask for evidence (a study, research, or a paper) also query a scholarly index."
+            data-papers="Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B-Base (Apache-2.0) and adapted by Kiln. No hosted model fallback. This deployment has a scholarly index but no web search: with the toggle on, questions about studies, papers or evidence search the index, and every other question stays local. Fetched sources are untrusted."
+            data-unavailable="Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B-Base (Apache-2.0) and adapted by Kiln. No hosted model fallback. Kiln builds self-contained pages and small apps from a brief. Web research is not available on this deployment: no research service is connected, so the toggle stays off and answers stay local."
           >
             Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B base
             (Apache-2.0) and adapted by Kiln. No hosted model fallback. Kiln builds self-contained pages and

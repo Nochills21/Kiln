@@ -6,8 +6,8 @@ Kiln through continued pretraining, supervised fine-tuning and preference
 optimisation, gives it Kiln's own personality and behaviour, and runs it fully
 offline on the user's machine.
 
-- **Base checkpoint:** [Qwen/Qwen3-14B](https://huggingface.co/Qwen/Qwen3-14B)
-  at revision `40c069824f4251a91eefaf281ebe4c544efd3e18`, licence **Apache-2.0**.
+- **Base checkpoint:** [Qwen/Qwen3-14B-Base](https://huggingface.co/Qwen/Qwen3-14B-Base)
+  at revision `0b0bd3732e2c374d483664439ea334928b65f304`, licence **Apache-2.0**.
 - **Provenance:** the inherited weights, architecture and tokenizer were created
   by Qwen (Alibaba Cloud), not by Kiln. Kiln adapts them and keeps the upstream
   licence and notices (`model/LICENSE`, `model/NOTICE`, `model/QWEN_MODEL_CARD.md`).
@@ -24,9 +24,10 @@ legacy lexical/vector retrieval model were retired in the v0.0.1 reset. See
 |---|---|
 | `model/` | Pinned checkpoint manifest (revision, SHA-256 file list, licence, notice, model card). No weights in Git. |
 | `runtime/` | Loopback inference client, adaptive budgets, managed `llama-server` launcher, runtime doctor. |
-| `intelligence/` | Kiln personality prompt, conversation shaping, opt-in private memory rules. |
-| `training/adapt/` | Adaptation pipeline: data gates, CPT, SFT, DPO, checkpoint registry, salvaged safety/eval guards. |
-| `eval/` | Frozen baseline suite and runner. |
+| `intelligence/` | Kiln personality prompt (v2), conversation shaping, opt-in private memory rules. |
+| `audio/` | Local speech service: whisper.cpp STT and Piper TTS on loopback, no cloud speech. |
+| `training/adapt/` | Adaptation pipeline: data gates, identity datasets, CPT, SFT, DPO, LoRA merge, GGUF export/quantisation, checkpoint registry. |
+| `eval/` | Frozen baseline suite, identity suite and runner. |
 | `worker/`, `public/`, `studio/` | Cloudflare Worker app: chat UI, local-runtime chat streaming, deterministic page/app builder, auth, shared learning, sites. |
 | `agent/` | Node coding agent: perception, planning DAG, patching, verification, repair, host-enforced permissions. |
 | `browser/` | Private Playwright QA and research service on loopback. |
@@ -41,7 +42,7 @@ Requirements: Node 22+, npm, Python 3.12 for training tools, and a llama.cpp
 ```bash
 npm install
 npm run model:status        # shows pinned manifest and local storage state
-npm run model:fetch-gguf    # downloads Qwen3-14B-Q4_K_M.gguf (~9 GB) with SHA-256 check
+npm run model:fetch-gguf    # downloads Qwen3-14B-Base.Q4_K_M.gguf (~9 GB) with SHA-256 check
 KILN_LLAMA_SERVER_PATH=/path/to/llama-server npm run runtime:doctor
 KILN_LLAMA_SERVER_PATH=/path/to/llama-server npm run runtime:serve
 npm run dev                 # Worker UI on loopback; /api/chat streams from the runtime

@@ -109,7 +109,7 @@ async function main() {
   };
   const suitePath = path.resolve(flag('--suite', path.join(ROOT, 'eval', 'baseline-suite.json')));
   const outPath = path.resolve(flag('--out', path.join(ROOT, 'eval', 'baseline-results', 'latest.json')));
-  const model = flag('--model', 'kiln-v0.0.1-base');
+  const model = flag('--model', 'kiln-v0.0.2-base');
   const threshold = Number(flag('--threshold', '0'));
   const report = await runSuite({ suitePath, model, env: process.env });
   if (report.status === 'measured') {

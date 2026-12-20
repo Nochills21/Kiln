@@ -1,7 +1,7 @@
 # Kiln architecture (v0.0.1)
 
 Kiln has one model path and clear layers. The inherited base checkpoint is
-Qwen3-14B (Apache-2.0, pinned in `model/manifest.json`); everything else is
+Qwen3-14B-Base (Apache-2.0, pinned in `model/manifest.json`; adapted Kiln weights are not trained yet); everything else is
 Kiln-owned technology around it.
 
 ```

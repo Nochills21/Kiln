@@ -1,9 +1,9 @@
 {
   "schema": "kiln.adapt.config.v1",
-  "kilnModel": "kiln-v0.0.1",
+  "kilnModel": "kiln-v0.0.2",
   "base": {
-    "id": "Qwen/Qwen3-14B",
-    "revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+    "id": "Qwen/Qwen3-14B-Base",
+    "revision": "0b0bd3732e2c374d483664439ea334928b65f304",
     "licence": "Apache-2.0"
   },
   "method": "qlora",
