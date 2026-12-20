@@ -10,7 +10,7 @@ import { createSnapshots } from './snapshots.mjs';
 import { StaticVerificationGate } from '../src/core/verification/static-verification.mjs';
 import { createDryRunAdapter } from './adapters/dry-run.mjs';
 import { createModelAdapters } from './adapters/models.mjs';
-import { inspectManagedRuntime, startManagedLlamaServer } from './runtime/managed-llama-server.mjs';
+import { inspectManagedRuntime, startManagedLlamaServer } from '../runtime/managed-llama-server.mjs';
 import { createOrchestrator } from './orchestrator.mjs';
 import { createMemoryRecall } from './planning-memory.mjs';
 import {
@@ -25,7 +25,6 @@ import { createLessonStore } from './brain/memory.mjs';
 import { createTrace } from './brain/trace.mjs';
 import { createResourceProfile, planInferenceBudget, validateModelCatalog } from './brain/resources.mjs';
 import { selectModelsFromBenchmark } from './brain/model-selection.mjs';
-import { readCollectivePreference, setCollectivePreference } from './brain/collective-preferences.mjs';
 
 /**
  * node agent/cli.mjs map <root> [--chars N]
@@ -62,9 +61,6 @@ function usage() {
                              (requires KILN_LOCAL_MODEL; default Ollama URL)
                              optional KILN_LOCAL_FAST_MODEL and
                              KILN_LOCAL_STRONG_MODEL select separate tiers
-  run <root> --adapter kacf --brief "…"
-                             run a native KACF checkpoint via PyTorch stdio
-                             (requires KILN_KACF_CHECKPOINT; no model server)
                              --effort fast|standard|deep  override model routing
                              --strong-builder  spend on the strong builder; the
                                                default deep run builds fast
@@ -80,7 +76,7 @@ function usage() {
                              --trace <file>    persist the run trace as JSONL
                              --no-checkpoints  skip workspace snapshots
   resources <root> [--effort fast|standard|deep] [--complexity easy|standard|hard]\n  select-models <benchmark-report.json> [--resources <report.json>] [--min-tasks N]\n                             rank measured local models; abstains without evidence\n  failures <file>            summarize a failures.jsonl
-  collective <root> [status|on|off]  manage collective learning contributions\n  lessons <root> list        list active verified lessons
+  lessons <root> list        list active verified lessons
   lessons <root> rate <id> helpful|harmful|neutral [reason]
                              rate a lesson after observing its reuse outcome`);
 }
@@ -172,8 +168,8 @@ switch (command) {
   }
   case 'run': {
     const adapterName = flag('--adapter', 'dry-run');
-    if (!['dry-run', 'live', 'local', 'kacf', 'managed'].includes(adapterName)) {
-      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local, kacf or managed)`);
+    if (!['dry-run', 'live', 'local', 'managed'].includes(adapterName)) {
+      console.error(`unknown adapter: ${adapterName} (use dry-run, live, local or managed)`);
       process.exitCode = 2;
       break;
     }
@@ -528,13 +524,6 @@ switch (command) {
       })}`,
     );
     process.exitCode = run.ok ? 0 : 1;
-    break;
-  }
-  case 'collective': {
-    const [action = 'status'] = rest;
-    if (action === 'status') console.log(JSON.stringify(readCollectivePreference(target), null, 2));
-    else if (action === 'on' || action === 'off') console.log(JSON.stringify(setCollectivePreference(target, action === 'on'), null, 2));
-    else { console.error('collective accepts status, on or off'); process.exitCode = 2; }
     break;
   }
   case 'lessons': {

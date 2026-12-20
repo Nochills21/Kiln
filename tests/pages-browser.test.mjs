@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
-import templatesPayload from '../model/templates.js';
+import templatesPayload from '../worker/templates-data.js';
 import { createTemplates } from '../worker/templates.js';
 
 /**

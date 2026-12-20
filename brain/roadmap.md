@@ -2,20 +2,26 @@
 slug: roadmap
 title: Roadmap
 role: milestones
-updated: "2026-11-18T10:15:59"
+updated: "2026-12-20T16:43:51"
 ---
 
 # Roadmap
 
-## Current baseline
+## v0.0.1 — reset and local foundation (done, pending commit)
+- One branch `main`; pre-reset tag `pre-reset-v0.0.1-2026-12-20`; obsolete remote branches removed.
+- Adopted Qwen3-14B with licence audit, pinned manifest, model manager, loopback runtime client/launcher, Worker chat cut-over with 503 model_unavailable, personality v1, adaptation pipeline with gates and checkpoint approval/rollback, frozen baseline suite, legacy cleanup.
 
-- Local answer path, page builder, preview bridge, Node agent, QA/research service, verified memory, and test suites are present.
-- Page briefs are understood and planned before composition; unsupported page types refuse.
-- The brain toolkit is installed as development memory and seeded with the project's durable context.
+## Next (no GPU required)
+1. Download pinned GGUF on a 16 GB machine; `runtime:doctor`, `runtime:serve`.
+2. Record measured baseline via `eval/run-baseline.mjs` (currently `not_run`).
+3. Measure load time, TTFT, tokens/s, RAM at 4K/8K/16K context.
+4. Dogfood chat + builder through the Worker UI and coding agent; collect observed weaknesses.
 
-## Next slices
+## v0.0.2 — first adapted checkpoint (CUDA GPU needed)
+- Reviewed SFT data (English + Arabic) and builder trajectories with assistant-only loss.
+- QLoRA SFT + DPO on human or verified-test preferences; evaluate against frozen baseline; register/approve/rollback with Apache-2.0 notices.
+- Quantisation comparison Q4_K_M / Q5_K_M / Q6_K.
 
-1. Harden and deploy the private browser service: exact origins, bearer token, research egress policy, and operator runbook.
-2. Expand page-plan evaluation with unseen briefs and refusal cases, then keep the plan contract covered by tests.
-3. Exercise the full coding loop against a real repository change with QA enabled, recording verified patterns rather than unverified guesses.
-4. Keep the brain current as architecture and deployment decisions settle; write rationale, not implementation noise.
+## Later
+- Smaller distilled Kiln model (Qwen3.5-4B class or smaller) for 8 GB machines; keep Apache-2.0 notices.
+- Adaptive-computation benchmarks; optional desktop packaging; re-evaluate Gemma 4 12B / Qwen3.8-27B once runtime support is verified.

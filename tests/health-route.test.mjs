@@ -13,8 +13,21 @@ const ENV = {
 
 const healthyDb = { prepare: () => ({ first: async () => ({ ok: 1 }) }) };
 const healthRequest = (method = 'GET') => new Request('https://kiln.test/health', { method });
+const runtimeUp = async (url) => {
+  if (String(url).startsWith('http://127.0.0.1')) {
+    return new Response(JSON.stringify({ data: [{ id: 'kiln-local' }] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }
+  throw new Error(`unexpected fetch: ${url}`);
+};
+const runtimeDown = async () => {
+  throw new TypeError('fetch failed');
+};
 
-test('a deployment with a database and model asset is healthy', async () => {
+test('a deployment with a database and a healthy local runtime is healthy', async () => {
+  globalThis.fetch = runtimeUp;
   const response = await worker.fetch(healthRequest(), { DB: healthyDb });
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /application\/json/);
@@ -23,22 +36,25 @@ test('a deployment with a database and model asset is healthy', async () => {
   const body = await response.json();
   assert.equal(body.ok, true);
   assert.equal(body.status, 'ok');
-  assert.deepEqual(body.checks, { db: { ok: true }, model: { ok: true } });
+  assert.deepEqual(body.checks.db, { ok: true });
+  assert.equal(body.checks.model.ok, true);
+  assert.equal(body.checks.model.model, 'kiln-local');
   assert.match(body.checkedAt, /^\d{4}-\d{2}-\d{2}T/);
 });
 
 test('a missing database binding degrades the deployment', async () => {
-  const assets = { fetch: async () => new Response('{}', { status: 200 }) };
-  const response = await worker.fetch(healthRequest(), { DB: undefined, ASSETS: assets });
+  globalThis.fetch = runtimeUp;
+  const response = await worker.fetch(healthRequest(), { DB: undefined });
   assert.equal(response.status, 503);
   const body = await response.json();
   assert.equal(body.ok, false);
   assert.equal(body.status, 'degraded');
   assert.deepEqual(body.checks.db, { ok: false, error: 'db_unbound' });
-  assert.deepEqual(body.checks.model, { ok: true });
+  assert.equal(body.checks.model.ok, true);
 });
 
 test('a database that throws is reported by code, not by message', async () => {
+  globalThis.fetch = runtimeUp;
   const db = {
     prepare() {
       throw new Error('D1_ERROR: no such table: sites at /secret/path');
@@ -53,30 +69,27 @@ test('a database that throws is reported by code, not by message', async () => {
   assert.doesNotMatch(text, /D1_ERROR|no such table|\/secret\/path/);
 });
 
-test('a model asset that is not there degrades the deployment', async () => {
-  const assets = { fetch: async () => new Response('not found', { status: 404 }) };
-  const response = await worker.fetch(healthRequest(), { DB: healthyDb, ASSETS: assets });
+test('a local runtime that is not running degrades the deployment', async () => {
+  globalThis.fetch = runtimeDown;
+  const response = await worker.fetch(healthRequest(), { DB: healthyDb });
   assert.equal(response.status, 503);
 
   const body = await response.json();
   assert.equal(body.checks.db.ok, true);
-  assert.deepEqual(body.checks.model, { ok: false, error: 'model_asset_404' });
-});
-
-test('a missing assets binding degrades the deployment', async () => {
-  const response = await worker.fetch(healthRequest(), { DB: healthyDb, ASSETS: null });
-  assert.equal(response.status, 503);
-  const body = await response.json();
-  assert.deepEqual(body.checks.model, { ok: false, error: 'assets_unbound' });
+  assert.equal(body.checks.model.ok, false);
+  assert.equal(body.checks.model.error, 'runtime_unreachable');
 });
 
 test('HEAD answers the same status without a body', async () => {
+  globalThis.fetch = runtimeUp;
   const response = await worker.fetch(healthRequest('HEAD'), { DB: healthyDb });
   assert.equal(response.status, 200);
   assert.equal(await response.text(), '');
 
-  const failed = await worker.fetch(healthRequest('HEAD'), { ASSETS: null, DB: undefined });
+  globalThis.fetch = runtimeDown;
+  const failed = await worker.fetch(healthRequest('HEAD'), { DB: undefined });
   assert.equal(failed.status, 503);
+  assert.equal(await failed.text(), '');
 });
 
 test('other methods are refused', async () => {

@@ -106,8 +106,9 @@ test('a session opens the owner routes, and sign-out closes them for the same co
   assert.equal(identity.user?.email, 'ada@example.com');
   assert.equal(identity.owner, true);
 
+  // Legacy retrieval and memory-corpus routes were removed in v0.0.1.
   for (const path of ['/api/knowledge', '/api/memories']) {
-    assert.equal((await get(path, cookie)).status, 200, `${path} while signed in`);
+    assert.equal((await get(path, cookie)).status, 404, `${path} must be gone`);
   }
 
   const logout = await worker.fetch(
@@ -126,7 +127,7 @@ test('a session opens the owner routes, and sign-out closes them for the same co
   assert.equal(replay.user, null, 'a session replayed after sign-out must not authenticate');
 
   for (const path of ['/api/knowledge', '/api/memories']) {
-    assert.equal((await get(path, cookie)).status, 403, `${path} after sign-out`);
+    assert.equal((await get(path, cookie)).status, 404, `${path} stays gone after sign-out`);
   }
 });
 

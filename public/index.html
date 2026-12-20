@@ -122,10 +122,10 @@
         <div class="rail-foot">
           <p class="micro">Local model</p>
           <div class="engine-card">
-            <span class="engine-name" id="engineName">Kiln-1</span>
-            <span class="engine-sub" id="enginePairs">trained here · loads locally</span>
+            <span class="engine-name" id="engineName">Kiln</span>
+            <span class="engine-sub" id="enginePairs">Qwen3-14B base · local runtime</span>
           </div>
-          <p class="rail-note">Kiln chats, writes, and builds websites and small apps from briefs. Local replies are computed from these weights. Web research is opt-in and runs in this deployment when it has a search provider connected; fetched pages are untrusted sources. DeepSeek and Nemotron teach Kiln offline.</p>
+          <p class="rail-note">Kiln chats, writes, and builds websites and small apps from briefs. Local replies stream from the local Kiln runtime, built on the adopted Qwen3-14B base (Apache-2.0) and adapted by Kiln. There is no hosted model fallback. Web research is opt-in and runs in this deployment when it has a search provider connected; fetched pages are untrusted sources.</p>
           <p class="rail-note">
             <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
           </p>
@@ -185,7 +185,7 @@
             <div class="composer-bar">
               <span class="model-chip">
                 <span class="model-chip-dot" aria-hidden="true"></span>
-                <span id="modelChipName">Kiln-1</span> · local
+                <span id="modelChipName">Kiln</span> · local runtime
               </span>
               <span class="kbd">Ctrl ↵</span>
               <button
@@ -210,13 +210,14 @@
           <p
             class="legal"
             id="composerNote"
-            data-available="Local replies come from Kiln-1's own weights. Kiln builds self-contained pages and small apps from a brief. Web research is opt-in and runs in this deployment; fetched pages are treated as untrusted sources. Questions that ask for evidence (a study, research, or a paper) also query a scholarly index. Teacher models build the local model offline."
-            data-papers="Local replies come from Kiln-1's own weights. This deployment has a scholarly index but no web search: with the toggle on, questions about studies, papers or evidence search the index, and every other question stays local. Fetched sources are untrusted. Teacher models build the local model offline."
-            data-unavailable="Local replies come from Kiln-1's own weights. Kiln builds self-contained pages and small apps from a brief. Web research is not available on this deployment: no research service is connected, so the toggle stays off and answers stay local. Teacher models build the local model offline."
+            data-available="Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B base (Apache-2.0) and adapted by Kiln. No hosted model fallback. Kiln builds self-contained pages and small apps from a brief. Web research is opt-in and runs in this deployment; fetched pages are treated as untrusted sources. Questions that ask for evidence (a study, research, or a paper) also query a scholarly index."
+            data-papers="Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B base (Apache-2.0) and adapted by Kiln. No hosted model fallback. This deployment has a scholarly index but no web search: with the toggle on, questions about studies, papers or evidence search the index, and every other question stays local. Fetched sources are untrusted."
+            data-unavailable="Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B base (Apache-2.0) and adapted by Kiln. No hosted model fallback. Kiln builds self-contained pages and small apps from a brief. Web research is not available on this deployment: no research service is connected, so the toggle stays off and answers stay local."
           >
-            Local replies come from Kiln-1's own weights. Kiln builds self-contained pages and small apps from a
-            brief. Web research is not available on this deployment: no research service is connected, so the
-            toggle stays off and answers stay local. Teacher models build the local model offline.
+            Local replies stream from the Kiln runtime on this computer, built on the adopted Qwen3-14B base
+            (Apache-2.0) and adapted by Kiln. No hosted model fallback. Kiln builds self-contained pages and
+            small apps from a brief. Web research is not available on this deployment: no research service is
+            connected, so the toggle stays off and answers stay local.
           </p>
         </div>
       </section>

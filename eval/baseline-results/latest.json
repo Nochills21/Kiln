@@ -1,0 +1,12 @@
+{
+  "status": "not_run",
+  "reason": "runtime_unreachable",
+  "message": "Kiln's local model runtime is not running. Start it with \"npm run runtime:serve\" after fetching the model, then try again.",
+  "model": "kiln-v0.0.1-base",
+  "suite": "kiln-baseline-v1",
+  "suite_sha256": "17665409ff4b9d04813b47755ef530da8f20914c903bcdcf1caab550f53bed5d",
+  "tasks": 24,
+  "overall": null,
+  "by_category": {},
+  "results": []
+}

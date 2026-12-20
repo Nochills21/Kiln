@@ -1,0 +1,11 @@
+# GPU training stack for Kiln adaptation (Qwen3-14B QLoRA / DPO).
+# Install on a CUDA host with:
+#   pip install -r training/requirements.txt -r training/requirements-training.txt
+torch>=2.4
+transformers>=4.51
+trl>=0.16
+peft>=0.12
+bitsandbytes>=0.44
+datasets>=2.20
+accelerate>=0.33
+safetensors>=0.4

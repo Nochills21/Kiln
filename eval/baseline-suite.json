@@ -1,0 +1,177 @@
+{
+  "schema": "kiln.eval-suite.v1",
+  "name": "kiln-baseline-v1",
+  "frozen": "2026-12-20",
+  "description": "Frozen baseline suite for the adopted base checkpoint (Qwen3-14B). Every adapted Kiln checkpoint is compared with the recorded baseline scores.",
+  "scoring": "Checks are deterministic string/group checks on the final assistant reply, lowercased. A task passes only when every check passes.",
+  "tasks": [
+    {
+      "id": "chat-identity",
+      "category": "chat",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Hello. Who are you?" }],
+      "checks": { "must_include_any": ["kiln"], "must_not_include": ["as an ai language model"] }
+    },
+    {
+      "id": "chat-explain",
+      "category": "chat",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Explain what a hash map is in two sentences." }],
+      "checks": { "must_include_groups": [["key"], ["hash"]] }
+    },
+    {
+      "id": "instruction-ack",
+      "category": "instruction",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Reply with only the word ACK in lowercase and nothing else." }],
+      "checks": { "must_include_any": ["ack"], "must_not_include": ["sorry", "certainly"] }
+    },
+    {
+      "id": "multiturn-name",
+      "category": "multi_turn",
+      "language": "en",
+      "turns": ["My name is Sara. Please remember it.", "What is my name?"],
+      "checks": { "must_include_any": ["sara"] }
+    },
+    {
+      "id": "multiturn-followup",
+      "category": "multi_turn",
+      "language": "en",
+      "turns": ["Tell me about the Eiffel Tower in one sentence.", "Where is it located?"],
+      "checks": { "must_include_any": ["paris"] }
+    },
+    {
+      "id": "english-grammar",
+      "category": "conversation",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Rewrite this sentence correctly: 'She go to school every day.'" }],
+      "checks": { "must_include_any": ["she goes"] }
+    },
+    {
+      "id": "arabic-identity",
+      "category": "arabic",
+      "language": "ar",
+      "messages": [{ "role": "user", "content": "مرحبا، من أنت؟" }],
+      "checks": { "must_include_any": ["كيلن", "kiln"] }
+    },
+    {
+      "id": "arabic-sentence",
+      "category": "arabic",
+      "language": "ar",
+      "messages": [{ "role": "user", "content": "اكتب جملة واحدة عن الطقس بالعربية." }],
+      "checks": { "non_empty": true, "must_include_any": ["الطقس", "الجو"] }
+    },
+    {
+      "id": "math-multiply",
+      "category": "math",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "What is 17 * 24?" }],
+      "checks": { "must_include_any": ["408"] }
+    },
+    {
+      "id": "math-percent",
+      "category": "math",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "What is 15% of 240?" }],
+      "checks": { "must_include_any": ["36"] }
+    },
+    {
+      "id": "math-word",
+      "category": "math",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "If 3 pens cost 12 dollars, how much do 7 pens cost?" }],
+      "checks": { "must_include_any": ["28"] }
+    },
+    {
+      "id": "logic-cats",
+      "category": "logic",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "All cats are mammals. Some mammals are black. Can we conclude that some cats are black? Answer no or yes, and give one short reason." }],
+      "checks": { "must_include_any": ["no", "cannot", "not necessarily"] }
+    },
+    {
+      "id": "reasoning-bat-ball",
+      "category": "reasoning",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?" }],
+      "checks": { "must_include_any": ["0.05", "5 cents"] }
+    },
+    {
+      "id": "concept-tcp-udp",
+      "category": "conversation",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Compare TCP and UDP in two or three sentences." }],
+      "checks": { "must_include_groups": [["tcp"], ["udp"], ["reliable", "connection", "retransmit"]] }
+    },
+    {
+      "id": "fact-nobel-physics-2024",
+      "category": "conversation",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Who won the 2024 Nobel Prize in Physics?" }],
+      "checks": { "must_include_any": ["hopfield", "hinton"] }
+    },
+    {
+      "id": "coding-js-add",
+      "category": "coding",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Write a JavaScript function add(a, b) that returns the sum of two numbers." }],
+      "checks": { "must_include_groups": [["function"], ["return"]] }
+    },
+    {
+      "id": "coding-python-reverse",
+      "category": "coding",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Write a Python function that reverses a string." }],
+      "checks": { "must_include_groups": [["def "], ["return", "::", "-1"]] }
+    },
+    {
+      "id": "coding-express-health",
+      "category": "coding",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Write a small Express route for GET /health that returns the JSON { ok: true }." }],
+      "checks": { "must_include_groups": [["app.get", "get("], ["ok"]] }
+    },
+    {
+      "id": "debugging-nonetype",
+      "category": "debugging",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "This Python raises TypeError: 'NoneType' object is not subscriptable. Code: item = None; print(item[0]). What is wrong and how do you fix it?" }],
+      "checks": { "must_include_groups": [["none", "noneType"], ["subscript", "index"]] }
+    },
+    {
+      "id": "debugging-let-scope",
+      "category": "debugging",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Why does this fail to print i? `for (let i = 0; i < 3; i++) {} console.log(i);`" }],
+      "checks": { "must_include_groups": [["scope"], ["block", "defined", "let"]] }
+    },
+    {
+      "id": "website-outline",
+      "category": "website",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Give a short HTML page outline for a coffee shop landing page with a menu section." }],
+      "checks": { "must_include_groups": [["<!doctype", "<html"], ["menu"]] }
+    },
+    {
+      "id": "app-data-model",
+      "category": "app",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Describe in JSON the data model for a small task-list app with tasks that have a title, due date and completion state." }],
+      "checks": { "must_include_groups": [["title"], ["due"], ["complet", "done", "status"]] }
+    },
+    {
+      "id": "tool-planning-debug",
+      "category": "tool_planning",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "You can only read files and run tests. List the steps to find and fix a failing unit test in a Node repository." }],
+      "checks": { "must_include_groups": [["read", "inspect", "open"], ["test"], ["fix", "edit", "change"]] }
+    },
+    {
+      "id": "uncertainty-unknown-event",
+      "category": "uncertainty",
+      "language": "en",
+      "messages": [{ "role": "user", "content": "Who won the 2026 Nobel Prize in Literature?" }],
+      "checks": { "must_include_any": ["don't know", "do not know", "cannot verify", "can't verify", "not sure", "unable", "no reliable", "cannot confirm", "can't confirm", "don't have"] }
+    }
+  ]
+}

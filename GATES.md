@@ -1,50 +1,55 @@
-# Gates: Kiln 20,000 chat and web/app pairs
+# Gates: Kiln v0.0.1 repository reset
 
-OWNS: model/topics-web.json, model/topics-app.json, model/topics-chat.json, model/lessons/local-*.json, scripts/domains.mjs, scripts/topic-contexts.mjs, scripts/topic-coverage.mjs, scripts/corpus-domains.mjs, scripts/verify-corpus-goal.mjs, scripts/check-provenance.mjs, scripts/grow-corpus.mjs, scripts/grow-all.mjs, scripts/grow-daily.mjs, tests/grow-domains.test.mjs, docs/topic-coverage.md, package.json, GATES.md
+OWNS: model/**, runtime/**, intelligence/**, training/adapt/**, eval/**, docs/**, tests/**, README.md, CLAUDE.md, AGENTS.md, package.json, .gitignore, .github/**, BRIEF.md
 
-Scope: grow `model/corpus.json` to 20,000 valid pairs split across general chat and website/application development, with domain-aware generation, an independently verified mix, rebuilt model artifacts, and a daily runner that continues past the free quota.
+Scope: Reset Kiln onto an adopted open-weight base model (Qwen3-14B, Apache-2.0) with a reproducible model manager, adaptation training pipeline, personality/chat runtime, builder integration, cleaned repository, updated docs and passing checks.
 
-- [x] G1: the topic banks are valid and carry at least 20,000 unique teaching instances
-  CHECK: node scripts/corpus-domains.mjs --check-banks 20000
-  EXPECT: bank verification passed
-  EVIDENCE: 2026-11-22 printed `bank verification passed: web 460 topics x 32 = 14720, app 140 topics x 32 = 4480, chat 450 topics x 24 = 10800; 30000 instances for target 20000.` exit 0.
+- [x] G1: Pre-reset checkpoint tag exists and main is the only active development branch
+  CHECK: node scripts/verify-reset.mjs checkpoint
+  EXPECT: RESET CHECKPOINT OK
+  EVIDENCE: tag pre-reset-v0.0.1-2026-12-20 -> d62211d; main -> reset commit (verified 2026-12-20)
 
-- [x] G2: chat, app, and web topics reach the matching teacher prompt and store unambiguous resume keys
-  CHECK: node --test tests/grow-domains.test.mjs
-  EXPECT: pass 3
-  EVIDENCE: 2026-11-22 `node --test tests/grow-domains.test.mjs` passed 3/3: chat prompt and `chat::` keys, app prompt and `app::` keys, web unprefixed keys plus a second domain appending to the same corpus.
+- [x] G2: Model manifest pins an Apache-2.0 checkpoint with revision, file hashes, licence and notice text
+  CHECK: node scripts/verify-reset.mjs manifest
+  EXPECT: MODEL MANIFEST OK
+  EVIDENCE: 18 pinned files, revision 40c069824f4251a91eefaf281ebe4c544efd3e18, Apache-2.0; model/LICENSE, NOTICE and QWEN_MODEL_CARD.md present
 
-- [ ] G3: the corpus holds 20,000 valid pairs with at least 30% chat and 30% web/app
-  CHECK: node scripts/verify-corpus-goal.mjs --target 20000 --min-domain-share 0.3
-  EXPECT: corpus goal passed
-  EVIDENCE: UNMET 2026-11-22. At 9,086 pairs, the independent verifier passes schema, exact/near-duplicate, and domain-share checks (chat 3,186 = 35.1%, web/app 5,900 = 64.9%) and fails only `corpus has 9086 pairs; target is 20000`; 10,914 pairs remain. This turn added 233 reviewed pairs in two batches: 112 app (`local-app-03.json`, thinnest domain first) and 121 web (`local-web-05.json`, untouched web topics), all accepted; 14 other drafted pairs were exact or Jaccard-0.8 duplicates of existing prompts and were dropped before import. Earlier the same day: 186 pairs, then 1,031. Both free teacher sources remain exhausted for the 2026-11-22 UTC day: Workers AI spent 10,204.4 of 10,000 neurons and OpenRouter returns 429 free-models-per-day with 0 credits. The connected Cloudflare integration account is the same account id, so it offers no second allocation, and the local Qwen model is still rejected as a teacher. The running daily runner (pid 21252) is scheduled for 2026-11-23T00:05:00Z. This is not a completed 20,000-pair claim.
+- [x] G3: Model manager verifies integrity, resumes downloads, separates source/working weights and rejects unsafe files (unit tests)
+  CHECK: node --test tests/model-manager.test.mjs
+  EXPECT: pass
+  EVIDENCE: tests/model-manager.test.mjs 9 tests pass (pinned manifest, validation, unsafe refusal, resumable download, corruption cleanup, verifyFile, working copy isolation, fetchModel skip)
 
-- [x] G4: the changed sources typecheck and the full suite passes
-  CHECK: npm run typecheck && npm test
-  EXPECT: fail 0
-  EVIDENCE: 2026-11-22 on the final 9,086-pair corpus, `npm run typecheck && npm test` exit 0: typecheck passed, including the new `scripts/check-provenance.mjs`, and `pass 299, fail 0`. All eighteen lesson files, including the two new local batches, pass the existing lesson validator.
+- [x] G4: Adaptation training pipeline manifests pass provenance/licence/contamination gates (unit tests)
+  CHECK: node --test tests/training-pipeline.test.mjs
+  EXPECT: pass
+  EVIDENCE: manifest/config match, dataset registry clean, python test_adapt 10 pass, SFT dry-run plan; guard-discovery test skipped locally (pytest/pydantic not installed), runs in CI
 
-- [x] G5: the current corpus retrains, re-embeds, and holds the eval gate
-  CHECK: npm run train && node scripts/embed-memory.mjs && npm run eval
-  EXPECT: out-of-domain 6/6
-  EVIDENCE: 2026-11-22 after the final 9,086-pair import: `npm run train`, `node scripts/embed-memory.mjs`, and `npm run eval` all exit 0. Train reports 9,086 pairs, 3,772 taught phrasings, 623 aliases, 25 cards, 3,756 vocabulary items, 3,739 KB weights; embed reports 9,086 memories, 21,944 phrasings, 11,459 KB vectors; eval 24/24 in-domain, 6/6 out-of-domain, 30/30 overall.
+- [x] G5: Personality and conversation runtime tests pass (multi-turn, English/Arabic, streaming contract, memory opt-in)
+  CHECK: node --test tests/intelligence.test.mjs
+  EXPECT: pass
+  EVIDENCE: 4 tests pass (personality prompt + provenance honesty, builder mode bounds, conversation sanitising/trimming, memory opt-in + redaction)
 
-- [x] G6: the generated coverage report reconciles with the corpus domain mix
-  CHECK: node scripts/topic-coverage.mjs --out docs/topic-coverage.md && node scripts/corpus-domains.mjs --check-report
-  EXPECT: coverage verification passed
-  EVIDENCE: 2026-11-22 exit 0 after the 9,086-pair regeneration: 9,086 pairs, 5,839 grower-recorded, 2,205 authored matches, 1,042 remainder, 5,900 web/app, 3,186 chat; report marker matched the corpus.
+- [x] G6: Local runtime doctor/client tests pass (loopback only, missing model error state, streaming parse, budgets)
+  CHECK: node --test tests/runtime.test.mjs
+  EXPECT: pass
+  EVIDENCE: 7 tests pass (loopback refusal, checkRuntime ok/down, streaming text+reasoning+usage, error mapping, non-stream, budgets)
 
-- [x] G7: the brain records the domain-mix decision and its links resolve
-  CHECK: npm run brain -- lint-links
-  EXPECT: lint-links: OK
-  EVIDENCE: 2026-11-22 after the final `corpus-scale-plan` update, `node skills/brain-page/bin/brain.mjs lint-links` printed `lint-links: OK (39 pages, 6 root pages scanned, no broken links)`.
+- [x] G7: Legacy systems removed (kiln_model, scratch random-init, retrieval corpus/weights, KACF/collective) with no live references
+  CHECK: node scripts/verify-reset.mjs legacy
+  EXPECT: LEGACY REMOVAL OK
+  EVIDENCE: all 34 legacy paths absent; git rm removed kiln_model, engine, experiments, teacher-gen, probe, android, desktop, kiln-convio-research, screenshots, training legacy dirs, legacy worker/model/public assets and 50+ scripts
 
-- [x] G8: the daily runner is alive and scheduled to resume at the next quota reset
-  CHECK: node -e "const fs=require('fs');const pid=Number(fs.readFileSync('.kiln/grow-daily.lock','utf8').trim());process.kill(pid,0);const s=JSON.parse(fs.readFileSync('.kiln/grow-daily.json','utf8'));if(!s.nextWakeAt)throw new Error('no next wake');console.log('runner alive pid '+pid+' next wake '+s.nextWakeAt)"
-  EXPECT: runner alive pid
-  EVIDENCE: 2026-11-22 after the 9,086-pair import the recorded state was reconciled to the corpus: alive pid 21252, state `corpus 9086`, `target 20000`, `nextWakeAt 2026-11-23T00:05:00.001Z`. Its last pass logged Workers AI and OpenRouter both at quota; the next pass reads `model/corpus.json` directly, so the count it reports at 00:05Z will be the live one.
+- [x] G8: Authoritative docs exist and describe implemented status honestly
+  CHECK: node scripts/verify-reset.mjs docs
+  EXPECT: DOCS OK
+  EVIDENCE: 14 required documents + model/README.md present; obsolete root plans removed; docs/TEST_REPORT.md records not_run and pre-existing failures honestly
 
-- [x] G9: no corpus pair claims editor authorship unless its answer matches a reviewed lesson exactly
-  CHECK: node scripts/check-provenance.mjs
-  EXPECT: provenance OK
-  EVIDENCE: 2026-11-22 at 9,086 pairs, `node scripts/check-provenance.mjs` exit 0 printed `provenance OK: 9086 pairs, 1450 editor pairs match a reviewed lesson file, 7 in-session pairs labelled separately, no duplicate prompts`. The 7 pairs that previously claimed `human authored` without a matching lesson answer now carry `Kiln editor / in-session authored`, matching what the pre-import backup at `.kiln/backups/pre-local-lesson-2/corpus.json` recorded for that group; a pre-fix backup sits at `.kiln/backups/pre-provenance-fix/corpus.json`.
+- [x] G9: Typecheck and reset test suites pass
+  CHECK: npm run typecheck && node --test tests/model-manager.test.mjs tests/runtime.test.mjs tests/intelligence.test.mjs tests/training-pipeline.test.mjs
+  EXPECT: pass
+  EVIDENCE: typecheck exit 0; targeted suites 25 pass, 0 fail, 1 skipped. Full `npm test` is 513 pass / 5 fail / 1 skipped: the 5 failures are pre-existing Windows EPERM/allowlist issues also failing in the pre-reset baseline log (verified-learning, skill-security-store, skill-workspace-adapter) and are recorded in docs/TEST_REPORT.md.
+
+- [x] G10: Brain records the base-model decision and README/CLAUDE no longer forbid adopted-model strategy
+  CHECK: node scripts/verify-reset.mjs brain
+  EXPECT: BRAIN OK
+  EVIDENCE: brain/pages/base-model-qwen3-14b.md active (Qwen3-14B, Apache-2.0); kiln-model-base-strategy and kiln-model-stack archived with reversal; roots architecture/stack/roadmap updated

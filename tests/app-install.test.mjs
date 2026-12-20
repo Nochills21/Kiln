@@ -69,8 +69,8 @@ test("the shell caches every file the app pages load", () => {
     for (const match of html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]+)"/gs)) needed.add(match[1]);
     for (const match of html.matchAll(/<link\b[^>]*\bhref="(\/[^"]+)"/gs)) needed.add(match[1]);
   }
-  // Modules those files import, plus the worker the studio starts.
-  for (const file of ["public/app.js", "public/embed-worker.js", "public/preview/kiln-preview.js", "public/site.js"]) {
+  // Modules those files import, plus any worker the studio starts.
+  for (const file of ["public/app.js", "public/preview/kiln-preview.js", "public/site.js"]) {
     const source = read(file);
     for (const match of source.matchAll(/\bfrom\s+["'](\/[^"']+)["']/g)) needed.add(match[1]);
     for (const match of source.matchAll(/new Worker\(\s*["'](\/[^"']+)["']/g)) needed.add(match[1]);

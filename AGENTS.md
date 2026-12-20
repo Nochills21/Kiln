@@ -1,23 +1,21 @@
-<!-- BEGIN brain.md -->
-## Project Brain
+# AGENTS.md — Kiln agent instructions
 
-This project keeps a **Project Brain**: a persistent memory layer of its durable decisions, requirements, and constraints. Read `./BRAIN.md` for the full read/write contract.
+Kiln is a local-first AI assistant and software builder. The canonical
+engineering rules are in `CLAUDE.md`; this file states the same contract for
+every coding agent.
 
-The `brain` CLI is not guaranteed to be on `PATH`. From the project root, invoke it as `node <brain-page-skill-dir>/bin/brain.mjs <subcommand> [flags]`, resolving `<brain-page-skill-dir>` to the installed `brain-page` skill directory.
+- Work directly on `main`. Do not create feature branches unless asked.
+- Base model: Qwen/Qwen3-14B, revision `40c069824f4251a91eefaf281ebe4c544efd3e18`,
+  Apache-2.0 (`model/manifest.json`). Keep upstream notices. The random-init 6B
+  track and the legacy retrieval model are retired; do not restore them.
+- Local inference only: loopback Kiln runtime (`runtime/`). No cloud fallback.
+  Missing runtime or model produces a clear error, not an invented answer.
+- Weights never enter Git. Use the model manager; never load pickle checkpoints.
+- Training data goes through `training/adapt/gates.py`; private user data needs
+  explicit opt-in; preference labels need human or verified-test evidence.
+- The model proposes actions; host code enforces permissions, workspace
+  boundaries and approvals.
+- Documentation must say what is actually implemented and tested.
 
-Maintain the brain as part of normal coding work — not as a separate task. While discussing or implementing features:
-- **Start of a task:** load relevant context with the `brain` CLI (`list-pages`, `read-page`, `read-root`). Prefer a narrow read over scanning everything.
-- **When a decision, requirement, constraint, or durable insight settles** (in chat or while coding): capture it immediately via the `brain` CLI. Do not wait to be asked and do not batch it for later.
-- **Pure implementation with no new decision:** do not write to the brain.
-- **When overturning a prior conclusion:** update the page (`update-truth` and/or `append-timeline` with `kind: reversal`, or `archive-page`).
-- Only store what will still matter in six months and is hard to reconstruct from the code alone.
-- Never hand-edit brain files. If a brain MCP server is connected and authenticated, prefer it; otherwise use the `brain` CLI.
-
-The brain skills (`brain-setup`, `brain-page`, `brain-ingest`, `brain-bootstrap`) are vendored in this repository under `skills/`. To scaffold a new project, run `node <brain-page-skill-dir>/bin/brain.mjs init` from its root.
-
-If native notes/history are available, keep relevant brain page IDs and unresolved task state in notes; search history for earlier task evidence. After context rollover, re-read relevant pages through the CLI for current project facts. Do not copy task history into the brain.
-<!-- END brain.md -->
-
-## Local brain toolkit
-
-This repository vendors the Brain toolkit at `skills/brain-page`. Run it from the project root with `npm run brain -- <subcommand>` (or `node skills/brain-page/bin/brain.mjs <subcommand>`). Start with `list-pages`, then `read-root architecture` or `read-page <id>`. `BRAIN.md` is the contract; never hand-edit files under `brain/`.
+For durable project memory, read and write through the brain CLI (`npm run
+brain -- ...`); read `BRAIN.md` for the contract.

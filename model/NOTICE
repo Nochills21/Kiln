@@ -1,0 +1,17 @@
+Kiln
+Copyright (c) 2026 Kiln. All rights reserved.
+
+This product includes model weights and derived technology from Qwen3-14B
+(Copyright (c) Alibaba Cloud / Qwen), licensed under the Apache License,
+Version 2.0. The full licence text is in model/LICENSE. The upstream model card
+is in model/QWEN_MODEL_CARD.md.
+
+Base model: Qwen/Qwen3-14B
+Pinned revision: 40c069824f4251a91eefaf281ebe4c544efd3e18
+Source: https://huggingface.co/Qwen/Qwen3-14B/tree/40c069824f4251a91eefaf281ebe4c544efd3e18
+Licence: Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+Kiln adopts and adapts this base checkpoint. The original weights, architecture
+and tokenizer were not created by Kiln. Modified files and derived checkpoints
+are marked as changed; this notice and the licence text are kept with every
+redistribution.

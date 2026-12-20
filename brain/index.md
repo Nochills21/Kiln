@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-12-20T11:45:38.402Z._
+_Auto-generated. Last updated 2026-12-20T13:24:50.575Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [advanced-reasoning-patch-004](pages/advanced-reasoning-patch-004.md) — category: decision | tags: [reasoning, engine, evaluation, logic] | ---
@@ -9,6 +9,7 @@ _Auto-generated. Last updated 2026-12-20T11:45:38.402Z._
 - [android-app-shell](pages/android-app-shell.md) — category: concept | tags: [android, twa, pwa, build, signing] | <current best understanding — replace this with the real content>
 - [answer-path-performance](pages/answer-path-performance.md) — category: decision | tags: [performance, engine, streaming, latency] | ## What was decided
 - [ast-repo-map-and-task-dag](pages/ast-repo-map-and-task-dag.md) — category: decision | tags: [browser, agent, context, orchestration] | ## What was decided
+- [base-model-qwen3-14b](pages/base-model-qwen3-14b.md) — category: decision | tags: [model, licence, strategy] | Kiln v0.0.1 adopts **Qwen/Qwen3-14B** at revision `40c069824f4251a91eefaf281ebe4c544efd3e18` (Apache-2.0) as its base checkpoint, instead of
 - [browser-service-boundary](pages/browser-service-boundary.md) — category: decision | tags: [architecture, browser, security] | ## What was decided
 - [build-skills-on-every-build](pages/build-skills-on-every-build.md) — category: decision | tags: [build, design, gates, quality] | # Three build skills run on every build
 - [capability-expansion-chat-and-build](pages/capability-expansion-chat-and-build.md) — category: decision | tags: [chat, builder, pages, apps, local] | ## What was decided
@@ -34,8 +35,8 @@ _Auto-generated. Last updated 2026-12-20T11:45:38.402Z._
 - [headless-runtime-verification](pages/headless-runtime-verification.md) — category: decision | tags: [verification, runtime, browser] | ## What was decided
 - [health-and-error-alerts](pages/health-and-error-alerts.md) — category: decision | ## `/health`
 - [inner-loop-verification](pages/inner-loop-verification.md) — category: decision | tags: [verification, checkpoints, git, static-analysis, agent] | <!-- compiled_truth -->
-- [kiln-model-base-strategy](pages/kiln-model-base-strategy.md) — category: ? | status: ? | Kiln's model will start from a permissive (Apache 2.0), well-documented open-weight base and be adapted with continued pretraining and fine-
-- [kiln-model-stack](pages/kiln-model-stack.md) — category: ? | status: ? | # Kiln model stack
+- [kiln-model-base-strategy](pages/kiln-model-base-strategy.md) — category: ? | status: archived | Kiln's model will start from a permissive (Apache 2.0), well-documented open-weight base and be adapted with continued pretraining and fine-
+- [kiln-model-stack](pages/kiln-model-stack.md) — category: ? | status: archived | # Kiln model stack
 - [kiln-personality-app-builder](pages/kiln-personality-app-builder.md) — category: decision | tags: [personality, app-builder, worker] | ## What was decided
 - [knowledge-agent-skill](pages/knowledge-agent-skill.md) — category: reference | tags: [knowledge-agent, claude-mem, skills, tooling] | ## What it is
 - [landing-visual-direction](pages/landing-visual-direction.md) — category: decision | tags: [design, landing, ui] | # Landing visual direction

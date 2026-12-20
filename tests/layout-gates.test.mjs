@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyBuildSkills, buildGates, gateBuild, layoutDefects } from '../worker/build-skills.js';
 import { createTemplates } from '../worker/templates.js';
-import payload from '../model/templates.js';
+import payload from '../worker/templates-data.js';
 
 const pages = createTemplates(payload);
 const page = (style, body) =>

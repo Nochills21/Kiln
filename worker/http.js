@@ -12,11 +12,9 @@
  */
 
 /**
- * The browser sentence model (BGE-small, q8) is not vendored: it is fetched
- * from Hugging Face on first use and cached by the browser. The policy allows
- * exactly those model-file hosts, because blocking them silently turns semantic
- * matching into word matching (and `public/embed-worker.js` sends no text to
- * them, only the requests for the weights).
+ * Legacy browser embedding hosts (BGE-small) kept in the CSP allowlist only so
+ * older cached clients do not break while they update. Kiln v0.0.1 has no
+ * browser embedding worker and sends no text to these hosts.
  */
 const MODEL_HOSTS = [
   'https://huggingface.co',

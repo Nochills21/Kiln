@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import templatesPayload from '../model/templates.js';
+import templatesPayload from '../worker/templates-data.js';
 import { createTemplates, editIntent } from '../worker/templates.js';
 import { gateBuild } from '../worker/build-skills.js';
 import { builtReply } from '../worker/index.js';
@@ -152,14 +152,27 @@ test('adding and removing a section through the route keeps the rest of the page
   assert.deepEqual(removed.plan.sections, ['Menu', 'Contact']);
 });
 
-test('a follow-up that is not an edit still goes to chat', async () => {
-  const meta = await chat([
-    { role: 'user', content: BRIEF },
-    { role: 'assistant', content: 'Built a landing page for Ember Roast.' },
-    { role: 'user', content: 'How do I center a div?' },
-  ]);
-  assert.notEqual(meta.mode, 'built');
-  assert.equal(meta.page, undefined);
+test('a follow-up that is not an edit goes to chat, which reports a missing runtime honestly', async () => {
+  // No runtime is running in the unit suite. The chat path must not rebuild the
+  // page and must not pretend to answer from a retrieval fallback.
+  const response = await worker.fetch(
+    new Request('http://127.0.0.1:8787/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        messages: [
+          { role: 'user', content: BRIEF },
+          { role: 'assistant', content: 'Built a landing page for Ember Roast.' },
+          { role: 'user', content: 'How do I center a div?' },
+        ],
+      }),
+    }),
+  );
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.ok(['model_unavailable', 'runtime_unreachable'].includes(body.error), `unexpected error ${body.error}`);
+  assert.equal(body.page, undefined);
+  assert.equal(body.mode, undefined);
 });
 
 test('a rebuilt page goes through builtReply with the ledger applied', () => {

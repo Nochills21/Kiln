@@ -24,29 +24,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run core:typecheck
-      - run: npm run types:check
-      - run: npm run browser:typecheck
-      - run: npm run studio:typecheck
-      - run: npm run size:check
+      - run: npm run verify:reset
 
       - name: Run unit tests
         run: |
           set -o pipefail
           npm test 2>&1 | tee "$RUNNER_TEMP/unit-tests.log"
 
-      - name: Run answer-quality benchmark
-        run: npm run eval:answer-quality
+      - name: Frozen baseline suite (records not_run without a local runtime)
+        run: npm run eval:baseline
 
-      - name: Run reasoning holdout
-        run: npm run eval:reasoning:holdout
-
-      # A failure inside 468 tests is hard to find in a long TAP log; lift the
-      # failing test names into annotations on the run.
       - name: Name the failing tests
         if: failure()
         run: |
-          grep -E '^not ok ' "$RUNNER_TEMP/unit-tests.log" | head -10 |
+          grep -E '^✖ ' "$RUNNER_TEMP/unit-tests.log" | head -10 |
             while IFS= read -r line; do echo "::error title=Unit test failed::$line"; done
           exit 1
 
@@ -62,20 +53,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # The page tests in tests/ drive a real Chromium too, so they belong to
-      # the job that installs one; `npm test` skips them by name.
       - name: Build and run browser package tests
         run: npm run browser:test
         env:
-          # CI has no branded Chrome; use the Chromium installed above.
           KILN_BROWSER_CHANNEL: chromium
-
       - name: Run page tests
         run: npm run test:browser
         env:
           KILN_BROWSER_CHANNEL: chromium
+
   training:
-    name: Training pipeline tests
+    name: Adaptation pipeline tests (CPU)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -86,12 +74,9 @@ jobs:
           cache: pip
           cache-dependency-path: training/requirements.txt
       - run: pip install -r training/requirements.txt
-      # CPU PyTorch runs the laptop training kit's smoke tests (tiny model).
-      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      # Includes the corpus gate: no unreviewed corpus pair may reach training.
-      - name: Run training tests
-        working-directory: training
-        env:
-          PYTHONPATH: ..
-        run: python -m pytest -q tests
-
+      - name: Adaptation gates and pipeline tests (no GPU, no weights)
+        run: python -m unittest discover -s training/adapt/tests -t .
+      - name: SFT trainer dry-run (no weights downloaded)
+        run: |
+          printf '%s\n' '{"id":"ci","messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"}],"train_on":["assistant"]}' > "$RUNNER_TEMP/sft.jsonl"
+          python -m training.adapt.train_sft --data "$RUNNER_TEMP/sft.jsonl" --output "$RUNNER_TEMP/sft-out" --dry-run

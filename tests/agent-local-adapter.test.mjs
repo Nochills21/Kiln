@@ -56,9 +56,9 @@ test('local mode needs no API keys and runs every role on Kiln\'s own model', as
   assert.equal(fs.readFileSync(path.join(app, 'src', 'b.ts'), 'utf8').trim(), 'export const b = 1;');
   assert.ok(calls.length >= 2);
   for (const call of calls) {
-    assert.equal(call.url, 'http://127.0.0.1:11434/v1/chat/completions');
+    assert.equal(call.url, 'http://127.0.0.1:18080/v1/chat/completions');
     assert.equal(call.body.model, 'kiln-360m');
-    assert.ok(call.body.max_tokens <= 2048);
+    assert.ok(call.body.max_tokens <= 8192);
     assert.doesNotMatch(call.body.messages[0].content, /^You are (DeepSeek|Nemotron)/);
   }
   fs.rmSync(app, { recursive: true, force: true });
@@ -86,6 +86,6 @@ test('local mode refuses a server that is not on this computer', () => {
       fetchImpl,
       env: { KILN_LOCAL_MODEL: 'test-model', KILN_LOCAL_MODEL_BASE_URL: 'https://gpu.example.com/v1', KILN_LOCAL_ALLOW_REMOTE: '1' },
     }),
-    /must use HTTP(S) on 127\.0\.0\.1/,
+    /must use HTTP\(S\) on 127\.0\.0\.1/,
   );
 });

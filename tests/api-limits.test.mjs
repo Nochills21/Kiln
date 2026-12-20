@@ -135,7 +135,7 @@ test('without D1 an isolate still enforces the cap', async () => {
 test('every limit site awaits the shared counter with the environment', () => {
   const source = readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8');
   const calls = source.match(/await consumeDailyLimit\(env,/g) || [];
-  assert.ok(calls.length >= 5, `each limit consumes the shared counter: ${calls.length}`);
+  assert.ok(calls.length >= 3, `each remaining limit consumes the shared counter: ${calls.length}`);
   // The Map is a fallback, not the store: the Worker never reads it directly.
   assert.doesNotMatch(source, /buckets\.get\(key\)[\s\S]{0,200}const day/);
 });

@@ -1,87 +1,89 @@
-# Kiln: build plan
+# Kiln v0.0.1 — implementation plan
 
-Source: mission text + `BRIEF.md`. `Kiln_Production_Master_Plan.md` is not in
-the repo (checked 2026-12-18), so the plan below is derived from the mission
-and the existing repository (`README.md`, `training/ARCHITECTURE_NOTES.md`).
+Source: `BRIEF.md` (2026-12-20 reset). Convio pipeline: Discover → Plan →
+Scaffold → Build the AI core → Security review → Test thoroughly → Ship.
 
-## Pattern and architecture
+## Pattern
 
-- **Pattern:** local-first model stack + retrieval-grounded runtime (no hosted
-  providers, no hidden fallbacks).
-- **New code lives in `kiln_model/`** (Python 3.12 + PyTorch CPU) and keeps the
-  existing Node Worker/agent/browser runtime untouched.
-- **Guardrails:** local-only data; no network downloads; no credentials; no
-  uploaded data; checkpoints and datasets stay under `kiln_model/artifacts/`;
-  existing tests must keep passing.
+Local-only assistant + coding builder. One adopted open-weight base
+(Qwen3-14B, Apache-2.0, pinned revision) → Kiln adaptation pipeline → Kiln
+personality and conversation layer → local llama.cpp runtime → Worker UI and
+Node coding agent. No hosted model provider and no hidden fallback.
 
-## Evaluation set (defined before build)
+## Evaluation set (defined before model changes)
 
-- `kiln_model/eval_set.json` — 60 held-out corpus items for the deterministic
-  validation split (seed 7, max_items 1200). Metrics: validation cross-entropy,
-  perplexity, token accuracy, median/p95 latency, tokens/s, process RSS,
-  active parameters per token.
-- The small-scale model is validated on this set; **a trained 6B checkpoint is
-  out of scope for this CPU-only machine** and is recorded as a blocked item.
+Frozen suites in `eval/`:
+- `eval/baseline-suite.json` — chat, multi-turn, instruction following,
+  English/Arabic, math/logic, reasoning, coding, debugging, website/app
+  building, tool planning, uncertainty/refusal.
+- `eval/baseline-results/` — recorded scores for the pinned base checkpoint.
+  Every later Kiln checkpoint is compared with these scores.
 
 ## Milestones
 
-### M0 — Baseline and tooling — DONE
-- [x] Confirm Python/torch environment and existing test baseline.
-- [x] Add `kiln_model/` skeleton and `kiln_model/requirements-model.txt`.
-- Verified: `torch 2.15.0+cpu`; `node --test tests/skills.test.mjs` fail 0.
+### M1 — Repository reset and checkpoint
+- [ ] Pre-reset tag `pre-reset-v0.0.1-2026-12-20`, inspect all 45 remote branches.
+- [ ] Remove obsolete remote branches; keep only `main`.
+- [ ] Remove legacy systems (see `docs/STATUS.md`): `kiln_model/`,
+      random-init `training/scratch/` model code, retrieval model
+      (`model/corpus.json`, `weights.js`, `memory-vectors.js`), KACF/collective,
+      legacy experiments, tracked caches/images.
+- Verify: `node scripts/verify-reset.mjs legacy`.
 
-### M1 — Kiln-owned tokenizer (`kiln_model/tokenizer.py`) — DONE
-- [x] Byte-level BPE trainer on `model/corpus.json`, encode/decode, special
-  tokens, save/load JSON, vocab stats.
-- Verified: tokenizer tests pass; `artifacts/tokenizer.json` = 512 vocab.
+### M2 — Model selection, licence audit and model manager
+- [ ] `docs/MODEL_SELECTION.md`, `docs/MODEL_LICENSE_AUDIT.md`.
+- [ ] `model/manifest.json` (Qwen/Qwen3-14B rev `40c0698…`, apache-2.0, file
+      SHA-256), `model/LICENSE`, `model/NOTICE`.
+- [ ] `scripts/model-manager.mjs` (status, fetch with resume, verify,
+      working copy, doctor) and `runtime/doctor.mjs`.
+- Verify: `node --test tests/model-manager.test.mjs`.
 
-### M2 — Kiln architecture (`kiln_model/model.py`) — DONE
-- [x] Decoder-only transformer: RMSNorm, RoPE, causal attention, SwiGLU.
-- [x] **Adaptive depth:** learned per-layer exit gate; early-exit halts FFN
-  compute per token.
-- [x] **Specialist routing:** routed mixture-of-experts FFN (top-k) + shared
-  expert; per-token active-parameter accounting.
-- [x] Presets: `tiny` (CPU-trained), `small`, `kiln-6b` (6,054,365,978 params).
-- Verified: 30 unit tests incl. exact parameter count, causality, adaptive
-  layer skipping, generation determinism.
+### M3 — Kiln runtime and chatbot
+- [ ] `runtime/client.mjs` (loopback-only OpenAI-compatible client, SSE
+      streaming, budgets, clear error states), `runtime/server.mjs` (managed
+      llama-server launcher), `runtime/budgets.mjs`.
+- [ ] `intelligence/personality.mjs` (Kiln voice system prompt),
+      `intelligence/conversation.mjs` (multi-turn context, trimming),
+      `intelligence/memory.mjs` (opt-in local memory).
+- [ ] Worker `/api/chat` streams from the local runtime; model-unavailable
+      state replaces the retired retrieval fallback. `/api/status` reports
+      runtime health.
+- Verify: `node --test tests/runtime.test.mjs tests/intelligence.test.mjs`.
 
-### M3 — Quantisation + memory-aware residency — DONE
-- [x] Per-row int8 and group-wise packed int4 weight-only quantisation.
-- [x] `ResidentWeightStore` LRU residency under a byte budget with stats.
-- Verified: int8 3.30× smaller (no quality loss), int4 4.85× smaller;
-  residency peak 0.6897 MB ≤ 0.6897 MB budget.
+### M4 — Adaptation training pipeline
+- [ ] `training/adapt/` with dataset manifests, provenance/licence/leakage
+      gates, CPT/SFT/DPO preparation and trainers, checkpoint management.
+- [ ] Salvage policy/eval guards from `training/scratch/`; remove random-init
+      model code and incompatible experiments.
+- Verify: `node --test tests/training-pipeline.test.mjs` and Python training
+      tests that run without a GPU.
 
-### M4 — Local training loop (`kiln_model/train.py`) — DONE
-- [x] Tokenise corpus into train/val split, fixed windows, batching.
-- [x] AdamW + cosine schedule + gradient clipping, checkpoint save/load.
-- [x] Trained `tiny` checkpoint on CPU: 1500 steps, val loss 2.6055,
-  perplexity 13.54, token accuracy 39.65%.
-- Verified: training/inference test passes; `artifacts/checkpoint.pt` exists.
+### M5 — Builder and agent integration
+- [ ] Coding agent local adapter defaults to the Kiln runtime; managed runtime
+      moves to `runtime/`; hosted adapters stay opt-in only.
+- [ ] Keep host-enforced permissions, workspace boundaries, verification, DAG.
+- Verify: agent tests.
 
-### M5 — Inference runtime + benchmarks (`kiln_model/infer.py`, `bench.py`) — DONE
-- [x] KV-cached generation, temperature/top-k, adaptive depth toggle.
-- [x] Benchmarks written to `kiln_model/artifacts/bench.json`:
-  adaptive depth −9.1% latency / 90.6% depth; int8 3.30×, int4 4.85× smaller.
-- Verified: tests pass; benchmark JSON parses.
-
-### M6 — Integration, security review, tests, ship — IN PROGRESS
-- [x] Honest implementation log at `docs/kiln-model-implementation-log.md`.
-- [ ] Security review: no network calls, no secrets in repo, safe checkpoint
-  loading (`weights_only=True`), path safety, dependency audit.
-- [ ] Full new tests pass; existing Node suite unaffected.
-- [ ] Final report with totals, benchmarks, limitations, run instructions.
-- [ ] Commit the work.
+### M6 — Documentation, CI, security and release gates
+- [ ] Authoritative docs: `README.md`, `CLAUDE.md`, `AGENTS.md`,
+      `docs/ARCHITECTURE.md`, `MODEL_SELECTION.md`, `MODEL_LICENSE_AUDIT.md`,
+      `TRAINING_PLAN.md`, `KILN_PERSONALITY.md`, `PERFORMANCE.md`,
+      `ROADMAP.md`, `STATUS.md`.
+- [ ] Update CI workflows for the new architecture; remove KACF/Foundry/Android
+      workflows.
+- [ ] Brain decision records for the model strategy reversal.
+- Verify: `npm run typecheck && npm test`, security review checklist.
 
 ## Convio pipeline checkpoints
 
-- After Plan → `next_stage` → Scaffold (done, brief received).
-- After Scaffold → `next_stage` → Build the AI core.
-- After AI core works on the evaluation set → `next_stage` → Security review.
-- After security fixes → `next_stage` → Test thoroughly.
-- After tests pass → `next_stage` → Ship.
+- After Plan → call `next_stage` → Scaffold brief.
+- After Scaffold → call `next_stage` → Build the AI core brief.
+- After AI core passes checks → call `next_stage` → Security review brief.
+- After security fixes → call `next_stage` → Test thoroughly brief.
+- After tests → call `next_stage` → Ship brief and claim links.
 
-## Recommended integration order
+## Build order
 
-1. Tokenizer → 2. model → 3. quantisation/residency → 4. training loop →
-5. inference/benchmarks → 6. runtime integration → 7. security review →
-8. tests → 9. ship.
+1. Reset + checkpoint → 2. model manager + manifest → 3. runtime client/server
+→ 4. personality/conversation → 5. Worker chat cutover → 6. training pipeline
+→ 7. agent/builder wiring → 8. cleanup → 9. docs → 10. checks → 11. commit.

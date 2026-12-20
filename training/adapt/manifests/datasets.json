@@ -1,0 +1,137 @@
+{
+  "schema": "kiln.dataset-registry.v1",
+  "updated": "2026-12-20",
+  "rules": [
+    "Every source needs an exact commit/revision, a verified licence, a provenance origin and a domain.",
+    "No source enters training while status is not approved.",
+    "The retired Kiln retrieval corpus (model/corpus.json) is excluded from all training sources.",
+    "Generated data requires a recorded human review and an allowances check for the generating model."
+  ],
+  "allowed_licences": [
+    "Apache-2.0",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "CC0-1.0",
+    "CC-BY-2.0",
+    "CC-BY-4.0",
+    "ODC-By-1.0"
+  ],
+  "domains": [
+    "general_knowledge",
+    "conversation",
+    "programming",
+    "math_science",
+    "reasoning",
+    "english_arabic",
+    "web_apps"
+  ],
+  "sources": [
+    {
+      "id": "fineweb-edu",
+      "title": "FineWeb-Edu",
+      "domain": "general_knowledge",
+      "licence": "ODC-By-1.0",
+      "provenance": "public_dataset",
+      "url": "https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu",
+      "revision": "unpinned",
+      "status": "candidate",
+      "notes": "High-quality educational web text with a permissive ODC-By licence. Pin a dataset revision before first use; deduplicate against all other sources."
+    },
+    {
+      "id": "openassistant-oasst1",
+      "title": "OpenAssistant Conversations (OASST1)",
+      "domain": "conversation",
+      "licence": "Apache-2.0",
+      "provenance": "public_dataset",
+      "url": "https://huggingface.co/datasets/OpenAssistant/oasst1",
+      "revision": "unpinned",
+      "status": "candidate",
+      "notes": "Human-authored multilingual conversations (includes Arabic). Mixed quality: filter by review rank before SFT."
+    },
+    {
+      "id": "mbpp",
+      "title": "Mostly Basic Python Problems",
+      "domain": "programming",
+      "licence": "Apache-2.0",
+      "provenance": "public_dataset",
+      "url": "https://github.com/google-research/google-research/tree/master/mbpp",
+      "revision": "unpinned",
+      "status": "candidate",
+      "notes": "Human-written short programming tasks with tests. Split task ids 11-510 for evaluation and 511-974 for learning as in the earlier Kiln notes."
+    },
+    {
+      "id": "tatoeba-en-ar",
+      "title": "Tatoeba English-Arabic sentence pairs",
+      "domain": "english_arabic",
+      "licence": "CC-BY-2.0",
+      "provenance": "public_dataset",
+      "url": "https://tatoeba.org",
+      "revision": "unpinned",
+      "status": "candidate",
+      "notes": "Short sentence pairs for language coverage; not conversation style. Keep per-sentence attribution."
+    },
+    {
+      "id": "react-docs",
+      "title": "React documentation",
+      "domain": "web_apps",
+      "licence": "CC-BY-4.0",
+      "provenance": "public_dataset",
+      "url": "https://github.com/reactjs/react.dev",
+      "revision": "3d9862bce9612a3aefb110d6e1f623e907e8bce2",
+      "attribution": "React documentation, © Meta Platforms, Inc. and contributors, CC BY 4.0, https://react.dev",
+      "status": "candidate",
+      "notes": "Licence verified 2026-12-17 in the retired kiln_cpt/sources.yaml. Human-written, no model text."
+    },
+    {
+      "id": "typescript-docs",
+      "title": "TypeScript documentation",
+      "domain": "web_apps",
+      "licence": "CC-BY-4.0",
+      "provenance": "public_dataset",
+      "url": "https://github.com/microsoft/TypeScript-Website",
+      "revision": "901a3821bed47ea8f2e5eaa749f3f4f381a05f42",
+      "attribution": "TypeScript documentation, © Microsoft Corporation, CC BY 4.0, https://www.typescriptlang.org/docs",
+      "status": "candidate",
+      "notes": "Licence verified 2026-12-17 in the retired kiln_cpt/sources.yaml."
+    },
+    {
+      "id": "vue-docs",
+      "title": "Vue.js documentation",
+      "domain": "web_apps",
+      "licence": "CC-BY-4.0",
+      "provenance": "public_dataset",
+      "url": "https://github.com/vuejs/docs",
+      "revision": "f66b5825d64a722ea6abc6eaae9974aa09c0c109",
+      "attribution": "Vue.js documentation, © Yuxi (Evan) You and Vue documentation contributors, CC BY 4.0, https://vuejs.org",
+      "status": "candidate",
+      "notes": "Licence verified 2026-12-17 in the retired kiln_cpt/sources.yaml."
+    },
+    {
+      "id": "swe-bench-verified",
+      "title": "SWE-bench Verified",
+      "domain": "programming",
+      "licence": "MIT",
+      "provenance": "public_dataset",
+      "url": "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified",
+      "revision": "unpinned",
+      "status": "candidate",
+      "notes": "Evaluation benchmark: keep held out from all training. Its per-repository licences also apply."
+    }
+  ],
+  "excluded": [
+    {
+      "id": "kiln-legacy-retrieval-corpus",
+      "reason": "Unreviewed, mostly model-generated pairs. Removed from the repository and excluded from every training source."
+    },
+    {
+      "id": "multipl-e",
+      "reason": "Licence adds a no-machine-learning-training clause (recorded 2026-12-17). Evaluation only."
+    },
+    {
+      "id": "mdn-content",
+      "reason": "CC-BY-SA share-alike; excluded to keep downstream licence obligations simple (recorded 2026-12-17)."
+    }
+  ]
+}

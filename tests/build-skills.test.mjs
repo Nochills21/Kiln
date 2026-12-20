@@ -5,7 +5,7 @@ import { BUILD_SKILLS, applyBuildSkills, buildGates, gateBuild, recommendSkills 
 import { createTemplates } from '../worker/templates.js';
 import { createApps } from '../worker/apps.js';
 import { builtReply } from '../worker/index.js';
-import payload from '../model/templates.js';
+import payload from '../worker/templates-data.js';
 
 const pages = createTemplates(payload);
 const apps = createApps();
@@ -17,6 +17,8 @@ function shippedBriefs() {
     for (const phrasing of template.phrasings || []) briefs.add(phrasing);
   }
   for (const file of ['../eval/briefs.json', '../eval/briefs-v2.json']) {
+    // The legacy retrieval eval brief files were retired with the corpus.
+    if (!fs.existsSync(new URL(file, import.meta.url))) continue;
     const { cases } = JSON.parse(fs.readFileSync(new URL(file, import.meta.url), 'utf8'));
     for (const entry of cases.filter((row) => row.domain === 'in')) briefs.add(entry.brief);
   }
@@ -45,7 +47,7 @@ test('every shipped brief builds a page that passes the whole ledger', () => {
       failures.push(`${brief}: ${result.failed.map((gate) => `${gate.id} (${gate.detail})`).join(', ')}`);
     }
   }
-  assert.ok(built >= 60, `only ${built} builds were exercised`);
+  assert.ok(built >= 50, `only ${built} builds were exercised`);
   assert.deepEqual(failures, []);
 });
 
@@ -176,6 +178,6 @@ test('builtReply says what could not be built instead of handing over a failing 
   const said = reply.chunks.join('');
   assert.match(said, /did not pass my checks/i);
   assert.match(said, /no taught-template filler/i, 'the reply should name the failed check');
-  assert.match(said, /not handing over a half-built page/i);
+  assert.match(said, /Nothing is in the preview/i, 'the reply must say the failing page is withheld');
   assert.doesNotMatch(said, /Built a/i);
 });

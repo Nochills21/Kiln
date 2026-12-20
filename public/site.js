@@ -292,12 +292,13 @@ function paintRuntime(status) {
   paintResearchDetail(status);
   if (!status) return;
   const model = status.model || {};
+  const runtime = status.runtime || {};
   const values = {
-    model: model.name || "Kiln-1",
-    version: model.version || "1",
-    pairs: fmt(model.pairs, "3,919"),
-    vocab: fmt(model.vocab, "2,631"),
-    semantic: status.semantic ? "ready" : "word match",
+    model: model.name || "Kiln",
+    base: model.base || "Qwen3-14B",
+    licence: model.baseLicense || "Apache-2.0",
+    personality: model.personality || "kiln-persona-v1",
+    runtime: runtime.ok ? "running" : "not running",
     research: !status.research
       ? "off on this deployment"
       : status.researchWeb

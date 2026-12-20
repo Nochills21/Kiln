@@ -36,7 +36,7 @@ test('the studio disables the research toggle from the live status', async () =>
   assert.match(html, /id="composerNote"/);
   // Static fallback is the unavailable note; data-available carries the other.
   assert.match(html, /Web research is not available on this deployment: no research service is connected, so the\s+toggle stays off/);
-  assert.match(html, /data-available="Local replies come from Kiln-1's own weights\.[^"]*runs in this deployment/);
+  assert.match(html, /data-available="Local replies stream from the Kiln runtime[^"]*runs in this deployment/);
 
   const app = await read('app.js');
   assert.match(app, /function researchAvailable\(\) \{\s*return state\.status \? Boolean\(state\.status\.research\) : true;\s*\}/);
@@ -59,7 +59,7 @@ test('the studio names the scholarly index when that is all the deployment has',
   // which stay local, instead of promising the public web.
   assert.match(
     html,
-    /data-papers="Local replies come from Kiln-1's own weights\.[^"]*no web search[^"]*stays local/,
+    /data-papers="Local replies stream from the Kiln runtime[^"]*no web search[^"]*stays local/,
   );
 
   const app = await read('app.js');

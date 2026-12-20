@@ -6,7 +6,10 @@ status: active
 tags: [model, training, hardware]
 created: "2026-12-17T14:28:59"
 updated: "2026-12-17T20:56:17"
+updated: "2026-12-20T16:24:50"
+status: archived
 ---
+
 
 <!-- compiled_truth -->
 Kiln's model will start from a permissive (Apache 2.0), well-documented open-weight base and be adapted with continued pretraining and fine-tuning on Kiln's own domain data. Training from scratch is not the plan.
@@ -54,4 +57,16 @@ Kiln's model will start from a permissive (Apache 2.0), well-documented open-wei
   kind: decision
   summary: "Default training target is now SmolLM2-1.7B with LoRA rank 64 (frozen 16-bit base, adapters merged at save) on Kaggle's free T4; 360M stays as the fast option. Kiln is also trained to use looked-up docs: ~28% of stage 2 rows carry 3 retrieved passages (the right one plus distractors) and cite the right one, matching the desktop app's offline BM25 lookup over 9,160 licensed passages."
   source: 2026-12-17
+  affects: [kiln-model-base-strategy]
+
+- time: 2026-12-20T16:24:50
+  kind: reversal
+  summary: "Owner decision 2026-12-20: adopt Qwen3-14B (Apache-2.0) as base; retire SmolLM2 plan, random-init scratch track and retrieval model"
+  source: owner request 2026-12-20
+  affects: [base-model-qwen3-14b]
+
+- time: 2026-12-20T16:24:50
+  kind: reversal
+  summary: "Superseded by base-model-qwen3-14b: Qwen3-14B adopted 2026-12-20"
+  source: brain archive-page
   affects: [kiln-model-base-strategy]

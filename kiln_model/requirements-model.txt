@@ -1,2 +1,0 @@
-# Kiln model stack (CPU works; no GPU required)
-torch>=2.1

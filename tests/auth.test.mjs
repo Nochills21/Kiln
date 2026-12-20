@@ -460,7 +460,7 @@ test('a claim needs a session, the right token and configured auth', async () =>
   assert.equal(noClaim.status, 503);
 });
 
-test('a valid claim makes its account the owner and opens the corpus', async () => {
+test('a valid claim makes its account the owner and opens owner routes', async () => {
   const env = { ...ENV, KILN_OWNER_CLAIM: CLAIM };
   const session = await signedInSession();
 
@@ -477,14 +477,17 @@ test('a valid claim makes its account the owner and opens the corpus', async () 
   assert.equal(me.ownerConfigured, false);
   assert.equal(me.claimConfigured, true);
 
+  // Owner routes pass the owner gate; without a D1 binding they answer 503
+  // shared_learning_unavailable, never 403.
   const owned = await worker.fetch(
-    new Request('https://kiln.test/api/knowledge', { headers: { cookie } }),
+    new Request('https://kiln.test/api/learning/pending', { headers: { cookie } }),
     env,
   );
-  assert.equal(owned.status, 200);
+  assert.equal(owned.status, 503);
+  assert.equal((await owned.json()).error, 'shared_learning_unavailable');
 
   const member = await worker.fetch(
-    new Request('https://kiln.test/api/knowledge', { headers: { cookie: session } }),
+    new Request('https://kiln.test/api/learning/pending', { headers: { cookie: session } }),
     env,
   );
   assert.equal(member.status, 403, 'a session without the claim is not the owner');
@@ -554,7 +557,7 @@ test('a cutoff only kills sessions issued before it', async () => {
   assert.equal(dead.user, null);
 });
 
-test('the allowlist decides who can read the corpus, end to end', async () => {
+test('the allowlist decides who can use owner routes, end to end', async () => {
   const { state, oauthCookie } = await startFlow();
 
   globalThis.fetch = async (url) => {
@@ -589,9 +592,9 @@ test('the allowlist decides who can read the corpus, end to end', async () => {
   const get = (path, env) =>
     worker.fetch(new Request(`https://kiln.test${path}`, { headers: { cookie: session } }), env);
 
-  assert.equal((await get('/api/knowledge', { ...ENV, KILN_OWNER_EMAILS: 'ada@example.com' })).status, 200);
-  assert.equal((await get('/api/knowledge', { ...ENV, KILN_OWNER_EMAILS: 'eve@example.com' })).status, 403);
-  assert.equal((await get('/api/knowledge', ENV)).status, 403, 'no allowlist means no owner');
+  assert.equal((await get('/api/learning/pending', { ...ENV, KILN_OWNER_EMAILS: 'ada@example.com' })).status, 503);
+  assert.equal((await get('/api/learning/pending', { ...ENV, KILN_OWNER_EMAILS: 'eve@example.com' })).status, 403);
+  assert.equal((await get('/api/learning/pending', ENV)).status, 403, 'no allowlist means no owner');
 
   const owned = await get('/api/auth/me', { ...ENV, KILN_OWNER_EMAILS: 'ada@example.com' });
   assert.deepEqual(

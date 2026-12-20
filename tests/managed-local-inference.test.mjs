@@ -12,7 +12,7 @@ import {
   inspectManagedRuntime,
   resolveManagedRuntimeConfig,
   startManagedLlamaServer,
-} from '../agent/runtime/managed-llama-server.mjs';
+} from '../runtime/managed-llama-server.mjs';
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'kiln-managed-runtime-'));
 const MODEL = path.join(TMP, 'kiln-test.gguf');

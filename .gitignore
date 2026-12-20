@@ -1,34 +1,38 @@
 node_modules/
 .wrangler/
-public/model/
 .dev.vars
 .env
 .env.*
 !.env.example
+.kiln/
 .kiln/ui-artifacts/
 .kiln/brain/project-knowledge.json
 .kiln/shadow-git/
 .kiln/static/
-
-# Local runtime state, caches and artifacts
-.kiln/
 .pytest_cache/
 .freebuff/
 .cloud-attachments/
 dist/
 studio/dist/
 *.log
-# Generated from node_modules by scripts/export-model-assets.mjs
-public/vendor/transformers.min.js
-# Local Cloudflare deploy token (never commit)
 .cf-token
-# Generated residency scratch store
-kiln_model/artifacts/residency_store/
-# Kiln Foundry local datasets, model checkpoints and Python environments
+
+# Model weights, adapters and datasets never enter Git (see model/manifest.json)
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.pkl
+*.ckpt
+KILN_MODEL_DIR/
 training/data/
 training/runs/
 training/outputs/
+training/adapt/checkpoints/
+training/adapt/outputs/
 training/.venv*/
+datasets/
+checkpoints/
 __pycache__/
 *.py[cod]
-origin/main

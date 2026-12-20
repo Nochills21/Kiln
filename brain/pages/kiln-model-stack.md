@@ -6,7 +6,10 @@ status: active
 tags: [model, architecture, local-first]
 created: "2026-12-18T17:48:59"
 updated: "2026-12-18T18:15:47"
+status: archived
+updated: "2026-12-20T16:24:50"
 ---
+
 
 <!-- compiled_truth -->
 # Kiln model stack
@@ -64,4 +67,10 @@ References: `kiln_model/README.md`, `docs/kiln-model-implementation-log.md`, `SE
   kind: note
   summary: "Runtime integration: KILN_LOCAL_MODEL=1 opt-in bridge calls kiln_model.bridge from the Node runtime; structured fallback to Kiln-1 retrieval with reasons; tests 612 Node / 56 model."
   source: runtime integration 2026-12-18
+  affects: [kiln-model-stack]
+
+- time: 2026-12-20T16:24:50
+  kind: reversal
+  summary: "kiln_model/ tiny transformer and its bridge retired; replaced by adopted Qwen3-14B base and runtime/ llama.cpp path (see base-model-qwen3-14b)"
+  source: brain archive-page
   affects: [kiln-model-stack]

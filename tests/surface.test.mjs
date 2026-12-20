@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Cheap guard on the product surface and the request path: Kiln answers, and
- * DeepSeek / Nemotron are credited only as offline teachers. This pins the two
- * claims that must not come back.
+ * Cheap guard on the product surface and the request path: Kiln answers from
+ * its local runtime only. No hosted model provider and no retrieval fallback
+ * may come back into the request path.
  */
 
 const root = path.join(import.meta.dirname, '..');
@@ -21,30 +21,25 @@ test('the shipped surface says Kiln answers, not a teacher model', () => {
   }
 });
 
-test('the request path uses the local engine and names no teacher API', () => {
+test('the request path uses the local runtime and names no hosted provider', () => {
   const worker = read('worker/index.js');
-  assert.match(worker, /createReply/, 'the route must answer from the local model');
-  assert.doesNotMatch(worker, /createDeepSeekClient|api\.deepseek\.com|DEEPSEEK_API_KEY/, 'the request path must not call a teacher');
+  assert.match(worker, /streamRuntimeChat/, 'the route must stream from the local runtime');
+  assert.match(worker, /model_unavailable/, 'a missing runtime must answer with a clear error');
+  assert.doesNotMatch(worker, /createDeepSeekClient|api\.deepseek\.com|DEEPSEEK_API_KEY|OPENROUTER_API_KEY|NVIDIA_API_KEY/,
+    'the request path must not call a hosted provider');
+  assert.doesNotMatch(worker, /FALLBACK_ENABLED|fallback-sidecar|createReply/, 'no retrieval/fallback path may return');
 });
 
-test('every reply credits both tutors as offline training, never as its author', () => {
+test('the worker reports the adopted base model and licence', () => {
   const worker = read('worker/index.js');
-  assert.match(worker, /OFFLINE_TEACHERS = 'DeepSeek & Nemotron'/, 'the credit must name both tutors');
-  assert.doesNotMatch(worker, /teacher: reply\.teacher/, 'a reply must not credit one teacher');
-  assert.doesNotMatch(worker, /teacher: 'DeepSeek'/, 'a reply must not credit only DeepSeek');
+  assert.match(worker, /Qwen3-14B/, 'the status must name the adopted base');
+  assert.match(worker, /Apache-2\.0/, 'the status must state the base licence');
+  assert.match(worker, /PERSONALITY_VERSION/, 'the status must expose the personality version');
+});
+
+test('the client shows a model-unavailable message instead of a fake answer', () => {
   const app = read('public/app.js');
-  assert.match(app, /OFFLINE_TUTORS = 'DeepSeek & Nemotron'/, 'the client must credit both tutors');
-  assert.match(app, /trained offline with/, 'the label must say the tutors trained the model');
-  assert.doesNotMatch(app, /trained offline with \$\{esc\(message\.teacher\)\}/, 'a stored reply must not credit one teacher');
-  assert.doesNotMatch(app, /taught by/i, 'the label must not read as if a tutor produced the reply');
-  for (const file of ['public/index.html', 'public/app.js']) {
-    assert.doesNotMatch(read(file), /taught by/i, `${file} credits a tutor as the author`);
-  }
-});
-
-test('the teachers are still credited as offline training', () => {
-  const html = read('public/index.html');
-  assert.match(html, /DeepSeek/);
-  assert.match(html, /Nemotron/);
-  assert.match(html, /offline/i);
+  assert.match(app, /via === 'runtime'|via === "runtime"|'runtime'/, 'runtime replies must be recognised');
+  assert.match(app, /model_unavailable|runtime_unreachable|not running/i, 'the client must explain a missing runtime');
+  assert.doesNotMatch(app, /trained offline with/, 'legacy tutor credit copy must be gone');
 });

@@ -1,8 +1,8 @@
-/* Kiln — client. Personas and chats live in localStorage; replies are computed
-   here by Kiln-1 on the server. Kiln has a maker's temperament: direct, warm,
-   and honest about limits. It chats, writes, and builds websites and small
-   apps. DeepSeek and Nemotron teach the model offline and are never called at
-   request time. */
+/* Kiln — client. Personas and chats live in localStorage; replies stream from
+   the local Kiln runtime (Qwen3-14B base, adapted by Kiln). Kiln has a maker's
+   temperament: direct, warm, and honest about limits. It chats, writes, and
+   builds websites and small apps. There is no hosted model fallback: when the
+   local runtime is not running the app says so. */
 
 import {
   clearLearned,
@@ -70,68 +70,6 @@ const AUTH_ERRORS = {
   unverified: 'That Google account has an unverified email address.',
   not_configured: 'Google sign-in is not configured on this deployment.',
 };
-
-/* ── Local meaning model ──────────────────────────────────
-   A small sentence model runs in this browser to turn the question into a
-   vector. It is not an API and needs no key. If it cannot load — offline, an
-   old browser, a blocked download — the request simply goes without a vector;
-   the answer path does not depend on it. */
-const QUERY_PREFIX = 'Represent this sentence for searching relevant passages: ';
-const EMBED_TIMEOUT = 5000;
-
-let worker = null;
-let workerOff = false;
-let workerReady = false;
-let nextEmbed = 1;
-const pendingEmbeds = new Map();
-
-function embedWorker() {
-  if (worker || workerOff) return worker;
-  try {
-    worker = new Worker('/embed-worker.js', { type: 'module' });
-    worker.onmessage = (event) => {
-      const { id, vector } = event.data || {};
-      if (id === 0) {
-        // The warm-up reply says the model is loaded; until then a question is
-        // answered without a vector rather than waiting for a download.
-        workerReady = Boolean(vector);
-        return;
-      }
-      const finish = pendingEmbeds.get(id);
-      if (!finish) return;
-      pendingEmbeds.delete(id);
-      finish(vector || null);
-    };
-    worker.onerror = () => {
-      workerOff = true;
-      workerReady = false;
-      for (const finish of pendingEmbeds.values()) finish(null);
-      pendingEmbeds.clear();
-    };
-  } catch {
-    workerOff = true;
-  }
-  return worker;
-}
-
-function embedQuery(text) {
-  // Best effort only: a question is never held back while the model loads.
-  if (!workerReady) return Promise.resolve(null);
-  const instance = embedWorker();
-  if (!instance) return Promise.resolve(null);
-  const id = nextEmbed++;
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      pendingEmbeds.delete(id);
-      resolve(null);
-    }, EMBED_TIMEOUT);
-    pendingEmbeds.set(id, (vector) => {
-      clearTimeout(timer);
-      resolve(vector);
-    });
-    instance.postMessage({ id, text: QUERY_PREFIX + text });
-  });
-}
 
 const state = {
   models: [],
@@ -495,7 +433,7 @@ function renderMarkdown(source, options = {}) {
 
 /* ── Rendering ───────────────────────────────────────────── */
 
-const modelName = () => state.model?.name || 'Kiln-1';
+const modelName = () => state.model?.name || 'Kiln';
 const modeLabel = (message) => {
   if (message.via === 'device-memory') return 'device memory';
   // A literature-only deployment never searched the web for this answer, and
@@ -515,15 +453,6 @@ const modeLabel = (message) => {
   if (message.via === 'rare-slot') return `${base} · rare slot`;
   return base;
 };
-
-const OFFLINE_TUTORS = 'DeepSeek & Nemotron';
-const tutorCredit = (message) =>
-  message.teacher === 'your examples' ? 'your examples' : OFFLINE_TUTORS;
-
-function teacherHtml(message) {
-  if (!message.teacher || message.via === 'device-memory' || message.mode === 'memory') return '';
-  return `<span class="msg-teacher" title="offline tutors">trained offline with ${esc(tutorCredit(message))}</span>`;
-}
 
 /* The page or app the model built lives in the transcript as a rendered
    preview, not as code. It is self-contained and runs in an opaque sandbox:
@@ -767,7 +696,6 @@ function messageHtml(message, index, model) {
         <span class="dot" aria-hidden="true"></span>
         <span class="msg-label">${esc(model.name || 'Model')}</span>
         <span class="msg-model">${esc(modelName())} · ${esc(modeLabel(message))}</span>
-        ${teacherHtml(message)}
       </div>
       <div class="prose">${renderMarkdown(message.content, { citations: message.citations, suggestions })}${caret}</div>${pageHtml(message)}${citationsHtml(message)}${answerDetailsHtml(message)}${thinkingHtml(message)}
       ${message.teachOpen ? teachForm(index, model) : ''}
@@ -810,22 +738,6 @@ function paint(index) {
 
   const badge = $('.msg-model', node);
   if (badge) badge.textContent = `${modelName()} · ${modeLabel(message)}`;
-
-  const head = $('.msg-head', node);
-  if (head) {
-    let taught = $('.msg-teacher', head);
-    if (message.teacher && message.via !== 'device-memory' && message.mode !== 'memory') {
-      if (!taught) {
-        taught = document.createElement('span');
-        taught.className = 'msg-teacher';
-        head.appendChild(taught);
-      }
-      taught.textContent = `trained offline with ${tutorCredit(message)}`;
-      taught.title = 'offline tutors';
-    } else if (taught) {
-      taught.remove();
-    }
-  }
 
   const foot = $('.msg-foot', node);
   if (foot) foot.innerHTML = messageTools(message, index);
@@ -978,8 +890,8 @@ function renderKnowledge() {
   const counter = $('#knowledgeCount');
 
   if (!data) {
-    if (counter) counter.textContent = '…';
-    list.innerHTML = '<p class="empty-examples">Loading the trained corpus…</p>';
+    if (counter) counter.textContent = '0';
+    list.innerHTML = '<p class="empty-examples">Chat runs on the local Kiln model. The old trained retrieval corpus was retired in v0.0.1.</p>';
     return;
   }
 
@@ -1436,13 +1348,6 @@ async function send(text) {
   const relevantMemories = retrieveMemories(deviceMemories(), value, 3);
   if (relevantMemories.length) payload.deviceMemory = memoryDocs(relevantMemories);
 
-  let embedding = null;
-  try {
-    embedding = await embedQuery(value);
-  } catch {
-    embedding = null;
-  }
-  if (embedding) payload.embedding = embedding;
 
   abort = new AbortController();
 
@@ -1467,6 +1372,7 @@ async function send(text) {
     if (
       reply.via !== 'research' &&
       reply.via !== 'fallback' &&
+      reply.via !== 'runtime' &&
       reply.via !== 'device-memory' &&
       !reply.deviceMemory
     ) {
@@ -1504,7 +1410,7 @@ async function send(text) {
 /** A completed exchange becomes training data for the model that answered it. */
 function learnFromReply(prompt, reply) {
   const model = active();
-  if (!model || reply.via === 'fallback' || reply.via === 'local-model') return;
+  if (!model || reply.via === 'fallback' || reply.via === 'local-model' || reply.via === 'runtime') return;
   // Research is learned separately through recordResearch, where it is
   // quality-gated and adapted before becoming an example. This path must not
   // re-learn the raw researched answer. Strip citation markers anyway for
@@ -2692,18 +2598,22 @@ async function checkStatus() {
     if (!response.ok) throw new Error('bad status');
     state.status = await response.json();
     state.model = state.status.model;
-    state.knowledge = await fetch('/api/knowledge')
-      .then((entry) => (entry.ok ? entry.json() : null))
-      .catch(() => null);
+    state.knowledge = null;
     renderKnowledge();
-
+    const runtime = state.status.runtime || {};
     status.classList.add('is-live');
     status.classList.remove('is-down');
-    $('#engineStatusText').textContent = `${state.model.name} v${state.model.version} ready`;
+    if (!runtime.ok && $('#engineStatus')) {
+      status.classList.add('is-down');
+      status.classList.remove('is-live');
+    }
+    $('#engineStatusText').textContent = runtime.ok
+      ? `${state.model.name} · local runtime ready`
+      : `${state.model.name} · model unavailable`;
     $('#engineName').textContent = state.model.name;
-    $('#enginePairs').textContent =
-      `trained here · ${state.model.pairs} pairs · ` +
-      (state.status.semantic ? 'meaning index ready' : 'word matching only');
+    $('#enginePairs').textContent = runtime.ok
+      ? `local model · ${runtime.model || 'kiln-local'} · ${state.model.base} (${state.model.baseLicense})`
+      : (runtime.message || 'Start the local runtime with npm run runtime:serve');
     $('#modelChipName').textContent = state.model.name;
     renderResearchMode();
   } catch (error) {
@@ -2758,9 +2668,6 @@ async function start() {
     $('#input').focus();
   }
   checkStatus();
-  // Warm the local meaning model after first paint. It runs in a worker, so
-  // this never blocks the page.
-  setTimeout(() => embedWorker()?.postMessage({ id: 0, text: QUERY_PREFIX + 'warm up' }), 1200);
   $('#input').focus();
 }
 

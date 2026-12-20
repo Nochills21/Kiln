@@ -81,13 +81,14 @@
         <div class="hero-copy">
           <h1 class="hero-title">
             A language model<br />
-            that lives in<br />
-            your repository.
+            that lives on<br />
+            your computer.
           </h1>
           <p class="lede">
             Kiln chats, writes complete pages, builds small working apps, and reads the web when a
-            research service is connected. The weights are a file in this project. Your chats stay
-            in this browser, and no hosted teacher writes an answer when you press send.
+            research service is connected. It runs on the local Kiln runtime, built on the adopted
+            Qwen3-14B base (Apache-2.0) and adapted by Kiln. Your chats stay in this browser, and
+            no hosted model writes an answer when you press send.
           </p>
           <div class="hero-actions">
             <a class="btn" href="/app">Open Kiln</a>
@@ -95,15 +96,15 @@
           </div>
           <dl class="facts">
             <div>
-              <dt>Training pairs</dt>
-              <dd><span data-runtime="pairs">20,120</span></dd>
+              <dt>Base model</dt>
+              <dd><span data-runtime="base">Qwen3-14B</span></dd>
             </div>
             <div>
-              <dt>Vocabulary</dt>
-              <dd><span data-runtime="vocab">4,974</span></dd>
+              <dt>Base licence</dt>
+              <dd><span data-runtime="licence">Apache-2.0</span></dd>
             </div>
             <div>
-              <dt>Teacher calls per request</dt>
+              <dt>Cloud model calls per request</dt>
               <dd>0</dd>
             </div>
           </dl>
@@ -134,8 +135,8 @@
             <path class="k-line" d="M40 268h-12M240 268h12" />
           </svg>
           <figcaption class="specimen-label">
-            <span class="spec-name">Kiln-1</span>
-            <span>Local weights, fired in this repository</span>
+            <span class="spec-name">Kiln</span>
+            <span>Local runtime · Qwen3-14B base, adapted by Kiln</span>
           </figcaption>
         </figure>
       </section>
@@ -190,17 +191,17 @@
 
       <section class="band" id="approach">
         <div class="band-inner">
-          <h2>The weights are a file.</h2>
+          <h2>Adopted, then made Kiln.</h2>
           <p class="band-copy">
-            Kiln is not a skin over someone else’s API. The model ships in this repository. Chats,
-            models and training examples live in this browser. DeepSeek and Nemotron taught it
-            offline; neither is called when you press send.
+            Kiln starts from Qwen3-14B, a permissively licensed open-weight model (Apache-2.0), and
+            adapts it through its own training pipeline. The weights stay on your computer. Chat runs
+            on the local Kiln runtime; there is no hosted model fallback.
           </p>
-          <ul class="listing" aria-label="What ships in the repository">
-            <li><span>model/weights.js</span><span>7,812,706 bytes</span></li>
-            <li><span>weights in the browser</span><span>7.6 MB of JSON</span></li>
-            <li><span>Memory vectors</span><span>20,120 × 384</span></li>
-            <li><span>Request-time teacher calls</span><span>0</span></li>
+          <ul class="listing" aria-label="What the base and runtime are">
+            <li><span>Base checkpoint</span><span>Qwen3-14B · Apache-2.0</span></li>
+            <li><span>Runtime</span><span>llama.cpp on loopback</span></li>
+            <li><span>Quantised weights</span><span>Q4_K_M · pinned SHA-256</span></li>
+            <li><span>Request-time cloud calls</span><span>0</span></li>
           </ul>
         </div>
       </section>
@@ -368,10 +369,10 @@
             </p>
           </details>
           <details>
-            <summary>Does it call DeepSeek or Nemotron?</summary>
+            <summary>Does it call a cloud model?</summary>
             <p>
-              Not at request time. They were used offline to teach the local model. When you press
-              send, the answer is composed here.
+              No. When you press send, the reply streams from the Kiln runtime on your computer.
+              If the runtime or model is not running, Kiln says so instead of answering.
             </p>
           </details>
         </div>
