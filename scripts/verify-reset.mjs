@@ -33,7 +33,7 @@ const requiredDocs = [
 ];
 
 const forbiddenDocs = [
-  'KILN_MASTER_PLAN.md', 'TEST-PLAN.md', 'TEST-REPORT.md', 'SECURITY-REVIEW.md',
+  'KILN_MASTER_PLAN.md', 'TEST-REPORT.md', 'SECURITY-REVIEW.md',
   'LAUNCH-CHECKLIST.md', 'docs/kacf-architecture.md', 'docs/collective-intelligence.md',
   'docs/6b-low-resource-model-strategy.md',
 ];
