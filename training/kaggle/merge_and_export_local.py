@@ -135,26 +135,34 @@ def _method_plan(
             blockers.append("gguf-lora is only defined for the main-14b tier (pinned base GGUF variants)")
         convert_lora = find_script("convert_lora_to_gguf.py", llama_dir)
         export_lora = find_binary("llama-export-lora", llama_dir)
-        tools = {"convertLora": convert_lora, "exportLora": export_lora}
+        quantize = find_binary("llama-quantize", llama_dir)
+        tools = {"convertLora": convert_lora, "exportLora": export_lora, "quantize": quantize}
         if not convert_lora:
             blockers.append("llama.cpp convert_lora_to_gguf.py not found (set --llama-cpp-dir to a llama.cpp checkout)")
         if not export_lora:
-            blockers.append("llama-export-lora binary not found (install a llama.cpp release that ships it or build it)")
+            blockers.append("llama-export-lora binary not found (official release zips omit it; build tools/export-lora from a llama.cpp checkout or set --llama-cpp-dir)")
+        if not quantize:
+            blockers.append("llama-quantize binary not found (install llama.cpp or set --llama-cpp-dir)")
         lora_gguf = output_dir / f"{model_name}-lora.gguf"
+        merged_f16 = output_dir / f"{model_name}-merged-F16.gguf"
         base_map = base_gguf_map(tier_key, repo_root)
+        chosen_base: Path | None = None
+        for quant in quant_list:
+            entry = base_map.get(quant)
+            if entry and (gguf_dir / entry["file"]).is_file():
+                chosen_base = gguf_dir / entry["file"]
+                break
+        if chosen_base is None:
+            wanted = ", ".join(f"{q} {gguf_dir / base_map[q]['file']}" for q in quant_list if q in base_map)
+            blockers.append(f"base GGUF missing: need one pinned base GGUF (prefer Q4_K_M) in {gguf_dir}: {wanted}")
         for quant in quant_list:
             entry = base_map.get(quant)
             if not entry:
                 blockers.append(f"no pinned base GGUF for {quant} in model/manifest.json")
-                base_path = None
-            else:
-                base_path = gguf_dir / entry["file"]
-                if not base_path.is_file():
-                    blockers.append(f"base GGUF missing: {base_path} (pinned {quant}, sha256 {entry['sha256'][:12]}...)")
             quants.append(
                 {
                     "quantization": quant,
-                    "baseGguf": str(base_path) if base_path else None,
+                    "baseGguf": str(chosen_base) if chosen_base else None,
                     "output": str(output_dir / f"{model_name}-{quant}.gguf"),
                 }
             )
@@ -165,15 +173,20 @@ def _method_plan(
                 "--base-model-id", base["id"],
             ]
         commands["exportLora"] = [
-            [export_lora or "llama-export-lora", "-m", str(gguf_dir / base_gguf_map(tier_key, repo_root).get(q, {}).get("file", "BASE.gguf")),
-             "-o", str(output_dir / f"{model_name}-{q}.gguf"), "--lora", str(lora_gguf)]
+            export_lora or "llama-export-lora", "-m", str(chosen_base or (gguf_dir / "BASE.gguf")),
+            "-o", str(merged_f16), "--lora", str(lora_gguf),
+        ]
+        commands["quantize"] = [
+            [quantize or "llama-quantize", str(merged_f16), str(output_dir / f"{model_name}-{q}.gguf"), q]
             for q in quant_list
         ]
         notes = [
-            "Merges the LoRA adapter into each pinned base GGUF (Q4_K_M, Q5_K_M, Q6_K). Low RAM (~12 GB).",
-            "convert_lora_to_gguf.py and llama-export-lora come from llama.cpp; they are not in the minimal local runtime folder.",
-            "Converting the adapter reads the base config/tokenizer from Hugging Face (small download, internet needed).",
-            "Merging into a quantised base costs a little accuracy against merging F16 and then quantising; compare with the frozen suites before approval.",
+            "Step 1: convert_lora_to_gguf.py turns the HF adapter into an F16 GGUF LoRA.",
+            "Step 2: llama-export-lora merges it into ONE pinned base GGUF (Q4_K_M when present). The tool dequantises the base tensor, adds the LoRA delta and writes an F16 GGUF, so the merged file is larger (~28 GB for 14B).",
+            "Step 3: llama-quantize creates Q4_K_M, Q5_K_M and Q6_K from the merged F16 file.",
+            "Low RAM (~12 GB for 14B) and about 60 GB free disk for merged-F16 plus the three quantised outputs. Converting the adapter reads the base config/tokenizer from Hugging Face (internet needed).",
+            "Merging into the quantised Q4_K_M base and requantising costs a little accuracy against starting from an F16 base; compare with the frozen suites before approval.",
+            "Official llama.cpp Windows and Linux release zips omit llama-export-lora; build tools/export-lora from source into a user folder or set --llama-cpp-dir.",
         ]
     else:
         convert_hf = find_script("convert_hf_to_gguf.py", llama_dir)
@@ -351,11 +364,16 @@ def run_plan(plan: dict[str, Any], llama_dir: str | None = None) -> int:
         env = os.environ.copy()
         _run(method["commands"]["convertLora"], env)
         lora_gguf = Path(method["commands"]["convertLora"][method["commands"]["convertLora"].index("--outfile") + 1])
-        for command, quant in zip(method["commands"]["exportLora"], method["quants"]):
+        _run(method["commands"]["exportLora"], env)
+        merged_f16 = Path(method["commands"]["exportLora"][method["commands"]["exportLora"].index("-o") + 1])
+        for command, quant in zip(method["commands"]["quantize"], method["quants"]):
             _run(command, env)
             output = Path(quant["output"])
             artifacts.append({"quantization": quant["quantization"], "file": output.name, "size": output.stat().st_size, "sha256": sha256_file(output), "baseGguf": quant["baseGguf"]})
-        _write_provenance(plan, artifacts, adapter, {"loraGguf": {"file": lora_gguf.name, "sha256": sha256_file(lora_gguf), "size": lora_gguf.stat().st_size}})
+        _write_provenance(plan, artifacts, adapter, {
+            "loraGguf": {"file": lora_gguf.name, "sha256": sha256_file(lora_gguf), "size": lora_gguf.stat().st_size},
+            "mergedF16": {"file": merged_f16.name, "sha256": sha256_file(merged_f16), "size": merged_f16.stat().st_size},
+        })
     elif plan["tier"] == "main-14b":
         env = os.environ.copy()
         if llama_dir:
@@ -378,6 +396,8 @@ def run_plan(plan: dict[str, Any], llama_dir: str | None = None) -> int:
         base = plan["base"]
         merged_dir = Path(method["mergedDir"])
         merged_dir.mkdir(parents=True, exist_ok=True)
+        gguf_out = Path(method["commands"]["convert"][method["commands"]["convert"].index("--outfile") + 1]).parent
+        gguf_out.mkdir(parents=True, exist_ok=True)
         tokenizer = AutoTokenizer.from_pretrained(base["id"], revision=base["revision"], use_fast=True)
         model = AutoModelForCausalLM.from_pretrained(
             base["id"],

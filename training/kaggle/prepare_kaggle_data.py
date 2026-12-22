@@ -15,13 +15,14 @@ import argparse
 import json
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from training.kaggle.kiln_kaggle_common import ROOT, write_data_index
+from training.kaggle.kiln_kaggle_common import ROOT, sha256_file, write_data_index
 
 DEFAULT_OUT = ROOT / "training" / "kaggle" / "dist" / "kiln-v004-data"
 
@@ -46,6 +47,7 @@ COPY_FILES = [
     "training/kaggle/tiers.json",
     "training/kaggle/kiln_sft_dpo.ipynb",
     "training/kaggle/README.md",
+    "training/kaggle/KAGGLE_SETUP.md",
     "training/kaggle/merge_and_export_local.py",
     "model/manifest.json",
     "model/LICENSE",
@@ -96,7 +98,22 @@ def build_dataset(repo_root: Path | str = ROOT, out_dir: Path | str = DEFAULT_OU
     (out / "dataset-metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     index = write_data_index(out)
     total = sum(entry["size"] for entry in index["files"])
-    return {"out": str(out), "files": len(copied), "indexed": len(index["files"]), "bytes": total, "metadata": metadata}
+    zip_path = out.with_suffix(".zip")
+    if zip_path.exists():
+        zip_path.unlink()
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for file in sorted(p for p in out.rglob("*") if p.is_file()):
+            archive.write(file, file.relative_to(out).as_posix())
+    return {
+        "out": str(out),
+        "files": len(copied),
+        "indexed": len(index["files"]),
+        "bytes": total,
+        "zip": str(zip_path),
+        "zipBytes": zip_path.stat().st_size,
+        "zipSha256": sha256_file(zip_path),
+        "metadata": metadata,
+    }
 
 
 def main() -> int:
@@ -106,9 +123,12 @@ def main() -> int:
     parser.add_argument("--kaggle-user", default="YOUR_KAGGLE_USERNAME")
     args = parser.parse_args()
     summary = build_dataset(args.repo_root, args.out, args.kaggle_user)
-    print(json.dumps({k: v for k, v in summary.items() if k != "metadata"}, indent=2))
+    print(json.dumps({k: v for k, v in summary.items() if k not in ("metadata", "zipSha256")}, indent=2))
     print(f"dataset metadata id: {summary['metadata']['id']}")
-    print("next: edit --kaggle-user, then upload the folder at https://www.kaggle.com/datasets or run:")
+    print(f"upload this single zip file: {summary['zip']}")
+    print(f"  sha256 {summary['zipSha256']}")
+    print("next steps for the owner: training/kaggle/KAGGLE_SETUP.md")
+    print("or with the Kaggle CLI, after --kaggle-user is set: ")
     print(f"  kaggle datasets create -p {summary['out']}")
     return 0
 

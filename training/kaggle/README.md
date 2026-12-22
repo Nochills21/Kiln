@@ -1,19 +1,23 @@
 # Kiln v0.0.4 training on Kaggle (Qwen3-14B-Base, QLoRA SFT + DPO)
 
-Status: **prepared, not run yet.** There is no Kaggle account or GPU in this
-environment, so no notebook run, adapter or score exists. Everything below is
-a runnable plan and the exact commands. Weights and adapters never enter Git.
+Status: **prepared and smoke-tested locally on CPU; not run on Kaggle yet.**
+There is no Kaggle account or GPU in this environment, so no full training
+run, adapter or score exists. The training loop and the 0.6B export path were
+run on 2026-12-22 with a tiny stand-in model (`smoke_cpu.py`); evidence is in
+`docs/evidence/v0.0.4/`. Weights and adapters never enter Git.
 
 Files:
 
 | File | Purpose |
 |---|---|
+| `KAGGLE_SETUP.md` | Short owner checklist: Kaggle account, dataset zip upload, notebook settings, expected time. |
 | `kiln_sft_dpo.ipynb` | Kaggle notebook: gates data, QLoRA SFT, DPO on the SFT adapter, resumable checkpoints, loss logs, adapter zip. |
 | `kiln_kaggle_common.py` | Pure-stdlib helpers shared by the notebook and local scripts (ChatML tokenization with assistant-only labels, DPO rows, checkpoints, data index). |
-| `prepare_kaggle_data.py` | Local builder for the Kaggle dataset folder (text and JSON only, no weights). |
+| `prepare_kaggle_data.py` | Local builder for the Kaggle dataset folder and the single upload zip `kiln-v004-data.zip` (text and JSON only, no weights). |
+| `smoke_cpu.py` | CPU smoke test of the training loop with `Qwen/Qwen3-0.6B-Base`: 4-bit QLoRA, SFT, DPO, checkpoint and resume. Not a quality run. |
 | `tiers.json` | Pinned base ids/revisions and training settings for `main-14b`, `small-1.7b` (Kiln Small) and `minimal-0.6b` (Kiln Minimal). |
 | `merge_and_export_local.py` | Local merge + GGUF export (Q4_K_M, Q5_K_M, Q6_K) for the main and low-RAM tiers; dry-run works without a GPU stack. |
-| `tests/test_kaggle_helpers.py` | CPU unit tests for the helpers, tier pins, data targets and export plans. |
+| `tests/test_kaggle_helpers.py` | CPU unit tests (13) for the helpers, tier pins, data targets and export plans. |
 
 ## Kaggle facts this plan relies on (checked 2026-12-22)
 
@@ -34,29 +38,30 @@ Files:
 ## 1. Build and upload the repo data (local)
 
 The training data is already gated: 50 SFT conversations (44 train / 6 val,
-English + Arabic) and 28 DPO pairs. Re-run the gates and build the Kaggle
-dataset folder:
+English + Arabic) and 28 DPO pairs. Re-run the gates and build the upload file:
 
 ```bash
 npm run data:identity
 python training/kaggle/prepare_kaggle_data.py --kaggle-user <your-kaggle-username>
 ```
 
-This writes `training/kaggle/dist/kiln-v004-data/` with the raw and prepared
-identity data, `training/adapt` scripts, `model/manifest.json` and notices,
-both frozen eval suites, `training/kaggle` helpers, `data-index.json` and a
-`dataset-metadata.json` (id `<user>/kiln-v004-data`). It copies no weights,
-adapters or GGUFs and refuses weight-like files.
+This writes `training/kaggle/dist/kiln-v004-data/` and the single upload file
+**`training/kaggle/dist/kiln-v004-data.zip`** (~113 KB) with the raw and
+prepared identity data, `training/adapt` scripts, `model/manifest.json` and
+notices, both frozen eval suites, `training/kaggle` helpers, `data-index.json`
+and `dataset-metadata.json` (id `<user>/kiln-v004-data`). It copies no weights,
+adapters or GGUFs and refuses weight-like files. The owner steps are in
+`training/kaggle/KAGGLE_SETUP.md`.
 
-Upload it as a **Kaggle Dataset** named `kiln-v004-data`:
+Upload the zip as a **private Kaggle Dataset** named `kiln-v004-data`:
 
-- UI: Kaggle → Datasets → New Dataset → upload the folder (or a zip of it).
+- UI: https://www.kaggle.com/datasets/new → upload `kiln-v004-data.zip` →
+  Visibility **Private** → Create.
 - CLI (optional): `pip install kaggle`, put `~/.kaggle/kaggle.json`, then
   `kaggle datasets create -p training/kaggle/dist/kiln-v004-data`.
 
-Keep the dataset **private** if you add anything else; this revision only has
-repo text and data. In the notebook add it via **Add Input → Datasets**. The
-notebook finds it under `/kaggle/input/kiln-v004-data` or any
+In the notebook add it via **Add Input → Datasets**. The notebook finds it
+under `/kaggle/input/kiln-v004-data` or any
 `/kaggle/input/*/training/kaggle/tiers.json`; you can also set
 `KILN_DATA_ROOT`.
 
@@ -202,34 +207,49 @@ and file hashes.
 
 ### Main 14B: low-RAM path (`gguf-lora`, about 12 GB RAM)
 
-This converts the adapter to GGUF LoRA and merges it into each pinned base
-GGUF variant (the same weights family as `model/manifest.json`):
+The script runs three steps:
 
-1. You need llama.cpp tools that ship `convert_lora_to_gguf.py`,
-   `llama-export-lora` and `llama-quantize`. The minimal local runtime folder
-   has `llama-quantize.exe` only; install a llama.cpp release that includes
-   `llama-export-lora`, and point `--llama-cpp-dir` (or `KILN_LLAMA_CPP_DIR`)
-   at a llama.cpp checkout with `convert_lora_to_gguf.py`.
-2. Pinned base GGUFs in `~/.kiln/models/gguf/`:
-   - `Qwen3-14B-Base.Q4_K_M.gguf` already present (sha256 `30d27f52…`);
-   - `Qwen3-14B-Base.Q5_K_M.gguf` (10,514,570,048 bytes, sha256
-     `c9143fd81a523df7462e28363be0c29d3a7cbc6c0efca2677a59b89f8810820d`) and
-     `Qwen3-14B-Base.Q6_K.gguf` (12,121,937,728 bytes, sha256
-     `5fea42ca9c8e83273e34744efb9a1eb121e212e125acf8565243d838fcd9bacf`):
-     download these from `mradermacher/Qwen3-14B-Base-GGUF` at revision
-     `7c835dd1a0c22634be5569f4d583279c7eb9cae0` and verify the sha256.
-3. Run:
+1. `convert_lora_to_gguf.py` turns the HF adapter into an F16 GGUF LoRA.
+2. `llama-export-lora` merges it into **one** pinned base GGUF
+   (`Qwen3-14B-Base.Q4_K_M.gguf`, already in `~/.kiln/models/gguf/`). That
+   tool dequantises the base tensor, adds the LoRA delta and writes an **F16
+   merged GGUF** (~28 GB for 14B). The Q5_K_M / Q6_K base GGUFs are **not**
+   needed for this path.
+3. `llama-quantize` writes Q4_K_M, Q5_K_M and Q6_K from the merged F16 file.
+
+Disk: about 60 GB free for `merged-F16` plus the three outputs. RAM: about
+12 GB for 14B on this laptop. Merging into the quantised Q4_K_M base and
+requantising costs a little accuracy against starting from an F16 base;
+compare with the frozen suites before approval.
+
+Local tools installed in the user folder (not system-wide) on 2026-12-22:
+
+- Python training stack in virtualenv `~/.kiln/venvs/kiln-train`
+  (`transformers` 4.57.6, `trl` 0.24, `peft` 0.19.1, `bitsandbytes` 0.51,
+  `datasets`, `accelerate`, `torch` 2.15 from the system install).
+- llama.cpp scripts from tag b13549 in `~/.kiln/tools/llama/`:
+  `convert_hf_to_gguf.py`, `convert_lora_to_gguf.py`, `conversion/`,
+  `gguf-py/`, next to the existing `llama-quantize.exe`.
+- Official llama.cpp release zips (Windows and Linux) do **not** ship
+  `llama-export-lora`. It was built from the same tag b13549 into the user
+  folder with CMake + Ninja + Zig (`~/.kiln/venvs/kiln-train`), producing
+  `~/.kiln/tools/llama/llama-export-lora.exe`. To rebuild: configure llama.cpp
+  with `-DGGML_BACKEND_DL=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_TESTS=OFF`
+  and Zig compiler/ar/ranlib wrappers, then `ninja llama-export-lora`. The
+  build's Windows resource step needs `windres`, which is not installed here;
+  a tiny Zig-compiled dummy resource wrapper let the link finish.
+
+Run:
 
 ```bash
 python -m training.kaggle.merge_and_export_local --tier main-14b \
   --adapter training/adapt/outputs/runs/kiln-dpo --method gguf-lora \
-  --llama-cpp-dir /path/to/llama.cpp
+  --llama-cpp-dir ~/.kiln/tools/llama
 ```
 
 Outputs: `kiln-v0.0.4-Q4_K_M.gguf`, `kiln-v0.0.4-Q5_K_M.gguf`,
-`kiln-v0.0.4-Q6_K.gguf`. Merging into a quantised base costs a little
-accuracy against merging F16 then quantising; compare with the frozen suites
-before approval.
+`kiln-v0.0.4-Q6_K.gguf`, plus `kiln-v0.0.4-lora.gguf`,
+`kiln-v0.0.4-merged-F16.gguf` and `provenance.json`.
 
 ### Main 14B: high-RAM path (`hf-merge`)
 
@@ -246,35 +266,90 @@ python -m training.kaggle.merge_and_export_local --tier main-14b \
   --llama-cpp-dir /path/to/llama.cpp
 ```
 
-### Low-RAM tiers: Kiln Small 1.7B and Kiln Minimal 0.6B
+### Low-RAM tiers for AetherOS: Kiln Minimal 0.6B and Kiln Small 1.7B
 
-A 14B LoRA cannot be applied to 1.7B or 0.6B: the tensor shapes are
-different. These are separate adapters trained from the same gated data.
+The 14B model cannot run inside AetherOS on this laptop: CPU-only it peaks at
+14.8–15.5 GB working set and generates 3–5 tok/s. Plan: train separate
+small-tier adapters on Kaggle from the same gated 50 SFT / 28 DPO data, export
+them here, evaluate, and ship the accepted small tier inside AetherOS. A 14B
+LoRA cannot be applied to 0.6B or 1.7B (different tensor shapes), so each tier
+trains its own adapter. Neither is distillation of the 14B model.
 
-1. Train each tier with the same notebook: set `KILN_TIER=small-1.7b` or
-   `KILN_TIER=minimal-0.6b` (pinned bases in `tiers.json`). These runs are
-   much faster and smaller; they fit a T4 easily (and may fit CPU QLoRA only
-   very slowly).
-2. Download the adapter into
-   `training/adapt/outputs/runs/kiln-small-1.7b-dpo` (or
-   `kiln-minimal-0.6b-dpo`).
+| Tier | Base pinned in `tiers.json` | Kaggle training (estimates) | Adapter size | Exported GGUF sizes | Run RAM, llama.cpp, 8K ctx |
+|---|---|---|---|---|---|
+| Kiln Minimal `minimal-0.6b` | `Qwen/Qwen3-0.6B-Base` rev `da87bfb6…` (Apache-2.0) | SFT 5–15 min, DPO 3–10 min on one T4; 4-bit QLoRA fits easily | ~39 MB (measured on the smoke adapter) | Q4_K_M 396,710,304 B (378 MiB); Q5_K_M 444,420,512 B (424 MiB); Q6_K 495,112,608 B (472 MiB); F16 1.14 GiB — **measured** from the smoke export; a trained adapter has the same shapes | about 1–1.5 GB (weights 0.4–0.5 GB + KV/compute) |
+| Kiln Small `small-1.7b` | `Qwen/Qwen3-1.7B-Base` rev `ea980cb0…` (Apache-2.0) | SFT 10–25 min, DPO 5–15 min on one T4 | ~80 MB (estimate, about 2× the 0.6B trainable parameters) | Q4_K_M ~1.1 GB, Q5_K_M ~1.25 GB, Q6_K ~1.4 GB, F16 ~3.4 GB (estimates; measure on export) | about 2.5–3.5 GB |
+
+The 0.6B sizes come from the smoke adapter export, not a trained Kiln model.
+RAM figures are estimates for llama.cpp with 8K context; measure them with the
+`docs/PERFORMANCE.md` procedure once a real tier exists.
+
+Steps:
+
+1. Train each tier with the same notebook: set `KILN_TIER=minimal-0.6b` or
+   `KILN_TIER=small-1.7b` in the first code cell (pinned bases in `tiers.json`).
+   The notebook uses 4 and 3 SFT epochs for these tiers and 1 DPO epoch.
+2. Download the adapter into `training/adapt/outputs/runs/kiln-minimal-0.6b-dpo`
+   (or `kiln-small-1.7b-dpo`).
 3. Locally merge and export with the `hf-merge` path. It fits this laptop:
-   ~8 GB peak RAM for 1.7B, ~3 GB for 0.6B. It needs `pip install torch
-   transformers peft safetensors` and a llama.cpp checkout with
-   `convert_hf_to_gguf.py` plus `llama-quantize`:
+   ~8 GB peak RAM for 1.7B, ~3 GB for 0.6B. Use the venv or install `torch`,
+   `transformers`, `peft`, `safetensors`; llama tools are in
+   `~/.kiln/tools/llama`:
 
 ```bash
 python -m training.kaggle.merge_and_export_local --tier small-1.7b \
   --adapter training/adapt/outputs/runs/kiln-small-1.7b-dpo \
-  --llama-cpp-dir /path/to/llama.cpp
+  --llama-cpp-dir ~/.kiln/tools/llama
 python -m training.kaggle.merge_and_export_local --tier minimal-0.6b \
   --adapter training/adapt/outputs/runs/kiln-minimal-0.6b-dpo \
-  --llama-cpp-dir /path/to/llama.cpp
+  --llama-cpp-dir ~/.kiln/tools/llama
 ```
 
-Outputs: `kiln-small-v0.0.4-Q4_K_M.gguf` / `kiln-minimal-v0.0.4-Q4_K_M.gguf`
-and the Q5_K_M / Q6_K variants. These are candidate tiers until evaluated and
-approved; they are not distillation of the 14B model.
+   On this laptop run the script with the venv Python:
+   `~/.kiln/venvs/kiln-train/Scripts/python.exe -m training.kaggle.merge_and_export_local ...`
+
+4. Outputs: `kiln-minimal-v0.0.4-{Q4_K_M,Q5_K_M,Q6_K}.gguf` and
+   `kiln-small-v0.0.4-{Q4_K_M,Q5_K_M,Q6_K}.gguf` under
+   `~/.kiln/models/gguf/kiln-v0.0.4/<tier>/gguf/`. Evaluate each tier against
+   its own base reports before approval. The small bases are not yet in
+   `model/manifest.json`; pin them there only after an accepted result. These
+   are candidate tiers, not distillation of the 14B model.
+
+## 5b. Local proof run (2026-12-22, CPU only)
+
+- `smoke_cpu.py` ran with the user-folder venv on `Qwen/Qwen3-0.6B-Base` rev
+  `da87bfb6…`, sequence length 128, gated identity data (50 SFT / 28 DPO).
+- 4-bit NF4 QLoRA **worked on CPU** (bitsandbytes 0.51, compute dtype
+  float32). Differences from the Kaggle run: device is CPU; optimizer is
+  `adamw_torch` instead of `paged_adamw_8bit`; compute is float32 and fp16 is
+  off instead of fp16 on T4; model is 0.6B instead of 14B; sequence length is
+  128 and only 4 optimizer steps per stage run.
+- SFT per-step losses: 3.7227, 3.4410; then resumed from `sft/checkpoint-2`
+  and continued step 2→4 with losses 2.9578, 2.7922. Validation loss on the 6
+  val conversations: 3.1533.
+- DPO per-step losses: 0.6129, 0.7725; then resumed from `dpo/checkpoint-2`
+  and continued step 2→4 with losses 0.3454, 0.3848.
+- Adapters saved as safetensors (`adapter_model.safetensors` 39 MB) with
+  `base_model_name_or_path = Qwen/Qwen3-0.6B-Base`; checkpoints hold adapter
+  weights plus optimizer/scheduler state. Peak RSS 3.09 GB; 155.8 s total
+  training time; 10,092,544 trainable parameters of 385,941,504.
+- These losses are not quality evidence. Report: `docs/evidence/v0.0.4/smoke-cpu.json`.
+- The smoke run found two bugs that were fixed: `Trainer.save_model` wrote
+  `training_args.bin` into the adapter output (now the notebook and script use
+  `model.save_pretrained(..., safe_serialization=True)`), and the small-tier
+  export did not create the `gguf/` output folder before conversion.
+- Real export on that smoke adapter (`--tier minimal-0.6b --method hf-merge`)
+  succeeded end-to-end (merge, convert, quantise): Q4_K_M 396,710,304 B,
+  Q5_K_M 444,420,512 B, Q6_K 495,112,608 B, F16 1,198,182,080 B, with
+  `provenance.json`. `llama-cli.exe` loaded the merged Q4_K_M and generated a
+  short reply (53.8 tok/s on CPU). These are smoke files, not a Kiln model and
+  not a release.
+- The `gguf-lora` toolchain was proven on the same 0.6B smoke model:
+  `llama-export-lora.exe` merged 196 tensors from the 20 MB LoRA GGUF into a
+  Q4_K_M base and wrote 310 F16 tensors; `llama-quantize.exe` then produced
+  Q4_K_M 396,710,304 B, Q5_K_M 444,420,512 B, Q6_K 495,112,608 B. The 14B
+  merge itself has not run; `docs/evidence/v0.0.4/export-smoke.json` has the
+  hashes and sizes.
 
 ## 6. Evaluate and approve (after export)
 

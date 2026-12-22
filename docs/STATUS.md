@@ -1,7 +1,7 @@
 # Kiln implementation status
 
 Updated: 2026-12-22 (v0.0.3 real runtime and measured baseline pass; v0.0.4 Kaggle
-training prepared, not run). This file
+training prepared and CPU smoke-tested, not run on Kaggle). This file
 separates what is implemented, what is tested with automated checks, what was
 measured with a real model, and what is still blocked. **Kiln is not a
 complete product**, and no Kiln-trained weights exist yet.
@@ -20,10 +20,18 @@ complete product**, and no Kiln-trained weights exist yet.
   13549, commit `3b72f5d93` (Windows x86_64) in `~/.kiln/tools/llama/`.
   `npm run runtime:doctor` READY; serves alias `kiln-local` on loopback
   `127.0.0.1:18080`.
-- **Adapted checkpoint:** none. No training, merge or quantisation run has
-  happened (no CUDA GPU). v0.0.4 training is prepared for Kaggle's free T4 in
-  `training/kaggle/kiln_sft_dpo.ipynb` with local merge/export in
-  `training/kaggle/merge_and_export_local.py`; the notebook is not executed yet.
+- **Adapted checkpoint:** none (no real training run yet). v0.0.4 is prepared
+  for Kaggle's free T4 in `training/kaggle/kiln_sft_dpo.ipynb` and smoke-tested
+  on CPU with `Qwen/Qwen3-0.6B-Base` via `training/kaggle/smoke_cpu.py`: 4-bit
+  NF4 QLoRA, SFT step, DPO step, checkpoint save and resume all ran. SFT
+  resumed from `checkpoint-2` step 2→4 with losses 3.7227, 3.4410, 2.9578,
+  2.7922 (val 3.1533); DPO resumed from `checkpoint-2` step 2→4 with losses
+  0.6129, 0.7725, 0.3454, 0.3848; peak RSS 3.09 GB; adapters are safetensors
+  only (39 MB). The real 0.6B export path produced Q4_K_M/Q5_K_M/Q6_K GGUF
+  from that smoke adapter (396,710,304 / 444,420,512 / 495,112,608 bytes), and
+  `llama-export-lora` was built locally from llama.cpp b13549 because official
+  release zips omit it. Smoke files are not Kiln models. Evidence:
+  `docs/evidence/v0.0.4/smoke-cpu.json`, `docs/evidence/v0.0.4/export-smoke.json`.
 
 ## Measured with the real base model (2026-12-22)
 
@@ -106,8 +114,18 @@ All on AMD Ryzen AI 7 445 (6 cores), 29.69 GB RAM, Windows 11, **CPU-only**
   shell session cannot create symlinks. Tests were not modified in v0.0.3.
 - `npm run test:browser` → 25/25 pass.
 - `npm run data:identity` → 50/50 SFT, 28/28 DPO.
-- `python -m unittest discover -s training/kaggle/tests -t .` → 12 tests pass
-  (Kaggle helpers, tier pins, data targets, export plans, dataset builder).
+- `python -m unittest discover -s training/kaggle/tests -t .` → 13 tests pass
+  (Kaggle helpers, tier pins, data targets, export plans, dataset builder and
+  upload zip).
+- `~/.kiln/venvs/kiln-train/Scripts/python.exe training/kaggle/smoke_cpu.py`
+  → SMOKE OK on CPU with `Qwen/Qwen3-0.6B-Base`; report
+  `docs/evidence/v0.0.4/smoke-cpu.json`. This is a code-path proof, not a
+  quality result.
+- `merge_and_export_local.py --tier minimal-0.6b --method hf-merge` on the
+  smoke adapter → Q4_K_M 396,710,304 B, Q5_K_M 444,420,512 B, Q6_K
+  495,112,608 B, F16 1,198,182,080 B; `llama-export-lora` (built locally) +
+  `llama-quantize.exe` also produced a valid merged Q4_K_M that loaded in
+  `llama-cli.exe`. Report: `docs/evidence/v0.0.4/export-smoke.json`.
 - `python -m training.kaggle.merge_and_export_local --tier main-14b --dry-run`
   → exit 0 with blockers listed (no adapter, missing llama.cpp tools, Q5/Q6 base
   GGUFs missing). No real merge or export run.
@@ -121,9 +139,10 @@ All on AMD Ryzen AI 7 445 (6 cores), 29.69 GB RAM, Windows 11, **CPU-only**
 
 - **Trained weights:** no SFT/DPO run, no merged checkpoint, no Kiln-made GGUF.
   The v0.0.4 Kaggle notebook (Qwen3-14B-Base pinned, 4-bit QLoRA, SFT then DPO,
-  resumable checkpoints, loss per step, adapter zip) is prepared and
-  structurally checked only; it has not been run on Kaggle (no Kaggle account or
-  GPU here). No GPU offload or VRAM measurement.
+  resumable checkpoints, loss per step, adapter zip) is smoke-tested on CPU
+  with a 0.6B stand-in, but it has not been run on Kaggle (no Kaggle account or
+  GPU here) and no 14B merge or real adapter exists. No GPU offload or VRAM
+  measurement.
 - **Voice with a physical microphone:** blocked (no microphone on this
   machine); the real chain was verified with a virtual microphone only.
   whisper.cpp `ggml-small.bin` came from upstream `main` without a pinned
@@ -137,8 +156,13 @@ All on AMD Ryzen AI 7 445 (6 cores), 29.69 GB RAM, Windows 11, **CPU-only**
   uncertainty missing, chatty assistant tone. Targets in
   `docs/BASELINE_FINDINGS.md`.
 - **Smaller tiers:** Kiln Small 1.7B and Kiln Minimal 0.6B bases are pinned in
-  `training/kaggle/tiers.json` and local export plans exist, but no tier adapter
-  is trained, merged or measured.
+  `training/kaggle/tiers.json`. Plan for AetherOS: train separate adapters on
+  Kaggle from the same data and export locally (the 14B cannot run inside
+  AetherOS on this laptop). No tier adapter is trained yet. Measured on the
+  0.6B smoke export: Q4_K_M 396,710,304 B, Q5_K_M 444,420,512 B, Q6_K
+  495,112,608 B; estimated run RAM about 1–1.5 GB (0.6B) and 2.5–3.5 GB (1.7B).
+  The 1.7B sizes (~1.1–1.4 GB) are estimates until exported. Table:
+  `training/kaggle/README.md`.
 - **Hosted chat:** the Cloudflare Worker cannot reach loopback, so hosted
   `/api/chat` stays 503 by design; local chat needs `runtime:serve`.
 - **Clean-machine install validation** is still pending; screenshots of the

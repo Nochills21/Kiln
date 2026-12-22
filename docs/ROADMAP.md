@@ -49,7 +49,7 @@ Full plan: `docs/MILESTONE_v0.0.3.md`. Results: `docs/BASELINE_FINDINGS.md`,
 - **Track C:** STATUS, IMPLEMENTATION_MAP, GATES, ROADMAP, README and brain
   updated with measured evidence.
 
-## v0.0.4 — first adapted checkpoint (Kaggle GPU plan prepared 2026-12-22; not trained yet)
+## v0.0.4 — first adapted checkpoint (Kaggle GPU plan prepared and CPU smoke-tested 2026-12-22; not trained yet)
 
 Training moves to **Kaggle's free GPU** because this laptop has no CUDA GPU
 (AMD Radeon 840M iGPU; CPU-only runtime). No training run has started.
@@ -65,7 +65,25 @@ Training moves to **Kaggle's free GPU** because this laptop has no CUDA GPU
   compute (T4 has no bf16), gradient checkpointing, max sequence 1024, batch 1
   x accumulation 8, loss logged every step, adapter-only checkpoints under
   `/kaggle/working`, auto-resume, SFT then DPO on the SFT adapter, and an
-  adapter zip output. Exact steps: `training/kaggle/README.md`.
+  adapter zip output. Exact steps: `training/kaggle/README.md`; owner steps:
+  `training/kaggle/KAGGLE_SETUP.md`.
+- **Local proof done (2026-12-22, CPU only):** `training/kaggle/smoke_cpu.py` ran
+  the notebook code path with `Qwen/Qwen3-0.6B-Base` at sequence length 128:
+  4-bit NF4 QLoRA worked on CPU (compute float32, `adamw_torch` because
+  `paged_adamw_8bit` needs CUDA). SFT losses 3.7227, 3.4410, resumed from
+  `checkpoint-2` step 2→4 with 2.9578, 2.7922; validation loss 3.1533. DPO
+  losses 0.6129, 0.7725, resumed from `checkpoint-2` step 2→4 with 0.3454,
+  0.3848. Adapters are safetensors only (39 MB); peak RSS 3.09 GB.
+- **Export proof done (2026-12-22):** real `hf-merge` export of the smoke
+  adapter produced `kiln-minimal-v0.0.4-smoke` Q4_K_M (396,710,304 B), Q5_K_M
+  (444,420,512 B), Q6_K (495,112,608 B) and F16 (1,198,182,080 B) with a
+  0.6B llama.cpp runtime load check. The 14B low-RAM toolchain was proven on
+  the same smoke model: `convert_lora_to_gguf.py` (20 MB LoRA GGUF),
+  `llama-export-lora` built from llama.cpp b13549 into `~/.kiln/tools/llama`
+  (official release zips omit it), and `llama-quantize.exe`. `gguf-lora` now
+  merges into ONE pinned Q4_K_M base, writes merged F16, then quantises.
+  Evidence: `docs/evidence/v0.0.4/smoke-cpu.json`,
+  `docs/evidence/v0.0.4/export-smoke.json`. Smoke files are not Kiln models.
 - **Local merge/export prepared:** `training/kaggle/merge_and_export_local.py`
   plans and runs low-RAM `gguf-lora` for 14B (about 12 GB RAM; needs
   `llama-export-lora` and `convert_lora_to_gguf.py`) or `hf-merge` on a 64 GB
@@ -78,9 +96,10 @@ Training moves to **Kaggle's free GPU** because this laptop has no CUDA GPU
   weekly quota, official frozen-suite evaluation (needs local llama.cpp and
   the merged GGUF), or persistent base-model cache. The notebook output is a
   candidate adapter until evaluated.
-- **Not done yet:** notebook run, adapter, merged GGUF, Q4_K_M/Q5_K_M/Q6_K
-  comparison and eval scores. Needs a phone-verified Kaggle account with GPU
-  enabled and Internet ON.
+- **Not done yet:** Kaggle notebook run, real training, 14B merge/quantisation,
+  Q4_K_M/Q5_K_M/Q6_K comparison of a trained model and eval scores. Needs the
+  owner's yes and a phone-verified Kaggle account with GPU enabled and
+  Internet ON (`training/kaggle/KAGGLE_SETUP.md`).
 - **Next once the adapter is back:** merge locally, export Q4_K_M/Q5_K_M/Q6_K,
   evaluate both frozen suites (bare and a new versioned prompt-applied suite;
   never edit the frozen suites), approve only with a measured non-regressing

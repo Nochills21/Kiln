@@ -5,9 +5,12 @@ Kiln starts from `Qwen/Qwen3-14B-Base` (Apache-2.0, revision
 and adapts it in controlled stages. Nothing starts from random weights. Every
 dataset and checkpoint is reproducible and traceable. **No Kiln-trained weights
 exist yet**: this laptop has no CUDA GPU, so v0.0.4 training is prepared for
-Kaggle's free T4 (`training/kaggle/kiln_sft_dpo.ipynb`, not run yet). Merge and
-export run locally; `llama-export-lora` and `convert_lora_to_gguf.py` are not
-installed in `~/.kiln/tools/llama` yet.
+Kaggle's free T4 (`training/kaggle/kiln_sft_dpo.ipynb`, not run on Kaggle yet).
+The training loop and the 0.6B export path were smoke-tested locally on CPU on
+2026-12-22 (`training/kaggle/smoke_cpu.py`; evidence in
+`docs/evidence/v0.0.4/`). Merge and export run locally from the user-folder
+virtualenv `~/.kiln/venvs/kiln-train`; llama.cpp scripts and a locally built
+`llama-export-lora.exe` are in `~/.kiln/tools/llama`.
 
 ## Stage 0 — Base integration
 
@@ -94,6 +97,16 @@ notebook. Tier settings are in `training/kaggle/tiers.json`; exact steps are in
 `training/kaggle/README.md`. Estimated on one T4: SFT 15–45 min, DPO 10–30 min,
 peak VRAM ~11–14 GB (estimates, not measured).
 
+Smoke proof (2026-12-22, CPU, not a quality result): `smoke_cpu.py` ran the same
+helpers, LoRA settings, Trainer/DPOTrainer path, checkpoint save and resume on
+`Qwen/Qwen3-0.6B-Base` at sequence length 128. 4-bit NF4 QLoRA worked on CPU,
+but the optimizer was `adamw_torch` and compute was float32 (no CUDA paged
+optimizer or fp16). SFT step 2→4 resumed with losses 3.7227, 3.4410, 2.9578,
+2.7922 (val 3.1533); DPO step 2→4 resumed with losses 0.6129, 0.7725, 0.3454,
+0.3848; adapters are safetensors only. The smoke run also caught two script
+bugs (a pickle `training_args.bin` in the adapter folder and a missing `gguf/`
+output folder), both fixed.
+
 What cannot run on Kaggle: the full 14B merge and quantisation (about 60 GB RAM,
 ~45 GB disk), runs longer than the 12 h session cap or the ~30 h weekly quota,
 and official frozen-suite evaluation. The notebook output is an adapter only.
@@ -122,7 +135,7 @@ the Kaggle adapter (`training/kaggle/README.md`):
 
 ```bash
 python -m training.kaggle.merge_and_export_local --tier main-14b --adapter training/adapt/outputs/runs/kiln-dpo --dry-run
-# main 14B low-RAM path (~12 GB RAM; needs llama-export-lora + convert_lora_to_gguf.py + pinned base GGUFs)
+# main 14B low-RAM path (~12 GB RAM, ~60 GB disk; merges into ONE pinned Q4_K_M base -> F16 -> Q4/Q5/Q6)
 python -m training.kaggle.merge_and_export_local --tier main-14b --adapter training/adapt/outputs/runs/kiln-dpo --method gguf-lora --llama-cpp-dir /path/to/llama.cpp
 # main 14B high-RAM path (~60 GB RAM, ~45 GB disk) or small tiers 1.7B (~8 GB) / 0.6B (~3 GB)
 python -m training.kaggle.merge_and_export_local --tier main-14b --adapter training/adapt/outputs/runs/kiln-dpo --method hf-merge --llama-cpp-dir /path/to/llama.cpp
@@ -131,6 +144,14 @@ python -m training.kaggle.merge_and_export_local --tier main-14b --adapter train
 A 14B LoRA cannot be applied to 1.7B / 0.6B bases; those tiers train their own
 adapters with `KILN_TIER=small-1.7b` / `minimal-0.6b` and export with
 `--tier small-1.7b --method hf-merge` / `--tier minimal-0.6b --method hf-merge`.
+
+Export smoke proof (2026-12-22): the 0.6B `hf-merge` path ran end-to-end on
+the smoke adapter and produced Q4_K_M 396,710,304 B, Q5_K_M 444,420,512 B,
+Q6_K 495,112,608 B and F16 1,198,182,080 B. `convert_lora_to_gguf.py`,
+`llama-export-lora` (built locally from llama.cpp b13549; release zips omit it)
+and `llama-quantize.exe` also merged the smoke adapter into a Q4_K_M base and
+requantised it; the merged file loaded in `llama-cli.exe`. Evidence:
+`docs/evidence/v0.0.4/export-smoke.json`. These are smoke files, not releases.
 
 - `training/adapt/merge_adapter.py` merges the PEFT adapter into the pinned
   base with `merge_and_unload`, saves safetensors and writes `provenance.json`.
@@ -170,3 +191,8 @@ Small, `Qwen/Qwen3-0.6B-Base` rev `da87bfb6…` for Kiln Minimal); the notebook
 trains a separate adapter per tier on the same data, and local `hf-merge` export
 fits this laptop (~8 GB / ~3 GB RAM). Distillation from an accepted 14B Kiln
 checkpoint remains a later step after those weights exist and are evaluated.
+For AetherOS the plan is to train both small adapters on Kaggle from the same
+50 SFT / 28 DPO data and export them here: 0.6B smoke-export sizes are
+396,710,304 B (Q4_K_M), 444,420,512 B (Q5_K_M) and 495,112,608 B (Q6_K) with
+about 1–1.5 GB run RAM; 1.7B is estimated at ~1.1–1.4 GB per quant with about
+2.5–3.5 GB run RAM (measure on export). No tier adapter is trained yet.

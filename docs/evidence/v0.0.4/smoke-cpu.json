@@ -1,0 +1,185 @@
+{
+  "schema": "kiln.smoke-cpu.v1",
+  "status": "passed",
+  "createdAt": "2026-12-22T15:16:47Z",
+  "tier": "minimal-0.6b",
+  "base": {
+    "id": "Qwen/Qwen3-0.6B-Base",
+    "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+    "license": "Apache-2.0"
+  },
+  "modelSource": "C:\\Users\\zaidt\\.kiln\\work\\kiln-v004-smoke\\base-0.6b",
+  "sequenceLength": 128,
+  "steps": {
+    "sft": 4,
+    "dpo": 4,
+    "resumeAt": 2
+  },
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "software": {
+    "python": "3.12.10",
+    "torch": "2.15.0+cpu",
+    "transformers": "4.57.6",
+    "peft": "0.19.1",
+    "trl": "0.24.0",
+    "bitsandbytes": "0.51.0"
+  },
+  "cudaAvailable": false,
+  "quantizationProbe": {
+    "attempted": true,
+    "worked": true,
+    "stage": "train_step",
+    "loss": 18.290459
+  },
+  "resume": {
+    "sft": {
+      "resumedFrom": "C:\\Users\\zaidt\\.kiln\\work\\kiln-v004-smoke\\sft\\checkpoint-2",
+      "stepBeforeResume": 2,
+      "stepAfterResume": 4,
+      "continued": true,
+      "lossesPhase1": [
+        {
+          "step": 1,
+          "loss": 3.7227,
+          "epoch": 0.045454545454545456
+        },
+        {
+          "step": 2,
+          "loss": 3.441,
+          "epoch": 0.09090909090909091
+        }
+      ],
+      "lossesPhase2": [
+        {
+          "step": 1,
+          "loss": 3.7227,
+          "epoch": 0.045454545454545456
+        },
+        {
+          "step": 2,
+          "loss": 3.441,
+          "epoch": 0.09090909090909091
+        },
+        {
+          "step": 3,
+          "loss": 2.9578,
+          "epoch": 0.13636363636363635
+        },
+        {
+          "step": 4,
+          "loss": 2.7922,
+          "epoch": 0.18181818181818182
+        }
+      ],
+      "secondsPhase1": 27.8,
+      "secondsPhase2": 34.9
+    },
+    "dpo": {
+      "resumedFrom": "C:\\Users\\zaidt\\.kiln\\work\\kiln-v004-smoke\\dpo\\checkpoint-2",
+      "stepBeforeResume": 2,
+      "stepAfterResume": 4,
+      "continued": true,
+      "lossesPhase1": [
+        {
+          "step": 1,
+          "loss": 0.6129,
+          "epoch": 0.07142857142857142
+        },
+        {
+          "step": 2,
+          "loss": 0.7725,
+          "epoch": 0.14285714285714285
+        }
+      ],
+      "lossesPhase2": [
+        {
+          "step": 1,
+          "loss": 0.6129,
+          "epoch": 0.07142857142857142
+        },
+        {
+          "step": 2,
+          "loss": 0.7725,
+          "epoch": 0.14285714285714285
+        },
+        {
+          "step": 3,
+          "loss": 0.3454,
+          "epoch": 0.21428571428571427
+        },
+        {
+          "step": 4,
+          "loss": 0.3848,
+          "epoch": 0.2857142857142857
+        }
+      ],
+      "secondsPhase1": 38.6,
+      "secondsPhase2": 54.5
+    }
+  },
+  "checkpoints": {
+    "sftPhase1": "C:\\Users\\zaidt\\.kiln\\work\\kiln-v004-smoke\\sft\\checkpoint-2",
+    "sft": [
+      "checkpoint-2",
+      "checkpoint-3",
+      "checkpoint-4"
+    ],
+    "dpoPhase1": "C:\\Users\\zaidt\\.kiln\\work\\kiln-v004-smoke\\dpo\\checkpoint-2",
+    "dpo": [
+      "checkpoint-2",
+      "checkpoint-3",
+      "checkpoint-4"
+    ]
+  },
+  "losses": {},
+  "quantization": "4bit-nf4-cpu",
+  "optimizer": "adamw_torch",
+  "loadSeconds": 4.7,
+  "trainableParameters": 10092544,
+  "totalParameters": 385941504,
+  "data": {
+    "sftRecords": 50,
+    "sftExamples": 50,
+    "train": 44,
+    "val": 6,
+    "skipped": [],
+    "dpoPairs": 28
+  },
+  "sftValLoss": 3.153293,
+  "adapter": {
+    "dir": "C:\\Users\\zaidt\\.kiln\\work\\kiln-v004-smoke\\adapter",
+    "files": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.safetensors",
+      "added_tokens.json",
+      "chat_template.jinja",
+      "merges.txt",
+      "special_tokens_map.json",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "vocab.json"
+    ],
+    "problems": [],
+    "dpoAdapterConfig": "Qwen/Qwen3-0.6B-Base"
+  },
+  "remainingSftAdapter": {
+    "dir": "C:\\Users\\zaidt\\.kiln\\work\\kiln-v004-smoke\\sft\\adapter-final",
+    "problems": []
+  },
+  "elapsedSeconds": 155.8,
+  "peakRssGb": 3.09
+}

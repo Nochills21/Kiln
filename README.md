@@ -118,13 +118,16 @@ sequence and exact commands are in `docs/production.md` and
 
 ## Training
 
-See `docs/TRAINING_PLAN.md`, `training/adapt/README.md` and
-`training/kaggle/README.md`. Training needs a CUDA GPU; this laptop has none, so
-v0.0.4 is prepared to train on Kaggle's free T4 (`training/kaggle/kiln_sft_dpo.ipynb`,
-not run yet). Merge and GGUF export run locally with
-`training/kaggle/merge_and_export_local.py`. Without a GPU you can still run the
-dry-run plans and the unit tests, including `node --test tests/identity.test.mjs`
-and `python -m unittest discover -s training/kaggle/tests -t .`.
+See `docs/TRAINING_PLAN.md`, `training/adapt/README.md`,
+`training/kaggle/README.md` and the owner steps in
+`training/kaggle/KAGGLE_SETUP.md`. Training needs a CUDA GPU; this laptop has
+none, so v0.0.4 is prepared to train on Kaggle's free T4
+(`training/kaggle/kiln_sft_dpo.ipynb`, not run on Kaggle yet). The training loop
+and 0.6B export path were smoke-tested on CPU with `Qwen/Qwen3-0.6B-Base`
+(`training/kaggle/smoke_cpu.py`); real 14B training, merge and evaluation are
+still open. Without a GPU you can run the dry-run plans and the unit tests,
+including `node --test tests/identity.test.mjs` and
+`python -m unittest discover -s training/kaggle/tests -t .`.
 
 ## Documentation
 

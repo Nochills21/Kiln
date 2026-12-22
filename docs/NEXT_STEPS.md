@@ -2,11 +2,12 @@
 
 Updated: 2026-12-22. Every command below is run from the repository root.
 Status after v0.0.3 and the v0.0.4 Kaggle preparation: **step 1 (base runtime
-and measured evals) and step 4 (real whisper.cpp + Piper voice, Arabic
-included, virtual microphone only) are done on this machine**. Steps 2–3
-(training on Kaggle's free GPU, then local merge/export) are prepared but not
-run: this laptop has no CUDA GPU (Radeon 840M iGPU). Step 4's
-physical-microphone check stays open.
+and measured evals), the local CPU training smoke test and the 0.6B smoke
+export are done on this machine**; step 4 (real whisper.cpp + Piper voice,
+Arabic included) is done with a virtual microphone only. Steps 2–3 (real
+training on Kaggle's free GPU, then the real 14B merge/export) are prepared and
+smoke-tested but not run: this laptop has no CUDA GPU (Radeon 840M iGPU).
+Step 4's physical-microphone check stays open.
 Results: `docs/BASELINE_FINDINGS.md`, `docs/PERFORMANCE.md`,
 `docs/TEST_REPORT.md`, `GATES.md` (v0.0.3 ledger).
 
@@ -44,7 +45,15 @@ Decision: training uses Kaggle's free GPU because this laptop has no CUDA GPU.
 As of 2026-12-22 the free GPU is **GPU T4 x2** (two 16 GB T4 cards, 29 GB RAM);
 the P100 was retired 2026-09-15. Quota is about **30 GPU hours/week**, a session
 is capped at **12 hours**, and saved `/kaggle/working` is 20 GB. Full steps are
-in `training/kaggle/README.md`.
+in `training/kaggle/README.md`; the owner steps are in
+`training/kaggle/KAGGLE_SETUP.md`. The code path was smoke-tested on CPU with
+`Qwen/Qwen3-0.6B-Base` on 2026-12-22 (`training/kaggle/smoke_cpu.py`, evidence
+`docs/evidence/v0.0.4/smoke-cpu.json`): 4-bit NF4 QLoRA worked on CPU; the
+optimizer was `adamw_torch` (paged needs CUDA) and compute was float32, not
+fp16. SFT resumed from `checkpoint-2` (step 2→4, losses 3.7227, 3.4410,
+2.9578, 2.7922, val 3.1533); DPO resumed from `checkpoint-2` (step 2→4, losses
+0.6129, 0.7725, 0.3454, 0.3848). No Kaggle run has started; it needs the
+owner's yes.
 
 1. Build and upload the repo dataset (text/data only, no weights); it needs a
    phone-verified Kaggle account with GPU enabled and Internet ON.
@@ -100,9 +109,12 @@ python -m training.kaggle.merge_and_export_local --tier main-14b \
   --adapter training/adapt/outputs/runs/kiln-dpo --dry-run
 ```
 
-Main 14B, low-RAM path (`gguf-lora`, about 12 GB RAM; needs pinned base
-Q4_K_M/Q5_K_M/Q6_K GGUFs and llama.cpp with `convert_lora_to_gguf.py` and
-`llama-export-lora`):
+Main 14B, low-RAM path (`gguf-lora`, about 12 GB RAM; needs ONE pinned base
+GGUF, the existing `Qwen3-14B-Base.Q4_K_M.gguf`, plus `convert_lora_to_gguf.py`,
+`llama-export-lora` and `llama-quantize` in `~/.kiln/tools/llama`).
+`llama-export-lora.exe` was built locally from llama.cpp b13549 because
+official release zips omit it. The script writes a merged F16 intermediate
+(~28 GB) and then quantises Q4_K_M/Q5_K_M/Q6_K; allow about 60 GB free disk:
 
 ```bash
 python -m training.kaggle.merge_and_export_local --tier main-14b \
@@ -135,6 +147,18 @@ python -m training.kaggle.merge_and_export_local --tier minimal-0.6b \
   --adapter training/adapt/outputs/runs/kiln-minimal-0.6b-dpo \
   --llama-cpp-dir /path/to/llama.cpp
 ```
+
+Smoke export proof on 2026-12-22 (not a Kiln model): the `minimal-0.6b`
+`hf-merge` path produced Q4_K_M 396,710,304 B, Q5_K_M 444,420,512 B, Q6_K
+495,112,608 B and F16 1,198,182,080 B from the smoke adapter; the `gguf-lora`
+tools (`convert_lora_to_gguf.py`, locally built `llama-export-lora.exe`,
+`llama-quantize.exe`) also merged and quantised that smoke model on CPU, and
+the merged Q4_K_M loaded in `llama-cli.exe`. Evidence:
+`docs/evidence/v0.0.4/export-smoke.json`. Low-RAM tier plan (AetherOS): train
+separate 0.6B and 1.7B adapters on Kaggle, export here with the same script;
+0.6B files are about 0.4–0.5 GB and need about 1–1.5 GB RAM, 1.7B files are
+estimated 1.1–1.4 GB and need about 2.5–3.5 GB RAM (table in
+`training/kaggle/README.md`).
 
 Outputs default to `~/.kiln/models/gguf/kiln-v0.0.4/<tier>` and never enter
 Git. Point `KILN_MODEL_PATH` / `KILN_LLAMA_MODEL_PATH` at the chosen Kiln GGUF,

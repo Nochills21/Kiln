@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
@@ -22,6 +25,7 @@ from training.kaggle.kiln_kaggle_common import (  # noqa: E402
     load_jsonl,
     load_tiers,
 )
+import training.kaggle.merge_and_export_local as export_mod  # noqa: E402
 from training.kaggle.merge_and_export_local import build_plan  # noqa: E402
 from training.kaggle.prepare_kaggle_data import build_dataset  # noqa: E402
 
@@ -125,6 +129,17 @@ class TierAndDatasetTests(unittest.TestCase):
             self.assertTrue((out / "training/adapt/data/identity/kiln_identity_sft.jsonl").is_file())
             self.assertTrue((out / "model/manifest.json").is_file())
             self.assertTrue((out / "data-index.json").is_file())
+            zip_path = out.with_suffix(".zip")
+            self.assertTrue(zip_path.is_file())
+            self.assertGreater(zip_path.stat().st_size, 1000)
+            with zipfile.ZipFile(zip_path) as archive:
+                names = set(archive.namelist())
+                self.assertIn("training/kaggle/kiln_sft_dpo.ipynb", names)
+                self.assertIn("training/kaggle/KAGGLE_SETUP.md", names)
+                self.assertIn("dataset-metadata.json", names)
+                self.assertIn("data-index.json", names)
+                for name in names:
+                    self.assertNotIn(Path(name).suffix.lower(), {".gguf", ".safetensors", ".bin", ".pt", ".pth", ".pkl"}, name)
             for path in out.rglob("*"):
                 if path.is_file():
                     self.assertNotIn(path.suffix.lower(), {".gguf", ".safetensors", ".bin", ".pt", ".pth", ".pkl"}, str(path))
@@ -134,6 +149,10 @@ class ExportPlanTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
+        self.llama_dir = self.root / "llama"
+        # Tests must not depend on tools installed in the user's ~/.kiln folder or PATH.
+        self.enterContext(mock.patch.object(export_mod, "_llama_dirs", lambda llama_dir=None: [self.llama_dir]))
+        self.enterContext(mock.patch.object(shutil, "which", return_value=None))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -173,12 +192,46 @@ class ExportPlanTests(unittest.TestCase):
         self.assertIn("adapter", joined)
         self.assertIn("convert_lora_to_gguf.py", joined)
         self.assertIn("llama-export-lora", joined)
+        self.assertIn("llama-quantize", joined)
         self.assertIn("base GGUF missing", joined)
         outputs = [q["output"] for q in plan["plan"]["quants"]]
         self.assertEqual(
             [Path(p).name for p in outputs],
             ["kiln-v0.0.4-Q4_K_M.gguf", "kiln-v0.0.4-Q5_K_M.gguf", "kiln-v0.0.4-Q6_K.gguf"],
         )
+        commands = plan["plan"]["commands"]
+        self.assertIn("exportLora", commands)
+        self.assertIn("quantize", commands)
+        self.assertEqual(len(commands["quantize"]), 3)
+        self.assertIn("-merged-F16.gguf", commands["exportLora"][commands["exportLora"].index("-o") + 1])
+
+    def test_main_plan_needs_only_one_present_base_gguf(self):
+        adapter = self.fake_adapter()
+        gguf_dir = self.root / "gguf"
+        gguf_dir.mkdir()
+        (gguf_dir / "Qwen3-14B-Base.Q4_K_M.gguf").write_bytes(b"base-q4")
+        llama_dir = self.root / "llama"
+        llama_dir.mkdir()
+        for name in ("convert_lora_to_gguf.py", "llama-export-lora.exe", "llama-quantize.exe"):
+            (llama_dir / name).write_bytes(b"x")
+        plan = build_plan(
+            "main-14b",
+            adapter_dir=adapter,
+            output_dir=self.root / "out-main",
+            method="gguf-lora",
+            gguf_dir=gguf_dir,
+            llama_dir=str(llama_dir),
+            repo_root=ROOT,
+        )
+        self.assertTrue(plan["ready"], plan["blockers"])
+        self.assertEqual(plan["blockers"], [])
+        quants = plan["plan"]["quants"]
+        self.assertTrue(all(q["baseGguf"].endswith("Qwen3-14B-Base.Q4_K_M.gguf") for q in quants))
+        export = plan["plan"]["commands"]["exportLora"]
+        self.assertEqual(export[export.index("-m") + 1], str(gguf_dir / "Qwen3-14B-Base.Q4_K_M.gguf"))
+        quantize = plan["plan"]["commands"]["quantize"]
+        self.assertEqual([q[-1] for q in quantize], ["Q4_K_M", "Q5_K_M", "Q6_K"])
+        self.assertTrue(all(q[1].endswith("kiln-v0.0.4-merged-F16.gguf") for q in quantize))
 
     def test_plan_refuses_output_inside_repository(self):
         with self.assertRaises(SystemExit):
