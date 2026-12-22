@@ -29,21 +29,25 @@ Delivered and committed:
 - Still not run: real model chat, real baseline/identity scores, training,
   merge, quantisation, real voice, hardware benchmarks.
 
-## v0.0.3 — first real runtime and measured baseline (next; planned)
+## v0.0.3 — first real runtime and measured baseline (done 2026-12-22; resolution gate passed)
 
-Full plan: `docs/MILESTONE_v0.0.3.md`.
+Full plan: `docs/MILESTONE_v0.0.3.md`. Results: `docs/BASELINE_FINDINGS.md`,
+`docs/PERFORMANCE.md`, `docs/TEST_REPORT.md`.
 
-- **Track A (current machine, no model):** grow identity data to ≥ 40 SFT
-  conversations and ≥ 20 DPO pairs; fix the two Windows test failures and the
-  `usb` Permissions-Policy warning; add the measured-results gate; restore the
-  docs gate by merging and removing the root stage reports.
-- **Track B (16 GB machine, ~15 GB disk; CPU is enough):** fetch the pinned
-  Q4_K_M GGUF, install llama.cpp, run the real chat and builder journeys in a
-  browser, record the immutable baseline and identity reports, write
-  `docs/BASELINE_FINDINGS.md`, measure runtime performance, run real voice
-  with whisper.cpp and Piper.
-- **Track C:** update STATUS, IMPLEMENTATION_MAP, GATES, ROADMAP and the
-  brain with measured evidence.
+- **Track A:** identity data grown to 40 SFT conversations and 20 DPO pairs;
+  two Windows test failures fixed; `usb` Permissions-Policy token removed and
+  Worker redeployed; measured-results gate added; docs gate restored.
+- **Track B:** pinned Q4_K_M GGUF fetched and hash-verified; llama.cpp build
+  13549 installed; real browser journeys 22/22 with the live runtime; base
+  model fixed a deliberately broken HTML example (3/3 fixture tests pass);
+  baseline and identity suites measured and saved as immutable reports;
+  runtime measured at 4K/8K/16K context; real whisper.cpp + Piper voice run
+  passed 16/16 with a virtual microphone.
+- **Not done:** training, merge, quantisation, physical-microphone voice
+  check, GPU/VRAM figures (no CUDA GPU). CPU-only 14B needs ~15 GB RAM and is
+  slow; a 16 GB machine is not comfortable.
+- **Track C:** STATUS, IMPLEMENTATION_MAP, GATES, ROADMAP, README and brain
+  updated with measured evidence.
 
 ## v0.0.4 — first adapted checkpoint (needs a CUDA GPU)
 

@@ -1,12 +1,21 @@
 # Kiln next steps (handoff)
 
-Updated: 2026-12-20. Every command below is run from the repository root.
-The milestone that turns these steps into accepted evidence is
-`docs/MILESTONE_v0.0.3.md`.
-Steps 1–4 need hardware or binaries not present on the current machine; they
-were **not** run here. Steps 5–7 can run on this machine.
+Updated: 2026-12-22. Every command below is run from the repository root.
+Status after v0.0.3: **step 1 (base runtime and measured evals) and step 4
+(real whisper.cpp + Piper voice, Arabic included, virtual microphone only) are
+done on this machine**; step 2–3 (training, merge, export) are still blocked
+because there is no CUDA GPU. Step 4's physical-microphone check stays open.
+Results: `docs/BASELINE_FINDINGS.md`, `docs/PERFORMANCE.md`,
+`docs/TEST_REPORT.md`, `GATES.md` (v0.0.3 ledger).
 
-## 1. Set up a local base runtime (needs ~10 GB disk, Node 22+)
+## 1. Set up a local base runtime (done in v0.0.3; needs ~10 GB disk, Node 22+)
+
+Executed on 2026-12-22: GGUF downloaded to `~/.kiln/models/gguf/` and verified
+against the manifest, llama.cpp build 13549 installed in `~/.kiln/tools/llama/`,
+`runtime:doctor` READY, `llama-server --host 127.0.0.1 --port 18080 --alias
+kiln-local --ctx-size 8192 --threads 6 --n-gpu-layers 0 --parallel 1` served
+real chat and both evaluation suites (use `KILN_RUNTIME_MAX_TOKENS=128
+KILN_RUNTIME_TIMEOUT_MS=900000` on CPU to bound time; record the cap).
 
 ```bash
 npm install
@@ -53,7 +62,13 @@ re-run both eval suites on every quantised variant, and record measured
 loading time, time to first token, tokens/second, peak RAM/VRAM and quality in
 `docs/PERFORMANCE.md`. Never commit weights.
 
-## 4. Local voice
+## 4. Local voice (done in v0.0.3 with a virtual microphone; physical mic open)
+
+Executed on 2026-12-22 with whisper.cpp b5907 + `ggml-small.bin` and Piper
+2023.11.14-2 + `piper-voices` v1.0.0 (`en_US-amy-medium`, `ar_JO-kareem-medium`).
+`npm run audio:doctor` READY; `node scripts/verify-v0.0.3-voice.mjs` 16/16 with
+Chromium fake audio capture as the microphone. Still open: repeat with a real
+physical microphone, and pin the whisper model to an upstream commit.
 
 ```bash
 # install whisper.cpp and Piper, plus a licensed multilingual ggml model and Piper voice(s)

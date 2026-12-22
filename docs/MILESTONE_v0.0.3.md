@@ -1,7 +1,9 @@
 # Kiln v0.0.3 — first real runtime and measured baseline
 
-Date: 2026-12-20. Status: **planned, not started**. No item in this file is
-complete until its check is run and its evidence is recorded.
+Date: 2026-12-20, completed 2026-12-22. Status: **done except G9 (blocked: no
+physical microphone)**. Gate results are in `GATES.md` (v0.0.3 ledger);
+evidence is in `docs/evidence/v0.0.3/`, `docs/BASELINE_FINDINGS.md`,
+`docs/PERFORMANCE.md` and `docs/TEST_REPORT.md`.
 
 ## Why this is the next milestone
 
@@ -160,3 +162,18 @@ distillation and a custom trained voice stay later milestones.
 - No CUDA GPU means training stays in v0.0.4; this milestone does not need it.
 - Never edit a frozen suite after its first recorded run.
 - Never invent or copy numbers; keep `not_run` where nothing ran.
+
+## Completion status (2026-12-22)
+
+- **G1–G8, G10, G11 pass**; evidence in `GATES.md` (v0.0.3 ledger) and
+  `docs/evidence/v0.0.3/`.
+- **G9 blocked**: real whisper.cpp + Piper verified with a virtual microphone
+  only; no physical microphone on this machine. Recorded as blocked, not pass.
+- Measured baseline **20/24 (0.8333)** and identity **7/12 (0.5833)** on the
+  pinned base model (CPU-only, 128-token cap, eval runner sends no system
+  prompt). Failed tasks and next actions: `docs/BASELINE_FINDINGS.md`.
+- Performance: peak working set 14.8–15.5 GB at 4K–16K, 3.2–5.4 tok/s
+  generation, 12.8–13.6 tok/s prompt processing. **16 GB RAM: not
+  comfortable.** No CUDA GPU, no VRAM measured.
+- Remaining for v0.0.4: QLoRA SFT/DPO, merge, Q4_K_M/Q5_K_M/Q6_K export and
+  measured comparison, on a CUDA GPU.

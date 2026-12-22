@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-12-20T17:48:02.378Z._
+_Auto-generated. Last updated 2026-12-22T14:24:52.643Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [advanced-reasoning-patch-004](pages/advanced-reasoning-patch-004.md) — category: decision | tags: [reasoning, engine, evaluation, logic] | ---
@@ -45,7 +45,7 @@ _Auto-generated. Last updated 2026-12-20T17:48:02.378Z._
 - [local-loopback-mode](pages/local-loopback-mode.md) — category: decision | tags: [auth, local, security] | # Direct loopback opens Kiln without sign-in
 - [local-owner-opt-in](pages/local-owner-opt-in.md) — category: decision | tags: [auth, security, owner] | # Local owner elevation is signed-in only
 - [memory-cards-rare-slot-vetoes](pages/memory-cards-rare-slot-vetoes.md) — category: decision | tags: [retrieval, evaluation, memory] | ## What was decided
-- [milestone-v003-real-runtime](pages/milestone-v003-real-runtime.md) — category: decision | tags: [milestone, model, evaluation] | Kiln v0.0.3 is the next milestone after the v0.0.2 code pass. It replaces `not_run` records with measured evidence from the pinned `Qwen/Qwe
+- [milestone-v003-real-runtime](pages/milestone-v003-real-runtime.md) — category: decision | tags: [milestone, model, evaluation] | Kiln v0.0.3 ran the pinned `Qwen3-14B-Base` Q4_K_M GGUF on a real local llama.cpp runtime (build 13549, commit 3b72f5d93, CPU-only) and reco
 - [model-candidate-union-reranker](pages/model-candidate-union-reranker.md) — category: decision | status: experimental | tags: [evaluation, reranker, candidates, calibration] | ## What was decided
 - [model-report-card-freeze-guard](pages/model-report-card-freeze-guard.md) — category: decision | tags: [evaluation, holdout, governance] | ## What was decided
 - [offline-shell](pages/offline-shell.md) — category: decision | tags: [offline, pwa, service-worker, auth] | <current best understanding — replace this with the real content>

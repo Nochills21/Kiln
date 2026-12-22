@@ -109,10 +109,12 @@ sequence and exact commands are in `docs/production.md` and
 - **Rollback:** `npx wrangler deployments list`, then
   `npx wrangler rollback <deployment-id>`; for data, use D1 Time Travel or the
   nightly dump in `docs/production.md`.
-- **Live deployment:** https://kiln.zaidthaersaadeh.workers.dev (Worker `kiln`,
-  deployed 2026-12-20, version `1d2158e6-1edb-4169-9c6f-5489aca5d3e0`).
-  Hosted `/api/chat` still answers `503 model_unavailable` because a Cloudflare
-  Worker cannot reach the loopback runtime; local chat needs `runtime:serve`.
+  - **Live deployment:** https://kiln.zaidthaersaadeh.workers.dev (Worker `kiln`,
+  deployed 2026-12-20, version `1d2158e6-1edb-4169-9c6f-5489aca5d3e0`,
+  redeployed with the `usb` Permissions-Policy fix as version
+  `d17e3c2a-3bba-422e-a572-a56b8fdc9e22`). Hosted `/api/chat` still answers
+  `503 model_unavailable` because a Cloudflare Worker cannot reach the loopback
+  runtime; local chat needs `runtime:serve`.
 
 ## Training
 
@@ -128,9 +130,10 @@ hardware.
 - `docs/MODEL_LICENSE_AUDIT.md` — licence and provenance audit per candidate.
 - `docs/TRAINING_PLAN.md` — CPT, SFT, preference optimisation, data gates.
 - `docs/KILN_PERSONALITY.md` — personality and behaviour specification.
-- `docs/PERFORMANCE.md` — hardware profiles and measurement method.
+- `docs/BASELINE_FINDINGS.md` — measured base-model results, failed tasks, weaknesses and next actions.
+- `docs/PERFORMANCE.md` — hardware profiles, measured CPU-only numbers and the 16 GB verdict.
 - `docs/ROADMAP.md` — implementation sequence.
-- `docs/MILESTONE_v0.0.3.md` — next milestone plan: real runtime, measured baseline, performance and voice.
+- `docs/MILESTONE_v0.0.3.md` — v0.0.3 plan and gate status: real runtime, measured baseline, performance and voice.
 - `docs/STATUS.md` — what is implemented, tested, measured and not run.
 - `docs/SECURITY_REVIEW.md`, `docs/TEST_REPORT.md`, `TEST-PLAN.md` — test and security gate records.
 - `docs/production.md` — deploy, secrets, accounts, rollback, backups and monitoring.

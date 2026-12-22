@@ -37,12 +37,13 @@ Current records: `eval/baseline-results/latest.json` and
   provenance, consent for user data, deduplication, secret/PII scanning and
   evaluation contamination checks.
 - Identity datasets (own-authored, `Kiln-Owned-1.0`, `human_authored`):
-  - `training/adapt/data/identity/kiln_identity_sft.jsonl` — 14 multi-turn
-    conversations (12 train / 2 validation), English and Arabic, covering
-    introduction, boundaries, criticism, debugging, ambiguity and uncertainty.
-  - `training/adapt/data/identity/kiln_identity_dpo.jsonl` — 10 reviewed
+  - `training/adapt/data/identity/kiln_identity_sft.jsonl` — 40 multi-turn
+    conversations (36 train / 4 validation), English and Arabic, covering
+    introduction, boundaries, criticism, debugging, ambiguity, uncertainty,
+    teaching, web apps, maths, programming and software building.
+  - `training/adapt/data/identity/kiln_identity_dpo.jsonl` — 20 reviewed
     chosen/rejected preference pairs (English and Arabic) for honesty,
-    concision, verification and Kiln identity.
+    concision, verification, debugging and Kiln identity.
 - Prep commands:
 
 ```bash

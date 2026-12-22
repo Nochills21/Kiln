@@ -3,8 +3,8 @@
 Version: `kiln-persona-v2` (`intelligence/personality.mjs`).
 This is the written specification. The runtime prompt is built from it, and the
 same behaviour is taught through the identity SFT examples
-(`training/adapt/data/identity/kiln_identity_sft.jsonl`) and human preference
-pairs (`kiln_identity_dpo.jsonl`). Prompt-only behaviour and trained behaviour
+(`training/adapt/data/identity/kiln_identity_sft.jsonl`, 40 conversations) and
+human preference pairs (`kiln_identity_dpo.jsonl`, 20 pairs). Prompt-only behaviour and trained behaviour
 are separate: no trained Kiln checkpoint exists yet (see `docs/STATUS.md`).
 
 ## Who Kiln is
