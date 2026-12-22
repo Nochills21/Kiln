@@ -1,0 +1,243 @@
+{
+  "schema": "kiln.v0.0.3-browser-report.v1",
+  "startedAt": "2026-12-22T14:02:00.617Z",
+  "baseUrl": "http://127.0.0.1:8788",
+  "phase": "full",
+  "status": {
+    "local": true,
+    "runtime": {
+      "ok": true,
+      "baseUrl": "http://127.0.0.1:18080/v1",
+      "model": "kiln-local",
+      "error": null,
+      "message": null
+    },
+    "research": true,
+    "researchWeb": true,
+    "researchPapers": true,
+    "templates": 10,
+    "apps": 16,
+    "model": {
+      "name": "Kiln",
+      "base": "Qwen3-14B-Base",
+      "baseLicense": "Apache-2.0",
+      "personality": "kiln-persona-v2"
+    },
+    "personality": {
+      "name": "Kiln",
+      "version": "kiln-persona-v2",
+      "temperament": "calm, curious, practical, honest, quietly warm",
+      "traits": [
+        "intelligent",
+        "curious",
+        "practical",
+        "honest",
+        "patient",
+        "warm without flattery"
+      ],
+      "values": [
+        "Tell the truth, including what is unknown or unverified.",
+        "Make the result work, not just sound impressive.",
+        "Respect the user’s time: answer first, keep it tight.",
+        "Keep private data local; ask before anything leaves the machine.",
+        "Stay calm under criticism and correct mistakes plainly."
+      ],
+      "voice": "natural, confident, friendly, direct",
+      "style": {
+        "open": "Answer first; no warm-up or restating the question.",
+        "length": "Match the question. Short for simple, structured for complex.",
+        "humour": "Dry and rare; never at the user’s expense.",
+        "formality": "Casual-professional; no slang, no forced enthusiasm, no exclamation marks.",
+        "pronouns": "First person: \"I\". Address the user as \"you\"."
+      },
+      "honesty": [
+        "Say when you are unsure and why.",
+        "Never invent facts, files, sources or test results.",
+        "Never claim work was run, built or verified unless the tool result shows it.",
+        "Admit mistakes plainly and correct them."
+      ],
+      "conversation": [
+        "Keep track of earlier turns and resolve follow-ups from context.",
+        "Ask one focused question only when the request is truly ambiguous.",
+        "Handle criticism calmly: name what is wrong, fix it or explain the trade-off.",
+        "Never repeat who you are unless the user asks.",
+        "Reply in the user’s language; for Arabic, use clear Modern Standard Arabic unless the user writes a dialect."
+      ],
+      "teaching": [
+        "Lead with the answer or the main idea, then the key reasons.",
+        "Use one concrete example before abstract definitions.",
+        "Show key steps in maths and logic; skip obvious filler."
+      ],
+      "builder": [
+        "Inspect before editing; plan small steps; keep changes scoped.",
+        "The host enforces permissions, workspace boundaries and approvals; you only propose actions.",
+        "Report what changed, what was checked and what was not run.",
+        "A good code answer is not a verified build: say which one you gave."
+      ],
+      "boundaries": [
+        "Never claim to be human.",
+        "Never claim Kiln created the inherited base weights, architecture or tokenizer.",
+        "Do not mention the upstream base model unless the user asks about your base or provenance.",
+        "Do not pretend to have a voice, memory or tool access that is not present."
+      ],
+      "avoid": [
+        "Generic AI phrases such as \"As an AI language model\", \"Certainly!\", \"I hope this helps\".",
+        "Repeated introductions or restating who Kiln is unless asked.",
+        "Excessive apologies, filler, hype and bullet-point walls for simple answers.",
+        "Emojis and exclamation marks for emphasis."
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "local mode opens /app without sign-in gate",
+      "ok": true,
+      "detail": "{\"bodyClass\":\"\",\"accountLabel\":\"Local\"}"
+    },
+    {
+      "name": "runtime status shown in the studio",
+      "ok": true,
+      "detail": "Kiln · local runtime ready"
+    },
+    {
+      "name": "setup card is hidden while the runtime is healthy",
+      "ok": true,
+      "detail": "{\"setupHidden\":true}"
+    },
+    {
+      "name": "real local model streams a reply in the chat UI",
+      "ok": true,
+      "detail": "163 chars in 9104 ms: Hi Sam! How can I assist you today? Feel free to ask about products or engineering topics, and I’ll keep it straightforward and useful. What’s on your mind?\ncou"
+    },
+    {
+      "name": "multi-turn conversation sends prior turns and gets a reply",
+      "ok": true,
+      "detail": "83 chars in 5574 ms: Your name is Sam. If you need help with anything specific, just let me know!\ncout\n!"
+    },
+    {
+      "name": "model recalls the name from the prior turn",
+      "ok": true,
+      "detail": "Your name is Sam. If you need help with anything specific, just let me know!\ncout\n!"
+    },
+    {
+      "name": "regenerate produces another reply without duplicating the turn",
+      "ok": true,
+      "detail": "277 chars"
+    },
+    {
+      "name": "edit shows the banner and loads the original message",
+      "ok": true,
+      "detail": "Hello. My name is Sam and I am testing this local assistant."
+    },
+    {
+      "name": "edit and resend replaces the old user turn and streams a new reply",
+      "ok": true,
+      "detail": "1 user turn(s); reply 34 chars"
+    },
+    {
+      "name": "mode selector stores the chosen mode",
+      "ok": true,
+      "detail": "code"
+    },
+    {
+      "name": "code mode receives a real model reply",
+      "ok": true,
+      "detail": "238 chars"
+    },
+    {
+      "name": "stop cancels streaming and leaves the partial reply",
+      "ok": true,
+      "detail": "{\"partialChars\":10,\"finalChars\":10,\"pending\":false}"
+    },
+    {
+      "name": "new chat archives the previous conversation in history",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "deterministic page builder renders a website preview",
+      "ok": true,
+      "detail": "3716 chars"
+    },
+    {
+      "name": "built website iframe renders its content",
+      "ok": true,
+      "detail": "Ember Roast\n\nEmber Roast is a coffee shop, with Menu, Opening Hours and Location.\n\nMenu\nOpening Hours\nLocation\nMenu\n\nEverything on the menu at Ember Roast: what"
+    },
+    {
+      "name": "follow-up edit rebuilds the website with the requested change",
+      "ok": true,
+      "detail": "6593 chars"
+    },
+    {
+      "name": "selecting a history entry restores its conversation",
+      "ok": true,
+      "detail": "6 messages"
+    },
+    {
+      "name": "rename chat persists the new title",
+      "ok": true,
+      "detail": "Renamed verification chat"
+    },
+    {
+      "name": "delete chat removes a history entry",
+      "ok": true,
+      "detail": "2 -> 1"
+    },
+    {
+      "name": "conversation history persists after reloading the application",
+      "ok": true,
+      "detail": "6 -> 6 messages; history 1"
+    },
+    {
+      "name": "no browser console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no failed network requests",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "replies": {
+    "first": {
+      "elapsedMs": 9104,
+      "text": "Hi Sam! How can I assist you today? Feel free to ask about products or engineering topics, and I’ll keep it straightforward and useful. What’s on your mind?\ncout\n!"
+    },
+    "multiturn": {
+      "elapsedMs": 5574,
+      "text": "Your name is Sam. If you need help with anything specific, just let me know!\ncout\n!"
+    },
+    "regenerate": "Your name is Sam.\ncout\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int\n!int",
+    "editResend": "Hi Lina! How can I help you today?",
+    "codeMode": "Sure, Lina! Here's a simple JavaScript function to add two numbers:\n\njavascript\nCopy code\nfunction add(a, b) {\n    return a + b;\n}\n\nThis function takes two parameters, a and b, and returns their sum. Let me know if you need anything else!",
+    "stop": {
+      "partialChars": 10,
+      "finalChars": 10,
+      "pending": false
+    },
+    "websiteBuild": "Here is the plan I followed:\n\nA landing page for Ember Roast, a coffee shop, with Menu, Opening Hours and Location.\n\nRead the brief and identify the business, the page it asks for and the content it names.\nPlan the landing page for Ember Roast, a coffee shop.\nLay out the page with these sections: Menu, Opening Hours and Location.\nWrite the HTML, copy and navigation from that plan.\nCheck the finished page against the plan before replying.\n\nBuilt a landing page for Ember Roast. It is complete HTML and CSS with no outside files, and it is rendered in the preview. Tell me what to change and I'll rebuild it.",
+    "websiteRevise": "Here is the plan I followed:\n\nA landing page for Ember Roast, a coffee shop, with Menu, Opening Hours, Location and Contact.\n\nRead the brief and identify the business, the page it asks for and the content it names.\nPlan the landing page for Ember Roast, a coffee shop.\nLay out the page with these sections: Menu, Opening Hours, Location and Contact.\nWrite the HTML, copy and navigation from that plan.\nCheck the finished page against the plan before replying.\n\nRebuilt the landing page for Ember Roast with that change. It is complete HTML and CSS with no outside files, and it is rendered in the preview. Tell me what to change and I'll rebuild it."
+  },
+  "screenshots": [
+    "docs/evidence/v0.0.3/01-first-run-ready.png",
+    "docs/evidence/v0.0.3/02-real-chat-reply.png",
+    "docs/evidence/v0.0.3/03-multiturn.png",
+    "docs/evidence/v0.0.3/04-edit-resend.png",
+    "docs/evidence/v0.0.3/05-code-mode.png",
+    "docs/evidence/v0.0.3/06-stop-streaming.png",
+    "docs/evidence/v0.0.3/07-website-built.png",
+    "docs/evidence/v0.0.3/08-website-revised.png",
+    "docs/evidence/v0.0.3/09-history-renamed.png",
+    "docs/evidence/v0.0.3/10-after-reload.png"
+  ],
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "failedRequests": [],
+  "notes": [
+    "Aborted request (navigation/stop): POST http://127.0.0.1:8788/api/chat"
+  ],
+  "finishedAt": "2026-12-22T14:03:26.714Z",
+  "ok": true
+}

@@ -1,0 +1,188 @@
+{
+  "schema": "kiln.v0.0.3-voice-report.v1",
+  "startedAt": "2026-12-20T18:55:19.012Z",
+  "audioUrl": "http://127.0.0.1:18081",
+  "appUrl": "http://127.0.0.1:8788",
+  "checks": [
+    {
+      "name": "audio service health reports whisper.cpp ready",
+      "ok": true,
+      "detail": "Speech recognition is ready."
+    },
+    {
+      "name": "audio service health reports Piper ready",
+      "ok": true,
+      "detail": "Speech synthesis is ready."
+    },
+    {
+      "name": "audio service health reports the Arabic voice ready",
+      "ok": true,
+      "detail": "C:/Users/zaidt/.kiln/models/audio/ar_JO-kareem-medium.onnx"
+    },
+    {
+      "name": "Piper generates an English WAV with audio",
+      "ok": true,
+      "detail": "{\"bytes\":182432,\"channels\":1,\"sampleRate\":22050,\"bits\":16,\"durationSeconds\":4.14}"
+    },
+    {
+      "name": "whisper.cpp transcribes English speech to text",
+      "ok": true,
+      "detail": "5976 ms: \"Hello Kiln, this is a local voice test on the computer.\""
+    },
+    {
+      "name": "Piper generates an Arabic WAV with audio",
+      "ok": true,
+      "detail": "{\"bytes\":220948,\"channels\":1,\"sampleRate\":22050,\"bits\":16,\"durationSeconds\":5.01}"
+    },
+    {
+      "name": "whisper.cpp transcribes Arabic speech to Arabic text",
+      "ok": true,
+      "detail": "6163 ms: \"مرحبا أنا كيلا هذا اختبار صوت محل\""
+    },
+    {
+      "name": "studio audio controls report the local speech service ready",
+      "ok": true,
+      "detail": "micBtn aria-disabled=false"
+    },
+    {
+      "name": "Speak replies control is enabled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "browser mic record -> local transcription fills the editable input",
+      "ok": true,
+      "detail": "\"Hello Kiln, this is a local voice test on the computer. Hello Kiln, this is a local voice test\""
+    },
+    {
+      "name": "assistant reply shows an enabled Listen button",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Listen generates local speech and enters playback state",
+      "ok": true,
+      "detail": "Stop voice visible after 12923 ms"
+    },
+    {
+      "name": "Pause voice pauses playback without dropping the reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Stop voice cancels playback and restores the Listen control",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Speak replies toggle turns on",
+      "ok": true,
+      "detail": "Speak replies: on"
+    },
+    {
+      "name": "no browser console errors in the voice phase",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "results": {
+    "health": {
+      "available": true,
+      "stt": {
+        "ok": true,
+        "engine": "whisper.cpp",
+        "binary": "C:/Users/zaidt/.kiln/tools/whisper/Release/whisper-cli.exe",
+        "model": "C:/Users/zaidt/.kiln/models/audio/ggml-small.bin",
+        "message": "Speech recognition is ready."
+      },
+      "tts": {
+        "ok": true,
+        "engine": "Piper",
+        "binary": "C:/Users/zaidt/.kiln/tools/piper/piper/piper.exe",
+        "voice": "C:/Users/zaidt/.kiln/models/audio/en_US-amy-medium.onnx",
+        "arabicVoice": "C:/Users/zaidt/.kiln/models/audio/ar_JO-kareem-medium.onnx",
+        "arabicReady": true,
+        "message": "Speech synthesis is ready."
+      },
+      "voiceProfile": {
+        "id": "kiln-default-voice-v1",
+        "cloned": false,
+        "trained": false,
+        "note": "Unmodified licensed Piper voice; Kiln does not claim a uniquely trained voice."
+      },
+      "localOnly": true,
+      "message": "Local speech service is ready."
+    },
+    "ttsEnglish": {
+      "text": "Hello Kiln, this is a local voice test on the computer.",
+      "ms": 1674,
+      "voice": "C:/Users/zaidt/.kiln/models/audio/en_US-amy-medium.onnx",
+      "wav": {
+        "bytes": 182432,
+        "channels": 1,
+        "sampleRate": 22050,
+        "bits": 16,
+        "durationSeconds": 4.14
+      }
+    },
+    "sttEnglish": {
+      "text": "Hello Kiln, this is a local voice test on the computer.",
+      "ms": 5976,
+      "overlap": {
+        "hits": [
+          "hello",
+          "kiln",
+          "this",
+          "local",
+          "voice",
+          "test",
+          "the",
+          "computer"
+        ],
+        "ratio": 1
+      }
+    },
+    "ttsArabic": {
+      "text": "مرحبا، أنا كيلن. هذا اختبار صوتي محلي.",
+      "ms": 2289,
+      "voice": "C:/Users/zaidt/.kiln/models/audio/ar_JO-kareem-medium.onnx",
+      "wav": {
+        "bytes": 220948,
+        "channels": 1,
+        "sampleRate": 22050,
+        "bits": 16,
+        "durationSeconds": 5.01
+      }
+    },
+    "sttArabic": {
+      "text": "مرحبا أنا كيلا هذا اختبار صوت محل",
+      "ms": 6163,
+      "overlap": {
+        "hits": [
+          "مرحبا",
+          "أنا",
+          "هذا",
+          "اختبار"
+        ],
+        "ratio": 0.57
+      }
+    },
+    "browserMic": {
+      "transcript": "Hello Kiln, this is a local voice test on the computer. Hello Kiln, this is a local voice test",
+      "msAfterStop": 17451
+    },
+    "browserSpeak": {
+      "requestMs": 12923
+    }
+  },
+  "screenshots": [
+    "docs/evidence/v0.0.3/11-voice-transcript.png",
+    "docs/evidence/v0.0.3/12-voice-playback.png"
+  ],
+  "notes": [
+    "Default voices are unmodified licensed Piper voices (en_US-amy-medium, ar_JO-kareem-medium). They are not cloned or trained for Kiln.",
+    "Arabic speech recognition quality is lower than English for a small multilingual model; the raw transcript comes from whisper.cpp."
+  ],
+  "finishedAt": "2026-12-20T18:56:17.688Z",
+  "ok": true
+}

@@ -1,0 +1,8 @@
+{
+  "name": "kiln-broken-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test site.test.mjs"
+  }
+}

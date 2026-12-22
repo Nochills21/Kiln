@@ -1,0 +1,52 @@
+Here is the corrected HTML document:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket Plant Care</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f4faf4; color: #17321c; }
+    header { background: #1f6b3a; color: #fff; padding: 1.5rem; }
+    nav a { color: #fff; margin-right: 1rem; }
+    main { max-width: 720px; margin: 0 auto; padding: 1.5rem; }
+    section { background: #fff; border-radius: 12px; padding: 1rem 1.5rem; margin-bottom: 1rem; }
+    button { background: #1f6b3a; color: #fff; border: 0; border-radius: 8px; padding: 0.6rem 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pocket Plant Care</h1>
+    <nav>
+      <a href="#basics">Basics</a>
+      <a href="#care">Care</a>
+    </nav>
+  </header>
+  <main>
+    <section id="basics">
+      <h2>Basics</h2>
+      <p>Most houseplants want bright indirect light and well-draining soil.</p>
+    </section>
+    <section id="care">
+      <h2>Care</h2>
+      <p>Check the top two centimetres of soil before watering.</p>
+      <button id="water-button">Mark as watered</button>
+      <p id="status">Not watered yet.</p>
+    </section>
+  </main>
+  <script>
+    document.getElementById("water-button").addEventListener("click", () => {
+      document.getElementById("status").textContent = "Watered today.";
+    });
+  </script>
+</body>
+</html>
+```
+
+I fixed the following issues:
+
+*   The `href` attribute of the "Care" navigation link was pointing to `#plant-care`, which doesn't exist. I changed it to `#care`.
+*   The `id` attribute of the "Mark as watered" button was `waterBtn`, but it should be `water-button` to match the JavaScript code.
+*   The JavaScript code was trying to add an event listener to an element with `id="waterBtn"`, but the actual `id` is `water-button`. I updated the JavaScript code to use the correct `id`.

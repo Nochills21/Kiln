@@ -1,0 +1,47 @@
+✖ every internal navigation link points to an existing section id (5.8465ms)
+✖ the watered button id matches the script handler (1.0048ms)
+✔ the document has its closing body and html tags (0.846ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 268.5942
+
+✖ failing tests:
+
+test at site.test.mjs:7:1
+✖ every internal navigation link points to an existing section id (5.8465ms)
+  AssertionError [ERR_ASSERTION]: missing target for #care
+      at TestContext.<anonymous> (file:///C:/Users/zaidt/.config/freebuff-desktop/local-projects/917284d8-8b06-4fae-a0bf-f11da6bf49a6/docs/evidence/v0.0.3/builder-debug/site.test.mjs:11:36)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at site.test.mjs:14:1
+✖ the watered button id matches the script handler (1.0048ms)
+  AssertionError [ERR_ASSERTION]: script targets missing id waterBtn
+      at TestContext.<anonymous> (file:///C:/Users/zaidt/.config/freebuff-desktop/local-projects/917284d8-8b06-4fae-a0bf-f11da6bf49a6/docs/evidence/v0.0.3/builder-debug/site.test.mjs:17:36)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

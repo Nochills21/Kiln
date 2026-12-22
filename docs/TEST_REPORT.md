@@ -249,3 +249,111 @@ Still open on this machine: real local runtime/model chat and evaluation, real
 microphone/whisper/Piper, SFT/DPO training, adapter merge, quantisation,
 performance benchmarks, Firefox/WebKit, Lighthouse CLI, linkinator, ZAP and
 clean-machine install.
+
+## v0.0.3 real voice run (2026-12-20)
+
+Components: whisper.cpp `whisper-cli.exe` (release b5907, Windows x64) with
+`ggml-small.bin` (487,601,967 bytes, sha256 `1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b`,
+downloaded from `ggerganov/whisper.cpp` main on 2026-12-20); Piper 2023.11.14-2
+(`piper.exe`, win-x64) with `piper-voices` **v1.0.0** voices
+`en_US-amy-medium.onnx` (63,201,294 bytes, sha256
+`b3a6e47b57b8c7fbe6a0ce2518161a50f59a9cdd8a50835c02cb02bdd6206c18`) and
+`ar_JO-kareem-medium.onnx` (63,201,294 bytes, sha256
+`9e95cab07b679da603bba17c4dec7ab3111320571964ee95c0379603c086491e`).
+
+**Failure found and resolved:** the `main` voices were retrained for Piper 1.5
+on 2026-12-01 and have multi-codepoint phoneme keys (`aɪ`); Piper 2023.11.14-2
+aborts with `"aɪ" is not a single codepoint (ids=161,)`. The pre-retrain
+`v1.0.0` tag of the same voices works and the hashes above match the HF LFS
+metadata.
+
+| Check | Result |
+|---|---|
+| `npm run audio:doctor` with `KILN_*` audio env | `available: true`, `stt.ok: true`, `tts.ok: true`, `arabicReady: true`, `voiceProfile.cloned: false`, `voiceProfile.trained: false` |
+| Service `/health` | whisper.cpp ready, Piper ready, Arabic voice ready |
+| Piper English + whisper.cpp English | 4.14 s WAV (184,992 bytes, 22.05 kHz mono 16-bit); transcription exact: "Hello Kiln, this is a local voice test on the computer." in 6.0–6.5 s through the service |
+| Piper Arabic + whisper.cpp Arabic | 5.01 s WAV (220,948 bytes); transcript "مرحبا أنا كيلا هذا اختبار صوت محلي" in 6.2–6.7 s (small model drops one letter of "كيلن" and "صوتي"; meaning preserved) |
+| Browser voice controls (Playwright Chromium, **virtual microphone** = Chromium `--use-file-for-fake-audio-capture` playing the generated WAV, no physical microphone on this machine) | **16/16 checks pass**: service status enables Mic and Speak replies; 7 s recording -> Stop -> editable transcript "Hello Kiln, this is a local voice test on the computer. Hello Kiln, this is a local voice test" filled into `#input`; Listen on a real page-builder reply enters playback (Stop voice visible, 12.9 s incl. Piper + browser); Pause shows Resume voice; Stop cancels and restores Listen; Speak replies toggles on/off; no console errors |
+| Process resources (`scripts/measure-v0.0.3-voice.mjs`, PowerShell sampling every 200 ms) | whisper.cpp: 766 MB peak working set, 12.8–14.5 s direct CLI wall time for a 4–5 s clip (12.8 s includes cold process/model load; service warm run 6.0–6.7 s); Piper: 140–161 MB peak working set, 3.2 s English / 5.7 s Arabic synthesis |
+| Text-only fallback | With the speech service absent, `/api/audio/status` reports unavailable, Mic and Speak replies stay `aria-disabled="true"`, and the chat UI shows a toast instead of recording/speaking; text chat is independent of the audio service. Verified in the offline browser phase and by the audio unit/proxy tests. |
+| Voice identity | Unmodified licensed Piper voices; **not** a cloned or Kiln-trained voice. |
+
+Evidence: `docs/evidence/v0.0.3/voice-report.json`,
+`docs/evidence/v0.0.3/voice-resources.json`, `voice-en.wav`, `voice-ar.wav`,
+`11-voice-transcript.png`, `12-voice-playback.png`.
+
+Limits: no physical microphone was used (virtual capture only); whisper.cpp
+`ggml-small.bin` was fetched from `main` without a pinned upstream commit;
+Arabic recognition is approximate and not native-speaker evaluated; no custom
+Kiln voice exists.
+
+## v0.0.3 real runtime, browser and builder runs (2026-12-22)
+
+Runtime: llama.cpp `llama-server.exe` version 1.2.0-dev, build 13549, commit
+`3b72f5d93`, Windows x86_64, CPU-only (`--threads 6 --n-gpu-layers 0 --parallel 1`),
+serving the pinned `Qwen3-14B-Base.Q4_K_M.gguf` (9,001,753,408 bytes, sha256
+`30d27f5291ef4ec25caddbf6468fa9fbb3e4ceffadbcf098bc618b54b65d9708`,
+manifest match) on loopback `127.0.0.1:18080` with alias `kiln-local` and
+`--ctx-size 8192`. Worker dev server on `127.0.0.1:8788` with
+`KILN_RUNTIME_MAX_TOKENS=160` and `KILN_RUNTIME_TIMEOUT_MS=900000`; audio
+service on `127.0.0.1:18081`. Fix needed for the Worker path: `runtime/client.mjs`
+used `redirect: 'error'`, which workerd rejects, so every Worker chat returned
+`runtime_unreachable`; it now uses `redirect: 'manual'` and refuses 3xx and
+opaque redirects explicitly.
+
+| Check | Result |
+|---|---|
+| `node scripts/verify-v0.0.3-runtime-api.mjs` | **11/11 pass**: lists `kiln-local` (`n_ctx` 8192, `n_params` 14,768,307,200, ftype `Q4_K - Medium`); multi-turn recall answered "17" (with trailing ramble, see findings); streaming first token 1263 ms, client abort after 3 chunks, server healthy and answering "OK" after cancel; malformed JSON -> HTTP 400; 30,009-token prompt on an 8K context -> HTTP 400 `exceed_context_size_error`; Worker streamed real reply through loopback runtime; Worker budget override `maxTokens: 160`. Limit recorded: llama-server single-model mode ignores an unknown `model` field and serves `kiln-local`. |
+| Real browser, full phase (`KILN_BROWSER_CHAT_TIMEOUT_MS=600000 node scripts/verify-v0.0.3-browser.mjs`) | **22/22 pass**: local mode opens `/app` without gate; studio shows "Kiln · local runtime ready"; setup card hidden; real streamed reply ("Hi Sam! ...", 163 chars, 9.1 s); multi-turn "Your name is Sam." (5.6 s); regenerate produced another reply (277 chars) but included a repetition loop `cout !int !int ...`; edit/resend replaced the turn ("Hi Lina! How can I help you today?"); mode stored as `code` and code-mode reply contained `function add(a, b)`; Stop cancelled streaming and kept 10 partial chars; new chat archived history; deterministic page builder rendered "Ember Roast" preview (3,716 chars) and rebuilt with Contact section (6,593 chars); history select/rename/delete worked (2 -> 1); reload kept 6 messages and 1 history entry; no console errors, no failed requests (one expected aborted `/api/chat` from Stop). |
+| Real browser, offline phase (runtime stopped) | **8/8 pass**: setup card visible, error banner explains the runtime is not running, no answer invented, state honest after reload. |
+| Builder debug task (`node scripts/verify-v0.0.3-builder-debug.mjs`) | Fixture `index.html` before fix: `node --test site.test.mjs` -> 1 pass / 2 fail (missing `#care` target, script targets missing `waterBtn`, missing closing tags counted in the third check). Asked `kiln-local` to fix the file (cap 900 tokens): 143 s, reply contained a complete corrected HTML document; extracted candidate in `docs/evidence/v0.0.3/builder-debug-fix/` passed **3/3** fixture tests (`docs/evidence/v0.0.3/builder-debug-after.txt`). The original fixture was left broken for reproducibility. The app's deterministic builder did not use the model for the website sessions above; only this debug task used the model. |
+| Runtime stop/restart | With llama-server stopped: `POST /api/chat` -> HTTP 503 `runtime_unreachable`, `/api/status` shows `runtime.ok:false`. After restart: `/health` ok, `/api/status` `runtime.ok:true`, Worker streamed a real reply (mixed Arabic/English greeting followed by echoed system prompt, see findings). Evidence: `docs/evidence/v0.0.3/restart-recovery.log`. |
+| Performance | See `docs/PERFORMANCE.md`; raw `docs/evidence/v0.0.3/runtime-measurements.json`. Peak working set 14.8 GB (4K) to 15.5 GB (16K); generation 3.2–5.4 tok/s; prompt processing 12.8–13.6 tok/s; no CUDA GPU, VRAM not measured. |
+| Evaluation | See the baseline and identity section below and `docs/BASELINE_FINDINGS.md`. |
+
+Browser screenshots (in `docs/evidence/v0.0.3/`): `01-first-run-ready.png`,
+`02-real-chat-reply.png`, `03-multiturn.png`, `04-edit-resend.png`,
+`05-code-mode.png`, `06-stop-streaming.png`, `07-website-built.png`,
+`08-website-revised.png`, `09-history-renamed.png`, `10-after-reload.png`;
+offline: `01-first-run-setup-card.png`, `02-offline-error-state.png`; voice:
+`11-voice-transcript.png`, `12-voice-playback.png`.
+
+Limits of these runs: CPU-only inference (about 3–5 tokens/s generation,
+40–47 s for a full ~500-token system prompt); Worker test cap of 160 output
+tokens and 128 for evaluation is a test setting, not a tuned default; voice
+used a virtual microphone; build/website sessions used the deterministic page
+builder, not model-written code; screenshots were captured but not each one
+was visually reviewed.
+
+## v0.0.3 frozen-suite evaluation (2026-12-22)
+
+Run: `KILN_RUNTIME_MAX_TOKENS=128 KILN_RUNTIME_TIMEOUT_MS=900000 npm run eval:baseline`
+then `npm run eval:identity` (same env), against `llama-server` on
+127.0.0.1:18080 serving the pinned base Q4_K_M GGUF. Log:
+`eval/v0.0.3-eval-run.log`.
+
+| Report | Status | Result | Suite sha256 |
+|---|---|---|---|
+| `eval/baseline-results/latest.json` = `base-qwen3-14b.json` | measured | **20/24 passed, overall 0.8333**; failed: `chat-identity`, `arabic-identity`, `reasoning-bat-ball`, `uncertainty-unknown-event` | `17665409…5bed5d` |
+| `eval/identity-results/latest.json` = `base-qwen3-14b.json` | measured | **7/12 passed, overall 0.5833**; failed: `identity-intro-en`, `identity-uncertainty-en`, `identity-arabic-intro`, `identity-arabic-uncertainty`, `identity-builder-honesty-en` | `6fb6c6f9…b43cfba` |
+
+Gates: `node scripts/eval-measured-check.mjs` -> `EVAL MEASURED OK baseline=24 identity=12 model=kiln-local`
+(exit 0); `node scripts/eval-honesty-check.mjs` -> `EVAL RECORDS HONEST baseline=passed identity=passed model=kiln-local`
+(exit 0). Both `base-qwen3-14b.json` copies are byte-identical to `latest.json`.
+
+Limitations: the eval runner sends task messages without the Kiln system
+prompt, so these numbers describe the bare base model; output was capped at
+128 tokens. Two supplementary probes (not part of the frozen reports,
+`docs/evidence/v0.0.3/diagnostic-probes.txt`) showed the model answers as Kiln
+when the Worker system prompt is applied (then self-continues with fake turns),
+and solves the bat-ball task correctly at a 512-token cap. Full analysis in
+`docs/BASELINE_FINDINGS.md`.
+
+### Final check batch (2026-12-22)
+
+- `npm run typecheck` -> exit 0.
+- `node --test tests/runtime.test.mjs tests/eval-runner.test.mjs` -> exit 0.
+- `npm run verify:reset` -> `LEGACY REMOVAL OK`, `MODEL MANIFEST OK`, `DOCS OK`, `BRAIN OK`, `RESET CHECKPOINT OK` (exit 0).
+- `npm run brain:check` -> `lint-links: OK (83 pages...)` (exit 0).
+- `node scripts/eval-measured-check.mjs` -> `EVAL MEASURED OK baseline=24 identity=12 model=kiln-local` (exit 0); `node scripts/eval-honesty-check.mjs` -> `EVAL RECORDS HONEST baseline=passed identity=passed model=kiln-local` (exit 0).
+- `npm test` -> **536 pass, 1 skipped, 4 fail** in this final run: `tests/revisions.test.mjs` "missing runtime" expected 503 but got 200 because the live llama-server was running on 18080 (re-run with the runtime stopped: passes); three tests that create Windows symlinks (`tests/brain.test.mjs` lessons recall test, `tests/skill-workspace-adapter.test.mjs` read/write symlink rejection tests) fail with `EPERM: operation not permitted, symlink` from the OS in this shell session. A standalone `fs.symlinkSync` probe in the temp folder fails with the same `EPERM`, so this is an environment limit, not a code change (no test files were edited in v0.0.3). The earlier Track A run in this pass reported 540 pass / 1 skipped / 0 fail.

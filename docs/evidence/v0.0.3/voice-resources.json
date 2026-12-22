@@ -1,0 +1,86 @@
+{
+  "schema": "kiln.v0.0.3-voice-resources.v1",
+  "startedAt": "2026-12-20T18:56:47.868Z",
+  "host": {
+    "cpus": 12,
+    "totalRamGb": 27.65
+  },
+  "notes": [
+    "Peak working set sampled with PowerShell Get-Process every 200 ms; short processes may exit between samples.",
+    "Audio service itself is a Node process that spawns whisper-cli or piper per request."
+  ],
+  "runs": [
+    {
+      "label": "piper-en-synthesize",
+      "code": 0,
+      "elapsedMs": 3225,
+      "peakWorkingSetMb": 160.5,
+      "sampledLastWorkingSetMb": 13.9
+    },
+    {
+      "label": "piper-ar-synthesize",
+      "code": 0,
+      "elapsedMs": 5665,
+      "peakWorkingSetMb": 139.6,
+      "sampledLastWorkingSetMb": 131.6
+    },
+    {
+      "label": "piper-en-wav-bytes",
+      "bytes": 182944,
+      "durationSeconds": 4.14
+    },
+    {
+      "label": "whisper-en-transcribe",
+      "code": 0,
+      "elapsedMs": 12802,
+      "peakWorkingSetMb": 766.1,
+      "sampledLastWorkingSetMb": 761.8
+    },
+    {
+      "label": "whisper-ar-transcribe",
+      "code": 0,
+      "elapsedMs": 14527,
+      "peakWorkingSetMb": 766.4,
+      "sampledLastWorkingSetMb": 763.3
+    },
+    {
+      "label": "whisper-en-transcript",
+      "text": "Hello Kiln, this is a local voice test on the computer."
+    },
+    {
+      "label": "whisper-ar-transcript",
+      "text": "مرحبا أنا كيلا هذا اختبار صوت محلي"
+    },
+    {
+      "label": "piper-en-sha256",
+      "value": "\\b3a6e47b57b8c7fbe6a0ce2518161a50f59a9cdd8a50835c02cb02bdd6206c18"
+    },
+    {
+      "label": "piper-ar-sha256",
+      "value": "\\9e95cab07b679da603bba17c4dec7ab3111320571964ee95c0379603c086491e"
+    },
+    {
+      "label": "whisper-model-sha256",
+      "value": "\\1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
+    },
+    {
+      "label": "file-size",
+      "name": "en_US-amy-medium.onnx",
+      "bytes": 63201294,
+      "mb": 60.3
+    },
+    {
+      "label": "file-size",
+      "name": "ar_JO-kareem-medium.onnx",
+      "bytes": 63201294,
+      "mb": 60.3
+    },
+    {
+      "label": "file-size",
+      "name": "ggml-small.bin",
+      "bytes": 487601967,
+      "mb": 465
+    }
+  ],
+  "finishedAt": "2026-12-20T18:57:35.126Z"
+}

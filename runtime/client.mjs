@@ -81,7 +81,14 @@ async function fetchWithTimeout(fetchImpl, url, options, timeoutMs, outerSignal)
     else outerSignal.addEventListener('abort', onAbort, { once: true });
   }
   try {
-    return await fetchImpl(url, { ...options, redirect: 'error', signal: controller.signal });
+    // Workers (workerd) rejects redirect: 'error' unless a compatibility flag is
+    // on, so refuse redirects explicitly after a manual fetch instead. The
+    // loopback runtime must never send the request to another origin.
+    const response = await fetchImpl(url, { ...options, redirect: 'manual', signal: controller.signal });
+    if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+      throw new TypeError('local runtime redirected the request; redirects are refused');
+    }
+    return response;
   } finally {
     clearTimeout(timer);
     if (outerSignal) outerSignal.removeEventListener('abort', onAbort);

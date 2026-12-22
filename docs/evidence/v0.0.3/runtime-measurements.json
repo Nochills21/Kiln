@@ -1,0 +1,533 @@
+{
+  "schema": "kiln.v0.0.3-runtime-measurements.v1",
+  "startedAt": "2026-12-20T19:39:22.830Z",
+  "host": {
+    "cpu": {
+      "name": "AMD Ryzen AI 7 445 w/ Radeon 840M              ",
+      "cores": 6,
+      "logical": 12
+    },
+    "totalRamBytes": 29690810368,
+    "os": {
+      "caption": "Microsoft Windows 11 Home",
+      "version": "10.0.26300",
+      "build": "26300"
+    },
+    "gpu": {
+      "Name": "AMD Radeon(TM) 840M Graphics",
+      "AdapterRAM": 4293918720
+    }
+  },
+  "model": {
+    "path": "C:\\Users\\zaidt\\.kiln\\models\\gguf\\Qwen3-14B-Base.Q4_K_M.gguf",
+    "file": "Qwen3-14B-Base.Q4_K_M.gguf",
+    "quantization": "Q4_K_M",
+    "repo": "mradermacher/Qwen3-14B-Base-GGUF",
+    "revision": "7c835dd1a0c22634be5569f4d583279c7eb9cae0",
+    "expectedSha256": "30d27f5291ef4ec25caddbf6468fa9fbb3e4ceffadbcf098bc618b54b65d9708",
+    "expectedSize": 9001753408,
+    "fileSizeBytes": 9001753408,
+    "fileSizeGb": 8.384,
+    "integrity": {
+      "ok": true,
+      "path": "C:\\Users\\zaidt\\.kiln\\models\\gguf\\Qwen3-14B-Base.Q4_K_M.gguf"
+    }
+  },
+  "serverBinary": "C:\\Users\\zaidt\\.kiln\\tools\\llama\\llama-server.exe",
+  "serverVersion": "version: 1.2.0-dev (build 13549, commit 3b72f5d93)\r\nbuilt with Clang 22.1.8 for Windows x86_64",
+  "conditions": {
+    "threads": 6,
+    "gpuLayers": 0,
+    "parallel": 1,
+    "host": "127.0.0.1",
+    "port": 18080,
+    "note": "CPU-only llama.cpp build; no discrete GPU offload; other applications on the desktop shared the machine."
+  },
+  "runs": [
+    {
+      "contextSize": 4096,
+      "startedAt": "2026-12-20T19:39:54.585Z",
+      "serverArgs": [
+        "--model",
+        "C:\\Users\\zaidt\\.kiln\\models\\gguf\\Qwen3-14B-Base.Q4_K_M.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18080",
+        "--alias",
+        "kiln-local",
+        "--ctx-size",
+        "4096",
+        "--threads",
+        "6",
+        "--n-gpu-layers",
+        "0",
+        "--parallel",
+        "1",
+        "--no-webui"
+      ],
+      "loadMs": 14352,
+      "readyMs": 14334,
+      "idleProcess": {
+        "workingSetGb": 14.61,
+        "privateGb": 6.89,
+        "threads": 24
+      },
+      "models": {
+        "models": [
+          {
+            "name": "kiln-local",
+            "model": "kiln-local",
+            "modified_at": "",
+            "size": "",
+            "digest": "",
+            "type": "model",
+            "description": "",
+            "tags": [
+              ""
+            ],
+            "capabilities": [
+              "completion"
+            ],
+            "parameters": "",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "",
+              "families": [
+                ""
+              ],
+              "parameter_size": "",
+              "quantization_level": ""
+            }
+          }
+        ],
+        "object": "list",
+        "data": [
+          {
+            "id": "kiln-local",
+            "aliases": [
+              "kiln-local"
+            ],
+            "tags": [],
+            "object": "model",
+            "architecture": {
+              "input_modalities": [
+                "text"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            },
+            "created": 1797795609,
+            "owned_by": "llamacpp",
+            "meta": {
+              "vocab_type": 2,
+              "n_vocab": 151936,
+              "n_ctx": 4096,
+              "n_ctx_train": 32768,
+              "n_embd": 5120,
+              "n_params": 14768307200,
+              "size": 8995793920,
+              "ftype": "Q4_K - Medium"
+            }
+          }
+        ]
+      },
+      "coldFirstToken": {
+        "firstTokenMs": 2405,
+        "elapsedMs": 10783,
+        "chunks": 36,
+        "text": "A hash map is a data structure that stores key-value pairs, allowing for efficient retrieval and insertion of data by using a hash function to map keys to specific indices in an array.",
+        "usage": {
+          "completion_tokens": 37,
+          "prompt_tokens": 20,
+          "total_tokens": 57,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "completionTokens": 37,
+        "promptTokens": 20,
+        "decodeTokensPerSecond": 4.42,
+        "endToEndTokensPerSecond": 3.43
+      },
+      "warmSecondToken": {
+        "firstTokenMs": 3132,
+        "elapsedMs": 12737,
+        "chunks": 48,
+        "text": "In a contacts app, a hash map key could be a person's phone number, such as \"123-456-7890\". This key would be used to quickly retrieve the associated contact information, such as",
+        "usage": {
+          "completion_tokens": 48,
+          "prompt_tokens": 22,
+          "total_tokens": 70,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        },
+        "completionTokens": 48,
+        "promptTokens": 22,
+        "decodeTokensPerSecond": 5,
+        "endToEndTokensPerSecond": 3.77
+      },
+      "warmThirdToken": {
+        "firstTokenMs": 2997,
+        "elapsedMs": 8937,
+        "chunks": 31,
+        "text": "Local models keep data private by processing information directly on the user's device, ensuring that sensitive data never leaves the device and remains under the user's control.",
+        "usage": {
+          "completion_tokens": 32,
+          "prompt_tokens": 19,
+          "total_tokens": 51,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        },
+        "completionTokens": 32,
+        "promptTokens": 19,
+        "decodeTokensPerSecond": 5.39,
+        "endToEndTokensPerSecond": 3.58
+      },
+      "promptProcessing": {
+        "elapsedMs": 44587,
+        "promptTokens": 561,
+        "promptTokensPerSecond": 13.621890791286166,
+        "predictedTokens": 8,
+        "predictedTokensPerSecond": 4.236429053430449
+      },
+      "process": {
+        "idleWorkingSetGb": 14.61,
+        "peakWorkingSetGb": 14.78,
+        "peakPrivateGb": 6.92,
+        "cpuSecondsDuringMeasurements": 392.63,
+        "averageCpuPercentOfOneCore": 510
+      },
+      "status": "measured",
+      "finishedAt": "2026-12-20T19:41:30.598Z"
+    },
+    {
+      "contextSize": 8192,
+      "startedAt": "2026-12-20T19:41:30.599Z",
+      "serverArgs": [
+        "--model",
+        "C:\\Users\\zaidt\\.kiln\\models\\gguf\\Qwen3-14B-Base.Q4_K_M.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18080",
+        "--alias",
+        "kiln-local",
+        "--ctx-size",
+        "8192",
+        "--threads",
+        "6",
+        "--n-gpu-layers",
+        "0",
+        "--parallel",
+        "1",
+        "--no-webui"
+      ],
+      "loadMs": 18455,
+      "readyMs": 18437,
+      "idleProcess": {
+        "workingSetGb": 15.24,
+        "privateGb": 7.52,
+        "threads": 24
+      },
+      "models": {
+        "models": [
+          {
+            "name": "kiln-local",
+            "model": "kiln-local",
+            "modified_at": "",
+            "size": "",
+            "digest": "",
+            "type": "model",
+            "description": "",
+            "tags": [
+              ""
+            ],
+            "capabilities": [
+              "completion"
+            ],
+            "parameters": "",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "",
+              "families": [
+                ""
+              ],
+              "parameter_size": "",
+              "quantization_level": ""
+            }
+          }
+        ],
+        "object": "list",
+        "data": [
+          {
+            "id": "kiln-local",
+            "aliases": [
+              "kiln-local"
+            ],
+            "tags": [],
+            "object": "model",
+            "architecture": {
+              "input_modalities": [
+                "text"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            },
+            "created": 1797795710,
+            "owned_by": "llamacpp",
+            "meta": {
+              "vocab_type": 2,
+              "n_vocab": 151936,
+              "n_ctx": 8192,
+              "n_ctx_train": 32768,
+              "n_embd": 5120,
+              "n_params": 14768307200,
+              "size": 8995793920,
+              "ftype": "Q4_K - Medium"
+            }
+          }
+        ]
+      },
+      "coldFirstToken": {
+        "firstTokenMs": 2466,
+        "elapsedMs": 13521,
+        "chunks": 48,
+        "text": "A hash map is a data structure that stores key-value pairs, allowing for efficient retrieval of values based on their associated keys. It uses a hash function to map keys to specific indices in an array, enabling fast access and insertion of data.",
+        "usage": {
+          "completion_tokens": 49,
+          "prompt_tokens": 20,
+          "total_tokens": 69,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "completionTokens": 49,
+        "promptTokens": 20,
+        "decodeTokensPerSecond": 4.43,
+        "endToEndTokensPerSecond": 3.62
+      },
+      "warmSecondToken": {
+        "firstTokenMs": 3398,
+        "elapsedMs": 18281,
+        "chunks": 48,
+        "text": "In a contacts app, a hash map key could be a person's phone number, such as \"123-456-7890\". This key would be used to quickly retrieve the corresponding contact information associated with that",
+        "usage": {
+          "completion_tokens": 48,
+          "prompt_tokens": 22,
+          "total_tokens": 70,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        },
+        "completionTokens": 48,
+        "promptTokens": 22,
+        "decodeTokensPerSecond": 3.23,
+        "endToEndTokensPerSecond": 2.63
+      },
+      "warmThirdToken": {
+        "firstTokenMs": 3428,
+        "elapsedMs": 8344,
+        "chunks": 25,
+        "text": "Local models keep data private because they process and store information directly on the user's device, without sending it to external servers.",
+        "usage": {
+          "completion_tokens": 26,
+          "prompt_tokens": 19,
+          "total_tokens": 45,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        },
+        "completionTokens": 26,
+        "promptTokens": 19,
+        "decodeTokensPerSecond": 5.29,
+        "endToEndTokensPerSecond": 3.12
+      },
+      "promptProcessing": {
+        "elapsedMs": 46995,
+        "promptTokens": 561,
+        "promptTokensPerSecond": 12.798675690683613,
+        "predictedTokens": 8,
+        "predictedTokensPerSecond": 3.698635203609868
+      },
+      "process": {
+        "idleWorkingSetGb": 15.24,
+        "peakWorkingSetGb": 15.26,
+        "peakPrivateGb": 7.56,
+        "cpuSecondsDuringMeasurements": 403.09,
+        "averageCpuPercentOfOneCore": 463
+      },
+      "status": "measured",
+      "finishedAt": "2026-12-20T19:43:21.200Z"
+    },
+    {
+      "contextSize": 16384,
+      "startedAt": "2026-12-20T19:43:21.200Z",
+      "serverArgs": [
+        "--model",
+        "C:\\Users\\zaidt\\.kiln\\models\\gguf\\Qwen3-14B-Base.Q4_K_M.gguf",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18080",
+        "--alias",
+        "kiln-local",
+        "--ctx-size",
+        "16384",
+        "--threads",
+        "6",
+        "--n-gpu-layers",
+        "0",
+        "--parallel",
+        "1",
+        "--no-webui"
+      ],
+      "loadMs": 20486,
+      "readyMs": 20469,
+      "idleProcess": {
+        "workingSetGb": 15.49,
+        "privateGb": 8.78,
+        "threads": 24
+      },
+      "models": {
+        "models": [
+          {
+            "name": "kiln-local",
+            "model": "kiln-local",
+            "modified_at": "",
+            "size": "",
+            "digest": "",
+            "type": "model",
+            "description": "",
+            "tags": [
+              ""
+            ],
+            "capabilities": [
+              "completion"
+            ],
+            "parameters": "",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "",
+              "families": [
+                ""
+              ],
+              "parameter_size": "",
+              "quantization_level": ""
+            }
+          }
+        ],
+        "object": "list",
+        "data": [
+          {
+            "id": "kiln-local",
+            "aliases": [
+              "kiln-local"
+            ],
+            "tags": [],
+            "object": "model",
+            "architecture": {
+              "input_modalities": [
+                "text"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            },
+            "created": 1797795823,
+            "owned_by": "llamacpp",
+            "meta": {
+              "vocab_type": 2,
+              "n_vocab": 151936,
+              "n_ctx": 16384,
+              "n_ctx_train": 32768,
+              "n_embd": 5120,
+              "n_params": 14768307200,
+              "size": 8995793920,
+              "ftype": "Q4_K - Medium"
+            }
+          }
+        ]
+      },
+      "coldFirstToken": {
+        "firstTokenMs": 2624,
+        "elapsedMs": 20585,
+        "chunks": 64,
+        "text": "A hash map is a data structure that stores key-value pairs, allowing for efficient retrieval of values based on their associated keys. It uses a hash function to map keys to specific indices in an array, enabling quick access to the corresponding values. Hash maps are commonly used in programming for tasks such as caching, indexing, and",
+        "usage": {
+          "completion_tokens": 64,
+          "prompt_tokens": 20,
+          "total_tokens": 84,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "completionTokens": 64,
+        "promptTokens": 20,
+        "decodeTokensPerSecond": 3.56,
+        "endToEndTokensPerSecond": 3.11
+      },
+      "warmSecondToken": {
+        "firstTokenMs": 4691,
+        "elapsedMs": 16745,
+        "chunks": 48,
+        "text": "In a contacts app, a hash map key could be a person's phone number, such as \"123-456-7890\". This key would be used to quickly look up the corresponding contact information for that",
+        "usage": {
+          "completion_tokens": 48,
+          "prompt_tokens": 22,
+          "total_tokens": 70,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        },
+        "completionTokens": 48,
+        "promptTokens": 22,
+        "decodeTokensPerSecond": 3.98,
+        "endToEndTokensPerSecond": 2.87
+      },
+      "warmThirdToken": {
+        "firstTokenMs": 3465,
+        "elapsedMs": 9561,
+        "chunks": 25,
+        "text": "Local models keep data private because they process and store information directly on the user's device, without sending it to external servers.",
+        "usage": {
+          "completion_tokens": 26,
+          "prompt_tokens": 19,
+          "total_tokens": 45,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        },
+        "completionTokens": 26,
+        "promptTokens": 19,
+        "decodeTokensPerSecond": 4.27,
+        "endToEndTokensPerSecond": 2.72
+      },
+      "promptProcessing": {
+        "elapsedMs": 46974,
+        "promptTokens": 561,
+        "promptTokensPerSecond": 12.912742522192827,
+        "predictedTokens": 8,
+        "predictedTokensPerSecond": 3.8513595299140597
+      },
+      "process": {
+        "idleWorkingSetGb": 15.49,
+        "peakWorkingSetGb": 15.51,
+        "peakPrivateGb": 8.82,
+        "cpuSecondsDuringMeasurements": 422.3,
+        "averageCpuPercentOfOneCore": 450
+      },
+      "status": "measured",
+      "finishedAt": "2026-12-20T19:45:21.034Z"
+    }
+  ],
+  "notes": [],
+  "finishedAt": "2026-12-20T19:45:21.035Z"
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "kiln.v0.0.3-builder-debug.v1",
+  "startedAt": "2026-12-22T14:03:36.313Z",
+  "model": "kiln-local",
+  "elapsedMs": 143037,
+  "usage": {
+    "completion_tokens": 593,
+    "prompt_tokens": 537,
+    "total_tokens": 1130,
+    "prompt_tokens_details": {
+      "cached_tokens": 3
+    }
+  },
+  "replyChars": 1944,
+  "replyExcerpt": "Here is the corrected HTML document:\n\n```html\n<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Pocket Plant Care</title>\n  <style>\n    body { font-family: system-ui, sans-serif; margin: 0; background: #f4faf4; color: #17321c; }\n    header { background: #1f6b3a; color: #fff; padding: 1.5rem; }\n    nav a { color: #fff; margin-right: 1rem; }\n    main { max-width: 720px; margin: 0 auto; padding: 1.5rem; }\n    section { background: #fff; border-radius: 12px; padding: 1rem 1.5rem; margin-bottom: 1rem; }\n    button { background: #1f6b3a; color: #fff; border: 0; border-radius: 8px; padding: 0.6rem 1rem; }\n  </style>\n</head>\n<body>\n  <header>\n    <h1>Pocket Plant Care</h1>\n    <nav>\n      <a href=\"#basic",
+  "candidateExtracted": true,
+  "candidateChanged": true,
+  "candidateWriteError": null,
+  "tests": {
+    "exitCode": 0,
+    "pass": 3,
+    "fail": 0,
+    "output": "✔ every internal navigation link points to an existing section id (1.6738ms)\n✔ the watered button id matches the script handler (0.5007ms)\n✔ the document has its closing body and html tags (0.7987ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 146.8174\n"
+  },
+  "finishedAt": "2026-12-22T14:05:59.633Z"
+}

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ember Roast</title>
+  <style>
+    :root {
+      --accent: #0f766e;
+      --accent-soft: #ddeceb;
+      --text: #222;
+      --light: #f8f8f8;
+    }
+    
+    body {
+      font-family: system-ui, sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+    
+    header, footer {
+      background: linear-gradient(135deg, var(--accent-soft), white);
+      padding: 2rem 1rem;
+      text-align: center;
+    }
+    
+    h1 {
+      color: var(--accent);
+      margin: 0;
+      font-size: 2.5rem;
+    }
+    
+    nav {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      padding: 1rem;
+      border-bottom: 1px solid var(--accent-soft);
+    }
+    
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    
+    a:hover, a:focus-visible {
+      text-decoration: underline;
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+    
+    section {
+      margin-bottom: 3rem;
+    }
+    
+    .card {
+      background: white;
+      border: 1px solid var(--accent-soft);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    
+    .btn:hover, .btn:focus-visible {
+      opacity: 0.9;
+      outline: 2px solid var(--accent);
+    }
+    
+    @media (max-width: 720px) {
+      nav {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      .grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ember Roast</h1>
+    <p class="tagline">Ember Roast is a coffee shop, with Menu, Opening Hours, Location and Contact.</p>
+  </header>
+  <nav aria-label="Sections">
+    <a href="#brief-section-1">Menu</a>
+    <a href="#brief-section-2">Opening Hours</a>
+    <a href="#brief-section-3">Location</a>
+    <a href="#brief-section-4">Contact</a>
+  </nav>
+  <main>
+
+    <section id="brief-section-1" aria-labelledby="brief-heading-1" style="max-width:960px;margin:0 auto;padding:2.5rem 1.25rem;border-top:1px solid rgba(0,0,0,.08)">
+      <h2 id="brief-heading-1" style="font-size:1.5rem;line-height:1.2;margin:0 0 .75rem">Menu</h2><p style="margin:0;max-width:60ch">Everything on the menu at Ember Roast: what is on offer, and what to know before ordering.</p>
+    </section>
+
+    <section id="brief-section-2" aria-labelledby="brief-heading-2" style="max-width:960px;margin:0 auto;padding:2.5rem 1.25rem;border-top:1px solid rgba(0,0,0,.08)">
+      <h2 id="brief-heading-2" style="font-size:1.5rem;line-height:1.2;margin:0 0 .75rem">Opening Hours</h2><p style="margin:0;max-width:60ch">Opening hours at Ember Roast.</p>
+    </section>
+
+    <section id="brief-section-3" aria-labelledby="brief-heading-3" style="max-width:960px;margin:0 auto;padding:2.5rem 1.25rem;border-top:1px solid rgba(0,0,0,.08)">
+      <h2 id="brief-heading-3" style="font-size:1.5rem;line-height:1.2;margin:0 0 .75rem">Location</h2><p style="margin:0;max-width:60ch">Directions to Ember Roast.</p>
+    </section>
+
+    <section id="brief-section-4" aria-labelledby="brief-heading-4" style="max-width:960px;margin:0 auto;padding:2.5rem 1.25rem;border-top:1px solid rgba(0,0,0,.08)">
+      <h2 id="brief-heading-4" style="font-size:1.5rem;line-height:1.2;margin:0 0 .75rem">Contact</h2><p style="margin:0;max-width:60ch">Get in touch with Ember Roast: say what you need and how to reply.</p>
+      <form id="contact-form" method="post" style="display:grid;gap:.75rem;max-width:32rem;margin:1.5rem 0 0">
+        <div style="display:grid;gap:.3rem">
+          <label for="contact-name" style="font-size:.85rem;color:#5c6673">Name</label>
+          <input id="contact-name" name="name" type="text" autocomplete="name" required style="width:100%;padding:.65rem .8rem;font:inherit;color:#1c2128;background:#fff;border:1px solid rgba(28,33,40,.18);border-radius:10px">
+        </div>
+        <div style="display:grid;gap:.3rem">
+          <label for="contact-email" style="font-size:.85rem;color:#5c6673">Email</label>
+          <input id="contact-email" name="email" type="email" autocomplete="email" required style="width:100%;padding:.65rem .8rem;font:inherit;color:#1c2128;background:#fff;border:1px solid rgba(28,33,40,.18);border-radius:10px">
+        </div>
+        <div style="display:grid;gap:.3rem">
+          <label for="contact-message" style="font-size:.85rem;color:#5c6673">Message</label>
+          <textarea id="contact-message" name="message" rows="4" required style="width:100%;padding:.65rem .8rem;font:inherit;color:#1c2128;background:#fff;border:1px solid rgba(28,33,40,.18);border-radius:10px;resize:vertical"></textarea>
+        </div>
+        <div><button type="submit" style="padding:.7rem 1.15rem;font:inherit;font-weight:650;color:#fff;background:#0f766e;border:1px solid #0f766e;border-radius:10px;cursor:pointer">Send message</button></div>
+      </form>
+      <p id="contact-status" role="status" aria-live="polite" style="margin:1rem 0 0;max-width:32rem;font-size:.9rem;line-height:1.5" hidden></p>
+      <script>
+        (function () {
+          var form = document.getElementById('contact-form');
+          var status = document.getElementById('contact-status');
+          if (!form || !status) return;
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var button = form.querySelector('button[type="submit"]');
+            status.textContent = 'This form is not connected to an inbox yet, so nothing was sent. Everything you wrote is still in the fields, ready to copy.';
+            status.hidden = false;
+            if (button) {
+              button.disabled = true;
+              button.textContent = 'Not connected yet';
+            }
+          });
+        })();
+      </script>
+    </section>
+  </main>
+  <footer>
+    <p>&copy; Ember Roast</p>
+  </footer>
+</body>
+</html>
