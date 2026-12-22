@@ -4,8 +4,10 @@ Kiln starts from `Qwen/Qwen3-14B-Base` (Apache-2.0, revision
 `0b0bd3732e2c374d483664439ea334928b65f304`), not an instruction-tuned model,
 and adapts it in controlled stages. Nothing starts from random weights. Every
 dataset and checkpoint is reproducible and traceable. **No Kiln-trained weights
-exist yet**: training, merging and export are blocked by missing CUDA hardware
-and missing llama.cpp tools on the current machine.
+exist yet**: this laptop has no CUDA GPU, so v0.0.4 training is prepared for
+Kaggle's free T4 (`training/kaggle/kiln_sft_dpo.ipynb`, not run yet). Merge and
+export run locally; `llama-export-lora` and `convert_lora_to_gguf.py` are not
+installed in `~/.kiln/tools/llama` yet.
 
 ## Stage 0 — Base integration
 
@@ -25,9 +27,11 @@ uncertainty) against the unmodified base. Save the report as
 `eval/baseline-results/base-qwen3-14b.json` and keep it immutable. A separate
 12-task `eval/identity-suite.json` measures Kiln identity from `kiln-persona-v2`.
 
-Current records: `eval/baseline-results/latest.json` and
-`eval/identity-results/latest.json` are both `status: "not_run"` with reason
-`runtime_unreachable` (model/runtime absent). No scores are invented.
+Current records: the measured v0.0.3 base reports are immutable in
+`eval/baseline-results/base-qwen3-14b.json` (20/24) and
+`eval/identity-results/base-qwen3-14b.json` (7/12); `latest.json` is the last
+run (128-token cap, CPU-only). See `docs/BASELINE_FINDINGS.md`. No scores are
+invented.
 
 ## Stage 2 — Data preparation
 
@@ -37,13 +41,17 @@ Current records: `eval/baseline-results/latest.json` and
   provenance, consent for user data, deduplication, secret/PII scanning and
   evaluation contamination checks.
 - Identity datasets (own-authored, `Kiln-Owned-1.0`, `human_authored`):
-  - `training/adapt/data/identity/kiln_identity_sft.jsonl` — 40 multi-turn
-    conversations (36 train / 4 validation), English and Arabic, covering
+  - `training/adapt/data/identity/kiln_identity_sft.jsonl` — 50 multi-turn
+    conversations (44 train / 6 validation), English and Arabic, covering
     introduction, boundaries, criticism, debugging, ambiguity, uncertainty,
-    teaching, web apps, maths, programming and software building.
-  - `training/adapt/data/identity/kiln_identity_dpo.jsonl` — 20 reviewed
+    teaching, web apps, maths, programming and software building. Revision
+    `v3-2026-12-22` adds `id-sft-041`..`050` targeting the measured v0.0.3
+    weaknesses: fabricated test results, repetition loops, invented Arabic
+    persona and Arabic switching to English.
+  - `training/adapt/data/identity/kiln_identity_dpo.jsonl` — 28 reviewed
     chosen/rejected preference pairs (English and Arabic) for honesty,
-    concision, verification, debugging and Kiln identity.
+    concision, verification, debugging and Kiln identity, including
+    `id-dpo-021`..`028` for the same weaknesses.
 - Prep commands:
 
 ```bash
@@ -77,7 +85,20 @@ Dry-run check:
 python -m training.adapt.train_sft --data training/adapt/outputs/identity/sft.jsonl --output training/adapt/outputs/runs/kiln-sft --dry-run
 ```
 
-Real run (CUDA GPU required; ~10–16 GB VRAM for QLoRA 14B, not measured here):
+Real run, prepared for **Kaggle's free T4** (`training/kaggle/kiln_sft_dpo.ipynb`,
+not run yet): one 16 GB T4, 4-bit NF4 QLoRA, fp16 compute (T4 has no bf16),
+gradient checkpointing, max sequence 1024, batch 1 x accumulation 8, loss
+logged every step, adapter-only checkpoints every few steps under
+`/kaggle/working`, automatic resume, then DPO on the SFT adapter in the same
+notebook. Tier settings are in `training/kaggle/tiers.json`; exact steps are in
+`training/kaggle/README.md`. Estimated on one T4: SFT 15–45 min, DPO 10–30 min,
+peak VRAM ~11–14 GB (estimates, not measured).
+
+What cannot run on Kaggle: the full 14B merge and quantisation (about 60 GB RAM,
+~45 GB disk), runs longer than the 12 h session cap or the ~30 h weekly quota,
+and official frozen-suite evaluation. The notebook output is an adapter only.
+
+Fallback on a CUDA machine with the repository trainer (bf16):
 
 ```bash
 pip install torch transformers peft trl bitsandbytes datasets accelerate
@@ -94,7 +115,22 @@ pairs; `training/adapt/train_dpo.py` uses the SFT adapter with a DPO beta of
 python -m training.adapt.train_dpo --data training/adapt/outputs/identity/dpo.jsonl --config training/adapt/configs/qwen3-14b-lora.json --output training/adapt/outputs/runs/kiln-dpo --dry-run
 ```
 
-## Stage 6 — Merge, export and quantise (new)
+## Stage 6 — Merge, export and quantise
+
+For v0.0.4 use `training/kaggle/merge_and_export_local.py` after downloading
+the Kaggle adapter (`training/kaggle/README.md`):
+
+```bash
+python -m training.kaggle.merge_and_export_local --tier main-14b --adapter training/adapt/outputs/runs/kiln-dpo --dry-run
+# main 14B low-RAM path (~12 GB RAM; needs llama-export-lora + convert_lora_to_gguf.py + pinned base GGUFs)
+python -m training.kaggle.merge_and_export_local --tier main-14b --adapter training/adapt/outputs/runs/kiln-dpo --method gguf-lora --llama-cpp-dir /path/to/llama.cpp
+# main 14B high-RAM path (~60 GB RAM, ~45 GB disk) or small tiers 1.7B (~8 GB) / 0.6B (~3 GB)
+python -m training.kaggle.merge_and_export_local --tier main-14b --adapter training/adapt/outputs/runs/kiln-dpo --method hf-merge --llama-cpp-dir /path/to/llama.cpp
+```
+
+A 14B LoRA cannot be applied to 1.7B / 0.6B bases; those tiers train their own
+adapters with `KILN_TIER=small-1.7b` / `minimal-0.6b` and export with
+`--tier small-1.7b --method hf-merge` / `--tier minimal-0.6b --method hf-merge`.
 
 - `training/adapt/merge_adapter.py` merges the PEFT adapter into the pinned
   base with `merge_and_unload`, saves safetensors and writes `provenance.json`.
@@ -128,6 +164,9 @@ python -m training.adapt.export_gguf --merged runs/kiln-merged --output runs/kil
 
 ## Stage 8 — Smaller tiers (planned)
 
-After an accepted Kiln checkpoint exists, distil into smaller Qwen3 dense
-models (Kiln Small, Kiln Minimal) and evaluate identity plus capability suites.
-No smaller tier has been trained or measured yet.
+No smaller tier has been trained, merged or measured yet. `tiers.json` pins
+candidate Apache-2.0 bases (`Qwen/Qwen3-1.7B-Base` rev `ea980cb0…` for Kiln
+Small, `Qwen/Qwen3-0.6B-Base` rev `da87bfb6…` for Kiln Minimal); the notebook
+trains a separate adapter per tier on the same data, and local `hf-merge` export
+fits this laptop (~8 GB / ~3 GB RAM). Distillation from an accepted 14B Kiln
+checkpoint remains a later step after those weights exist and are evaluated.

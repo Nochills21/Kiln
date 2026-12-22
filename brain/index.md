@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-12-22T14:24:52.643Z._
+_Auto-generated. Last updated 2026-12-22T14:52:08.046Z._
 
 - [account-deletion](pages/account-deletion.md) — category: decision | ## Route
 - [advanced-reasoning-patch-004](pages/advanced-reasoning-patch-004.md) — category: decision | tags: [reasoning, engine, evaluation, logic] | ---
@@ -35,6 +35,7 @@ _Auto-generated. Last updated 2026-12-22T14:24:52.643Z._
 - [headless-runtime-verification](pages/headless-runtime-verification.md) — category: decision | tags: [verification, runtime, browser] | ## What was decided
 - [health-and-error-alerts](pages/health-and-error-alerts.md) — category: decision | ## `/health`
 - [inner-loop-verification](pages/inner-loop-verification.md) — category: decision | tags: [verification, checkpoints, git, static-analysis, agent] | <!-- compiled_truth -->
+- [kaggle-v004-training](pages/kaggle-v004-training.md) — category: decision | tags: [training, kaggle, v0.0.4, qlora] | Kiln v0.0.4 trains on Kaggle's free GPU because this laptop has no CUDA GPU (Radeon 840M iGPU).
 - [kiln-model-base-strategy](pages/kiln-model-base-strategy.md) — category: ? | status: archived | Kiln's model will start from a permissive (Apache 2.0), well-documented open-weight base and be adapted with continued pretraining and fine-
 - [kiln-model-stack](pages/kiln-model-stack.md) — category: ? | status: archived | # Kiln model stack
 - [kiln-personality-app-builder](pages/kiln-personality-app-builder.md) — category: decision | tags: [personality, app-builder, worker] | ## What was decided

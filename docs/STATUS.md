@@ -1,6 +1,7 @@
 # Kiln implementation status
 
-Updated: 2026-12-22 (v0.0.3 real runtime and measured baseline pass). This file
+Updated: 2026-12-22 (v0.0.3 real runtime and measured baseline pass; v0.0.4 Kaggle
+training prepared, not run). This file
 separates what is implemented, what is tested with automated checks, what was
 measured with a real model, and what is still blocked. **Kiln is not a
 complete product**, and no Kiln-trained weights exist yet.
@@ -20,7 +21,9 @@ complete product**, and no Kiln-trained weights exist yet.
   `npm run runtime:doctor` READY; serves alias `kiln-local` on loopback
   `127.0.0.1:18080`.
 - **Adapted checkpoint:** none. No training, merge or quantisation run has
-  happened (no CUDA GPU); that is v0.0.4.
+  happened (no CUDA GPU). v0.0.4 training is prepared for Kaggle's free T4 in
+  `training/kaggle/kiln_sft_dpo.ipynb` with local merge/export in
+  `training/kaggle/merge_and_export_local.py`; the notebook is not executed yet.
 
 ## Measured with the real base model (2026-12-22)
 
@@ -71,9 +74,12 @@ All on AMD Ryzen AI 7 445 (6 cores), 29.69 GB RAM, Windows 11, **CPU-only**
 - **Identity v2** (`intelligence/personality.mjs`,
   `PERSONALITY_VERSION = 'kiln-persona-v2'`): values, voice, boundaries,
   teaching, builder and Arabic rules. Spec in `docs/KILN_PERSONALITY.md`.
-- **Identity training data** (`training/adapt/data/identity/`): 40 multi-turn
-  SFT conversations (English + Arabic, 36 train / 4 validation) and 20
-  human-authored DPO pairs, prepared by `npm run data:identity` (40/40, 20/20).
+- **Identity training data** (`training/adapt/data/identity/`): 50 multi-turn
+  SFT conversations (English + Arabic, 44 train / 6 validation) and 28
+  human-authored DPO pairs, prepared by `npm run data:identity` (50/50, 28/28).
+  Revision `v3-2026-12-22` adds 10 SFT and 8 DPO records targeting the measured
+  v0.0.3 weaknesses (fabricated test results, repetition loops, invented
+  Arabic persona, Arabic switching to English).
 - **Chat UI** (`public/app.js` and peers): history, rename/delete, regenerate,
   edit/resend, copy-code, mode selector, setup card, Listen/pause/stop voice
   controls, microphone record and transcribe, text-only fallback with toast.
@@ -99,7 +105,12 @@ All on AMD Ryzen AI 7 445 (6 cores), 29.69 GB RAM, Windows 11, **CPU-only**
   `tests/skill-workspace-adapter.test.mjs`) fail with OS `EPERM` because this
   shell session cannot create symlinks. Tests were not modified in v0.0.3.
 - `npm run test:browser` → 25/25 pass.
-- `npm run data:identity` → 40/40 SFT, 20/20 DPO.
+- `npm run data:identity` → 50/50 SFT, 28/28 DPO.
+- `python -m unittest discover -s training/kaggle/tests -t .` → 12 tests pass
+  (Kaggle helpers, tier pins, data targets, export plans, dataset builder).
+- `python -m training.kaggle.merge_and_export_local --tier main-14b --dry-run`
+  → exit 0 with blockers listed (no adapter, missing llama.cpp tools, Q5/Q6 base
+  GGUFs missing). No real merge or export run.
 - `node scripts/eval-measured-check.mjs` → `EVAL MEASURED OK baseline=24 identity=12 model=kiln-local`.
 - `node scripts/eval-honesty-check.mjs` → `EVAL RECORDS HONEST ...`.
 - `npm run runtime:doctor` / `npm run audio:doctor` → READY with the local
@@ -108,8 +119,11 @@ All on AMD Ryzen AI 7 445 (6 cores), 29.69 GB RAM, Windows 11, **CPU-only**
 
 ## Not done or blocked
 
-- **Trained weights:** no SFT/DPO run, no merged checkpoint, no Kiln-made GGUF
-  (needs a CUDA GPU; v0.0.4). No GPU offload or VRAM measurement.
+- **Trained weights:** no SFT/DPO run, no merged checkpoint, no Kiln-made GGUF.
+  The v0.0.4 Kaggle notebook (Qwen3-14B-Base pinned, 4-bit QLoRA, SFT then DPO,
+  resumable checkpoints, loss per step, adapter zip) is prepared and
+  structurally checked only; it has not been run on Kaggle (no Kaggle account or
+  GPU here). No GPU offload or VRAM measurement.
 - **Voice with a physical microphone:** blocked (no microphone on this
   machine); the real chain was verified with a virtual microphone only.
   whisper.cpp `ggml-small.bin` came from upstream `main` without a pinned
@@ -122,7 +136,9 @@ All on AMD Ryzen AI 7 445 (6 cores), 29.69 GB RAM, Windows 11, **CPU-only**
   test results, invented Arabic persona, Arabic-to-English switch, explicit
   uncertainty missing, chatty assistant tone. Targets in
   `docs/BASELINE_FINDINGS.md`.
-- **Smaller tiers:** Kiln Small and Kiln Minimal are not built or trained.
+- **Smaller tiers:** Kiln Small 1.7B and Kiln Minimal 0.6B bases are pinned in
+  `training/kaggle/tiers.json` and local export plans exist, but no tier adapter
+  is trained, merged or measured.
 - **Hosted chat:** the Cloudflare Worker cannot reach loopback, so hosted
   `/api/chat` stays 503 by design; local chat needs `runtime:serve`.
 - **Clean-machine install validation** is still pending; screenshots of the

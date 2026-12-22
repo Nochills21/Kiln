@@ -1,10 +1,12 @@
 # Kiln next steps (handoff)
 
 Updated: 2026-12-22. Every command below is run from the repository root.
-Status after v0.0.3: **step 1 (base runtime and measured evals) and step 4
-(real whisper.cpp + Piper voice, Arabic included, virtual microphone only) are
-done on this machine**; step 2–3 (training, merge, export) are still blocked
-because there is no CUDA GPU. Step 4's physical-microphone check stays open.
+Status after v0.0.3 and the v0.0.4 Kaggle preparation: **step 1 (base runtime
+and measured evals) and step 4 (real whisper.cpp + Piper voice, Arabic
+included, virtual microphone only) are done on this machine**. Steps 2–3
+(training on Kaggle's free GPU, then local merge/export) are prepared but not
+run: this laptop has no CUDA GPU (Radeon 840M iGPU). Step 4's
+physical-microphone check stays open.
 Results: `docs/BASELINE_FINDINGS.md`, `docs/PERFORMANCE.md`,
 `docs/TEST_REPORT.md`, `GATES.md` (v0.0.3 ledger).
 
@@ -36,11 +38,52 @@ cp eval/baseline-results/latest.json eval/baseline-results/base-qwen3-14b.json
 npm run eval:identity             # writes eval/identity-results/latest.json
 ```
 
-## 2. Train Kiln adapters (needs a CUDA GPU)
+## 2. Train Kiln adapters on Kaggle's free GPU (prepared 2026-12-22; not run yet)
+
+Decision: training uses Kaggle's free GPU because this laptop has no CUDA GPU.
+As of 2026-12-22 the free GPU is **GPU T4 x2** (two 16 GB T4 cards, 29 GB RAM);
+the P100 was retired 2026-09-15. Quota is about **30 GPU hours/week**, a session
+is capped at **12 hours**, and saved `/kaggle/working` is 20 GB. Full steps are
+in `training/kaggle/README.md`.
+
+1. Build and upload the repo dataset (text/data only, no weights); it needs a
+   phone-verified Kaggle account with GPU enabled and Internet ON.
 
 ```bash
-pip install torch transformers peft trl bitsandbytes datasets accelerate
 npm run data:identity
+python training/kaggle/prepare_kaggle_data.py --kaggle-user <your-kaggle-username>
+# upload training/kaggle/dist/kiln-v004-data as Kaggle dataset kiln-v004-data
+```
+
+2. Open `training/kaggle/kiln_sft_dpo.ipynb` on Kaggle, add `kiln-v004-data` as
+   input, set **Accelerator = GPU T4 x2** and **Internet = ON**. The notebook
+   installs `transformers`, `trl`, `peft`, `bitsandbytes`, `datasets`,
+   `accelerate`, `safetensors` and `matplotlib`; it pins
+   `Qwen/Qwen3-14B-Base` rev `0b0bd372…` (public Apache-2.0, no token needed;
+   optional Kaggle Secret `HF_TOKEN`), uses 4-bit NF4 QLoRA with fp16 compute,
+   gradient checkpointing, batch 1 x accumulation 8, max sequence 1024, logs
+   loss every step, saves resumable checkpoints and resumes automatically, and
+   runs DPO on the SFT adapter. Set `KILN_TIER=small-1.7b` or
+   `KILN_TIER=minimal-0.6b` to train a separate low-RAM tier adapter.
+3. Download `kiln-v0.0.4-adapter.zip` from the output (or save the output as a
+   Kaggle dataset) and unzip the final adapter into
+   `training/adapt/outputs/runs/kiln-dpo`.
+
+Expected (estimates, not measured): install 2–5 min, base download 10–30 min,
+SFT 15–45 min, DPO 10–30 min on one T4; peak VRAM about 11–14 GB; total under
+about 2 GPU hours. The notebook records measured time and peak VRAM in
+`training-summary.json`.
+
+What cannot run on Kaggle: the full 14B merge and quantisation (about 60 GB
+RAM, ~45 GB disk), runs longer than 12 hours or the weekly quota (resume from
+attached output checkpoints instead), and official frozen-suite evaluation
+(needs the merged GGUF on the local llama.cpp runtime). The base model cache
+is not saved between sessions.
+
+Fallback on a CUDA machine (repo scripts, bf16 config in
+`training/adapt/configs/qwen3-14b-lora.json`):
+
+```bash
 python -m training.adapt.train_sft --data training/adapt/outputs/identity/sft.jsonl --output training/adapt/outputs/runs/kiln-sft
 python -m training.adapt.train_dpo --data training/adapt/outputs/identity/dpo.jsonl --config training/adapt/configs/qwen3-14b-lora.json --output training/adapt/outputs/runs/kiln-dpo
 ```
@@ -48,19 +91,57 @@ python -m training.adapt.train_dpo --data training/adapt/outputs/identity/dpo.js
 Only accept an adapter after comparing it with the base baseline using the
 same suite hashes (`training/adapt/checkpoints.py` approval gate).
 
-## 3. Merge, export and quantise
+## 3. Merge, export and quantise locally
+
+Dry-run the local export plan now (works without torch/peft/llama.cpp):
 
 ```bash
+python -m training.kaggle.merge_and_export_local --tier main-14b \
+  --adapter training/adapt/outputs/runs/kiln-dpo --dry-run
+```
+
+Main 14B, low-RAM path (`gguf-lora`, about 12 GB RAM; needs pinned base
+Q4_K_M/Q5_K_M/Q6_K GGUFs and llama.cpp with `convert_lora_to_gguf.py` and
+`llama-export-lora`):
+
+```bash
+python -m training.kaggle.merge_and_export_local --tier main-14b \
+  --adapter training/adapt/outputs/runs/kiln-dpo --method gguf-lora \
+  --llama-cpp-dir /path/to/llama.cpp
+```
+
+Main 14B, high-RAM path (`hf-merge`, about 60 GB RAM and ~45 GB disk; use a
+64 GB machine, not this 29.7 GB laptop) or repo scripts:
+
+```bash
+python -m training.kaggle.merge_and_export_local --tier main-14b \
+  --adapter training/adapt/outputs/runs/kiln-dpo --method hf-merge \
+  --llama-cpp-dir /path/to/llama.cpp
 export KILN_LLAMA_CPP_DIR=/path/to/llama.cpp
-python -m training.adapt.merge_adapter --adapter training/adapt/outputs/runs/kiln-dpo --output training/adapt/outputs/runs/kiln-merged --dry-run
 python -m training.adapt.merge_adapter --adapter training/adapt/outputs/runs/kiln-dpo --output training/adapt/outputs/runs/kiln-merged
 python -m training.adapt.export_gguf --merged training/adapt/outputs/runs/kiln-merged --output training/adapt/outputs/runs/kiln-gguf --quants Q4_K_M,Q5_K_M,Q6_K
 ```
 
-Point `KILN_MODEL_PATH` / `KILN_LLAMA_MODEL_PATH` at the chosen Kiln GGUF,
-re-run both eval suites on every quantised variant, and record measured
-loading time, time to first token, tokens/second, peak RAM/VRAM and quality in
-`docs/PERFORMANCE.md`. Never commit weights.
+Low-RAM tiers (separate adapters trained from the same data; a 14B LoRA does
+not fit these bases). Small 1.7B needs ~8 GB RAM, Minimal 0.6B ~3 GB RAM;
+install `torch transformers peft safetensors` and point at a llama.cpp checkout
+with `convert_hf_to_gguf.py` and `llama-quantize`:
+
+```bash
+python -m training.kaggle.merge_and_export_local --tier small-1.7b \
+  --adapter training/adapt/outputs/runs/kiln-small-1.7b-dpo \
+  --llama-cpp-dir /path/to/llama.cpp
+python -m training.kaggle.merge_and_export_local --tier minimal-0.6b \
+  --adapter training/adapt/outputs/runs/kiln-minimal-0.6b-dpo \
+  --llama-cpp-dir /path/to/llama.cpp
+```
+
+Outputs default to `~/.kiln/models/gguf/kiln-v0.0.4/<tier>` and never enter
+Git. Point `KILN_MODEL_PATH` / `KILN_LLAMA_MODEL_PATH` at the chosen Kiln GGUF,
+re-run both eval suites on every quantised variant (document the output cap;
+consider 512 tokens), and record measured loading time, time to first token,
+tokens/second, peak RAM/VRAM and quality in `docs/PERFORMANCE.md`. Never commit
+weights.
 
 ## 4. Local voice (done in v0.0.3 with a virtual microphone; physical mic open)
 

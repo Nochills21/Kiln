@@ -1,0 +1,147 @@
+{
+  "schema": "kiln.kaggle-tiers.v1",
+  "updated": "2026-12-22",
+  "notes": [
+    "The main tier matches model/manifest.json exactly. Adapters and merged weights never enter Git.",
+    "Smaller tiers are separate Qwen3 dense bases with their own adapters: a 14B LoRA cannot be applied to 1.7B or 0.6B because the tensor shapes differ.",
+    "Revisions and licences were read from the Hugging Face model API on 2026-12-22. These two small tiers are not yet in model/manifest.json and are not downloaded or evaluated here.",
+    "Training defaults target one 16 GB NVIDIA T4 (Kaggle's current free GPU; P100 was retired on 2026-09-15): 4-bit NF4 QLoRA, fp16 compute, gradient checkpointing, batch 1 with accumulation, short sequences."
+  ],
+  "tiers": {
+    "main-14b": {
+      "label": "Kiln main (Qwen3-14B-Base)",
+      "modelName": "kiln-v0.0.4",
+      "base": {
+        "id": "Qwen/Qwen3-14B-Base",
+        "revision": "0b0bd3732e2c374d483664439ea334928b65f304",
+        "license": "Apache-2.0",
+        "manifestPinned": true
+      },
+      "adapterDir": "training/adapt/outputs/runs/kiln-dpo",
+      "lora": {
+        "r": 16,
+        "alpha": 32,
+        "dropout": 0.05,
+        "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+      },
+      "sft": {
+        "epochs": 2,
+        "perDeviceBatchSize": 1,
+        "gradientAccumulationSteps": 8,
+        "learningRate": 0.0001,
+        "scheduler": "cosine",
+        "warmupRatio": 0.03,
+        "maxSeqLength": 1024,
+        "saveSteps": 3,
+        "seed": 42
+      },
+      "dpo": {
+        "beta": 0.1,
+        "epochs": 1,
+        "learningRate": 0.000005,
+        "maxPromptLength": 512,
+        "maxSeqLength": 1024,
+        "perDeviceBatchSize": 1,
+        "gradientAccumulationSteps": 8,
+        "saveSteps": 2,
+        "seed": 42
+      },
+      "quantizations": ["Q4_K_M", "Q5_K_M", "Q6_K"],
+      "localExport": {
+        "preferredMethod": "gguf-lora",
+        "peakRamGb": {"gguf-lora": 12, "hf-merge": 60},
+        "notes": "gguf-lora converts the adapter to GGUF and merges it into each pinned base quant GGUF with llama-export-lora. The HF merge path needs about 60 GB RAM on this machine, so it does not fit a 29.7 GB laptop."
+      }
+    },
+    "small-1.7b": {
+      "label": "Kiln Small candidate (Qwen3-1.7B-Base)",
+      "modelName": "kiln-small-v0.0.4",
+      "base": {
+        "id": "Qwen/Qwen3-1.7B-Base",
+        "revision": "ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+        "license": "Apache-2.0",
+        "manifestPinned": false
+      },
+      "adapterDir": "training/adapt/outputs/runs/kiln-small-1.7b-dpo",
+      "lora": {
+        "r": 16,
+        "alpha": 32,
+        "dropout": 0.05,
+        "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+      },
+      "sft": {
+        "epochs": 3,
+        "perDeviceBatchSize": 1,
+        "gradientAccumulationSteps": 8,
+        "learningRate": 0.0001,
+        "scheduler": "cosine",
+        "warmupRatio": 0.03,
+        "maxSeqLength": 1024,
+        "saveSteps": 3,
+        "seed": 42
+      },
+      "dpo": {
+        "beta": 0.1,
+        "epochs": 1,
+        "learningRate": 0.000005,
+        "maxPromptLength": 512,
+        "maxSeqLength": 1024,
+        "perDeviceBatchSize": 1,
+        "gradientAccumulationSteps": 8,
+        "saveSteps": 2,
+        "seed": 42
+      },
+      "quantizations": ["Q4_K_M", "Q5_K_M", "Q6_K"],
+      "localExport": {
+        "preferredMethod": "hf-merge",
+        "peakRamGb": {"hf-merge": 8},
+        "notes": "A 1.7B bf16 merge fits the 29.7 GB laptop (~4 GB base + ~4 GB merged, plus overhead). Export is a separate Kiln Small candidate, not a distillation of the 14B model."
+      }
+    },
+    "minimal-0.6b": {
+      "label": "Kiln Minimal candidate (Qwen3-0.6B-Base)",
+      "modelName": "kiln-minimal-v0.0.4",
+      "base": {
+        "id": "Qwen/Qwen3-0.6B-Base",
+        "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+        "license": "Apache-2.0",
+        "manifestPinned": false
+      },
+      "adapterDir": "training/adapt/outputs/runs/kiln-minimal-0.6b-dpo",
+      "lora": {
+        "r": 16,
+        "alpha": 32,
+        "dropout": 0.05,
+        "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+      },
+      "sft": {
+        "epochs": 4,
+        "perDeviceBatchSize": 1,
+        "gradientAccumulationSteps": 8,
+        "learningRate": 0.0002,
+        "scheduler": "cosine",
+        "warmupRatio": 0.03,
+        "maxSeqLength": 1024,
+        "saveSteps": 3,
+        "seed": 42
+      },
+      "dpo": {
+        "beta": 0.1,
+        "epochs": 1,
+        "learningRate": 0.000005,
+        "maxPromptLength": 512,
+        "maxSeqLength": 1024,
+        "perDeviceBatchSize": 1,
+        "gradientAccumulationSteps": 8,
+        "saveSteps": 2,
+        "seed": 42
+      },
+      "quantizations": ["Q4_K_M", "Q5_K_M", "Q6_K"],
+      "localExport": {
+        "preferredMethod": "hf-merge",
+        "peakRamGb": {"hf-merge": 3},
+        "notes": "A 0.6B bf16 merge fits the 29.7 GB laptop easily (~1.2 GB base + ~1.2 GB merged). Export is a separate Kiln Minimal candidate, not a distillation of the 14B model."
+      }
+    }
+  }
+}

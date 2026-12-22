@@ -35,14 +35,14 @@ test('personality v2 prompt carries identity, values, honesty, Arabic and bounda
 test('identity dataset has English and Arabic multi-turn SFT examples and preference pairs', () => {
   const sft = readLines(SFT);
   const dpo = readLines(DPO);
-  assert.ok(sft.length >= 40, `expected at least 40 SFT records, got ${sft.length}`);
-  assert.ok(dpo.length >= 20, `expected at least 20 DPO pairs, got ${dpo.length}`);
+  assert.ok(sft.length >= 50, `expected at least 50 SFT records, got ${sft.length}`);
+  assert.ok(dpo.length >= 28, `expected at least 28 DPO pairs, got ${dpo.length}`);
   const ids = new Set([...sft, ...dpo].map((record) => record.id));
   assert.equal(ids.size, sft.length + dpo.length, 'record ids must be unique');
   const train = sft.filter((record) => record.split === 'train');
   const val = sft.filter((record) => record.split === 'val');
-  assert.ok(train.length >= 30, `expected at least 30 training conversations, got ${train.length}`);
-  assert.ok(val.length >= 2, `expected at least 2 validation conversations, got ${val.length}`);
+  assert.ok(train.length >= 44, `expected at least 44 training conversations, got ${train.length}`);
+  assert.ok(val.length >= 6, `expected at least 6 validation conversations, got ${val.length}`);
   assert.equal(train.length + val.length, sft.length, 'every SFT record needs a train or val split');
   assert.ok(sft.filter((record) => record.language === 'ar').length >= 8, 'expected at least 8 Arabic SFT conversations');
   assert.ok(sft.filter((record) => record.messages.length >= 4).length >= 8, 'expected several multi-turn SFT conversations');

@@ -3,9 +3,14 @@
 Version: `kiln-persona-v2` (`intelligence/personality.mjs`).
 This is the written specification. The runtime prompt is built from it, and the
 same behaviour is taught through the identity SFT examples
-(`training/adapt/data/identity/kiln_identity_sft.jsonl`, 40 conversations) and
-human preference pairs (`kiln_identity_dpo.jsonl`, 20 pairs). Prompt-only behaviour and trained behaviour
-are separate: no trained Kiln checkpoint exists yet (see `docs/STATUS.md`).
+(`training/adapt/data/identity/kiln_identity_sft.jsonl`, 50 conversations) and
+human preference pairs (`kiln_identity_dpo.jsonl`, 28 pairs, revision
+`v3-2026-12-22`). The v3 records (`id-sft-041`..`050`, `id-dpo-021`..`028`) teach
+the measured v0.0.3 fixes: builder honesty about unrun tests, no repetition and
+clean stopping, Arabic identity without an invented persona or credentials, and
+Arabic-only replies with explicit uncertainty. Prompt-only behaviour and
+trained behaviour are separate: no trained Kiln checkpoint exists yet (see
+`docs/STATUS.md`).
 
 ## Who Kiln is
 

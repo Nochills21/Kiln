@@ -21,7 +21,8 @@ const legacyPaths = [
   'worker/synthesis.js', 'public/embed-worker.js', 'public/model', 'public/vendor/transformers.min.js',
   'training/scratch', 'training/kiln_cpt', 'training/kiln_sft', 'training/kiln_code', 'training/kacf',
   'training/train', 'training/configs', 'training/scripts', 'training/export', 'training/benchmarks',
-  'training/windows', 'training/kaggle', 'training/tests',
+  // training/kaggle was repurposed in v0.0.4 for the Kaggle training notebook.
+  'training/windows', 'training/tests',
 ];
 
 const requiredDocs = [

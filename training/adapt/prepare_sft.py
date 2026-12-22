@@ -53,6 +53,8 @@ def prepare_sft(records: list[dict[str, Any]], *, eval_prompts: list[str] | None
                     "source_id": record.get("source_id"),
                     "licence": record.get("licence"),
                     "provenance": record.get("provenance"),
+                    "split": record.get("split"),
+                    "language": record.get("language"),
                 },
             }
         )

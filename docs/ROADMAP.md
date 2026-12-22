@@ -49,14 +49,42 @@ Full plan: `docs/MILESTONE_v0.0.3.md`. Results: `docs/BASELINE_FINDINGS.md`,
 - **Track C:** STATUS, IMPLEMENTATION_MAP, GATES, ROADMAP, README and brain
   updated with measured evidence.
 
-## v0.0.4 — first adapted checkpoint (needs a CUDA GPU)
+## v0.0.4 — first adapted checkpoint (Kaggle GPU plan prepared 2026-12-22; not trained yet)
 
-- Use the expanded data and `docs/BASELINE_FINDINGS.md` from v0.0.3.
-- QLoRA SFT and DPO on `Qwen3-14B-Base`; merge the adapter; export and
-  evaluate Q4_K_M, Q5_K_M and Q6_K.
-- Approve only with a measured report that passes the gate and does not
-  regress against the frozen base baseline; keep rollback and Apache-2.0
-  notices.
+Training moves to **Kaggle's free GPU** because this laptop has no CUDA GPU
+(AMD Radeon 840M iGPU; CPU-only runtime). No training run has started.
+
+- **Data done (2026-12-22):** 10 SFT conversations and 8 DPO pairs added to the
+  identity set (50 SFT = 44 train / 6 val, 28 DPO), matching
+  `kiln-persona-v2` and targeting the measured v0.0.3 weaknesses: fabricated
+  test results, repetition loops, invented Arabic persona, Arabic switching
+  to English. Gates pass 50/50 SFT and 28/28 DPO.
+- **Notebook prepared:** `training/kaggle/kiln_sft_dpo.ipynb` with helpers
+  (`kiln_kaggle_common.py`, `tiers.json`, `prepare_kaggle_data.py`) trains on
+  pinned `Qwen/Qwen3-14B-Base` rev `0b0bd372…` with 4-bit NF4 QLoRA, fp16
+  compute (T4 has no bf16), gradient checkpointing, max sequence 1024, batch 1
+  x accumulation 8, loss logged every step, adapter-only checkpoints under
+  `/kaggle/working`, auto-resume, SFT then DPO on the SFT adapter, and an
+  adapter zip output. Exact steps: `training/kaggle/README.md`.
+- **Local merge/export prepared:** `training/kaggle/merge_and_export_local.py`
+  plans and runs low-RAM `gguf-lora` for 14B (about 12 GB RAM; needs
+  `llama-export-lora` and `convert_lora_to_gguf.py`) or `hf-merge` on a 64 GB
+  machine, and `hf-merge` for the separate Kiln Small 1.7B / Kiln Minimal 0.6B
+  tiers (about 8 GB / 3 GB RAM).
+- **Kaggle limits recorded (2026-12-22):** free GPU is T4 x2 (16 GB each,
+  29 GB RAM); P100 retired 2026-09-15; about 30 GPU h/week; 12 h session cap;
+  20 GB saved working disk. **Cannot run on Kaggle:** full 14B merge and
+  quantisation (about 60 GB RAM, ~45 GB disk), runs longer than 12 h or the
+  weekly quota, official frozen-suite evaluation (needs local llama.cpp and
+  the merged GGUF), or persistent base-model cache. The notebook output is a
+  candidate adapter until evaluated.
+- **Not done yet:** notebook run, adapter, merged GGUF, Q4_K_M/Q5_K_M/Q6_K
+  comparison and eval scores. Needs a phone-verified Kaggle account with GPU
+  enabled and Internet ON.
+- **Next once the adapter is back:** merge locally, export Q4_K_M/Q5_K_M/Q6_K,
+  evaluate both frozen suites (bare and a new versioned prompt-applied suite;
+  never edit the frozen suites), approve only with a measured non-regressing
+  report, keep rollback and Apache-2.0 notices.
 
 ## v0.1 — small local tier and stronger builder
 

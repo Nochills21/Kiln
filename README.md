@@ -118,10 +118,13 @@ sequence and exact commands are in `docs/production.md` and
 
 ## Training
 
-See `docs/TRAINING_PLAN.md` and `training/adapt/README.md`. The pipeline runs on
-a CUDA GPU; this repository can be validated without one through `--dry-run`
-and the unit tests. Real training runs are not part of v0.0.1 on CPU-only
-hardware.
+See `docs/TRAINING_PLAN.md`, `training/adapt/README.md` and
+`training/kaggle/README.md`. Training needs a CUDA GPU; this laptop has none, so
+v0.0.4 is prepared to train on Kaggle's free T4 (`training/kaggle/kiln_sft_dpo.ipynb`,
+not run yet). Merge and GGUF export run locally with
+`training/kaggle/merge_and_export_local.py`. Without a GPU you can still run the
+dry-run plans and the unit tests, including `node --test tests/identity.test.mjs`
+and `python -m unittest discover -s training/kaggle/tests -t .`.
 
 ## Documentation
 

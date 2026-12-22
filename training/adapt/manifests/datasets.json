@@ -1,6 +1,6 @@
 {
   "schema": "kiln.dataset-registry.v1",
-  "updated": "2026-12-20",
+  "updated": "2026-12-22",
   "rules": [
     "Every source needs an exact commit/revision, a verified licence, a provenance origin and a domain.",
     "No source enters training while status is not approved.",
@@ -38,9 +38,9 @@
       "licence": "Kiln-Owned-1.0",
       "provenance": "human_authored",
       "url": "training/adapt/data/identity",
-      "revision": "v2-2026-12-20",
+      "revision": "v3-2026-12-22",
       "status": "approved",
-      "notes": "Original Kiln-authored English and Arabic multi-turn SFT examples (40 conversations: 36 train, 4 val) and human preference pairs (20 pairs) for v0.0.3. Authored and reviewed for the Kiln project; no third-party or model-generated text. Prompt-only eval sets stay isolated in eval/."
+      "notes": "Original Kiln-authored English and Arabic multi-turn SFT examples (50 conversations: 44 train, 6 val) and human preference pairs (28 pairs) for v0.0.3 and v0.0.4. v3 adds 10 SFT and 8 DPO records that target the measured v0.0.3 weaknesses: fabricated test/build results, repetition loops, an invented Arabic persona and Arabic switching to English (see docs/BASELINE_FINDINGS.md). Authored and reviewed for the Kiln project against intelligence/personality.mjs (kiln-persona-v2); no third-party or model-generated text. Prompt-only eval sets stay isolated in eval/."
     },
     {
       "id": "fineweb-edu",
