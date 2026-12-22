@@ -93,6 +93,74 @@ def verify_data_index(root: Path | str) -> list[str]:
     return problems
 
 
+DATA_ROOT_MARKERS = ("training/kaggle/tiers.json", "model/manifest.json")
+DATA_LISTING_LIMIT = 200
+
+
+def is_data_root(path: Path | str) -> bool:
+    """True when path holds the Kiln training data files (markers, not a name)."""
+    root = Path(path)
+    return all((root / marker).is_file() for marker in DATA_ROOT_MARKERS)
+
+
+def list_input_tree(root: Path | str = "/kaggle/input", limit: int = DATA_LISTING_LIMIT) -> list[str]:
+    """List what is under the Kaggle input folder for error messages."""
+    root = Path(root)
+    if not root.is_dir():
+        return [f"{root} is not a directory"]
+    entries: list[str] = []
+    for item in root.rglob("*"):
+        entries.append(item.relative_to(root).as_posix() + ("/" if item.is_dir() else ""))
+        if len(entries) >= limit:
+            entries.sort()
+            entries.append(f"... list cut at {limit} entries")
+            break
+    return sorted(entries) or ["(empty)"]
+
+
+def find_data_root(
+    input_root: Path | str = "/kaggle/input",
+    env_root: str | Path | None = None,
+    extra_roots: tuple[Path | str, ...] = (),
+) -> Path:
+    """Find the Kiln data directory by its contents, not by its folder name.
+
+    Searches under input_root for a folder holding training/kaggle/tiers.json
+    and model/manifest.json at any depth. Then checks KILN_DATA_ROOT when set,
+    then extra_roots. Raises FileNotFoundError listing what it found under
+    input_root when nothing matches.
+    """
+    import os
+
+    root = Path(input_root)
+    candidates: list[Path] = []
+    if root.is_dir():
+        for marker in root.rglob("tiers.json"):
+            if marker.parent.name == "kaggle" and marker.parents[1].name == "training":
+                candidates.append(marker.parents[2])
+    if env_root is None:
+        env_root = os.environ.get("KILN_DATA_ROOT")
+    if env_root:
+        candidates.append(Path(env_root))
+    candidates.extend(Path(p) for p in extra_roots)
+    seen: set[Path] = set()
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        if is_data_root(candidate):
+            return candidate
+    listing = "\n".join("  " + line for line in list_input_tree(root))
+    raise FileNotFoundError(
+        "Kiln data not found. Looked for a folder with training/kaggle/tiers.json and model/manifest.json "
+        f"under {root} by contents, in KILN_DATA_ROOT when set, and in the current folder.\n"
+        f"Found under {root}:\n{listing}\n"
+        "Attach the private dataset with the Kiln training files (built with training/kaggle/prepare_kaggle_data.py) "
+        "or set KILN_DATA_ROOT."
+    )
+
+
 def _encode(tokenizer: Any, text: str) -> list[int]:
     return list(tokenizer.encode(text, add_special_tokens=False))
 

@@ -60,10 +60,13 @@ Upload the zip as a **private Kaggle Dataset** named `kiln-v004-data`:
 - CLI (optional): `pip install kaggle`, put `~/.kaggle/kaggle.json`, then
   `kaggle datasets create -p training/kaggle/dist/kiln-v004-data`.
 
-In the notebook add it via **Add Input → Datasets**. The notebook finds it
-under `/kaggle/input/kiln-v004-data` or any
-`/kaggle/input/*/training/kaggle/tiers.json`; you can also set
-`KILN_DATA_ROOT`.
+In the notebook add it via **Add Input → Datasets**. The dataset folder name
+can be anything: the notebook and `kiln_kaggle_common.find_data_root` search
+`/kaggle/input` for the folder that holds `training/kaggle/tiers.json` and
+`model/manifest.json`, then fall back to `KILN_DATA_ROOT`. If nothing matches,
+the first cell stops and lists what it found under `/kaggle/input`. The
+private dataset currently attached to the run is `nobills21/kiln-dataset`
+(title "Kiln dataset").
 
 ## 2. Pinned model and Hugging Face access
 

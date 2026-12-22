@@ -20,6 +20,7 @@ from training.kaggle.kiln_kaggle_common import (  # noqa: E402
     build_sft_dataset,
     chatml_prompt,
     encode_sft_example,
+    find_data_root,
     find_latest_checkpoint,
     get_tier,
     load_jsonl,
@@ -117,6 +118,29 @@ class TierAndDatasetTests(unittest.TestCase):
         for record in [*new_sft.values(), *new_dpo.values()]:
             self.assertEqual(record["licence"], "Kiln-Owned-1.0")
             self.assertEqual(record["provenance"], "human_authored")
+
+    def test_find_data_root_uses_contents_not_folder_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            input_root = Path(tmp) / "input"
+            dataset = input_root / "kiln-dataset" / "nested" / "kiln-v004-data"
+            (dataset / "training/kaggle").mkdir(parents=True)
+            (dataset / "model").mkdir(parents=True)
+            (dataset / "training/kaggle/tiers.json").write_text("{}", encoding="utf-8")
+            (dataset / "model/manifest.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(find_data_root(input_root=input_root, env_root=""), dataset)
+
+            other = Path(tmp) / "env-data"
+            self.assertFalse(other.exists())
+            self.assertEqual(find_data_root(input_root=Path(tmp) / "no-input", env_root=str(dataset)), dataset)
+
+            empty_input = Path(tmp) / "empty-input"
+            (empty_input / "kiln-dataset").mkdir(parents=True)
+            (empty_input / "kiln-dataset" / "notes.txt").write_text("x", encoding="utf-8")
+            with self.assertRaises(FileNotFoundError) as caught:
+                find_data_root(input_root=empty_input, env_root=str(other))
+            message = str(caught.exception)
+            self.assertIn("kiln-dataset/notes.txt", message)
+            self.assertIn("KILN_DATA_ROOT", message)
 
     def test_prepare_kaggle_data_builds_text_only_dataset(self):
         with tempfile.TemporaryDirectory() as tmp:
