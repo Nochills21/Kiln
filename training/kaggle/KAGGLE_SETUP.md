@@ -2,7 +2,7 @@
 
 Two jobs belong only to the owner: make a phone-verified Kaggle account with GPU and Internet, and upload the dataset zip. Everything else runs from this repository or from the notebook.
 
-Run history: kernel `nobills21/kiln-sft-dpo` version 2 failed on 2026-12-22 with CUDA out of memory on the first SFT step. The fixed notebook is pushed as kernel version 3; the private dataset attached to the run is `nobills21/kiln-dataset`. These steps remain the checklist for a new dataset build or a new run.
+Run history: kernel `nobills21/kiln-sft-dpo` version 2 failed on 2026-12-22 with CUDA out of memory on the first SFT step. Version 3 (2026-12-23) trained SFT and DPO with the memory caps held, then failed in the smoke generation cell (`expected scalar type Float but found Half`) before the adapter zip was written. The fixed notebook is pushed as kernel version 4; the private dataset attached to the run is `nobills21/kiln-dataset`. These steps remain the checklist for a new dataset build or a new run.
 
 ## 1. Build the one file to upload
 

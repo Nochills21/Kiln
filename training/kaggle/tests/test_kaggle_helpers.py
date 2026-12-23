@@ -133,6 +133,10 @@ class TierAndDatasetTests(unittest.TestCase):
             "module.to(dtype=torch.float16)",
             "Memory probe",
             "OutOfMemoryError",
+            "def on_log",
+            'torch.autocast("cuda", dtype=torch.float16)',
+            "Smoke generation failed",
+            "smokeError",
         ):
             self.assertIn(required, joined)
 

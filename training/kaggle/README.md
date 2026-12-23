@@ -13,6 +13,19 @@ Run history for `nobills21/kiln-sft-dpo` (`main-14b`):
   fp16, cap max sequence at 512 and batch 2 x accumulation 8, log memory
   before/after load and after the first step, and shrink automatically before
   the first optimiser step if the projected peak exceeds 13 GiB.
+- v3 (2026-12-23) finished SFT (6 steps, final logged loss 1.971, val 2.396)
+  and DPO (2 steps, final logged loss 0.6478) with the caps held (seq 512,
+  batch 2 x accum 8; SFT step 1: 9.56 GiB allocated, 10.91 GiB reserved,
+  3.39 GiB free; DPO step 1: 9.56 GiB allocated, 11.43 GiB reserved). Then the
+  smoke generation cell failed with `RuntimeError: expected scalar type Float
+  but found Half`: PEFT leaves the final norm in fp32, so `generate` (no
+  autocast) got a fp32 hidden state into the fp16 `lm_head`. Training was not
+  affected. The adapter zip was not written because the error stopped the
+  notebook before the export cell.
+- Fix (kernel version 4): run generation under fp16 autocast (same as training,
+  no weight change) and move inputs to the model device; print step number and
+  loss at every step; catch smoke generation errors so the export still runs;
+  record `smokeError` in `training-summary.json`.
 
 No adapter or score exists until a run finishes. The training loop and the
 0.6B export path were run on 2026-12-22 with a tiny stand-in model
@@ -153,7 +166,8 @@ What the notebook does:
 - resumes automatically from the newest `checkpoint-*` in `/kaggle/working`
   or from a previous output attached under `/kaggle/input` (set
   `KILN_RESUME_ROOT` to a path inside the attached output if wanted);
-- runs three non-scoring smoke generations, writes `training-summary.json`
+- runs three non-scoring smoke generations (a failure is logged, not fatal),
+  writes `training-summary.json`
   (config, data hashes, measured times and peak VRAM) and creates
   `/kaggle/working/kiln-v0.0.4-adapter.zip`.
 
