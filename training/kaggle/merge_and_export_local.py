@@ -177,13 +177,13 @@ def _method_plan(
             "-o", str(merged_f16), "--lora", str(lora_gguf),
         ]
         commands["quantize"] = [
-            [quantize or "llama-quantize", str(merged_f16), str(output_dir / f"{model_name}-{q}.gguf"), q]
+            [quantize or "llama-quantize", "--allow-requantize", str(merged_f16), str(output_dir / f"{model_name}-{q}.gguf"), q]
             for q in quant_list
         ]
         notes = [
             "Step 1: convert_lora_to_gguf.py turns the HF adapter into an F16 GGUF LoRA.",
-            "Step 2: llama-export-lora merges it into ONE pinned base GGUF (Q4_K_M when present). The tool dequantises the base tensor, adds the LoRA delta and writes an F16 GGUF, so the merged file is larger (~28 GB for 14B).",
-            "Step 3: llama-quantize creates Q4_K_M, Q5_K_M and Q6_K from the merged F16 file.",
+            "Step 2: llama-export-lora merges it into ONE pinned base GGUF (Q4_K_M when present). The tool dequantises the base tensor, adds the LoRA delta and writes an F16 GGUF, so the merged file is larger (~28 GB for 14B). Tensors not touched by the LoRA (token embeddings, output) are copied from the base in their quantised type (q4_K / q6_K), so the merged file is mostly F16, not fully F16.",
+            "Step 3: llama-quantize creates Q4_K_M, Q5_K_M and Q6_K from the merged file. --allow-requantize lets Q5_K_M and Q6_K requantise the already-quantised base token embeddings and output tensor; this costs a little extra quality against a true F16 base.",
             "Low RAM (~12 GB for 14B) and about 60 GB free disk for merged-F16 plus the three quantised outputs. Converting the adapter reads the base config/tokenizer from Hugging Face (internet needed).",
             "Merging into the quantised Q4_K_M base and requantising costs a little accuracy against starting from an F16 base; compare with the frozen suites before approval.",
             "Official llama.cpp Windows and Linux release zips omit llama-export-lora; build tools/export-lora from source into a user folder or set --llama-cpp-dir.",

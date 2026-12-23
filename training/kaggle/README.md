@@ -1,6 +1,6 @@
 # Kiln v0.0.4 training on Kaggle (Qwen3-14B-Base, QLoRA SFT + DPO)
 
-Status: **CPU smoke-tested locally; Kaggle training not finished yet.**
+Status: **Kaggle run v4 complete; candidate GGUFs exported locally; frozen evaluation not run yet.**
 Run history for `nobills21/kiln-sft-dpo` (`main-14b`):
 - v1 failed in cell 1 because the data lookup expected a fixed folder name; fixed in commit `5923da6`.
 - v2 (2026-12-22) passed preflight and the data gates, then failed on the
@@ -26,11 +26,25 @@ Run history for `nobills21/kiln-sft-dpo` (`main-14b`):
   no weight change) and move inputs to the model device; print step number and
   loss at every step; catch smoke generation errors so the export still runs;
   record `smokeError` in `training-summary.json`.
+- v4 (2026-12-23) finished `KernelWorkerStatus.COMPLETE` at 12:08:03 UTC.
+  Caps held: seq 512, batch 2 x accum 8. SFT: 6 steps, final logged loss
+  1.9716 (val 2.3973), peak VRAM 11.58 GB. DPO: 2 steps, final logged loss
+  0.6484, peak VRAM 11.89 GB. Loss lines were printed for every step.
+  Smoke generation under fp16 autocast printed all 3 replies (`smokeError`
+  null in `training-summary.json`). `/kaggle/working/kiln-v0.0.4-adapter.zip`
+  was written: 720,110,025 B, sha256
+  `93a525f30f5b232150202023482a6641ff2b849f0f286e71e791310512255fe6`.
 
-No adapter or score exists until a run finishes. The training loop and the
-0.6B export path were run on 2026-12-22 with a tiny stand-in model
-(`smoke_cpu.py`); evidence is in `docs/evidence/v0.0.4/`. Weights and adapters
-never enter Git.
+The v4 run Output is saved as the private dataset
+`nobills21/kiln-v004-adapter` (112 files after Kaggle unpacks the uploaded
+zips, about 2.8 GB). The zip was downloaded and checked, and the final DPO
+adapter is in `training/adapt/outputs/runs/kiln-dpo`
+(`adapter_model.safetensors` 256,976,504 B, sha256
+`45eee42959f97dc81cd1294b20d5db00c6e5bf8cf29df871651631a83c5ce97d`).
+Candidate GGUFs were exported locally on 2026-12-23 (section 5). No
+frozen-suite score exists yet. The training loop and the 0.6B export path
+were run on 2026-12-22 with a tiny stand-in model (`smoke_cpu.py`); evidence
+is in `docs/evidence/v0.0.4/`. Weights and adapters never enter Git.
 
 Files:
 
@@ -235,6 +249,11 @@ safetensors adapters are accepted. Keep adapters out of Git; `training/kaggle/di
 and `training/adapt/outputs/runs` are working folders (check `git status`
 before committing).
 
+Done for v4 on 2026-12-23: the private dataset `nobills21/kiln-v004-adapter`
+was created from the run Output, `kiln-v0.0.4-adapter.zip` was downloaded
+(720,110,025 B, sha256 `93a525f3…255fe6`), and `dpo/adapter-final` was copied
+to `training/adapt/outputs/runs/kiln-dpo`.
+
 ## 5. Local merge and export (Q4_K_M, Q5_K_M, Q6_K + low-RAM tiers)
 
 Dry-run plans work on this laptop now (no torch/peft/llama.cpp needed for
@@ -256,10 +275,17 @@ The script runs three steps:
 1. `convert_lora_to_gguf.py` turns the HF adapter into an F16 GGUF LoRA.
 2. `llama-export-lora` merges it into **one** pinned base GGUF
    (`Qwen3-14B-Base.Q4_K_M.gguf`, already in `~/.kiln/models/gguf/`). That
-   tool dequantises the base tensor, adds the LoRA delta and writes an **F16
-   merged GGUF** (~28 GB for 14B). The Q5_K_M / Q6_K base GGUFs are **not**
-   needed for this path.
-3. `llama-quantize` writes Q4_K_M, Q5_K_M and Q6_K from the merged F16 file.
+   tool dequantises each tensor named by the LoRA, adds the LoRA delta and
+   writes a mostly-F16 merged GGUF (~28 GB for 14B). Tensors the LoRA does
+   not touch keep the base type: `token_embd.weight` stays q4_K and
+   `output.weight` stays q6_K, because the pinned base Q4_K_M GGUF is already
+   mixed. The Q5_K_M / Q6_K base GGUFs are **not** needed for this path.
+3. `llama-quantize --allow-requantize` writes Q4_K_M, Q5_K_M and Q6_K from
+   the merged file. Without `--allow-requantize`, Q5_K_M stops with
+   `requantizing from type q4_K is disabled` on `token_embd.weight` (first
+   seen on the v4 export; the script now passes the flag). Requantising that
+   tensor and `output.weight` costs a little quality against a true F16 base;
+   compare with the frozen suites before approval.
 
 Disk: about 60 GB free for `merged-F16` plus the three outputs. RAM: about
 12 GB for 14B on this laptop. Merging into the quantised Q4_K_M base and
@@ -294,6 +320,21 @@ python -m training.kaggle.merge_and_export_local --tier main-14b \
 Outputs: `kiln-v0.0.4-Q4_K_M.gguf`, `kiln-v0.0.4-Q5_K_M.gguf`,
 `kiln-v0.0.4-Q6_K.gguf`, plus `kiln-v0.0.4-lora.gguf`,
 `kiln-v0.0.4-merged-F16.gguf` and `provenance.json`.
+
+Real v4 export (2026-12-23, this laptop, `gguf-lora`):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `kiln-v0.0.4-Q4_K_M.gguf` | 9,001,761,792 | `411e77c691a737a44ce1a6f16844aaa72df16f8f6fd3dffdb7d2507bdd4515da` |
+| `kiln-v0.0.4-Q5_K_M.gguf` | 10,514,578,432 | `73c34393457ce1596eff85d12d25a2f86d9466b633b479259f7dfa1b2913df7d` |
+| `kiln-v0.0.4-Q6_K.gguf` | 12,121,946,112 | `3a4f626894279eac5caf22b05e2806e736e0d8b0a0eba8e27028af7f36992484` |
+| `kiln-v0.0.4-lora.gguf` | 128,489,344 | `22980bfdb2fa72d47530552fa4986177d5c498aad311cfb2b66f1d220de91e07` |
+| `kiln-v0.0.4-merged-F16.gguf` | 27,507,489,792 | `d8d680af576bb1dd7f6802d6e26ea55a999824280788567b825480584ae718e0` |
+
+Output folder: `~/.kiln/models/gguf/kiln-v0.0.4/main-14b/`, with
+`provenance.json` (`evaluated: false`). `llama-cli.exe` loaded the Q4_K_M
+file on CPU and generated a short reply (3.3 tok/s). These are candidates,
+not releases.
 
 ### Main 14B: high-RAM path (`hf-merge`)
 
@@ -396,6 +437,9 @@ python -m training.kaggle.merge_and_export_local --tier minimal-0.6b \
   hashes and sizes.
 
 ## 6. Evaluate and approve (after export)
+
+Status 2026-12-23: the exported 14B GGUFs have **not** been evaluated yet.
+Run the steps below before any release claim.
 
 1. Start the runtime on the exported GGUF (same pinned llama.cpp build, e.g.
    `--ctx-size 8192 --threads 6`), then run both frozen suites with a higher

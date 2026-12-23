@@ -297,7 +297,9 @@ class ExportPlanTests(unittest.TestCase):
         self.assertEqual(export[export.index("-m") + 1], str(gguf_dir / "Qwen3-14B-Base.Q4_K_M.gguf"))
         quantize = plan["plan"]["commands"]["quantize"]
         self.assertEqual([q[-1] for q in quantize], ["Q4_K_M", "Q5_K_M", "Q6_K"])
-        self.assertTrue(all(q[1].endswith("kiln-v0.0.4-merged-F16.gguf") for q in quantize))
+        for q in quantize:
+            self.assertIn("--allow-requantize", q)
+            self.assertTrue(any(part.endswith("kiln-v0.0.4-merged-F16.gguf") for part in q))
 
     def test_plan_refuses_output_inside_repository(self):
         with self.assertRaises(SystemExit):
