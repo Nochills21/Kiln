@@ -2,7 +2,7 @@
 
 Two jobs belong only to the owner: make a phone-verified Kaggle account with GPU and Internet, and upload the dataset zip. Everything else runs from this repository or from the notebook.
 
-No training run has started yet. Do these steps when you decide to run v0.0.4.
+Run history: kernel `nobills21/kiln-sft-dpo` version 2 failed on 2026-12-22 with CUDA out of memory on the first SFT step. The fixed notebook is pushed as kernel version 3; the private dataset attached to the run is `nobills21/kiln-dataset`. These steps remain the checklist for a new dataset build or a new run.
 
 ## 1. Build the one file to upload
 
@@ -52,7 +52,7 @@ The notebook uses tier `main-14b` by default. To train a small tier adapter late
    - validation, smoke replies and zip: 2–5 min
    - **total: about 40 minutes to 2 hours.** The session limit is 12 hours and the free quota is about 30 GPU hours per week, so the run should fit in one session.
 3. Do not start other GPU notebooks in the same week if the quota is low. If a session stops early, attach the saved notebook output as an input dataset and run the notebook again; it resumes from the newest checkpoint automatically (set `KILN_RESUME_ROOT` only if auto-detection misses it).
-4. If CUDA runs out of memory, use a private copy of `training/kaggle/tiers.json` with `maxSeqLength` lowered to 768 or 512 and upload that copy in the dataset. Keep batch size 1.
+4. The notebook caps max sequence at 512 with batch 2 x accumulation 8 (effective 16) for one 15 GB T4 and shrinks to max sequence 256 / batch 1 if its pre-step memory probe would exceed 13 GiB. If CUDA still runs out of memory, use a private copy of `training/kaggle/tiers.json` with `maxSeqLength` 256 and `perDeviceBatchSize` 1, then rebuild and re-upload the dataset.
 
 ## 6. Download the adapter back
 
@@ -67,4 +67,4 @@ Unzip the adapter into `training/adapt/outputs/runs/kiln-dpo` on this laptop. Th
 
 - Keep both Kaggle items private: the dataset and the adapter output.
 - Do not share your Kaggle password, phone code or API token here or in Git.
-- The notebook produces a **candidate** adapter. Quality is decided only by the local frozen-suite evaluation and the owner's approval. No training run starts until the owner says yes.
+- The notebook produces a **candidate** adapter. Quality is decided only by the local frozen-suite evaluation and the owner's approval. The owner decides when to start a new run, one run at a time.

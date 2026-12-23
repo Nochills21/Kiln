@@ -1,11 +1,11 @@
 {
   "schema": "kiln.kaggle-tiers.v1",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "notes": [
     "The main tier matches model/manifest.json exactly. Adapters and merged weights never enter Git.",
     "Smaller tiers are separate Qwen3 dense bases with their own adapters: a 14B LoRA cannot be applied to 1.7B or 0.6B because the tensor shapes differ.",
     "Revisions and licences were read from the Hugging Face model API on 2026-12-22. These two small tiers are not yet in model/manifest.json and are not downloaded or evaluated here.",
-    "Training defaults target one 16 GB NVIDIA T4 (Kaggle's current free GPU; P100 was retired on 2026-09-15): 4-bit NF4 QLoRA, fp16 compute, gradient checkpointing, batch 1 with accumulation, short sequences."
+    "Training defaults target one 16 GB NVIDIA T4 (Kaggle's current free GPU; P100 was retired on 2026-09-15): 4-bit NF4 QLoRA with double quantisation, fp16 compute, gradient checkpointing, paged_adamw_8bit, per-device batch 2 x accumulation 8 (effective batch 16), max sequence 512 (DPO prompt max 256). Set 2026-12-23 after the Kaggle v2 run hit CUDA OOM at max sequence 1024: PEFT upcast the embeddings and lm_head to fp32 and fp16 autocast then tried to copy the 1.45 GiB lm_head weight."
   ],
   "tiers": {
     "main-14b": {
@@ -26,12 +26,12 @@
       },
       "sft": {
         "epochs": 2,
-        "perDeviceBatchSize": 1,
+        "perDeviceBatchSize": 2,
         "gradientAccumulationSteps": 8,
         "learningRate": 0.0001,
         "scheduler": "cosine",
         "warmupRatio": 0.03,
-        "maxSeqLength": 1024,
+        "maxSeqLength": 512,
         "saveSteps": 3,
         "seed": 42
       },
@@ -39,9 +39,9 @@
         "beta": 0.1,
         "epochs": 1,
         "learningRate": 0.000005,
-        "maxPromptLength": 512,
-        "maxSeqLength": 1024,
-        "perDeviceBatchSize": 1,
+        "maxPromptLength": 256,
+        "maxSeqLength": 512,
+        "perDeviceBatchSize": 2,
         "gradientAccumulationSteps": 8,
         "saveSteps": 2,
         "seed": 42
@@ -71,12 +71,12 @@
       },
       "sft": {
         "epochs": 3,
-        "perDeviceBatchSize": 1,
+        "perDeviceBatchSize": 2,
         "gradientAccumulationSteps": 8,
         "learningRate": 0.0001,
         "scheduler": "cosine",
         "warmupRatio": 0.03,
-        "maxSeqLength": 1024,
+        "maxSeqLength": 512,
         "saveSteps": 3,
         "seed": 42
       },
@@ -84,9 +84,9 @@
         "beta": 0.1,
         "epochs": 1,
         "learningRate": 0.000005,
-        "maxPromptLength": 512,
-        "maxSeqLength": 1024,
-        "perDeviceBatchSize": 1,
+        "maxPromptLength": 256,
+        "maxSeqLength": 512,
+        "perDeviceBatchSize": 2,
         "gradientAccumulationSteps": 8,
         "saveSteps": 2,
         "seed": 42
@@ -116,12 +116,12 @@
       },
       "sft": {
         "epochs": 4,
-        "perDeviceBatchSize": 1,
+        "perDeviceBatchSize": 2,
         "gradientAccumulationSteps": 8,
         "learningRate": 0.0002,
         "scheduler": "cosine",
         "warmupRatio": 0.03,
-        "maxSeqLength": 1024,
+        "maxSeqLength": 512,
         "saveSteps": 3,
         "seed": 42
       },
@@ -129,9 +129,9 @@
         "beta": 0.1,
         "epochs": 1,
         "learningRate": 0.000005,
-        "maxPromptLength": 512,
-        "maxSeqLength": 1024,
-        "perDeviceBatchSize": 1,
+        "maxPromptLength": 256,
+        "maxSeqLength": 512,
+        "perDeviceBatchSize": 2,
         "gradientAccumulationSteps": 8,
         "saveSteps": 2,
         "seed": 42

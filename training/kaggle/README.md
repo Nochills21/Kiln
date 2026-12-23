@@ -1,10 +1,23 @@
 # Kiln v0.0.4 training on Kaggle (Qwen3-14B-Base, QLoRA SFT + DPO)
 
-Status: **prepared and smoke-tested locally on CPU; not run on Kaggle yet.**
-There is no Kaggle account or GPU in this environment, so no full training
-run, adapter or score exists. The training loop and the 0.6B export path were
-run on 2026-12-22 with a tiny stand-in model (`smoke_cpu.py`); evidence is in
-`docs/evidence/v0.0.4/`. Weights and adapters never enter Git.
+Status: **CPU smoke-tested locally; Kaggle training not finished yet.**
+Run history for `nobills21/kiln-sft-dpo` (`main-14b`):
+- v1 failed in cell 1 because the data lookup expected a fixed folder name; fixed in commit `5923da6`.
+- v2 (2026-12-22) passed preflight and the data gates, then failed on the
+  first SFT step with CUDA out of memory on the T4. Cause: PEFT's
+  `prepare_model_for_kbit_training` upcasts every non-4-bit parameter to fp32,
+  including the 0.78B input embeddings and 0.78B `lm_head` (+2.9 GiB); fp16
+  autocast then tried to copy the fp32 `lm_head` weight (1.45 GiB) with
+  1.44 GiB free.
+- Fix (2026-12-23, kernel version 3): cast embeddings and `lm_head` back to
+  fp16, cap max sequence at 512 and batch 2 x accumulation 8, log memory
+  before/after load and after the first step, and shrink automatically before
+  the first optimiser step if the projected peak exceeds 13 GiB.
+
+No adapter or score exists until a run finishes. The training loop and the
+0.6B export path were run on 2026-12-22 with a tiny stand-in model
+(`smoke_cpu.py`); evidence is in `docs/evidence/v0.0.4/`. Weights and adapters
+never enter Git.
 
 Files:
 
@@ -17,7 +30,7 @@ Files:
 | `smoke_cpu.py` | CPU smoke test of the training loop with `Qwen/Qwen3-0.6B-Base`: 4-bit QLoRA, SFT, DPO, checkpoint and resume. Not a quality run. |
 | `tiers.json` | Pinned base ids/revisions and training settings for `main-14b`, `small-1.7b` (Kiln Small) and `minimal-0.6b` (Kiln Minimal). |
 | `merge_and_export_local.py` | Local merge + GGUF export (Q4_K_M, Q5_K_M, Q6_K) for the main and low-RAM tiers; dry-run works without a GPU stack. |
-| `tests/test_kaggle_helpers.py` | CPU unit tests (13) for the helpers, tier pins, data targets and export plans. |
+| `tests/test_kaggle_helpers.py` | CPU unit tests (15) for the helpers, tier pins, notebook memory settings, data targets and export plans. |
 
 ## Kaggle facts this plan relies on (checked 2026-12-22)
 
@@ -118,13 +131,25 @@ What the notebook does:
 - loads the pinned base in 4-bit NF4 (double quant, fp16 compute) on GPU 0,
   enables gradient checkpointing and LoRA (r=16, alpha=32) on all attention
   and MLP projections, and uses `paged_adamw_8bit`;
-- SFT: batch 1 × accumulation 8, max sequence 1024, 2 epochs (tiers.json),
-  logs loss **every step**, computes validation loss on the 6 val
-  conversations, saves `checkpoint-*` every 3 steps and the adapter;
-- DPO on top of that SFT adapter: beta 0.1, lr 5e-6, prompt max 512, max
-  sequence 1024, 1 epoch, logs loss every step, saves every 2 steps. The
-  reference is TRL's PEFT default (the pinned base with the adapter disabled),
-  so both models fit one 16 GB card with no second weight copy;
+- the PEFT prepare step upcasts all non-4-bit parameters to fp32, so the
+  notebook casts the input embeddings and `lm_head` back to fp16 (about
+  2.9 GiB saved) and keeps only the small norm layers in fp32;
+- logs GPU memory (allocated, reserved, free) before and after model load and
+  after the first optimizer step; before the first optimizer step it runs one
+  forward+backward probe on the longest training examples and shrinks to max
+  sequence 256 with batch 1 x accumulation 16 if the projected peak (probe +
+  8-bit optimizer states) is over 13 GiB;
+- SFT: batch 2 × accumulation 8 (effective 16), max sequence 512, 2 epochs
+  (tiers.json), logs loss **every step**, computes validation loss on the 6
+  val conversations, saves `checkpoint-*` every 3 steps and the adapter;
+- DPO on top of that SFT adapter: beta 0.1, lr 5e-6, prompt max 256, max
+  sequence 512, batch 2 × accumulation 8 (effective 16), 1 epoch, logs loss
+  every step, saves every 2 steps. The reference is TRL's PEFT default (the
+  pinned base with the adapter disabled, reference forward under `no_grad`),
+  so both models fit one 16 GB card with no second weight copy. If the
+  SFT-calibrated estimate is over 13 GiB or the first step raises CUDA out of
+  memory, DPO shrinks to max length 256 with batch 1 x accumulation 16 and
+  retries once;
 - resumes automatically from the newest `checkpoint-*` in `/kaggle/working`
   or from a previous output attached under `/kaggle/input` (set
   `KILN_RESUME_ROOT` to a path inside the attached output if wanted);
@@ -141,8 +166,8 @@ session easily. Estimates for the `main-14b` tier on one T4:
 |---|---|---|
 | pip install | 2–5 min | — |
 | base model download (first time each session, ~28 GB) + 4-bit load | 10–30 min | host RAM ~8–12 GB |
-| SFT (44 train conversations, ≤1024 tokens, batch 1 × accum 8, 2 epochs) | 15–45 min | ~11–14 GB VRAM of 16 GB |
-| DPO (28 pairs, batch 1 × accum 8, 1 epoch) | 10–30 min | ~11–14 GB VRAM of 16 GB |
+| SFT (44 train conversations, ≤512 tokens, batch 2 × accum 8, 2 epochs) | 10–40 min | ~10–12.5 GB VRAM of 16 GB |
+| DPO (28 pairs, batch 2 × accum 8, 1 epoch) | 10–30 min | ~10–12.5 GB VRAM of 16 GB |
 | validation pass + smoke generations + zip | 2–5 min | same |
 
 Total on-GPU time is expected under about 1.5–2 hours of the ~30 h weekly
@@ -152,10 +177,12 @@ adapter is about 0.1–0.3 GB; checkpoints are adapter-only too, so
 real elapsed time and `torch.cuda.max_memory_allocated()` in
 `training-summary.json`; these estimates are not results.
 
-If you hit CUDA out-of-memory: lower `maxSeqLength` for both stages to 768 or
-512 in a private copy of `tiers.json`, keep batch size 1, and make sure only
-one T4 is visible (`CUDA_VISIBLE_DEVICES=0` is set). Do not enable evaluation
-batching on the training model.
+The notebook caps max sequence at 512 and batch at 2–4 (effective batch 16)
+and shrinks automatically before the first optimizer step if the projected
+peak is over 13 GiB. If it still fails with CUDA out of memory, use a private
+copy of `tiers.json` with `maxSeqLength` 256 and `perDeviceBatchSize` 1 /
+accumulation 16, and make sure only one T4 is visible (`CUDA_VISIBLE_DEVICES=0`
+is set). Do not enable evaluation batching on the training model.
 
 Surviving the 12 h session limit: checkpoints save every few steps
 (`save_total_limit=3`). If a session stops, attach the saved notebook output

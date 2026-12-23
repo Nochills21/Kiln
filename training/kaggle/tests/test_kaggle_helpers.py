@@ -89,14 +89,52 @@ class TierAndDatasetTests(unittest.TestCase):
         self.assertEqual(main["base"]["id"], manifest["base"]["id"])
         self.assertEqual(main["base"]["revision"], manifest["base"]["revision"])
         self.assertTrue(main["base"]["manifestPinned"])
-        for key in ("small-1.7b", "minimal-0.6b"):
+        for key in ("main-14b", "small-1.7b", "minimal-0.6b"):
             tier = get_tier(key)
             self.assertEqual(tier["base"]["license"], "Apache-2.0")
             self.assertRegex(tier["base"]["revision"], r"^[0-9a-f]{40}$")
-            self.assertEqual(tier["sft"]["maxSeqLength"], 1024)
-            self.assertEqual(tier["sft"]["perDeviceBatchSize"], 1)
+            for stage in ("sft", "dpo"):
+                cfg = tier[stage]
+                self.assertLessEqual(cfg["maxSeqLength"], 512)
+                self.assertGreaterEqual(cfg["perDeviceBatchSize"], 2)
+                self.assertLessEqual(cfg["perDeviceBatchSize"], 4)
+                self.assertEqual(cfg["perDeviceBatchSize"] * cfg["gradientAccumulationSteps"], 16)
+            self.assertLessEqual(tier["dpo"]["maxPromptLength"], 256)
+        self.assertEqual(main["sft"]["maxSeqLength"], 512)
+        self.assertEqual(main["dpo"]["maxSeqLength"], 512)
         with self.assertRaises(KeyError):
             get_tier("no-such-tier")
+
+    def test_notebook_compiles_and_enforces_t4_memory_settings(self):
+        notebook = json.loads((ROOT / "training/kaggle/kiln_sft_dpo.ipynb").read_text(encoding="utf-8"))
+        code = ["".join(cell.get("source", [])) for cell in notebook["cells"] if cell["cell_type"] == "code"]
+        for index, source in enumerate(code):
+            lines = [line for line in source.splitlines() if not line.lstrip().startswith("%")]
+            compile("\n".join(lines), f"kiln_sft_dpo_cell_{index}", "exec")
+        joined = "\n".join(code)
+        for required in (
+            "load_in_4bit=True",
+            'bnb_4bit_quant_type="nf4"',
+            "bnb_4bit_use_double_quant=True",
+            "bnb_4bit_compute_dtype=torch.float16",
+            'optim="paged_adamw_8bit"',
+            "fp16=True",
+            "bf16=False",
+            "gradient_checkpointing=True",
+            'gradient_checkpointing_kwargs={"use_reentrant": False}',
+            "enable_input_require_grads()",
+            "MEMORY_LIMIT_GB = 13.0",
+            "SFT_MAX_SEQ = 512",
+            "DPO_MAX_SEQ = 512",
+            "TARGET_EFFECTIVE_BATCH = 16",
+            "before_model_load",
+            "after_model_load",
+            "after_first_step",
+            "module.to(dtype=torch.float16)",
+            "Memory probe",
+            "OutOfMemoryError",
+        ):
+            self.assertIn(required, joined)
 
     def test_identity_data_targets_measured_weaknesses(self):
         sft = load_jsonl(ROOT / "training/adapt/data/identity/kiln_identity_sft.jsonl")
